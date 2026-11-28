@@ -15,7 +15,7 @@ async function main() {
     await play(browser,kind,site);
     if (kind !== 'pip') return;
     for(const device of ['keyboard','touch','controller']){
-      await lastStockPractice(browser,device,site);
+      await lastStockPractice(browser,device,site+'#arcade/last-stock');
       console.log('::notice title=Published last-stock practice::'+device+' completed fighter select, loss, retry, win and round two.');
     }
     // Use separate, real-time browser contexts for timing. The route above uses a virtual clock.

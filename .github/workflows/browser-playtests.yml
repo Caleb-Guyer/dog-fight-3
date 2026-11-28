@@ -428,6 +428,9 @@ jobs:
           trap 'kill "$server_pid"' EXIT
           NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/stock-sets.cjs --pack-relay
           NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/cup-relay.js
+          git archive --format=zip --output="$RUNNER_TEMP/portable-cup.zip" HEAD -- docs "Play Arcade Cup.html"
+          unzip -q "$RUNNER_TEMP/portable-cup.zip" -d "$RUNNER_TEMP/Dog Fight 3"
+          NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/portable-cup.js "$RUNNER_TEMP/Dog Fight 3/Play Arcade Cup.html"
           NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/fetch-catch.js
           NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/runoff-trump.js
   versus-rules:

@@ -169,11 +169,13 @@ async function play(browser,device){
     assert.deepEqual(errors,[]);
   }finally{await page.close();}
 }
-async function lastStockPractice(browser,device='keyboard',site=root){
+async function lastStockPractice(browser,device='keyboard',entry=root+'#arcade/last-stock'){
   const touch=device==='touch',pad=device==='controller';
   const portrait={width:390,height:844},landscape={width:844,height:390};
-  const page=await browser.newPage({isMobile:touch,hasTouch:touch,viewport:touch?portrait:{width:1280,height:720}});
+  const offline=entry.startsWith('file:');
+  const page=await browser.newPage({offline,isMobile:touch,hasTouch:touch,viewport:touch?portrait:{width:1280,height:720}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  if(offline)page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push('Offline practice requested '+r.url());});
   const ledgers=()=>page.evaluate(()=>Object.fromEntries(Object.keys(localStorage).filter(k=>
     k.startsWith('dog-fight-3.cup.') || k.startsWith(FightRecords.prefix)).map(k=>[k,localStorage.getItem(k)])));
   const action=name=>page.locator('[data-do="'+name+'"]');
@@ -236,7 +238,8 @@ async function lastStockPractice(browser,device='keyboard',site=root){
     });
     await page.clock.install({time:new Date('2030-01-01T00:00:00Z')});
     await page.clock.pauseAt(new Date('2030-01-01T00:00:05Z'));
-    await page.goto(site+'#arcade/last-stock');await action('cup-start').waitFor();
+    await page.goto(entry);await action('cup-start').waitFor();
+    if(offline)assert.equal(page.url(),new URL('docs/index.html#arcade/last-stock',entry).href);
     const before=await ledgers();
     assert.equal(Object.keys(before).length,1);
     assert.match(await page.locator('.cup-select-head span').textContent(),/Last-stock practice/);
