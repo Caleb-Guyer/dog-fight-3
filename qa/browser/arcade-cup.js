@@ -108,11 +108,12 @@ async function playCup(browser) {
     const rival=fight.dogs[1];
     fight.knockouts([rival]);fight.knockouts([rival]);rival.damage=116.4;window.finalLoss=true;
   });
-  await finish(0,'Round 1 lost');await checkResult('Retry round 1');
+  await finish(0,'Round 1 lost');await checkResult('Your opponent · Round 1 Brisket Retry');
   assert.equal(await page.locator('.cup-result .winner p').innerText(),'Out at 112.5% · Last hit was Haymaker');
   await page.evaluate(()=>delete window.finalLoss);
   assert.equal(await page.locator('.cup-result .victory-shot').getAttribute('aria-label'),'Brisket on the winner’s podium');
-  assert.equal(await page.locator('.cup-result .cup-opponent').count(),0);
+  assert.equal(await page.locator('[data-do=cup-next] .victory-shot').count(),1);
+  assert.equal(await page.locator('.cup-result :is(img,canvas)').count(),1);
   await tap('cup-sheet');
   const options=page.locator('.cup-score-tools button:visible');
   assert.deepEqual(await options.allTextContents(),['Match stats','Watch full match','Main menu']);
@@ -207,7 +208,7 @@ async function playCup(browser) {
     Object.assign(boss,{hp:27.4,phase:'approach',time:0,cycle:3,nextBell:3,wavefront:null});
   });
   await page.waitForFunction(()=>fight.lastBossHit==='bell');
-  await finish(0,'Round 4 lost');await checkResult('Retry round 4');
+  await finish(0,'Round 4 lost');await checkResult('Your opponent · Round 4 Copper Hound Retry');
   const podium=page.locator('.cup-result .victory-shot');
   assert.equal(await podium.getAttribute('aria-label'),'Copper Hound on the winner’s podium');
   assert.equal(await page.locator('.cup-result .winner h3').textContent(),'Copper Hound wins');

@@ -218,6 +218,8 @@ dialog[data-view='tournament'] { width:min(790px,calc(100% - 16px)); }
 .primary.cup-opponent { width:100%; display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:clamp(8px,1.4vw,20px); align-items:center; padding:8px clamp(10px,1.5vw,20px) 8px 8px; text-align:left; background:#a9ded9; box-shadow:3px 3px #4c797d; }
 .primary.cup-opponent:hover { background:#c6eee7; }
 .cup-opponent img { display:block; width:clamp(54px,6vw,84px); height:clamp(54px,6vw,84px); object-fit:contain; image-rendering:pixelated; background:#283342; }
+.cup-rematch-portrait { display:block; width:clamp(66px,8vw,102px); aspect-ratio:152/104; background:#283342; }
+.cup-rematch-portrait .victory-shot { display:block; width:100%; height:auto; image-rendering:pixelated; }
 .cup-bout-name small { display:block; margin-bottom:4px; font:700 clamp(11px,1vw,15px)/1.2 var(--body); text-transform:uppercase; letter-spacing:.035em; }
 .cup-bout-name small span { white-space:nowrap; }
 .cup-bout-name strong { display:block; text-transform:none; font:clamp(25px,3.6vw,48px)/1 var(--pixel); }

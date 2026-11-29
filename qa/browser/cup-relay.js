@@ -159,7 +159,7 @@ async function play(browser,device){
         hero.x=liveCup.stageWidth/2;hero.y=liveCup.blastBounds().bottom+1;hero.damage=47;hero.jumps=0;
       });
       await rings(0,1);
-      assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Retry round 3');
+      assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Your opponent · Round 3 Brisket Retry');
       assert.equal(await page.locator('.cup-result .winner p').innerText(),'Fell below the stage at 47%');
       await page.evaluate(()=>button(0,true,0));await page.clock.runFor(120);
       await page.evaluate(()=>button(0,false,0));await page.clock.runFor(3200);
@@ -284,9 +284,9 @@ async function lastStockPractice(browser,device='keyboard',entry=root+'#arcade/l
     assert.deepEqual(await stocks(),[['pip',1,125],['noodle',1,125]]);
     await hold('left',6500);
     await page.getByRole('heading',{name:'Round 1 lost'}).waitFor();
-    await checkResult('Retry round 1');
+    await checkResult('Your opponent · Round 1 Noodle Retry');
     assert.equal(await page.locator('.cup-result .winner p').innerText(),'Fell at 125% with an air jump left.');
-    if(touch){await page.setViewportSize(landscape);await page.clock.runFor(64);await checkResult('Retry round 1');}
+    if(touch){await page.setViewportSize(landscape);await page.clock.runFor(64);await checkResult('Your opponent · Round 1 Noodle Retry');}
     if(pad)await press(15);
     await confirm(action('cup-sheet'));
     if(pad)await action('cup-recovery').focus();

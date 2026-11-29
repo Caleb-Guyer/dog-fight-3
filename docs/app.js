@@ -2460,7 +2460,7 @@
       }});
   }
   function presentWinner() {
-    const photo=document.querySelector('#dialog-body .winner :is(img,[data-podium])');
+    const photo=document.querySelector('#dialog-body .winner :is(img,[data-podium]), #dialog-body .cup-rematch-portrait [data-podium]');
     if (!photo || !world) return;
     const result=online.match?.confirmedWorld || world;
     const slot=result.mode==='adventure' ? (result.finished==='exit'?0:1) : result.end;
@@ -4233,7 +4233,7 @@
     FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
     PadFeedback:'pad-feedback.js?v=depot-duo-1',StickCalibration:'stick-calibration.js?v=1',CouchControllers:'couch-controllers.js?v=1',
     PlayerProfiles:'player-profiles.js?v=rumble-1',
-    VersusRulebook:'versus-rules.js?v=cup-ticket-3',
+    VersusRulebook:'versus-rules.js?v=cup-rematch-1',
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=arena-board-1',
     ComboLab:'combo-lab.js?v=drop-aerial-1', FinishTools:'finish-tools.js?v=second-chance-1',
@@ -4250,7 +4250,7 @@
       versusStylesheet=new Promise((resolve,reject)=>{
         const link=document.createElement('link');
         link.rel='stylesheet';
-        link.href='./versus-select.css?v=cup-ticket-3';
+        link.href='./versus-select.css?v=cup-rematch-1';
         link.onload=()=>{versusStyled=true;resolve();};
         link.onerror=()=>{
           link.remove();versusStylesheet=null;
