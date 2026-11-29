@@ -127,5 +127,8 @@ async function controls(browser,phone){
 }
 (async()=>{
   const browser=await chromium.launch({executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim(),headless:true});
-  try{await controls(browser,false);await controls(browser,true);}finally{await browser.close();}
+  try{
+    await controls(browser,false);await controls(browser,true);
+    for(const device of ['keyboard','controller','touch'])await require('./rival-menu.js').rivalMenu(browser,device,root,true);
+  }finally{await browser.close();}
 })().catch(e=>{console.error(e);console.log('::error::'+e.stack.replaceAll('\n','%0A'));process.exitCode=1;});

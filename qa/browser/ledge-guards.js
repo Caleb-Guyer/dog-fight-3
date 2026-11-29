@@ -55,6 +55,7 @@ async function check(browser,device){
     if(device==='keyboard')await page.route('**/versus-rules.js*',route=>route.abort(),{times:1});
     await choose('#cpu-level');
     if(device==='keyboard')await choose('#dispatch-load-retry');
+    await choose('#rival-browse');await choose('[data-rival-topic=escape]');
     await page.locator('[data-ledge-guard=pip]').waitFor();
     assert.equal(await page.locator('[data-ledge-guard]').count(),4);
     await choose('[data-ledge-guard=pip]');
@@ -66,13 +67,16 @@ async function check(browser,device){
     await page.clock.runFor(530);
     assert(await page.evaluate(()=>fight.dogs[1].damage>0),'ledge attack interrupts the guard');
     assert.equal(await page.evaluate(()=>fight.dogs[0].damage),120);
-    await choose('#pause');await choose('[data-do=cpu-level]');await choose('[data-ledge-guard=noodle]');
+    await choose('#pause');await choose('[data-do=cpu-level]');await choose('#rival-browse');
+    assert.equal(await page.locator('[data-rival-topic]').count(),2);
+    await choose('[data-rival-topic=escape]');await choose('[data-ledge-guard=noodle]');
     await page.clock.runFor(2480);
     assert.deepEqual(await page.evaluate(()=>opener),['pip','noodle',true,120,3]);
     assert.equal(await page.evaluate(()=>fight.dogs[1].smashCharge.moveId),'noodleLeadSnap');
     await choose('#pause');await choose('[data-do=rematch]');await page.clock.runFor(2480);
     assert.deepEqual(await page.evaluate(()=>opener),['pip','noodle',true,120,3]);
     await choose('#pause');await choose('[data-do=cpu-level]');
+    await choose('#rival-browse');await choose('[data-rival-topic=guard]');
     assert.equal(await page.locator('[data-returner]').count(),4);
     await choose('[data-returner=clover]');await page.clock.runFor(3100);
     assert.deepEqual(await page.evaluate(()=>returnSpawn),[1,-1,60]);

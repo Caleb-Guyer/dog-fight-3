@@ -1043,6 +1043,7 @@
     if (page === 'match') $('game').focus({ preventScroll: true });
   }
   function exitDialog() {
+    if(dialogType==='rival-matchups')return $('rival-back').click();
     if(dialogType==='cup-save-recovery')return $('cup-save-back').click();
     if(dialogType==='cup-schedule')return returnFromCupSchedule();
     if(dialogType==='pause' && $('cup-pause-tools')?.open){
@@ -1812,15 +1813,13 @@
     showContactBoxes(!view.contactBoxes);
     $('game').focus({ preventScroll:true });
   };
-  function showCpuLevels() {
+  function showCpuLevels(browse=false) {
     const restart = page === 'match';
     backToPause = restart;
-    const level = restart ? world.cpuLevel : settings.cpuLevel;
-    if(!window.VersusRulebook)return waitForDispatch('CPU opponent',()=>loadDispatch('VersusRulebook'),showCpuLevels,
+    if(!window.VersusRulebook || !versusStyled)return waitForDispatch('CPU opponent',()=>loadVersusPanel('VersusRulebook'),()=>showCpuLevels(browse),
       ()=>restart?showPause():$('cpu-level').focus());
-    showDialog('cpu-level',restart?'Replay the opening':'CPU opponent',
-      window.VersusRulebook.cpuSheet(cpuLevels,level,restart,!restart || matchConfig?.ledgeTrapStart || matchConfig?.wideReturn));
-    document.querySelector('[data-cpu="' + level + '"]').focus({preventScroll:true});
+    window.VersusRulebook.cpuSheet({showDialog,restart,browse:browse===true,level:restart?world.cpuLevel:settings.cpuLevel,
+      ledge:matchConfig?.ledgeTrapStart || matchConfig?.wideReturn,hero:restart?world.dogs[0].kind:settings.p1,rival:settings.p2});
   }
   $('cpu-level').onclick = showCpuLevels;
   function eventUI(){
@@ -4226,7 +4225,7 @@
     FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
     PadFeedback:'pad-feedback.js?v=depot-duo-1',StickCalibration:'stick-calibration.js?v=1',CouchControllers:'couch-controllers.js?v=1',
     PlayerProfiles:'player-profiles.js?v=rumble-1',
-    VersusRulebook:'versus-rules.js?v=corner-roll-1',
+    VersusRulebook:'versus-rules.js?v=rival-board-1',
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=arena-board-1',
     ComboLab:'combo-lab.js?v=drop-aerial-1', FinishTools:'finish-tools.js?v=cup-defense-1',
@@ -4243,7 +4242,7 @@
       versusStylesheet=new Promise((resolve,reject)=>{
         const link=document.createElement('link');
         link.rel='stylesheet';
-        link.href='./versus-select.css?v=cup-rematch-1';
+        link.href='./versus-select.css?v=rival-board-1';
         link.onload=()=>{versusStyled=true;resolve();};
         link.onerror=()=>{
           link.remove();versusStylesheet=null;
@@ -6633,6 +6632,8 @@
     if(arena==='events' && hash.startsWith('#solo/'))return eventBoard(form);
     if(Object.hasOwn(fighters,arena) && Object.hasOwn(specialInputs,form) && hash==='#moves/'+arena+'/'+form){
       showHome(false);showSpecialPreview({kind:arena,side:form,page:'home',paused:false});
+    }else if(hash==='#solo/rivals'){
+      settings.mode='solo';toLobby();showCpuLevels(true);
     }else if(hash==='#solo/arenas' || hash==='#local/arenas'){
       settings.mode=hash.startsWith('#local')?'local':'solo';editing=0;toLobby();chooseArena();
     }else if(hash==='#local/stage-run' || hash==='#solo/stage-run'){

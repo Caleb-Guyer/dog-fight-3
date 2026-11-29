@@ -349,48 +349,95 @@
     };
     if(local && focusDamage)$('damage-0').focus();else choice.focus({preventScroll:true});
   }
-  function cpuSheet(cpuLevels,level,restart,showGuards) {
-    const tells={pip:'Catches jumps with Scissor Kick',brisket:'Meets early climbs with Haymaker',
-      noodle:'Spaces Lead Snap to hit with the knot',clover:'Fires Line Drive across the ledge'};
-    const returns={pip:'Jump in place and tap Attack to meet Double Pounce.',
-      brisket:'Hold Shield at the lip as Shoulder Charge comes through.',
-      noodle:'Wait for the rope to catch. Jumping out puts you in Slingshot range.',
-      clover:'Watch the disc. Clover can follow it past the ledge.'};
-    const dogs=(tips,attribute)=>'<div class="cpu-choices">'+Object.entries(tips).map(([kind,tell])=>
-      '<button type="button" '+attribute+'="'+kind+'"><strong>'+window.DogFight.fighters[kind].name+
-      '</strong><span>'+tell+'</span></button>').join('')+'</div>';
-    const ledgeChoices=showGuards?'<h3>Ledge guards</h3><p>Start a three-stock fight hanging from the ledge at 120%. Choose your Rival.</p>'+
-      dogs(tells,'data-ledge-guard')+'<h3>Guard the return</h3><p>You hold the ledge. Your Rival starts far offstage at 60% with a jump in reserve. Both dogs have three stocks.</p>'+
-      dogs(returns,'data-returner'):'';
-    const choices = Object.entries(cpuLevels).map(([id, cpu]) =>
-      '<button type="button" data-cpu="' + id + '" aria-pressed="' + (level === id) + '">' +
-      '<strong>' + cpu.name + '</strong><span>' + cpu.tip + '</span></button>').join('');
-    return (restart ? '<p>Choose an opponent to replay this match from the same opening.</p>' : '') +
-      '<div class="cpu-choices">' + choices + '</div>' + (restart ? '' :
-        '<p>Rival watches how you leave shield. In a set, it remembers between games.</p>' +
-        '<div class="dialog-actions"><button class="utility" data-do="shield-read-match">Try Rival · Pip vs. Noodle</button>' +
-        '<button class="utility" data-do="shield-read-set">Play a Rival set · Pip vs. Noodle</button>' +
-        '<button class="utility" data-do="cut-off-clover">Intercept Clover · Pip vs. Clover</button></div>' +
-        '<h3>Defend the stock return</h3><p>You just took a stock. Your opponent rides the lift down over you. Shield after their paws leave the lift to block the falling aerial. Hold Shield from GO and they can land beside you and grab.</p>'+
-        '<button class="utility" data-do="lift-fight">Face the returning Rival</button>'+
-        '<p>On Bandstand, you return above Rival. Drop as the lift lights up to take the high platform. Ride it to the end and watch for a jab as your last tag fades.</p>'+
-        '<button class="utility" data-do="return-perch">Take the top platform</button>'+
-        '<h3>Under the picnic bench</h3><p>Your Rival is overhead. Show Shield early and they can drop to grab you. Shield after they drop to block an aerial. If they land empty, jump or dodge the grab.</p>'+
-        '<button class="utility" data-do="perch-fight">Fight under the bench</button>'+
-        '<h3>Make Haymaker miss</h3><p>Brisket has already let his punch go. As Pip, dash left at GO, let the punch pass, then run back in and tap Attack. Switch dogs to see Rival Pip’s timing.</p>' +
-        '<div class="dialog-actions"><button class="utility" data-do="dash-back-bait">Dodge the punch as Pip</button>' +
-        '<button class="utility" data-do="dash-back-watch">Face Rival Pip as Brisket</button></div>' +
-        '<p>Pip has seen Haymaker miss once. Hold Smash through GO, watch his front foot, then release as he steps toward you. Wait too long and he can grab you.</p>' +
-        '<button class="utility" data-do="dash-back-delay">Catch Pip stepping in</button>' +
-        '<details><summary>Fight from the corner</summary><p>Start at the left edge as Pip. Hold Shield + Right at GO to roll past Haymaker. Tap Attack as Pip turns back toward Brisket.</p>'+
-        '<div class="dialog-actions"><button class="utility" data-do="dash-back-corner">Roll through as Pip</button>'+
-        '<button class="utility" data-do="dash-back-corner-rival">Face a cornered Pip</button></div></details>'+
-        '<h3>Change your landing</h3><p>You are falling onto the train roof. Rival has seen the same tech twice. Tap Shield just before landing. Center the stick to plant, or hold a side to roll. The fight continues for three stocks.</p>'+
-        '<div class="dialog-actions"><button class="utility" data-do="landing-read" data-landing-read="stay">Rival expects you to stay</button>'+
-        '<button class="utility" data-do="landing-read" data-landing-read="through">Rival expects a roll through</button></div>'+
-        '<p>Escape Brisket’s grab at GO. On the top platform, steer across his up throw and air-dodge toward open ground. At the ledge, try a quick jab before his paws close.</p>' +
-        '<div class="dialog-actions"><button class="utility" data-do="throw-read-perch">Top platform · 110%</button>' +
-        '<button class="utility" data-do="throw-read-edge">Left ledge · 80%</button></div>') + ledgeChoices;
+  function cpuSheet({showDialog,restart,browse,level,ledge,hero,rival}){
+    const {cpuLevels,fighters}=window.DogFight;
+    const topicNames={footwork:'Footwork',pressure:'Shield pressure',platforms:'Platforms & respawns',
+      landings:'Landings & throws',escape:'Escape the ledge',guard:'Guard the return'};
+    const topicHints={footwork:'Dodge and punish Haymaker.',pressure:'Vary your escape after a block.',
+      platforms:'Fight above and below a platform.',landings:'Mix up your landing or escape a grab.',
+      escape:'Start hanging from the edge at 120%.',guard:'Meet an offstage Rival on the way back.'};
+    const $=id=>document.getElementById(id);
+    function focus(el){
+      $('dialog').scrollTop=0;
+      el.focus();
+    }
+    function difficulty(back=false){
+      const choices=Object.entries(cpuLevels).map(([id,cpu])=>
+        '<button type="button" data-cpu="'+id+'" aria-pressed="'+(level===id)+'"><strong>'+cpu.name+'</strong><span>'+cpu.tip+'</span></button>').join('');
+      showDialog('cpu-level',restart?'Replay the opening':'CPU opponent',(restart?'<p>Choose a CPU level to restart this fight.</p>':'')+
+        '<div class="cpu-choices">'+choices+'</div>'+(!restart || ledge?
+          '<button type="button" id="rival-browse" class="utility">'+(restart?'Ledge matchups':'Rival matchups')+' <span aria-hidden="true">›</span></button>':''));
+      const browser=$('rival-browse');
+      if(browser)browser.onclick=()=>topics();
+      focus(back && browser || document.querySelector('[data-cpu="'+level+'"]'));
+    }
+    function sheet(title,content,back,label){
+      showDialog('rival-matchups',title,content+'<button type="button" id="rival-back" class="utility">‹ '+label+'</button>',false);
+      $('rival-back').onclick=back;
+    }
+    function topics(previous){
+      const ids=restart?['escape','guard']:Object.keys(topicNames);
+      const cards=ids.map(id=>'<button type="button" data-rival-topic="'+id+'"><canvas width="76" height="58" aria-hidden="true"></canvas><span><strong>'+topicNames[id]+
+        '</strong><small>'+topicHints[id]+'</small></span></button>').join('');
+      sheet(restart?'Ledge matchups':'Rival matchups','<div class="rival-topics">'+cards+'</div>',()=>difficulty(true),'CPU levels');
+      const root=document.querySelector('.rival-topics');
+      const poses={footwork:['pip','skid'],pressure:['brisket','shield'],platforms:['clover','fall'],
+        landings:['pip','waveland'],escape:['noodle','ledgeClimb'],guard:['clover','cloverLineDrive']};
+      for(const card of root.children){
+        const [dog,pose]=poses[card.dataset.rivalTopic];
+        window.DogArt.draw(card.querySelector('canvas').getContext('2d'),dog,34,48,{pose,scale:.53,phase:.5});
+      }
+      root.onclick=e=>{
+        const topic=e.target.closest('[data-rival-topic]')?.dataset.rivalTopic;
+        if(topic)fights(topic);
+      };
+      focus(root.querySelector('[data-rival-topic="'+(previous || ids[0])+'"]'));
+    }
+    function fights(topic){
+      const bout=(attrs,title,tip,p1=hero,p2=rival)=>'<button class="rival-bout" type="button" '+attrs+'>'+
+        '<img alt="" width="52" height="52" src="'+window.DogArt.portrait(p2)+'"><span><strong>'+title+'</strong>'+
+        '<small class="rival-seats"><span>You · '+fighters[p1].name+'</span><span>Rival · '+fighters[p2].name+'</span></small>'+
+        '<small class="rival-cue">'+tip+'</small></span></button>';
+      const fight=(action,title,tip,p1,p2)=>bout('data-do="'+action+'"',title,tip,p1,p2);
+      let rows;
+      switch(topic){
+        case 'footwork':
+          rows=fight('dash-back-bait','Dodge the punch','Dash left at GO, then run back in and tap Attack.','pip','brisket')+
+            fight('dash-back-watch','Face Rival Pip','Watch Pip dash back from your Haymaker.','brisket','pip')+
+            fight('dash-back-delay','Catch Pip stepping in','Hold Smash. Release when Pip steps toward you.','brisket','pip')+
+            fight('dash-back-corner','Roll through as Pip','Shield + Right at GO. Jab as you turn back.','pip','brisket')+
+            fight('dash-back-corner-rival','Face a cornered Pip','See how Pip answers Haymaker at the edge.','brisket','pip');
+          break;
+        case 'pressure':
+          rows=fight('shield-read-match','Fight Noodle','Change how you escape after blocking his lead.','pip','noodle')+
+            fight('shield-read-set','Play a Rival set','Noodle remembers repeated escapes between games.','pip','noodle')+
+            fight('cut-off-clover','Intercept Clover','Catch Clover on her approach to your shield.','pip','clover');
+          break;
+        case 'platforms':
+          rows=fight('lift-fight','Face the returning Rival','Watch for a falling aerial or an empty landing into a grab.')+
+            fight('return-perch','Take the top platform','Drop from the lift as its lights turn mint.')+
+            fight('perch-fight','Fight under the bench','Watch the drop, then shield the aerial or jump the grab.');
+          break;
+        case 'landings':
+          rows=bout('data-do="landing-read" data-landing-read="stay"','Rival expects you to stay','Hold a side and tap Shield just before landing.')+
+            bout('data-do="landing-read" data-landing-read="through"','Rival expects a roll through','Center the stick and tap Shield to land in place.')+
+            fight('throw-read-perch','Escape the up throw','Start at 110% on the top platform. Steer away and air dodge.','pip','brisket')+
+            fight('throw-read-edge','Interrupt the ledge grab','Start at 80%. Jab before Brisket closes his paws.','pip','brisket');
+          break;
+        default:{
+          const returning=topic==='guard';
+          const cues=returning?['Jump and attack as Double Pounce approaches.','Shield at the lip against Shoulder Charge.',
+            'Wait for the rope to catch before intercepting.','Watch the disc. Clover can chase it past the ledge.']:
+            ['Scissor Kick catches jumps. Try a ledge attack.','Haymaker catches an early climb. Try jumping.',
+            'Lead Snap covers your landing. Roll in to close the gap.','Jump over Line Drive and steer back onstage.'];
+          rows=['pip','brisket','noodle','clover'].map((id,i)=>bout((returning?'data-returner':'data-ledge-guard')+'="'+id+'"',
+            (returning?'Intercept ':'Get past ')+fighters[id].name,cues[i],hero,id)).join('');
+        }
+      }
+      sheet(topicNames[topic],'<div class="rival-bouts">'+rows+'</div>',()=>topics(topic),restart?'Ledge matchups':'Rival matchups');
+      focus(document.querySelector('.rival-bout'));
+    }
+    if(browse)topics();else difficulty();
   }
   function controlsTable(networkGame,settings,keyboard,padFor,strikeKeys,nativeScreen,startName=()=>"Start") {
     const row=(title,key,pad)=>{

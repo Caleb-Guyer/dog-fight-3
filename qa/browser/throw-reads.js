@@ -45,6 +45,7 @@ async function play(browser, device) {
     }
     await press('[data-do=lobby]');
     await press('#cpu-level');
+    await press('#rival-browse');await press('[data-rival-topic=landings]');
     await press('[data-do=throw-read-edge]');
     await page.clock.runFor(2150);
     let finger;

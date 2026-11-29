@@ -18,6 +18,7 @@ async function main() {
     await require('./recovery-inset.js').recoveryInset(browser,site);
     await require('./grab-display.js').practice(browser,site);
     for(const device of ['keyboard','touch','controller']){
+      await require('./rival-menu.js').rivalMenu(browser,device,site);
       await lastStockPractice(browser,device,site+'#arcade/last-stock');
       await playRush(browser,device,site);
       console.log('::notice title=Published last-stock practice::'+device+' completed fighter select, loss, retry, win and round two.');

@@ -195,7 +195,7 @@ async function play(browser,device,publicSite) {
     }
     async function opening(role) {
       await choose('#pause'); await choose('[data-do=lobby]'); await choose('#cpu-level');
-      if(role.startsWith('corner'))await choose('details:has([data-do=dash-back-corner]) > summary');
+      await choose('#rival-browse');await choose('[data-rival-topic=footwork]');
       await choose('[data-do=dash-back-'+role+']');
       await page.evaluate(()=>{window.live=null;});
       await page.clock.runFor(2050);
@@ -217,7 +217,11 @@ async function play(browser,device,publicSite) {
     assert((await damage())[1]>20,device+' caught the step');
     await choose('#pause');await choose('[data-do=rematch]');await page.clock.runFor(3050);
     assert.deepEqual(await damage(),[7,0],device+' early release');
-    await choose('#pause');await choose('[data-do=lobby]');await choose('#cpu-level');await choose('[data-do=lift-fight]');
+    async function openTopic(topic){
+      await choose('#pause');await choose('[data-do=lobby]');await choose('#cpu-level');
+      await choose('#rival-browse');await choose('[data-rival-topic='+topic+']');
+    }
+    await openTopic('platforms');await choose('[data-do=lift-fight]');
     await page.evaluate(()=>{window.live=null;});await page.clock.runFor(2050);await advanceTo(28);
     assert.deepEqual(await page.evaluate(()=>live.dogs.map(f=>f.stocks)),[3,2]);
     await hold('shield',true);await advanceTo(55);
@@ -226,7 +230,7 @@ async function play(browser,device,publicSite) {
     await page.evaluate(()=>{window.live=null;});await page.clock.runFor(2050);await advanceTo(2);
     await hold('shield',true);await advanceTo(55);await hold('shield',false);
     assert.deepEqual(await page.evaluate(()=>contacts[0]),await page.evaluate(()=>['grabCatch',live.dogs[1].kit.grab]),device+' early shield');
-    await choose('#pause');await choose('[data-do=lobby]');await choose('#cpu-level');await choose('[data-do=return-perch]');
+    await openTopic('platforms');await choose('[data-do=return-perch]');
     await page.evaluate(()=>{window.live=null;});await page.clock.runFor(2050);await advanceTo(24);
     assert.deepEqual(await page.evaluate(()=>live.dogs.map(f=>f.stocks)),[2,3]);
     await hold('down',true);await advanceTo(26);await hold('down',false);await advanceTo(71);
@@ -242,7 +246,7 @@ async function play(browser,device,publicSite) {
     assert.deepEqual(await page.evaluate(()=>{
       const f=live.dogs[0];return [f.stockLift,f.attack?.moveId===f.kit.air.neutral,f.shortHopFlight,f.vy<0,f.jumps];
     }),[null,true,true,true,1],device+' short hop and aerial across separate return frames');
-    await choose('#pause');await choose('[data-do=lobby]');await choose('#cpu-level');await choose('[data-do=perch-fight]');
+    await openTopic('platforms');await choose('[data-do=perch-fight]');
     for(const choice of ['late','early','jump']){
       if(choice!=='late'){await choose('#pause');await choose('[data-do=rematch]');}
       await page.evaluate(()=>{window.live=null;});await page.clock.runFor(2050);await advanceTo(2);
@@ -266,7 +270,8 @@ async function play(browser,device,publicSite) {
     assert.deepEqual(await page.evaluate(()=>contacts[0]),['hit','pipJab'],device+' planted and jabbed the missed read');
     assert.equal((await damage())[0],45);
     await choose('#pause');assert.match(await page.locator('#dialog-body').textContent(),/covered a tech roll through/);
-    await choose('[data-do=lobby]');await choose('#cpu-level');await choose('[data-landing-read=stay]');
+    await choose('[data-do=lobby]');await choose('#cpu-level');await choose('#rival-browse');
+    await choose('[data-rival-topic=landings]');await choose('[data-landing-read=stay]');
     await page.evaluate(()=>{window.live=null;});await page.clock.runFor(2050);await advanceTo(4);
     await hold('shield',true);await advanceTo(12);await hold('shield',false);await advanceTo(28);
     assert.deepEqual(await page.evaluate(()=>contacts[0]),await page.evaluate(()=>['hit',live.dogs[1].kit.tilts.down]),device+' repeated the read');
