@@ -29,6 +29,33 @@ for(const kind of Object.keys(window.YardCup.courses))test(kind+' can replay a C
   assert.deepEqual(battle.matchCard,originalCard);assert.equal(battle.random.state,seed);
 });
 
+for(const kind of ['noodle','clover'])test(kind+' can escape the hit that took the final stock in a three-stock Cup',()=>{
+  const battle=new Battle(window.YardCup.stockBout(kind,0,0),undefined,seededRandom(17));
+  const tape=new FinishTape(true),left={...idleInput,x:-1};
+  while(battle.end===null && tape.count<2400){
+    tape.record(battle,left,idleInput);battle.step(1/60,left,idleInput);tape.captureKnockouts(battle);
+  }
+  assert.equal(battle.end,1);
+  const clip=tape.knockouts.at(-1),plan=find(clip.tape);
+  assert.equal(clip.losses[0].remaining,0);assert.equal(clip.losses[0].zone,'bottom');
+  if(kind==='clover'){
+    assert.equal(plan.meteor,'pipPogo');assert.match(coach.instruction(plan,a=>a),/break out of Pogo Paw/);
+    assert(plan.upAt>plan.jumpAt);
+  }else{
+    assert(plan.aim);assert.match(coach.instruction(plan,a=>a),/As the hit releases/);
+  }
+  const events=[];
+  const trial=coach.attempt(clip.tape,plan,(name,e)=>{if(e.f?.index===0)events.push(name);});
+  while(!trial.outcome){
+    const tick=trial.frame-plan.start,input=coach.controls(plan,tick);
+    assert.equal(coach.gate(plan,tick,input,a=>a,trial.battle.dogs[0]),'');
+    trial.step(input);
+  }
+  assert.equal(trial.outcome,'landed');assert.equal(trial.battle.dogs[0].stocks,1);
+  assert(events.includes(kind==='clover'?'meteorCancel':'launchDI'));
+  assert.equal(battle.dogs[0].stocks,0);
+});
+
 function landingRoute(clip,launch){
   const search=coach.searchLaunch(clip.tape,launch,clip.returnTape);
   let next;

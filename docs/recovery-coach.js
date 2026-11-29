@@ -83,6 +83,10 @@
   }
   function routeFrom(tape,start,dir,options,slot,follow) {
     const plan={slot,start,dir,jumpAt:options.jump?0:null,upAt:options.up && !options.jump?0:null};
+    if(options.meteor){
+      plan.meteor=options.meteor;
+      if(options.jump && options.up)plan.upAt=15;
+    }
     if(options.dodge)plan.dodge=options.dodge;
     if(options.technique)plan.technique=options.technique;
     const p=attempt(tape,plan,undefined,follow), f=p.battle.dogs[slot];
@@ -106,19 +110,23 @@
     const original=tape?.length && tape.playback();
     if (!original || !original.battle.matchCard || ![0,1].includes(slot) ||
       !(original.battle.mode==='local' || original.battle.mode==='solo' && slot===0)) return null;
-    let samples=[], lastFall=-1;
+    let samples=[], lastFall=-1, launch;
+    original.battle.emit=(name,e)=>{
+      if(name==='launchDI' && e.f.index===slot)launch={slot,frame:original.frame+1};
+    };
     while (original.frame<original.length) {
       const b=original.battle, f=b.dogs[slot], deck=nearestDeck(b,f);
-      if (f.ground>=0 || f.ledge || f.stockLift) samples=[];
+      if (f.ground>=0 || f.ledge || f.stockLift){samples=[];launch=null;}
       const dir=deck && (f.x<deck.x1?1:f.x>deck.x2?-1:0);
-      if (dir && f.ground<0 && !f.ledge && !f.grip && !f.stun && !f.tumble && !f.attack && !f.airDodge &&
+      const meteor=window.DogFight.canCancelMeteor(f)?f.tumble.meteor:null;
+      if (dir && f.ground<0 && !f.ledge && !f.grip && (meteor || !f.stun && !f.tumble) && !f.attack && !f.airDodge &&
           !f.stockLift && !f.respawning && !f.floorAction && !f.jumpSquat && !f.impactLag && !f.ledgeTrump &&
           !f.wallAction) {
         const depth=f.y-deck.y, gap=dir>0?deck.x1-f.x:f.x-deck.x2;
         const input=b.lastDodgeInput(f,deck);
         const dodge=input && {x:input.x,y:input.y}, last=samples.at(-1);
-        if(!last || original.frame-last.start>=6 || (dodge && (last.dodge?.x!==dodge.x || last.dodge?.y!==dodge.y)))
-          samples.push({start:original.frame,dir,dodge,score:Math.abs(depth-36)+Math.abs(gap-68)*.35});
+        if(meteor || !last || original.frame-last.start>=6 || (dodge && (last.dodge?.x!==dodge.x || last.dodge?.y!==dodge.y)))
+          samples.push({start:original.frame,dir,dodge,meteor,score:Math.abs(depth-36)+Math.abs(gap-68)*.35});
       }
       const before=b.matchCard.losses.length;
       original.step();
@@ -126,7 +134,7 @@
         const loss=b.matchCard.losses.slice(before).find(l=>l.slot===slot);
         if(loss){
           if(loss.zone==='bottom')lastFall=original.frame;
-          if(original.frame<original.length)samples=[];
+          if(original.frame<original.length){samples=[];launch=null;}
         }
       }
       if (original.frame%40===0) yield;
@@ -136,14 +144,16 @@
     const technique=techniques[original.battle.dogs[slot].kind];
     const returns=[{},{jump:true},{up:true},{jump:true,up:true}];
     if(technique)returns.push({up:true,technique},{jump:true,up:true,technique});
-    for (const {start,dir,dodge} of samples) {
-      for (const options of dodge?[{},{dodge},{dodge,roll:true}]:returns) {
+    for (const {start,dir,dodge,meteor} of samples) {
+      const optionsForFall=meteor?[{meteor,jump:true},{meteor,up:true},{meteor,jump:true,up:true}]:
+        dodge?[{},{dodge},{dodge,roll:true}]:returns;
+      for (const options of optionsForFall) {
         const plan=routeFrom(tape,start,dir,options,slot,follow);
         if (plan) return plan;
         yield;
       }
     }
-    return null;
+    return launch?yield* searchLaunch(tape,launch,follow):null;
   }
 
   function* searchLaunch(tape,launch,follow) {
@@ -195,6 +205,11 @@
 
   function instruction(plan,label) {
     const direction=label(plan.dir>0?'right':'left');
+    if(plan.meteor){
+      const up=label('up')+' + '+label('special'),cancel=plan.jumpAt===null?up:label('jump');
+      return 'Hold '+direction+' and tap '+cancel+' to break out of '+window.DogFight.moves[plan.meteor].label+'. '+
+        (plan.jumpAt!==null && plan.upAt!==null?'Use '+up+' while rising. ':'')+'Keep steering toward the stage.';
+    }
     if(plan.aim){
       const opener=plan.releaseInput?'Your selected stick position plays on the release frame. Then hold '+direction+'. ':
         'As the hit releases, aim '+stickName(plan.aim,label)+'. Then hold '+direction+'. ';
@@ -348,7 +363,7 @@
       if(!plan){el('recovery-route').textContent=launch?.chosenAim?'The tested follow-ups with this stick position ended offstage. Go back to compare another angle.':launch?'None of the tested launch angles and follow-ups got this stock back onstage. In the replay, try defending before the hit.':'No landing found from the available recovery positions in this clip. Try an earlier frame in the match replay.';return;}
       const battle=tape.playback(plan.start).battle, dog=battle.dogs[slot], where=el('recovery-position');
       where.textContent=(battle.mode==='local'?'P'+(slot+1)+' · ':'')+dog.stats.name+' · '+Math.round(dog.damage)+'% · '+
-        (launch?'Impact to landing · '+(plan.end-plan.start)+' frames':(plan.dir>0?'Left':'Right')+' of the ledge · '+dog.jumps+' air '+(dog.jumps===1?'jump':'jumps'));
+        (plan.aim?'Impact to landing · '+(plan.end-plan.start)+' frames':(plan.dir>0?'Left':'Right')+' of the ledge · '+dog.jumps+' air '+(dog.jumps===1?'jump':'jumps'));
       where.hidden=false;
       el('recovery-route').textContent=instruction(plan,label)+(battle.mode==='local'?
         ' Use P1 controls. '+battle.dogs[1-slot].stats.name+' repeats the recorded inputs, then releases the controls when the recording ends.':'');
