@@ -196,3 +196,41 @@ test('a late change in drift can bait the counter, and old Cup recordings replay
   assert.deepEqual(counterExchange('clover',n=>n<2?1:-1),miss);
   assert.deepEqual(counterExchange('clover',-1,{legacy:true}),miss);
 });
+
+function orbitRound(position,controls,legacy=false) {
+  const defend=position==='guardOrbit', log=[];
+  const w=new Battle({...config,mode:'solo',cpuLevel:'rival',p1:defend?'pip':'clover',p2:defend?'clover':'pip',
+    platformCounter:position},(name,e)=>{
+    if(name==='hit' || name==='block')log.push([name,e.moveId,e.secondBeat]);
+    if(name==='platformDrop' && e.fromShield)log.push(['drop',e.f.index]);
+  },seededRandom(42));
+  if(legacy)delete w.bot.multiGuard;
+  const tape=new window.DogFight.FinishTape();
+  for(let n=0;n<35;n++){
+    const first=input(controls(log));
+    tape.record(w,first,idleInput);w.step(dt,first,idleInput);
+  }
+  const replay=tape.playback(tape.length).battle;
+  assert.deepEqual(replay.dogs,w.dogs);assert.deepEqual(replay.matchCard,w.matchCard);
+  assert.deepEqual(w.dogs.map(d=>d.stocks),[3,3]);
+  return log;
+}
+const firstOrbit=['block','cloverOrbit',false],lastOrbit=['block','cloverOrbit',true];
+test('Rival covers both beats of Orbit and drops with Pogo Paw, while outward drift slips past the reply',()=>{
+  const opening=[firstOrbit,lastOrbit,['drop',1]];
+  assert.deepEqual(orbitRound('orbit',()=>({})),[...opening,['hit','pipPogo',undefined]]);
+  assert.deepEqual(orbitRound('orbit',()=>({x:-1})),opening);
+  assert.deepEqual(orbitRound('orbit',()=>({}),true).slice(0,2),[firstOrbit,['hit','cloverOrbit',undefined]]);
+});
+test('Pip can punish the second block using the same inputs as Rival, or get caught leaving after the first',()=>{
+  const defend=beats=>log=>({shield:true,...(log.filter(e=>e[0]==='block').length>=beats?{x:1,y:1,attack:true}:{})});
+  assert.deepEqual(orbitRound('guardOrbit',defend(2)),[firstOrbit,lastOrbit,['drop',0],['hit','pipPogo',undefined]]);
+  assert.deepEqual(orbitRound('guardOrbit',defend(1)).slice(0,3),[firstOrbit,['drop',0],['hit','cloverOrbit',undefined]]);
+});
+test('the Rival holds for a grounded second strike only while its real hitbox can reach the shield',()=>{
+  const w=new Battle(config),[pip,guard]=w.dogs;
+  Object.assign(pip,{x:570,ground:0,y:w.terrain[0].y,face:1});
+  Object.assign(guard,{x:620,ground:0,y:w.terrain[0].y,face:-1});
+  for(let n=0;n<20 && pip.attack?.hitBeat!==0;n++)w.step(dt,input({special:n===1}),input({shield:true}));
+  assert(w.secondBeatThreat(guard,pip));guard.x+=170;assert.equal(w.secondBeatThreat(guard,pip),false);
+});

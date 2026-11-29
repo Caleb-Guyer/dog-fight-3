@@ -36,7 +36,7 @@
     noodleTail: 'Catch them at the very tip of the tail to send them skimming offstage.',
     noodleLoop: 'Hook a rival high above your head with the rope.',
     noodleHook: 'Reach below the platform and pull a rival upward toward you.',
-    cloverOrbit: 'The disc circles twice. Stay close to land both beats.',
+    cloverOrbit: 'The disc circles twice. Stay close for both hits, or drift out after the first block to bait a counter.',
     cloverFore: 'The leading rim sends the rival outward. Brush them with the end of the sweep for a lift into Disc Tap.',
     cloverBack: 'The broad face of the disc sends the rival out. Scoop them on its upper rim to loft them for a chase.',
     cloverVolley: 'An upward disc swipe. Use it immediately after jumping out of Set Point.',
@@ -297,7 +297,7 @@
         groundRows +
         '</ul><h3 class="guide-section">On a platform</h3><ul class="move-rows">' +
         guideMoveRow({ label: 'Shield drop', hint: 'Raise Shield, then tap either lower diagonal. Tap Attack with it for ' +
-          moves[kit.air.down].label + ', or aim another aerial as you fall. Try it against the up air in Training → Platform practice.' },
+          moves[kit.air.down].label + ', or aim another aerial as you fall. Against Clover’s Orbit, wait for the second spark.' },
           'Hold Shield, then ↙ or ↘', 'platformDrop', 'defense') +
         '</ul><h3 class="guide-section">Shield coverage</h3><ul class="move-rows guide-coverage">' +
         guideMoveRow({ label: 'Tilt shield', hint: 'Shift the bubble toward a low sweep, high aerial or incoming disc. A hit that reaches an exposed part of your dog deals its normal damage. Try Guard low and Guard high in Shield practice.' },

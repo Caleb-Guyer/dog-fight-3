@@ -38,6 +38,52 @@ async function play(browser,device,publicSite) {
     }
     await page.clock.install({time:new Date('2030-01-01T00:00:00Z')});
     await page.clock.pauseAt(new Date('2030-01-01T00:00:05Z'));
+    async function guardOrbit(site){
+      await page.goto(site+'?two-beats#solo/platform-counter/guard');
+      await page.locator('#match').waitFor();
+      await page.evaluate(()=>{
+        const step=DogFight.Battle.prototype.step;
+        DogFight.Battle.prototype.step=function(...args){
+          if(!window.orbitFight){
+            window.orbitFight=this;window.beats=[];window.blocks=[];
+            const emit=this.emit;
+            this.emit=(name,e)=>{
+              if(name==='block')beats.push(e.secondBeat?'second':'first');
+              if(name==='platformDrop' && e.fromShield)beats.push('drop');
+              if(name==='hit')beats.push(e.moveId);
+              emit(name,e);
+            };
+          }
+          return step.apply(this,args);
+        };
+        const add=DogFightView.FightView.prototype.add;
+        DogFightView.FightView.prototype.add=function(type,x,y,color,duration,size,...rest){
+          if(type==='block' && window.blocks)blocks.push(size);
+          return add.call(this,type,x,y,color,duration,size,...rest);
+        };
+      });
+      await hold('shield',true);await page.clock.runFor(1950);
+      for(let i=0;i<100 && !await page.evaluate(()=>window.beats?.includes('second'));i++)await page.clock.runFor(16);
+      assert.deepEqual(await page.evaluate(()=>beats),['first','second'],device+' blocked both beats');
+      if(touch){
+        const points=[fingers.get('shield')];
+        for(const [i,action] of ['down-right','attack'].entries()){
+          const r=await page.locator('[data-touch='+action+']').boundingBox();
+          points.push({id:20+i,x:r.x+r.width/2,y:r.y+r.height/2});
+        }
+        await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points});
+      }else{
+        for(const key of ['right','down','attack'])await hold(key,true);
+      }
+      await page.clock.runFor(220);
+      assert.deepEqual(await page.evaluate(()=>beats.slice(0,4)),['first','second','drop','pipPogo'],device+' timed the return');
+      const sizes=await page.evaluate(()=>blocks);
+      assert(sizes.length>=2 && sizes[1]>sizes[0],device+' finishing block has a larger spark');
+      assert.deepEqual(await page.evaluate(()=>orbitFight.dogs.map(f=>[f.kind,f.stocks])),[['pip',3],['clover',3]]);
+      if(touch){await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});fingers.clear();}
+      else for(const key of ['right','down','attack','shield'])await hold(key,false);
+    }
+    await guardOrbit(publicSite || 'http://127.0.0.1:8080/');
     async function blockTheRush(site){
       await page.goto(site+'?catch#solo/block-the-rush/pip');
       await page.locator('#match').waitFor();
