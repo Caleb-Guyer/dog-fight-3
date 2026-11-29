@@ -285,7 +285,35 @@ async function lastStockPractice(browser,device='keyboard',entry=root+'#arcade/l
     await hold('left',6500);
     await page.getByRole('heading',{name:'Round 1 lost'}).waitFor();
     await checkResult('Retry round 1');
+    assert.equal(await page.locator('.cup-result .winner p').innerText(),'Fell at 125% with an air jump left.');
     if(touch){await page.setViewportSize(landscape);await page.clock.runFor(64);await checkResult('Retry round 1');}
+    if(pad)await press(15);
+    await confirm(action('cup-sheet'));
+    if(pad)await action('cup-recovery').focus();
+    await confirm(action('cup-recovery'));
+    await page.locator('#recovery-back').waitFor();
+    for(let i=0;i<30 && !await page.locator('#recovery-play').isVisible();i++)await page.clock.runFor(80);
+    assert.match(await page.locator('#recovery-route').textContent(),/air jump/);
+    await confirm(page.locator('#recovery-play'));await page.clock.runFor(1300);
+    if(touch){
+      const points=await Promise.all(['right','jump'].map((move,i)=>page.locator('[data-touch='+move+']').evaluate((el,id)=>{
+        const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+        if(!el.contains(document.elementFromPoint(x,y)))throw Error(el.dataset.touch+' is covered');
+        return {x,y,id};
+      },i+1)));
+      await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points});
+    }else if(pad)await page.evaluate(()=>{cupStick(1);cupButton(0,true);});
+    else {await page.keyboard.down('d');await page.keyboard.down('Space');}
+    await page.clock.runFor(1550);
+    if(touch)await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    else if(pad){await page.evaluate(()=>{cupStick(0);cupButton(0,false);});await page.clock.runFor(48);}
+    else {await page.keyboard.up('d');await page.keyboard.up('Space');}
+    assert.equal(await page.locator('#dialog-title').textContent(),'Stock saved!',device+' recovered the recorded Cup stock');
+    await confirm(action('trial-results'));await page.getByRole('heading',{name:'Cup scorecard'}).waitFor();
+    assert.equal(await page.evaluate(()=>document.activeElement.dataset.do),'cup-recovery');
+    if(pad)await press(1);else await confirm(action('cup-return'));
+    if(pad)await press(14);
+    assert.deepEqual(await ledgers(),before);
     await confirm(action('cup-next'));await page.locator('#dialog').waitFor({state:'hidden'});
     await hold('smash',9500);
     assert.equal(await page.locator('#dialog-title').textContent(),'Round 1 clear',

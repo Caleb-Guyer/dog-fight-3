@@ -282,7 +282,7 @@
     if(plan.technique==='lasso' && !p.hooked)return 'The rope missed the edge. Aim up and cast while the lip is in reach.';
     return p.outcome==='fell'?'You crossed the blast line. Watch where the example turns toward the stage.':'Your dog was still fighting for a landing when time ran out.';
   }
-  function sheet(tape,{showDialog,back,play,label,shake,slot=0,follow,swap,chooseFighter,kind,projection,launch,compare},savedPlan) {
+  function sheet(tape,{showDialog,back,backLabel,play,label,shake,slot=0,follow,swap,chooseFighter,kind,projection,launch,compare},savedPlan) {
     showDialog('finish-recovery',launch?'Survive this launch':'Practice this recovery','<p id="recovery-position" class="clip-caption" hidden></p><p id="recovery-route" role="status">'+(launch?'Trying launch angles and returns…':'Checking the last fall…')+'</p>'+
       '<canvas id="clip-arena" width="640" height="360" role="img" aria-label="Recorded recovery position" hidden></canvas>'+
       '<p id="recovery-cue" role="status"></p><div class="dialog-actions"><button class="primary" id="recovery-play" hidden>Try this recovery</button>'+
@@ -291,7 +291,7 @@
       (projection?'Watch without input':'Watch my fall')+'</button>'+
       (compare?'<button class="utility" id="recovery-compare">Compare launch steering</button>':'')+
       (swap?'<button class="utility" id="recovery-swap">'+swap.title+'</button>':'')+
-      '<button class="utility" id="recovery-back">'+(swap?'Fight School':'Back')+'</button></div>'+
+      '<button class="utility" id="recovery-back">'+(backLabel || (swap?'Fight School':'Back'))+'</button></div>'+
       (chooseFighter?'<fieldset><legend>Practice a recovery</legend><div class="dialog-actions">'+
         [['','Last dodge'],['pip','Pip · Fence Hopper'],['brisket','Brisket · Kennel Cannon'],['noodle','Noodle · Ledge Lasso'],['clover','Clover · Disc Sail']].map(([id,name])=>
           '<button class="utility" data-recover-as="'+id+'" aria-pressed="'+(id===(kind || ''))+'">'+name+'</button>').join('')+'</div></fieldset>':''));
@@ -395,7 +395,7 @@
     return {config,...recordFall(battle)};
   }
   function actions(review){
-    const exit=review.rescue || review.launchLab?'Fight School':review.from==='pause'?'Back to fight':
+    const exit=review.rescue || review.launchLab?'Fight School':review.from==='pause'?'Back to fight':review.from==='cup'?'Back to Cup scorecard':
       ['card','archive'].includes(review.from)?'Back to match stats':'Back to results';
     return '<div class="dialog-actions"><button class="primary" data-do="trial-retry">Retry recovery</button>'+
       '<button class="utility" data-do="recovery-speed">'+(review.guided?'Try at match speed':'Guide my inputs')+'</button>'+

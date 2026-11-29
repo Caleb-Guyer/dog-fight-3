@@ -2,11 +2,32 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 global.window={};
 require('../docs/engine.js');
+require('../docs/arcade.js');
 require('../docs/match-review.js');
 require('../docs/recovery-coach.js');
 require('../docs/fight-school.js');
 const {Battle,FinishTape,kits,seededRandom,idleInput}=window.DogFight;
 const coach=window.RecoveryCoach;
+
+for(const kind of Object.keys(window.YardCup.courses))test(kind+' can replay a Cup loss and save the stock in practice',()=>{
+  const cup=window.YardCup;
+  const battle=new Battle({...cup.stockBout(kind,0,0),lastStockStart:true},undefined,seededRandom(17));
+  const tape=new FinishTape(true),left={...idleInput,x:-1};
+  for(let n=0;n<600 && battle.end===null;n++){
+    tape.record(battle,left,idleInput);battle.step(1/60,left,idleInput);tape.captureKnockouts(battle);
+  }
+  assert.equal(battle.end,1);
+  const clip=tape.knockouts.at(-1),loss=clip.losses.find(l=>l.slot===0);
+  assert.deepEqual([loss.zone,loss.remaining,loss.frame],['bottom',0,battle.matchFrames]);
+  const plan=find(clip.tape),originalCard=structuredClone(battle.matchCard),seed=battle.random.state;
+  assert.ok(plan,'a playable landing exists');
+  const trial=coach.attempt(clip.tape,plan);
+  while(!trial.outcome)trial.step(coach.controls(plan,trial.frame-plan.start));
+  assert.equal(trial.outcome,'landed');
+  assert.equal(trial.battle.dogs[0].stocks,1);
+  assert.equal(battle.dogs[0].stocks,0);
+  assert.deepEqual(battle.matchCard,originalCard);assert.equal(battle.random.state,seed);
+});
 
 function landingRoute(clip,launch){
   const search=coach.searchLaunch(clip.tape,launch,clip.returnTape);

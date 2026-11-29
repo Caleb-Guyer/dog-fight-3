@@ -1671,9 +1671,14 @@
         if(resume)showPause(false);
       }});
   }
+  function finalCupFall(){
+    if(!cupAttempt?.settled || world.mode!=='solo' || world.end!==1)return null;
+    const clip=knockoutClips(world).at(-1);
+    return clip?.losses.some(l=>l.slot===0 && l.zone==='bottom' && l.remaining===0 && l.frame===world.matchFrames)?clip:null;
+  }
   function showCupSchedule(){
     window.VersusRulebook.cupScheduleSheet(cupAttempt,cupShown,{showDialog,stageName,stockLabel,cardTime,
-      cardButton:world.matchCard?cardButton:'',hasReplay:finishTape?.length && finishTape.reel,focus:cupAttempt.scoreAction});
+      cardButton:world.matchCard?cardButton:'',hasReplay:finishTape?.length && finishTape.reel,hasFall:!!finalCupFall(),focus:cupAttempt.scoreAction});
   }
   function returnFromCupSchedule(){
     cupAttempt.scoreAction=null;
@@ -2398,7 +2403,7 @@
     if(!window.RecoveryCoach)return waitForDispatch('Practice this recovery',()=>loadDispatch('RecoveryCoach'),()=>recoverySheet(review,plan),back);
     const device=promptDevice(getPads());
     const label=a=>device===0?keyFor(0,a):device===1 && !['left','right','up','down'].includes(a)?padFor(0,a):a[0].toUpperCase()+a.slice(1);
-    window.RecoveryCoach.sheet(review.clip.tape,{showDialog,back,label,shake:settings.shake,slot:review.slot,follow:review.clip.returnTape,projection:review.rescue || review.projection,launch:review.launch,
+    window.RecoveryCoach.sheet(review.clip.tape,{showDialog,back,backLabel:review.from==='cup'?'Back to Cup scorecard':null,label,shake:settings.shake,slot:review.slot,follow:review.clip.returnTape,projection:review.rescue || review.projection,launch:review.launch,
       compare:review.rescue && review.launch && (()=>launchLab(review)),kind:review.kind,chooseFighter:review.rescue && !review.launch && (kind=>recoveryClinic(review.wide,false,kind)),
       swap:review.rescue && {title:review.kind?(review.wide?'Try the left ledge':'Try the right ledge'):review.launch?(review.wide?'Try the high throw':'Try the edge throw'):review.wide?'Try the low fall':'Try the wide fall',open:()=>recoveryClinic(!review.wide,!!review.launch,review.kind)},
       play:(route,guided=false)=>startFinishTrial(route.start,route.slot,{...review,coach:route,guided,coachLabel:label,
@@ -3367,6 +3372,11 @@
     if(action==='instant-replay' && dialogType==='pause' && !online.match && finishTape?.length)
       return showFinishReplay(null,{instant:true,finish:true,from:'pause',result:world,clip:{tape:finishTape,losses:[]}});
     if(action==='ko-replays')return showKnockouts(dialogType==='pause'?'pause':'result');
+    if(dialogType==='cup-schedule' && action==='cup-recovery'){
+      const clip=finalCupFall();
+      if(clip){cupAttempt.scoreAction=action;recoverySheet({from:'cup',slot:0,clip,result:world});}
+      return;
+    }
     if(dialogType==='cup-schedule' && cupAttempt?.settled && (action==='watch-match' || action==='match-card'))cupAttempt.scoreAction=action;
     if(action==='watch-match')return watchMatch();
     if(action==='rematch-film'){
@@ -4220,13 +4230,13 @@
     LessonGuide:'lesson-guide.js?v=button-check-1',
     YardScore:'score.js?v=stage-music-1',
     StageMusic:'stage-music.js?v=1',
-    RecoveryCoach:'recovery-coach.js?v=launch-aim-1', MatchReview:'match-review.js?v=cup-scorecard-1',
+    RecoveryCoach:'recovery-coach.js?v=cup-fall-1', MatchReview:'match-review.js?v=cup-scorecard-1',
     StockCall:'stock-call.js?v=finish-call-1', BellBreak:'bell-break.js?v=course-pause-1',
     FightCamera:'fight-camera.js?v=finish-shot-1',
     FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
     PadFeedback:'pad-feedback.js?v=depot-duo-1',StickCalibration:'stick-calibration.js?v=1',CouchControllers:'couch-controllers.js?v=1',
     PlayerProfiles:'player-profiles.js?v=rumble-1',
-    VersusRulebook:'versus-rules.js?v=cup-bout-2',
+    VersusRulebook:'versus-rules.js?v=cup-fall-1',
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=arena-board-1',
     ComboLab:'combo-lab.js?v=drop-aerial-1', FinishTools:'finish-tools.js?v=second-chance-1',
