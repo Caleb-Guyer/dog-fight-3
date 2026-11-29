@@ -66,7 +66,7 @@
     (Array.from(document.querySelectorAll('[data-record-id]')).find(b=>b.dataset.recordId===focusId) ||
       document.querySelector('[data-record-id],[data-do=record-solo]')).focus({preventScroll:true});
   }
-  function cardHTML({games,index,mode,side,form,set,archived,clips,inRoom,recordModes,stageName,cardTime,tenth,portrait,stockLabel}) {
+  function cardHTML({games,index,mode,side,form,set,archived,clips,inRoom,recordModes,stageName,cardTime,tenth,portrait,stockLabel,backLabel}) {
     const game=games[index],card=game.card;
     const {players, losses, frames, reason} = card;
     const slot = i => i===1 && ['solo','school','cup'].includes(mode) ? 'CPU' : 'P'+(i+1);
@@ -116,7 +116,7 @@
       '</tr></thead><tbody>' + stats + '</tbody></table>'+
       (tips?'<h3 class="card-timeline-title">Corner practice</h3>'+tips:'')+'<h3 class="card-timeline-title">'+(card.points?'Scoring timeline':'Stock timeline')+'</h3>' +
       (timeline ? '<ol class="card-timeline">' + timeline + '</ol>' : card.points?'<p>No falls during regulation.</p>':'<p>Both fighters kept all their stocks.</p>') +
-      '<div class="dialog-actions"><button class="primary" data-do="card-back">'+(archived?'Back to Fight Records':'Back to results')+'</button></div>';
+      '<div class="dialog-actions"><button class="primary" data-do="card-back">'+(backLabel || (archived?'Back to Fight Records':'Back to results'))+'</button></div>';
   }
   // Overlapping knockout windows share checkpoints. Store each block once per game.
   function pack(tape) {

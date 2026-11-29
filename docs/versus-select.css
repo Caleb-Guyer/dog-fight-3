@@ -212,9 +212,11 @@ dialog[data-view='tournament'] { width:min(790px,calc(100% - 16px)); }
 .cup-poster[aria-pressed=true] { border-color:var(--gold); }
 .cup-poster[aria-pressed=true] .cup-name { background:var(--gold); color:var(--ink); border-color:var(--gold); }
 .cup-poster[aria-pressed=true]::before { content:'P1'; position:absolute; z-index:1; top:6px; left:6px; background:var(--gold); color:var(--ink); padding:4px 6px; font:14px var(--pixel); }
-.cup-ticket { padding:clamp(12px,2vw,28px) 0 0; border-top:2px solid #676276; }
-.cup-ticket strong { font:clamp(18px,2.3vw,32px)/1.1 var(--pixel); }
-.cup-ticket p { margin:6px 0 0; color:#e0d3ba; }
+.cup-ticket { padding:clamp(8px,1vw,16px) clamp(12px,2vw,24px); background:#353547; border-left:5px solid #9ddbdd; }
+.cup-opponent { display:flex; align-items:center; gap:clamp(12px,1.5vw,20px); min-width:0; }
+.cup-opponent img { display:block; flex:none; width:clamp(48px,5.5vw,76px); height:clamp(48px,5.5vw,76px); object-fit:contain; image-rendering:pixelated; background:#252737; }
+.cup-opponent small { display:block; margin-bottom:5px; font:700 clamp(12px,1vw,15px)/1.1 var(--body); color:#a8e3e2; text-transform:uppercase; letter-spacing:.045em; }
+.cup-opponent strong { display:block; color:#fff0d3; font:clamp(23px,2.8vw,42px)/1 var(--pixel); }
 .cup-ticket-actions { display:flex; gap:12px; flex-wrap:wrap; }
 .cup-ticket-actions .primary { min-height:46px; }
 .cup-stops { list-style: none; padding: 0; margin: 10px 0; border-top: 2px solid var(--ink); }
@@ -227,6 +229,8 @@ dialog[data-view='tournament'] { width:min(790px,calc(100% - 16px)); }
 #cup-pause-tools summary { width:fit-content; padding:12px 2px; min-height:44px; cursor:pointer; font-weight:bold; }
 #cup-pause-tools summary:focus-visible { outline:3px solid var(--ink); }
 #cup-pause-tools .dialog-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:0; }
+.cup-score-tools { display:flex; flex-wrap:wrap; align-items:center; gap:0 18px; border-block:1px solid #b9ac8c; }
+.cup-score-tools .utility { padding:6px 2px; min-height:44px; border:0; box-shadow:none; background:transparent; text-decoration:underline; text-underline-offset:3px; }
 @media(max-width:680px) and (orientation:portrait) {
   .cup-select-inner { padding:14px max(12px,var(--left-edge)) 18px; gap:14px; }
   .cup-posters { grid-template-columns:repeat(2,minmax(0,1fr)); }

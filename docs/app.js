@@ -1000,7 +1000,7 @@
     if(dialogType==='rumble')window.PadFeedback?.stop();
     if((kind.startsWith('finish-') || ['match-card','record-card','records','result','online-result','ko-replays'].includes(kind)) && !$('replay-sheet')){
       const link=document.createElement('link');
-      link.id='replay-sheet';link.rel='stylesheet';link.href='./replays.css?v=cup-finish-2';
+      link.id='replay-sheet';link.rel='stylesheet';link.href='./replays.css?v=cup-scorecard-1';
       link.onerror=()=>link.remove();document.head.append(link);
     }
     movePreview=null;
@@ -1049,7 +1049,6 @@
     if($('result-review')?.open && ['result','online-result'].includes(dialogType)){
       $('result-review').open=false;$('result-review').querySelector('summary').focus();return;
     }
-    if(dialogType==='result' && $('cup-more') && !$('cup-review').hidden){$('cup-more').click();$('cup-more').focus();return;}
     if(dialogType==='event-board')return $('event-back').click();
     if(dialogType==='event-result')return $('event-board').click();
     if(dialogType==='stage-routes')return $('route-back').click();
@@ -1693,9 +1692,11 @@
       }});
   }
   function showCupSchedule(){
-    window.VersusRulebook.cupScheduleSheet(cupAttempt,cupShown,{showDialog,stageName,stockLabel,record:cupRecord});
+    window.VersusRulebook.cupScheduleSheet(cupAttempt,cupShown,{showDialog,stageName,stockLabel,record:cupRecord,
+      cardButton:world.matchCard?cardButton:'',hasReplay:finishTape?.length && finishTape.reel,focus:cupAttempt.scoreAction});
   }
   function returnFromCupSchedule(){
+    cupAttempt.scoreAction=null;
     if(cupAttempt.settled)cupResult(world.mode==='adventure'?world.finished==='exit':world.end===0);
     else showPause(false);
     $('dialog-body').querySelector('[data-do=cup-sheet]').focus();
@@ -1713,7 +1714,8 @@
       attempt.settled = entry;
     }
     cupShown = attempt.settled;
-    window.VersusRulebook.cupResult(world,attempt,won,{showDialog,announce,stockLabel,tenth,record:cupRecord,cardButton,hasReplay:finishTape?.length && finishTape.reel});
+    if(attempt.scoreAction)return showCupSchedule();
+    window.VersusRulebook.cupResult(world,attempt,won,{showDialog,announce,stockLabel,tenth,record:cupRecord});
   }
   const frameLab = {mode:'live', count:0, pending:0, renderTime:0};
   let trainingMoment = null;
@@ -3073,7 +3075,7 @@
     reviewCard={id,archived,index,game,mode,side};
     const clips=!archived && index===games.length-1 ? knockoutClips(result) : [];
     const html=window.MatchReview.cardHTML({games,index,mode,side,form,set,archived,clips,inRoom:!!online.match,
-      recordModes,stageName,cardTime,tenth,portrait,stockLabel});
+      recordModes,stageName,cardTime,tenth,portrait,stockLabel,backLabel:!archived && cupAttempt?.scoreAction && 'Back to Cup scorecard'});
     showDialog(archived?'record-card':'match-card','Match stats',html);
     if (archived?.replay) window.MatchReview.attach(id,archived,replayWrites.get(id),r=>showFinishReplay(null,r),focus,(film,selection)=>watchMatch({film,entry:archived,id,selection}));
     if(!archived && index===games.length-1 && finishTape?.reel)window.MatchReview.enableStudy(selection=>
@@ -3383,6 +3385,7 @@
     if(action==='instant-replay' && dialogType==='pause' && !online.match && finishTape?.length)
       return showFinishReplay(null,{instant:true,finish:true,from:'pause',result:world,clip:{tape:finishTape,losses:[]}});
     if(action==='ko-replays')return showKnockouts(dialogType==='pause'?'pause':'result');
+    if(dialogType==='cup-schedule' && cupAttempt?.settled && (action==='watch-match' || action==='match-card'))cupAttempt.scoreAction=action;
     if(action==='watch-match')return watchMatch();
     if(action==='rematch-film'){
       const archived=dialogType==='record-card',id=archived?reviewCard.id:corner?.ticket;
@@ -4235,13 +4238,13 @@
     LessonGuide:'lesson-guide.js?v=button-check-1',
     YardScore:'score.js?v=stage-music-1',
     StageMusic:'stage-music.js?v=1',
-    RecoveryCoach:'recovery-coach.js?v=launch-aim-1', MatchReview:'match-review.js?v=second-chance-1',
+    RecoveryCoach:'recovery-coach.js?v=launch-aim-1', MatchReview:'match-review.js?v=cup-scorecard-1',
     StockCall:'stock-call.js?v=finish-call-1', BellBreak:'bell-break.js?v=course-pause-1',
     FightCamera:'fight-camera.js?v=finish-shot-1',
     FighterEntrances:'fighter-entrances.js?v=1',
     PadFeedback:'pad-feedback.js?v=depot-duo-1',StickCalibration:'stick-calibration.js?v=1',CouchControllers:'couch-controllers.js?v=1',
     PlayerProfiles:'player-profiles.js?v=rumble-1',
-    VersusRulebook:'versus-rules.js?v=cup-practice-1',
+    VersusRulebook:'versus-rules.js?v=cup-scorecard-1',
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=arena-board-1',
     ComboLab:'combo-lab.js?v=drop-aerial-1', FinishTools:'finish-tools.js?v=second-chance-1',
@@ -4258,7 +4261,7 @@
       versusStylesheet=new Promise((resolve,reject)=>{
         const link=document.createElement('link');
         link.rel='stylesheet';
-        link.href='./versus-select.css?v=cup-roster-2';
+        link.href='./versus-select.css?v=cup-opponent-1';
         link.onload=()=>{versusStyled=true;resolve();};
         link.onerror=()=>{
           link.remove();versusStylesheet=null;
