@@ -11,8 +11,9 @@ async function observe(page,peer=false){
       battle.step=function(...args){
         if(this.mode==='local' && this.matchFrames===0){
           const [one,two]=this.dogs;
-          one.x=600;two.x=one.x+one.stats.width+two.stats.width+3;
-          one.face=1;two.face=-1;
+          const floor=this.terrain[0],x=(floor.x1+floor.x2)/2;
+          Object.assign(one,{x,y:floor.y,ground:0,face:1});
+          Object.assign(two,{x:x+one.stats.width+two.stats.width+3,y:floor.y,ground:0,face:-1});
         }
         return step.apply(this,args);
       };
@@ -25,8 +26,9 @@ async function observe(page,peer=false){
     const context=CanvasRenderingContext2D.prototype,print=context.fillText,rect=context.fillRect;
     const view=DogFightView.FightView.prototype,draw=view.draw,event=view.event;
     let frame,tag;
+    const labels=peer?['YOU','RIVAL']:['P1','P2','DUMMY','YOU'];
     context.fillText=function(label,x,y,...args){
-      if(frame && this.canvas.id==='game' && ['YOU','RIVAL','P1','P2','DUMMY'].includes(label)){
+      if(frame && this.canvas.id==='game' && labels.includes(label)){
         frame.tags.push(label);
         tag={label,y};
       }
@@ -61,12 +63,18 @@ async function room(browser,phone,device,owner){
   const peers=[host,guest],holder=peers[owner],captive=peers[1-owner];
   try{
     for(const p of peers)await observe(p.page,true);
+    await host.page.selectOption('#online-stage','nightmail');
+    await host.page.selectOption('#online-form','flat');
     await host.press('#online-create');
     await host.page.locator('#online-invite').waitFor();
     await guest.page.locator('#online-code').fill(await host.page.locator('#online-room-code').textContent());
     await guest.press('#online-join');
-    for(const p of peers)await p.page.waitForFunction(()=>window.observedBattle?.matchFrames>24 &&
-      grabFrames.some(f=>f.tags.includes('RIVAL')));
+    for(const p of peers){
+      await p.page.waitForFunction(()=>window.observedBattle?.matchFrames>24 && grabFrames.some(f=>f.tags.includes('RIVAL')));
+      const ready=await p.page.evaluate(()=>({stage:observedBattle.stage,dogs:observedBattle.dogs.map(f=>[f.x,f.ground,f.invuln])}));
+      assert(ready.stage==='nightmail' && ready.dogs.every(f=>f[1]===0 && !f[2]) &&
+        Math.abs(ready.dogs[0][0]-ready.dogs[1][0])<60,JSON.stringify(ready));
+    }
     async function tap(d,action){
       if(d.mobile)await d.press('[data-touch='+action+']');
       else await d.page.keyboard.press(action==='grab'?'u':'j');
