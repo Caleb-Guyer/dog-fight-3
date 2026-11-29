@@ -2811,11 +2811,14 @@
         Object.assign(guard,{x:x+guard.stats.width+rival.stats.width,y:this.terrain[0].y,ground:0,face:-1});
       }
       if(config.platformCounter && this.mode==='solo' && this.geometryStage==='bandstand'){
-        const [attacker,guard]=this.dogs,platform=this.terrain[2],x=(platform.x1+platform.x2)/2;
-        Object.assign(guard,{x,y:platform.y,ground:2,face:-1,shield:true,prev:{...idleInput,shield:true}});
-        this.bot.timer=.3;this.bot.guard=.2;
-        Object.assign(attacker,{x:x-54,y:platform.y+90,ground:-1,vy:-300,vx:-100,jumps:1,face:1});
-        aerialStrike(attacker,{airSide:'up',facing:1});
+        const orbit=config.platformCounter==='orbit' || config.platformCounter==='guardOrbit';
+        const slot=config.platformCounter==='guardOrbit'?1:0;
+        const attacker=this.dogs[slot],guard=this.dogs[1-slot],platform=this.terrain[2],x=(platform.x1+platform.x2)/2;
+        Object.assign(guard,{x,y:platform.y,ground:2,face:-1,shield:!orbit,prev:{...idleInput,shield:!orbit}});
+        this.bot.timer=.3;this.bot.guard=orbit?0:.2;
+        Object.assign(attacker,{x:x-(orbit?125:54),y:platform.y+(orbit?62:90),ground:-1,
+          vy:orbit?-340:-300,vx:orbit?260:-100,jumps:1,face:1});
+        aerialStrike(attacker,{airSide:orbit?'neutral':'up',facing:1});
       }
       if(config.scoutedRoll && this.mode==='solo' && this.cpuLevel==='rival'){
         const left=config.scoutedRoll.side!=='right', floors=this.terrain.filter(p=>!p.thin);
@@ -2911,6 +2914,7 @@
         this.bot.returnPerches=true;
         this.bot.readPlatforms=true;
         this.bot.platformCounters=true;
+        this.bot.multiGuard=true;
         this.bot.clockAware=true;
         this.bot.landingHabit={choice:0,count:0};
       }
@@ -2943,7 +2947,7 @@
     resetCpu() {
       const memory = this.bot;
       this.bot = {timer:0, pulse:{}, hold:0, guard:0, landingGuardUntil:0, jumpHold:0, hop:null, hopDelay:0, smashHold:0};
-      if (memory) for (const key of ['rookieWindup','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','liftReadEnabled','returnPerches','readPlatforms','platformCounters','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
+      if (memory) for (const key of ['rookieWindup','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','liftReadEnabled','returnPerches','readPlatforms','platformCounters','multiGuard','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
         if (memory[key] !== undefined) this.bot[key] = memory[key];
       if(memory?.landingHabit)this.bot.landingHabit=memory.landingHabit;
       if(memory?.coveredLanding)this.bot.coveredLanding=memory.coveredLanding;
@@ -9036,11 +9040,11 @@
       }
       this.emit(type === 'snare' ? 'ropeCast' : 'disc', { f, moveId: a.moveId });
     }
-    attackArea(f) {
+    attackArea(f,time=f.attack.time) {
       const a = f.attack;
       if (a.box) {
-        const [x, y, rx, ry] = a.landed && a.plunge ? [0, -17, 63, 22] : attackWindow(a).box || a.box;
-        const spread = a.shockwave ? 0.4 + 0.6 * clamp((a.time - a.start) / (a.active - 1 / 60), 0, 1) : 1;
+        const [x, y, rx, ry] = a.landed && a.plunge ? [0, -17, 63, 22] : attackWindow(a,time).box || a.box;
+        const spread = a.shockwave ? 0.4 + 0.6 * clamp((time - a.start) / (a.active - 1 / 60), 0, 1) : 1;
         return { x: f.x + f.face * x, y: f.y + y, rx: rx * spread, ry };
       }
       const reach = f.stats.reach + a.reach;
@@ -9523,7 +9527,8 @@
       }
       this.sampleFreshness(owner, use, moveId, power, 0, stunFrames, true);
       const timing = use?.airSide ? aerialHitTiming(use, attackWindow(use)) : '';
-      this.emit('block', { f: target, owner, point, attackName: name, face: away, moveId, impactFrames, stunFrames, projectile, power, timing });
+      const secondBeat=!!use?.second && attackWindow(use)===use.second;
+      this.emit('block', { f: target, owner, point, attackName: name, face: away, moveId, impactFrames, stunFrames, projectile, power, timing, secondBeat });
       if (this.escapePractice?.spacing === 'counter' && target.index === 0 && moveId === 'pipStampKick')
         this.finishEscapePractice('shieldedKick');
       if (!broken && this.escapePractice?.spacing === 'break' && this.escapePractice.contact === 'plant' && target.index === 0)
@@ -11213,11 +11218,25 @@
         return { ...idleInput, y: 1, tapped: { attack: true } };
       return { ...idleInput, x: dir * .5 };
     }
+    secondBeatThreat(f,foe) {
+      const a=foe.attack, next=a?.second;
+      if (!next || !f.shield || f.shieldGrabWindow<=0 || a.hitTargets?.get(f)!==0) return false;
+      const area=this.attackArea(foe,next.start);
+      const ground=foe.ground>=0, gravity=ground?0:770*foe.kit.gravity;
+      for (let time=Math.max(next.start,a.time);time<next.start+next.active-1e-8;time+=1/60) {
+        const t=time-a.time;
+        const x=area.x+foe.vx*t-f.vx*Math.min(t,f.shieldStun);
+        const y=area.y+(ground?0:(foe.vy+gravity*t)*t);
+        if (shieldContact(f,{x,y,rx:area.rx,ry:area.ry})) return true;
+      }
+      return false;
+    }
     cpuPlatformGuard(f, foe, floor) {
       const incoming = foe.attack;
+      const blockedMulti=this.bot.multiGuard && incoming?.airSide && incoming.second && incoming.hitTargets?.has(f) && f.shield;
       if (!this.terrain[f.ground]?.thin || f.attack || f.stun || f.grip || f.floorAction ||
           f.shieldDrop || f.jumpSquat || f.charge >= 0 || f.landingLag || foe.ground >= 0 ||
-          incoming?.airSide !== 'up' || foe.y <= f.y || protectionTime(foe)) return null;
+          (!blockedMulti && incoming?.airSide !== 'up') || foe.y <= f.y || protectionTime(foe)) return null;
       const dx = foe.x - f.x;
       if (f.shield && f.shieldGrabWindow > 0) {
         const hold={...idleInput,shield:true};
@@ -11886,6 +11905,7 @@
       const f = this.dogs[1],
         foe = this.dogs[0],
         brain = this.bot;
+      if (brain.multiGuard && f.shield && foe.attack?.second && this.secondBeatThreat(f,foe)) return {...idleInput,shield:true};
       if(this.cpuLevel==='rival' && f.attack?.specialSide==='up' && !f.prev.grab){
         const lip=this.risingLedge(f);
         if(lip && (Math.abs(foe.x-lip.x)>90 || foe.stun>.1))

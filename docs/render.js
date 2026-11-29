@@ -2537,7 +2537,7 @@
         const point = e.point || { x: f.x - face * f.stats.width * 0.7, y: f.y - f.stats.height * 0.54 };
         if (name === 'block') {
           const frames = e.impactFrames || 2;
-          this.add('block', point.x - face * 7, point.y, teamColor(f), (7 + frames) / 60, 34 + frames * 5, face);
+          this.add('block', point.x - face * 7, point.y, teamColor(f), (7 + frames) / 60, (e.secondBeat?49:34) + frames * 5, face);
         }
         else if (e.armored) {
           this.add('armorHit', point.x, point.y, gold, .16, 10, face);

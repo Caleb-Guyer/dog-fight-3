@@ -605,6 +605,7 @@
       const weight = (detail.impactFrames || 2) - 2;
       tone(880 - weight * 76, 510 - weight * 62, 0.04 + weight * 0.008, 0, 'square', 0.025);
       tone(520 - weight * 65, 350 - weight * 48, 0.075 + weight * 0.012, 0.012, 'triangle', 0.06);
+      if(detail.secondBeat)tone(415,220,.105,.014,'triangle',.065);
     } else if (name === 'break') {
       tone(910, 525, 0.044, 0, 'square', 0.025);
       tone(385, 85, 0.08, 0.022, 'triangle', 0.055);
@@ -4237,7 +4238,7 @@
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=arena-board-1',
     ComboLab:'combo-lab.js?v=drop-aerial-1', FinishTools:'finish-tools.js?v=second-chance-1',
-    MoveGuide:'move-guide.js?v=rising-catch-1', FighterSchool:'fighter-lessons.js?v=field-card-1',
+    MoveGuide:'move-guide.js?v=orbit-guard-1', FighterSchool:'fighter-lessons.js?v=field-card-1',
     DispatchCovers:'dispatch-covers.js?v=disc-range-1', DispatchFilm:'dispatch-film.js?v=film-area-1',
     DispatchActors:'dispatch-actors.js?v=missions-1', YardArt:'yard-art.js?v=letter-lift-1',
     DispatchBridge:'dispatch-bridge.js?v=missions-1', DispatchRun:'dispatch-run.js?v=stock-share-1', DispatchView:'dispatch-view.js?v=cup-intro-1',
@@ -6768,10 +6769,11 @@
       startMatch({...settings,p1:'pip',p2:'brisket',mode:'solo',stage:'picnic',cpuLevel:'rival',minutes:1,fetch:false,timeBattle:true},undefined,42);
     } else if (/^#solo\/throw-read\/(perch|edge)$/.test(hash)) {
       startThrowRead(hash.split('/').pop());
-    } else if (hash==='#solo/platform-counter') {
+    } else if (hash==='#solo/platform-counter' || hash==='#solo/platform-counter/orbit' || hash==='#solo/platform-counter/guard') {
       leaveOnline();afterStory=null;
-      startMatch({mode:'solo',stage:'bandstand',p1:'pip',p2:'clover',coats:[savedCoat(0,'pip'),savedCoat(1,'clover')],
-        cpuLevel:'rival',stockCount:3,minutes:7,fetch:false,platformCounter:true},undefined,42);
+      const strike=form==='orbit', p1=strike?'clover':'pip',p2=strike?'pip':'clover';
+      startMatch({mode:'solo',stage:'bandstand',p1,p2,coats:[savedCoat(0,p1),savedCoat(1,p2)],
+        cpuLevel:'rival',stockCount:3,minutes:7,fetch:false,platformCounter:strike?'orbit':form==='guard'?'guardOrbit':true},undefined,42);
     } else if (/^#solo\/platform-read\/(pip|brisket|noodle|clover)$/.test(hash)) {
       startPerchFight(hash.split('/').pop(),'pip');
     } else if (hash==='#solo/stock-return/perch') {
