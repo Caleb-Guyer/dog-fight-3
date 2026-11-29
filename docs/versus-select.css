@@ -192,7 +192,7 @@ dialog[data-view='tournament'] { width:min(790px,calc(100% - 16px)); }
 @media(max-width:520px){ .route-times { font-size:.85em; } }
 .cup-select-inner { width:min(100%,1450px); min-height:100%; margin:auto; padding:clamp(18px,3.8vh,52px) clamp(16px,4vw,70px); display:grid; align-content:center; gap:clamp(14px,3vh,34px); }
 #cup-select { height:100%; overflow:auto; background:#27293a; color:#ffefd0; }
-.cup-select-head,.cup-ticket { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.cup-select-head { display:flex; align-items:center; justify-content:space-between; gap:16px; }
 .cup-select-head { border-bottom:2px solid #676276; padding-bottom:clamp(10px,2vh,22px); }
 .cup-select-head span { display:block; margin-bottom:6px; color:var(--gold); font:clamp(12px,1.4vw,17px)/1.2 var(--pixel); }
 .cup-select-head h1 { color:inherit; font:clamp(28px,4.4vw,66px)/1 var(--pixel); margin:0; }
@@ -213,21 +213,25 @@ dialog[data-view='tournament'] { width:min(790px,calc(100% - 16px)); }
 .cup-poster[aria-pressed=true] .cup-name { background:var(--gold); color:var(--ink); border-color:var(--gold); }
 .cup-role:not(:empty) { position:absolute; top:6px; left:6px; padding:4px 7px; background:var(--gold); color:var(--ink); font:clamp(12px,1.2vw,17px)/1 var(--pixel); }
 .cup-rival { border-color:#9ddbdd; }
+.cup-rival .cup-name { background:#a9ded9; color:var(--ink); border-color:#9ddbdd; }
 .cup-rival .cup-role { left:auto; right:6px; background:#9ddbdd; }
-.cup-ticket { padding:clamp(8px,1vw,16px) clamp(12px,2vw,24px); background:#353547; border-left:5px solid #9ddbdd; }
-.cup-opponent { display:flex; align-items:center; gap:clamp(12px,1.5vw,20px); min-width:0; }
-.cup-opponent img { display:block; flex:none; width:clamp(48px,5.5vw,76px); height:clamp(48px,5.5vw,76px); object-fit:contain; image-rendering:pixelated; background:#252737; }
-.cup-opponent small { display:block; margin-bottom:5px; font:700 clamp(12px,1vw,15px)/1.1 var(--body); color:#a8e3e2; text-transform:uppercase; letter-spacing:.045em; }
-.cup-opponent strong { display:block; color:#fff0d3; font:clamp(23px,2.8vw,42px)/1 var(--pixel); }
-.cup-ticket-actions { display:flex; gap:12px; flex-wrap:wrap; }
-.cup-ticket-actions .primary { min-height:46px; }
+.primary.cup-opponent { width:100%; display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:clamp(8px,1.4vw,20px); align-items:center; padding:8px clamp(10px,1.5vw,20px) 8px 8px; text-align:left; background:#a9ded9; box-shadow:3px 3px #4c797d; }
+.primary.cup-opponent:hover { background:#c6eee7; }
+.cup-opponent img { display:block; width:clamp(54px,6vw,84px); height:clamp(54px,6vw,84px); object-fit:contain; image-rendering:pixelated; background:#283342; }
+.cup-bout-name small { display:block; margin-bottom:4px; font:700 clamp(11px,1vw,15px)/1.2 var(--body); text-transform:uppercase; letter-spacing:.035em; }
+.cup-bout-name small span { white-space:nowrap; }
+.cup-bout-name strong { display:block; text-transform:none; font:clamp(25px,3.6vw,48px)/1 var(--pixel); }
+.cup-intent { display:inline-flex; align-items:center; gap:8px; font:clamp(14px,1.6vw,22px)/1 var(--pixel); }
+.cup-intent::after { content:''; flex:none; width:7px; height:7px; border:solid currentColor; border-width:3px 3px 0 0; transform:rotate(45deg); }
 .cup-stops { list-style: none; padding: 0; margin: 10px 0; border-top: 2px solid var(--ink); }
 .cup-stops li { display: grid; grid-template-columns: 2ch 1fr auto; gap: 8px; align-items: center; padding: 5px; border-bottom: 1px solid #b9ac8c; }
 .cup-stops li[aria-current] { background: #e3cd9c; }
 .cup-stops li>span { font: 20px var(--pixel); text-align: center; }
 .cup-stops small { display: block; }
 .cup-stops b { font-size: 12px; }
-#cup-pause-tools { margin-top:16px; border-top:1px solid #b9ac8c; }
+.cup-pause-footer { display:flex; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:4px 16px; margin-top:16px; border-top:1px solid #b9ac8c; }
+.cup-pause-footer > .utility { padding:6px 2px; min-height:44px; border:0; background:transparent; box-shadow:none; text-decoration:underline; text-underline-offset:3px; }
+.cup-pause-footer p, #cup-pause-tools[open] { flex-basis:100%; }
 #cup-pause-tools summary { width:fit-content; padding:12px 2px; min-height:44px; cursor:pointer; font-weight:bold; }
 #cup-pause-tools summary:focus-visible { outline:3px solid var(--ink); }
 #cup-pause-tools .dialog-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:0; }
@@ -237,16 +241,12 @@ dialog[data-view='tournament'] { width:min(790px,calc(100% - 16px)); }
   .cup-select-inner { padding:14px max(12px,var(--left-edge)) 18px; gap:14px; }
   .cup-posters { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .cup-poster canvas { max-height:18dvh; object-fit:cover; }
-  .cup-ticket { display:grid; gap:10px; }
-  .cup-ticket-actions { display:grid; }
-  .cup-ticket-actions button { font-size:15px; }
 }
 @media(max-height:540px) and (orientation:landscape) {
   .cup-select-inner { padding-block:8px 12px; gap:8px; }
   .cup-select-head { padding-bottom:6px; }
   .cup-poster canvas { max-height:32dvh; object-fit:contain; }
   .cup-poster .cup-name { padding:5px 8px; }
-  .cup-ticket { padding-top:8px; }
 }
 
 #dialog:has(.arena-board) {

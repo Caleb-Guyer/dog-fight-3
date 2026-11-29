@@ -694,10 +694,11 @@
     showDialog('pause',attempt.practice?'Cup practice paused':'Arcade Cup paused','<p>Round '+round+' of '+cup.rounds+' · '+dogs[attempt.kind].name+' vs. '+
       (rival?dogs[rival].name:'Copper Hound')+'</p><div class="dialog-actions">'+
       '<button class="primary" data-do="resume">Resume</button><button class="utility" data-do="cup-sheet">Cup schedule</button></div>'+
-      '<details id="cup-pause-tools"'+(open?' open':'')+'><summary>More options</summary><div class="dialog-actions">'+
-      '<button class="utility" data-do="moves">Move list</button><button class="utility" data-do="controls">Controls</button>'+reviewButton+'</div>'+
+      '<div class="cup-pause-footer"><details id="cup-pause-tools"'+(open?' open':'')+'><summary>'+
+      (reviewButton?'Controls &amp; replays':'Moves &amp; controls')+'</summary><div class="dialog-actions">'+
+      '<button class="utility" data-do="moves">Move list</button><button class="utility" data-do="controls">Controls</button>'+reviewButton+'</div></details>'+
       (attempt.practice?'<button class="utility" data-do="home">End practice</button>':
-        '<button class="utility" data-do="cup-save">Save &amp; quit</button>')+'</details>');
+        '<button class="utility" data-do="cup-save">Save &amp; quit</button>')+'</div>');
     const tools=document.getElementById('cup-pause-tools');
     attempt.pauseToolsOpen=tools.open;
     tools.ontoggle=()=>{if(tools.isConnected)attempt.pauseToolsOpen=tools.open;};
@@ -741,7 +742,7 @@
       if(key)await window.DispatchSuspend.discardCup(key);
       if(!current())return;
       back();
-      const tools=document.getElementById('cup-pause-tools');tools.open=true;
+      const tools=document.querySelector('.cup-pause-footer');
       tools.insertAdjacentHTML('beforeend','<p role="alert">The fight could not be saved. Try again, or leave and restart this round next time.</p>'+
         '<button class="utility" data-do="cup-roster">Leave round</button>');
       tools.querySelector('[data-do=cup-save]').focus();
@@ -752,11 +753,12 @@
   async function openCupRound(kind,button,expected,{current,loadBoss,loadDispatch,updateCup,coat,back,play,showDialog}){
     const cup=window.YardCup,shown=expected.active,key=shown?.saved;
     const boss=shown?.wins.length===cup.courses[kind].bouts.length;
+    const caption=button.querySelector('.cup-intent') || button;
     let resume;
     if(boss && loadBoss){
-      button.textContent='Loading Bell Depot…';
+      caption.textContent='Loading Bell Depot…';
       try{await loadBoss();}catch{
-        if(current()){button.disabled=false;button.textContent='Retry loading Bell Depot';button.focus();}
+        if(current()){button.disabled=false;caption.textContent='Retry loading Bell Depot';button.focus();}
         return;
       }
       if(!current())return;
@@ -786,7 +788,7 @@
       if(key)window.DispatchSuspend?.discardCup(key);
     }
     if(key){
-      button.textContent='Loading saved fight…';
+      caption.textContent='Loading saved fight…';
       try{
         await Promise.all((boss?['DispatchSuspend']:['DispatchSuspend','MatchReview']).map(loadDispatch));
         resume=await window.DispatchSuspend.readCup(kind,shown);
@@ -802,7 +804,7 @@
       }
     }
     try{await claim(current);}catch{
-      if(current()){button.disabled=false;button.textContent='Try again';button.focus();}
+      if(current()){button.disabled=false;caption.textContent='Try again';button.focus();}
     }
   }
   function cupLossLine(battle,tenth){
@@ -852,12 +854,12 @@
       cupNameplate(ctx,view.displayWidth || ctx.canvas.width,x,dog.y,dog.index?'OPPONENT':'YOU',dog.stats.name);
     }
   }
-  function cupOpponent(kind,round,label){
+  function cupOpponent(kind,round,label,action){
     const id=window.YardCup.courses[kind].bouts[round]?.[0];
     const name=id?window.DogFight.fighters[id].name:'Copper Hound';
     const portrait=id?window.DogArt.portrait(id):'./assets/copper-hound.png';
-    return '<div class="cup-opponent"><img src="'+portrait+'" alt="" width="56" height="56">'+
-      '<div><small>'+label+' · Round '+(round+1)+'</small><strong>'+name+'</strong></div></div>';
+    return '<img src="'+portrait+'" alt="" width="64" height="64"><span class="cup-bout-name"><small>'+label+' <span>· Round '+(round+1)+
+      '</span></small> <strong>'+name+'</strong></span> <span class="cup-intent">'+action+'</span>';
   }
   function cupResult(battle,attempt,won,{showDialog,announce,stockLabel,tenth,cardTime}){
     const cup=window.YardCup,round=attempt.round+1,entry=attempt.settled;
@@ -873,13 +875,12 @@
       else if(battle.endReason==='sudden')line='Sudden Death KO';
       else line=(!won && cupLossLine(battle,tenth)) || stockLabel(winner.stocks)+' left'+(won?'':' at '+tenth(winner.damage)+'%');
     }
-    const action=clear?'Choose a fighter':won?'Play round '+(round+1):'Retry round '+round;
     const upcoming=won && !clear;
-    const advance='<button class="primary" data-do="'+(clear?'cup-roster':'cup-next')+'"'+
-      (upcoming?' aria-describedby="cup-next-rival"':'')+'>'+action+'</button>';
+    const advance=clear?'<button class="primary" data-do="cup-roster">Choose a fighter</button>':
+      '<button class="primary" data-do="cup-next">Retry round '+round+'</button>';
     const scorecard='<button class="utility" data-do="cup-sheet">Cup scorecard</button>';
-    const ticket=upcoming?'<div class="cup-next-bout"><div id="cup-next-rival">'+cupOpponent(attempt.kind,round,'Next opponent')+
-      '</div>'+advance+'</div>':'';
+    const ticket=upcoming?'<div class="cup-next-bout"><button type="button" class="primary cup-opponent" data-do="cup-next">'+
+      cupOpponent(attempt.kind,round,'Next opponent','Fight')+'</button></div>':'';
     showDialog('result',title,'<div class="cup-result"><div class="winner"><span data-podium></span><div><h3>'+
       headline+'</h3><p>'+line+'</p></div></div>'+ticket+'<div class="cup-advance">'+
       (upcoming?'':advance)+scorecard+'</div></div>',false);
@@ -900,8 +901,7 @@
       (practice?'Arcade Cup · Last-stock practice':'Arcade Cup')+'</span><h1>Fighter select</h1></div>'+
       '<button id="cup-back" class="utility">Main menu</button></header>'+
       '<div class="cup-posters" role="group" aria-label="Choose your fighter">'+cards+'</div>'+
-      '<footer class="cup-ticket"><div class="cup-matchup" id="cup-current-rival" aria-live="polite" aria-atomic="true"></div><div class="cup-ticket-actions">'+
-      '<button type="button" class="primary" data-do="cup-start" aria-describedby="cup-current-rival"></button></div></footer>'+
+      '<footer class="cup-ticket" aria-live="polite" aria-atomic="true"><button type="button" class="primary cup-opponent" data-do="cup-start"></button></footer>'+
       '<p data-cup-storage hidden>Progress lasts for this tab while storage is unavailable.</p></div>';
     const startButton=root.querySelector('[data-do=cup-start]'),dogs=[...root.querySelectorAll('[data-cup-dog]')];
     let chosen;
@@ -916,10 +916,10 @@
         dog.classList.toggle('cup-rival',rival);
         dog.querySelector('.cup-role').textContent=player?'You':rival?'Opponent':'';
       }
-      root.querySelector('.cup-matchup').innerHTML=cupOpponent(id,round,'Your opponent');
+      const action=run?(run.saved?'Resume':run.started?'Retry':'Continue'):'Start run';
+      startButton.innerHTML=cupOpponent(id,round,'Your opponent',action);
       root.querySelector('[data-cup-storage]').hidden=!temporary(id);
       startButton.disabled=false;
-      startButton.textContent=run?(run.saved?'Resume round ':run.started?'Retry round ':'Continue to round ')+(round+1):'Start '+fighters[id].name+'’s run';
     }
     startButton.onclick=()=>start(chosen,startButton);
     root.querySelector('#cup-back').onclick=back;
