@@ -174,8 +174,10 @@ async function play(browser, kind, url='http://127.0.0.1:8080/') {
     const title = await page.locator('#dialog-title').textContent();
     assert.equal(title,round===4?'Arcade Cup clear!':'Round '+round+' clear',JSON.stringify({round,title,fight,errors}));
     assert.equal(fight.fighter,kind);
+    const rivalId=route.opponents[round];
+    const nextName=rivalId?rivalId[0].toUpperCase()+rivalId.slice(1):'Copper Hound';
     assert.deepEqual(await result.locator('button:visible').allTextContents(),
-      [round===4?'Choose a fighter':'Play round '+(round+1),'Cup scorecard']);
+      [round===4?'Choose a fighter':'Next opponent · Round '+(round+1)+' '+nextName+' Fight','Cup scorecard']);
     const entry = await save(), run = entry.active || entry.last;
     runId ??= run.id;
     assert.equal(run.id,runId);assert.equal(run.retries,0);
@@ -203,7 +205,7 @@ async function play(browser, kind, url='http://127.0.0.1:8080/') {
       assert.equal(await selected.getAttribute('data-cup-dog'),kind);
       assert.deepEqual(await save(),entry);
       await installPad();
-      assert.equal(await page.locator('[data-do=cup-start]').textContent(),'Continue to round 2');
+      assert.equal(await page.locator('[data-do=cup-start]').textContent(),'Your opponent · Round 2 '+nextName+' Continue');
       await page.keyboard.press('Enter');
     } else if(round<4){
       assert.equal(await page.evaluate(()=>document.activeElement.dataset.do),'cup-next');

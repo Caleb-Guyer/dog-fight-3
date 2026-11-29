@@ -153,7 +153,7 @@ async function graduation(browser) {
   assert.deepEqual(await report.getByRole('button').and(report.locator('button')).allTextContents(),['Pip’s Arcade Cup','Rematch Brisket']);
   await page.locator('[data-do=school-cup]').click();
   assert.equal(await page.locator('[data-cup-dog][aria-pressed=true]').getAttribute('data-cup-dog'),'pip');
-  assert.equal(await page.locator('[data-do=cup-start]').textContent(),'Continue to round 2');
+  assert.equal(await page.locator('[data-do=cup-start]').textContent(),'Your opponent · Round 2 Clover Continue');
   await page.evaluate(()=>localStorage.removeItem('dog-fight-3.cup.pip'));
   await page.goto(root+'?finished');
   assert(await page.locator('#home-saves').isHidden());

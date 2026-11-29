@@ -49,6 +49,10 @@ async function playCup(browser) {
     assert.equal(await roster.locator('.cup-rival .cup-role').innerText(),'Opponent');
     assert.equal(await roster.locator('.cup-rival .cup-name strong').innerText(),next[kind]);
     assert.equal(await roster.locator('.cup-opponent strong').innerText(),next[kind]);
+    const ticket=roster.getByRole('button',{name:new RegExp('Your opponent.*Round 1.*'+next[kind]+'.*Start run','i')});
+    assert.equal(await ticket.getAttribute('data-do'),'cup-start');
+    assert.equal(await roster.locator('.cup-rival .cup-name').evaluate(el=>getComputedStyle(el).backgroundColor),
+      await ticket.evaluate(el=>getComputedStyle(el).backgroundColor));
     assert.equal(await roster.locator('.cup-opponent small').textContent(),'Your opponent · Round 1');
     assert.equal(await roster.locator('.cup-opponent img').getAttribute('src'),await page.evaluate(id=>DogArt.portrait(id),next[kind].toLowerCase()));
   }
@@ -115,11 +119,10 @@ async function playCup(browser) {
   assert.match(await page.locator('.cup-stops [aria-current]').innerText(),/Brisket[\s\S]*Retry/);
   await tap('cup-return');await title('Round 1 lost');await tap('cup-next');
   await assertRound('brisket','rookie'); await finish(1,'Round 1 clear');
-  await checkResult('Play round 2');
+  await checkResult('Next opponent · Round 2 Clover Fight');
   assert.equal(await page.locator('.cup-result .winner p').innerText(),'3 stocks left');
   assert.equal(await page.locator('.cup-result .cup-opponent strong').innerText(),'Clover');
-  assert.equal(await page.locator('.cup-next-bout .primary').getAttribute('aria-describedby'),'cup-next-rival');
-  assert.match(await page.locator('#cup-next-rival').innerText(),/Clover/i);
+  assert(await page.getByRole('button',{name:/Next opponent.*Round 2.*Clover.*Fight/i}).isVisible());
   assert(!(await page.locator('[data-do=match-card]').isVisible()));await tap('cup-sheet');
   await tap('match-card'); await tap('card-back'); await title('Cup scorecard');
   assert.equal(await page.evaluate(()=>document.activeElement.dataset.do),'match-card');
@@ -128,13 +131,13 @@ async function playCup(browser) {
   const saved=await record();
   assert.equal(saved.active.retries,1); assert.equal(saved.active.wins.length,1);
   await page.goto(root+'?resume#arcade/noodle'); await observe();
-  assert.match(await page.locator('[data-do=cup-start]').textContent(),/Continue to round 2/);
+  assert.match(await page.locator('[data-do=cup-start]').textContent(),/Round 2 Clover Continue/);
   await page.locator('[data-cup-dog=clover]').click();
-  assert.match(await page.locator('[data-do=cup-start]').textContent(),/Start Clover/);
+  assert.match(await page.locator('[data-do=cup-start]').textContent(),/Round 1 Pip Start run/);
   await page.locator('[data-cup-dog=noodle]').click();
   await tap('cup-start');await assertRound('clover','arcade');
   await page.evaluate(()=>{fight.knockouts([fight.dogs[1]]);fight.clockFrames=1;});
-  await title('Round 2 clear');await checkResult('Play round 3');
+  await title('Round 2 clear');await checkResult('Next opponent · Round 3 Pip Fight');
   assert.equal(await page.locator('.winner p').innerText(),'Time expired · 3–2 stocks');
   assert.equal(await page.locator('.cup-opponent strong:visible').innerText(),'Pip');
   await tap('cup-next');await assertRound('pip','rival');
@@ -145,7 +148,7 @@ async function playCup(browser) {
   assert.equal(await page.locator('.cup-result .cup-opponent strong').innerText(),'Copper Hound');
   await page.locator('.cup-result .cup-opponent img').evaluate(img=>img.decode());
   const fronts=page.locator('.cup-result button:visible');
-  await checkResult('Play round 4');
+  await checkResult('Next opponent · Round 4 Copper Hound Fight');
   assert.equal(await options.count(),0);
   await page.evaluate(()=>{
     const proto=DogFightView.FightView.prototype,draw=proto.draw;
@@ -266,7 +269,7 @@ async function mobileAndFilms(browser){
   const button=await page.locator('[data-do=cup-resume]').boundingBox();
   assert(button.x>=0 && button.x+button.width<=390 && button.y>=0 && button.y+button.height<=844);
   await page.screenshot({path:'cup-schedule-phone.png'});
-  await page.locator('#dialog-close').tap();await page.locator('#cup-pause-tools summary').tap();
+  await page.locator('#dialog-close').tap();
   const save=page.locator('[data-do=cup-save]');
   await page.evaluate(()=>{
     const set=Storage.prototype.setItem;
@@ -276,23 +279,23 @@ async function mobileAndFilms(browser){
     };
     window.restoreStorage=()=>{Storage.prototype.setItem=set;};
   });
-  await save.tap();await page.locator('#cup-pause-tools [role=alert]').waitFor();
+  await save.tap();await page.locator('.cup-pause-footer [role=alert]').waitFor();
   assert(await page.locator('[data-do=cup-roster]').isVisible());
   await page.evaluate(()=>restoreStorage());
   await save.tap();await page.locator('#home-continue[data-save=clover]').waitFor();
   await page.reload();await roster.waitFor();
-  assert.equal(await roster.locator('[data-do=cup-start]').textContent(),'Resume round 1');
+  assert.equal(await roster.locator('[data-do=cup-start]').textContent(),'Your opponent · Round 1 Pip Resume');
   await roster.locator('[data-do=cup-start]').tap();
   await page.getByRole('heading',{name:'Arcade Cup paused'}).waitFor();
   assert.equal(await page.evaluate(()=>document.activeElement.dataset.do),'resume');
   await page.locator('[data-do=resume]').tap();
   const resumed=await page.evaluate(()=>JSON.parse(localStorage.getItem('dog-fight-3.cup.clover')).active);
   assert.equal(resumed.retries,0);assert.equal(resumed.saved,undefined);
-  await page.locator('#pause').tap();await page.locator('#cup-pause-tools summary').tap();await save.tap();
+  await page.locator('#pause').tap();await save.tap();
   const home=page.locator('#home-continue[data-save=clover]');await home.waitFor();
   await page.evaluate(()=>DispatchSuspend.discardCup(JSON.parse(localStorage.getItem('dog-fight-3.cup.clover')).active.saved));
   await home.tap();await page.locator('#cup-save-back').tap();await roster.waitFor();
-  assert.equal(await roster.locator('[data-do=cup-start]').textContent(),'Resume round 1');
+  assert.equal(await roster.locator('[data-do=cup-start]').textContent(),'Your opponent · Round 1 Pip Resume');
   await roster.locator('[data-do=cup-start]').tap();await page.locator('#cup-save-restart').tap();
   await page.locator('#pause').waitFor();
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('dog-fight-3.cup.clover')).active.retries),1);
@@ -335,7 +338,7 @@ async function returningFighter(browser){
     await page.goto(root+'?open-cup#arcade');
     await chosen.waitFor();
     assert.equal(await chosen.getAttribute('data-cup-dog'),'noodle');
-    assert.equal(await start.textContent(),'Retry round 1');
+    assert.equal(await start.textContent(),'Your opponent · Round 1 Brisket Retry');
     assert.deepEqual(await saves(),before);
     await page.locator('[data-cup-dog=clover]').click();
     await page.locator('#cup-back').click();
@@ -394,7 +397,7 @@ async function bossEntrance(browser,device){
     await page.goto(root+'#arcade/clover');
     const start=page.locator('[data-do=cup-start]'),call=page.locator('#countdown');
     for(const retry of [false,true]){
-      await start.waitFor();assert.equal(await start.textContent(),retry?'Retry round 4':'Continue to round 4');
+      await start.waitFor();assert.equal(await start.textContent(),'Your opponent · Round 4 Copper Hound '+(retry?'Retry':'Continue'));
       if(pad){
         await start.focus();await page.evaluate(()=>jump(true));await page.clock.runFor(48);
         await page.evaluate(()=>jump(false));
@@ -439,7 +442,6 @@ async function bossEntrance(browser,device){
         assert.deepEqual(before.slice(0,5),[0,0,0,170,0]);
         await page.locator('#pause').click();await page.clock.runFor(900);assert.deepEqual(await frozen(),before);
         if(!phone && !pad){
-          await page.locator('#cup-pause-tools summary').click();
           await page.locator('[data-do=cup-save]').click();
           await page.locator('#home-continue[data-save=clover]').click();
           await page.getByRole('heading',{name:'Arcade Cup paused'}).waitFor();

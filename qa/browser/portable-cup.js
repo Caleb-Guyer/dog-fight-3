@@ -29,7 +29,7 @@ async function reopenSavedRound(browser,game){
     await first.clock.runFor(2650);await first.keyboard.down('d');await first.clock.runFor(450);await first.keyboard.up('d');
     await first.locator('#pause').click();const before=await moment(first);
     assert(before[0]>0);
-    await first.locator('#cup-pause-tools summary').click();await first.locator('[data-do=cup-save]').click();
+    await first.locator('[data-do=cup-save]').click();
     await first.locator('#home-continue[data-save=pip]').waitFor();await first.close();
     const next=await open(game);
     await next.locator('#home-continue[data-save=pip]').click();

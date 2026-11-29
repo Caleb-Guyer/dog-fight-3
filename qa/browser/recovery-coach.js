@@ -345,7 +345,6 @@ async function savedCupRecovery(browser){
       return [cupFight.matchFrames,f.x,f.y,f.vy,f.jumps,f.ledgeLock,f.usedUp];});
     const before=await moment();
     assert(before[3]<0 && before[4]===0 && before[5]>0 && !before[6],JSON.stringify(before));
-    await page.locator('#cup-pause-tools summary').click();
     await page.locator('[data-do=cup-save]').click();
     await page.locator('#home-continue[data-save=pip]').click();
     await page.getByRole('heading',{name:'Arcade Cup paused'}).waitFor();
