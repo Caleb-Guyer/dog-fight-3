@@ -4229,7 +4229,7 @@
     StageMusic:'stage-music.js?v=1',
     RecoveryCoach:'recovery-coach.js?v=cup-fall-1', MatchReview:'match-review.js?v=cup-scorecard-1',
     StockCall:'stock-call.js?v=finish-call-1', BellBreak:'bell-break.js?v=course-pause-1',
-    FightCamera:'fight-camera.js?v=finish-shot-1',
+    FightCamera:'fight-camera.js?v=recovery-inset-1',
     FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
     PadFeedback:'pad-feedback.js?v=depot-duo-1',StickCalibration:'stick-calibration.js?v=1',CouchControllers:'couch-controllers.js?v=1',
     PlayerProfiles:'player-profiles.js?v=rumble-1',

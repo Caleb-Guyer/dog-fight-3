@@ -52,6 +52,11 @@ async function play(browser,width,height,reduced=false){
 }
 (async()=>{
   const browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
-  try{await play(browser,390,844);await play(browser,320,680);await play(browser,390,844,true);}
+  try{
+    await play(browser,390,844);await play(browser,320,680);await play(browser,390,844,true);
+    const {recoveryInset}=require('./recovery-inset.js');
+    await recoveryInset(browser,'http://127.0.0.1:8080/');
+    await recoveryInset(browser,'http://127.0.0.1:8080/',960,540);
+  }
   finally{await browser.close();}
 })().catch(e=>{console.error(e);console.log('::error::'+String(e.stack).replaceAll('\n','%0A'));process.exitCode=1;});

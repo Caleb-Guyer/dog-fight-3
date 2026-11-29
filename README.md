@@ -599,6 +599,8 @@ When both dogs are on their last stock, a hit that threatens a ring-out holds th
 
 In **Launch practice → Last-stock save**, take Clover’s Forehand Pass with the stick centered. Retry and hold Down during the impact to slow the throw, then dodge up and inward when the cue appears. Compare the ring-out with your return to the ledge. **Switch sides** mirrors the setup. **Half speed** and **Study launch** let you rehearse the input. [Play the last-stock save](https://caleb-guyer.github.io/dog-fight-3/#training/last-stock)
 
+When a dog leaves the fight camera, the portrait at the edge shows its coat, name and player label. A mint-tipped platform beside an offstage dog shows which way and how high the nearest ledge is. In a room, **YOU** follows your dog from either seat.
+
 The **blast radar** appears near a knockout boundary, when a dog leaves the camera, or during Sudden Death. The square marks P1, the diamond marks P2, and a short trail shows each dog's direction of travel. The coral border shows where a stock is lost. Moving platforms and the narrowing Sudden Death boundaries update live.
 
 Choose **Study launch** in Survival DI to stop at the hit. Change your aim to preview the flight until you regain control, touch a surface, or cross a blast line. Tap Attack to commit the displayed angle. In the Picnic setup, compare a centered stick with Down against Clover’s Forehand Pass, then use your air dodge and jump to make it back to the ledge. [Study the launch on Picnic](https://caleb-guyer.github.io/dog-fight-3/#training/blast-radar)

@@ -5,6 +5,53 @@ const make=(options={})=>new Battle({mode:'solo',stage:'nightmail',p1:'pip',p2:'
   runoffTrump:'left',...options},undefined,seededRandom(42));
 const camera=()=>({cx:600,cy:337.5,zoom:1,pixelRatio:720/390,fixed:false,finishReturn:0});
 const frame=(v,w,width=720,height=1184,snap=true)=>window.FightCamera.frame(v,width,height,1/60,w,snap,null,false);
+// Record display-space feet, lips and labels from the same drawing path used by the arena.
+function offscreen(w,options={}) {
+  window.matchMedia=()=>({matches:false});require('../docs/render.js');
+  const view=Object.assign(Object.create(window.DogFightView.FightView.prototype),options);
+  const feet=[],lips=[],labels=[],cards=[],stack=[];
+  let tx=0,ty=0,k=1;
+  const ctx={
+    save(){stack.push([tx,ty,k]);},restore(){[tx,ty,k]=stack.pop();},
+    translate(x,y){tx+=x*k;ty+=y*k;},scale(x,y){assert.equal(x,y);k*=x;},
+    beginPath(){},rect(){},clip(){},
+    fillRect(x,y,b,h){
+      if(this.fillStyle==='#9fe4d7' && b===3 && h===6)lips.push([tx+x*k,ty+y*k]);
+      if(this.fillStyle==='#252337' && b===90)cards.push([tx,ty,b*k,h*k]);
+    },
+    fillText(label){labels.push(label);}
+  };
+  view.drawEdgePortrait=(_ctx,f,x,y)=>feet.push([tx+x*k,ty+(y+20)*k]);
+  view.drawOffscreen(ctx,w,options.left??0,options.top??0,1200,675,1,0);
+  assert.equal(stack.length,0);
+  return {feet,lips,labels,cards};
+}
+test('the recovery inset puts the solid lip on the correct side and at the correct height',()=>{
+  const w=make({stage:'laundry'}),[dog,rival]=w.dogs;
+  Object.assign(rival,{x:700,y:450});
+  for(const [x,y,side,vertical] of [[-45,350,1,1],[1250,550,-1,-1],[546,500,-1,-1],[645,410,1,1]]){
+    Object.assign(dog,{x,y,ledge:null,ground:-1});
+    const {feet:[foot],lips:[lip]}=offscreen(w,{left:x>530 && x<680?x+12:0});
+    assert.equal(Math.sign(lip[0]-foot[0]),side);
+    assert.equal(Math.sign(lip[1]-foot[1]),vertical);
+  }
+  Object.assign(dog,{x:300,y:-20});
+  assert.deepEqual(offscreen(w).lips,[]);
+});
+test('mirror fighters keep seat labels, stay separated at either pixel density and disappear on return or respawn',()=>{
+  const w=make({mode:'local',p2:'pip'});
+  for(const [index,f] of w.dogs.entries())Object.assign(f,{x:-45,y:330+index*5,ground:-1,ledge:null});
+  for(const displayWidth of [390,1200,1920]){
+    const {cards,labels}=offscreen(w,{onlineSide:1,displayWidth});
+    assert.deepEqual(labels,['RIVAL Pip','YOU Pip']);
+    const [[x,y,width,height],[x2,y2]]=cards;
+    assert(x>=0 && x===x2 && y>=0 && y2>=y+height && y2+height<=675);
+    assert(Math.abs(width/1200*displayWidth-90)<.001);
+  }
+  assert.deepEqual(offscreen(w,{cupMatch:true}).labels,['YOU Pip','P2 Pip']);
+  Object.assign(w.dogs[0],{x:300});w.dogs[1].stockLift={};
+  assert.deepEqual(offscreen(w).labels,[]);
+});
 test('the fight canvas follows resize notifications, reopens from hidden, and other canvases size independently',()=>{
   window.matchMedia=()=>({matches:false});
   require('../docs/render.js');

@@ -1384,7 +1384,8 @@ async function testBlastRadar(page, mobile) {
       const narrowed = leftBorder();
       const calls = [], original = window.DogArt;
       window.DogArt = {...original, draw(ctx,kind,x,y,options) {
-        calls.push({pose:options.pose,x,y});
+        const point=new DOMPoint(x,y).matrixTransform(ctx.getTransform());
+        calls.push({pose:options.pose,x:point.x,y:point.y});
         return original.draw(ctx,kind,x,y,options);
       }};
       try {
