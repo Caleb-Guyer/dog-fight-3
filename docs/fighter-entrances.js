@@ -95,6 +95,7 @@
     window.DogArt.draw(ctx,f.kind,p.x,p.y,{coat:world.coatFor(f.index),face:1,pose:p.action,
       phase:p.phase,time:reduced?0:t,scale:1});
     ctx.restore();
+    return f.x+f.face*p.x;
   }
   function names(ctx,world,seats){
     const canvas=ctx.canvas,ratio=canvas.clientWidth?canvas.width/canvas.clientWidth:1;

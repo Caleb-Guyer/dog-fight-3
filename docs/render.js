@@ -9,6 +9,7 @@
   const gold = '#f4c76a';
   const lilac = '#c5a9d3';
   const mint = '#9fe4d7';
+  const cupTeams = [gold,mint];
   const parryDuration = 12 / 60;
   const shieldDropDuration = 10 / 60;
   const wallOptions = new Set(['wallTech', 'wallTechJump', 'wallBounce', 'wallKick']);
@@ -65,7 +66,7 @@
       ay = by;
     }
   }
-  function fighterTags(ctx, world, leftFighter) {
+  function fighterTags(ctx, world, leftFighter, cupMatch) {
     ctx.save();
     ctx.font = '14px "Brawl Pixel",monospace';
     ctx.textAlign = 'center';
@@ -73,7 +74,7 @@
     const second = world.mode === 'local' || world.hasSecondPlayer ? 'P2' : world.mode === 'training' ? 'DUMMY' : 'CPU';
     const recorded = world.hasSecondPlayer && world.comboPractice && world.comboPractice.source !== 'record';
     const labels = world.warmupPartner ? ['YOU',window.DogFight.warmupPartners[world.warmupPartner].tag] :
-      world.comboPractice?.defending ? ['TAPE','YOU'] : [recorded ? 'TAPE' : 'P1', second];
+      world.comboPractice?.defending ? ['TAPE','YOU'] : [recorded ? 'TAPE' : cupMatch?'YOU':'P1', second];
     const widths = labels.map((label) => snap(Math.max(26, ctx.measureText(label).width + 8), 2));
     const tops = world.dogs.map((f) => {
       let top = -f.stats.height;
@@ -124,7 +125,7 @@
       ctx.fillRect(left - 2, top - 2, w + 4, 20);
       ctx.fillRect(pointer - 4, top + 17, 8, 3);
       ctx.fillRect(pointer - 2, top + 20, 4, 2);
-      ctx.fillStyle = team[i];
+      ctx.fillStyle = cupMatch?cupTeams[i]:team[i];
       ctx.fillRect(left, top, w, 16);
       ctx.fillStyle = ink;
       ctx.fillText(labels[i], left + w / 2, top + 8);
@@ -2963,7 +2964,8 @@
       if (this.launchTrace) launchDirections(ctx, this.launchTrace);
       if (Math.abs(a.x-b.x) > 14) this.leftFighter = a.x < b.x ? 0 : 1;
       const entrance=this.entrance && window.FighterEntrances;
-      if(!entrance && !finishPhase)fighterTags(ctx, world, this.leftFighter);
+      const cupOpening=this.cupMatch && this.entrance;
+      if(!entrance && !cupOpening && !finishPhase)fighterTags(ctx,world,this.leftFighter,this.cupMatch);
       for (const f of world.dogs) {
         const speed = Math.hypot(f.vx, f.vy);
         if (!reduced.matches && f.stun > 0 && speed > 460 && world.time - this.lastTrail[f.index] > 0.052) {
@@ -2980,7 +2982,9 @@
       }
       for (const e of this.effects) if (e.behind) drawEffect(ctx, e);
       const poseTime = world.end === null ? world.time : time;
-      if(entrance){
+      if(cupOpening){
+        window.VersusRulebook.cupEntrance(ctx,this,world,entrance,reduced.matches,poseTime);
+      }else if(entrance){
         for(const dog of world.dogs)entrance.draw(ctx,dog,world,this.entrance.remaining,reduced.matches || this.entrance.still);
         entrance.names(ctx,world,this.entrance.seats);
       }else if (world.grapple) {

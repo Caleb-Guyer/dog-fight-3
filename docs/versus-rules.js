@@ -658,6 +658,11 @@
     window.DogArt.draw(ctx,id,x-left,y-top,{...idle,time:0});
     window.DogArt.draw(alt,id,x-left,y-top,{...idle,time:.4});
   }
+  function cupRecord(run,cardTime){
+    const cup=window.YardCup;
+    return run.retries + (run.retries === 1 ? ' retry' : ' retries') + ' · ' +
+      cup.stocks(run) + '/12 stocks kept · ' + cardTime(cup.frames(run));
+  }
   function cupSchedule(kind,entry,{stageName,stockLabel,record,run=entry.active,current='Up next'}){
     const {fighters,cpuLevels}=window.DogFight,cup=window.YardCup;
     const round=run?.wins.length || 0;
@@ -669,10 +674,10 @@
     return '<ol class="cup-stops" aria-label="Cup schedule">'+rows+'</ol>'+
       (record && entry.clears?'<p>'+entry.clears+(entry.clears===1?' clear':' clears')+(entry.best?' · Personal best · '+record(entry.best):'')+'</p>':'');
   }
-  function cupScheduleSheet({kind,settled},shown,{showDialog,stageName,stockLabel,record,cardButton,hasReplay,focus}){
+  function cupScheduleSheet({kind,settled},shown,{showDialog,stageName,stockLabel,cardTime,cardButton,hasReplay,focus}){
     const entry=settled || shown,run=entry.active || entry.last;
     const current=!settled?'Fighting now':run.started?'Retry':'Up next';
-    const rows=cupSchedule(kind,entry,{run,current,stageName,stockLabel,record});
+    const rows=cupSchedule(kind,entry,{run,current,stageName,stockLabel,record:r=>cupRecord(r,cardTime)});
     const tools=settled?'<div class="cup-score-tools">'+cardButton+
       (hasReplay?'<button class="utility" data-do="watch-match">Watch full match</button>':'')+
       '<button class="utility" data-do="home">Main menu</button></div>':'';
@@ -696,6 +701,26 @@
     attempt.pauseToolsOpen=tools.open;
     tools.ontoggle=()=>{if(tools.isConnected)attempt.pauseToolsOpen=tools.open;};
     document.querySelector('[data-do=resume]').focus();
+  }
+  function updateCup(kind,change,durable,practice,unsavedCup,cupEntry) {
+    const key = 'dog-fight-3.cup.' + kind;
+    const commit = () => {
+      const entry = cupEntry(kind,practice), next = change(entry);
+      if (next && next !== entry) {
+        next.playedAt = Date.now();
+        if(practice){practice.set(kind,next);return next;}
+        try {
+          localStorage.setItem(key,JSON.stringify(next));
+          unsavedCup.delete(kind);
+        } catch(error) { if(durable)throw error;unsavedCup.set(kind,next); }
+      }
+      return next;
+    };
+    if (practice || !navigator.locks) return Promise.resolve(commit());
+    return navigator.locks.request(key,commit).catch(error=>{
+      if (error.name==='SecurityError') return commit();
+      throw error;
+    });
   }
   async function saveCup(position,{showDialog,current,loadDispatch,updateCup,home,back}){
     const a=position.cupRound;
@@ -791,6 +816,38 @@
     }
     return exits[loss.zone]+' at '+tenth(loss.damage)+'%';
   }
+  function cupNameplate(ctx,width,x,groundY,role,name){
+    const {clamp}=window.DogFight;
+    const ratio=ctx.canvas.width/width;
+    const matrix=ctx.getTransform(),anchor=Math.round((matrix.a*x+matrix.e)/ratio);
+    const foot=Math.round((matrix.d*groundY+matrix.f)/ratio);
+    const size=width<540?18:24,height=size+22,accent=role==='YOU'?'#f4c76a':'#9fe4d7';
+    ctx.save();
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font=size+'px "Brawl Pixel", monospace';
+    const label=name.toUpperCase();
+    const plate=Math.min(width/2-12,Math.max(84,Math.ceil(ctx.measureText(label).width)+18));
+    const left=clamp(Math.round(anchor-plate/2),role==='YOU'?4:width/2+2,role==='YOU'?width/2-plate-2:width-plate-4);
+    const top=clamp(foot+11,6,ctx.canvas.height/ratio-height-4);
+    const pointer=clamp(anchor,left+6,left+plate-6);
+    ctx.fillStyle=accent;
+    ctx.fillRect(pointer-2,top-6,4,3);ctx.fillRect(pointer-4,top-3,8,3);
+    ctx.fillStyle='#252337';ctx.fillRect(left,top,plate,height);
+    ctx.fillStyle=accent;ctx.fillRect(left,top,plate,2);
+    ctx.font='bold 11px monospace';ctx.fillText(role,left+plate/2,top+11,plate-8);
+    ctx.font=size+'px "Brawl Pixel", monospace';ctx.fillStyle='#fff1c7';
+    ctx.fillText(label,left+plate/2,top+18+size/2,plate-10);
+    ctx.restore();
+  }
+  function cupEntrance(ctx,view,world,entrance,reduced,poseTime){
+    for(const dog of world.dogs){
+      let x=dog.x;
+      if(entrance)x=entrance.draw(ctx,dog,world,view.entrance.remaining,reduced || view.entrance.still);
+      else window.DogFightView.drawFighter(ctx,dog,world,poseTime);
+      cupNameplate(ctx,view.displayWidth || ctx.canvas.width,x,dog.y,dog.index?'OPPONENT':'YOU',dog.stats.name);
+    }
+  }
   function cupOpponent(kind,round,label){
     const id=window.YardCup.courses[kind].bouts[round]?.[0];
     const name=id?window.DogFight.fighters[id].name:'Copper Hound';
@@ -798,14 +855,14 @@
     return '<div class="cup-opponent"><img src="'+portrait+'" alt="" width="56" height="56">'+
       '<div><small>'+label+' · Round '+(round+1)+'</small><strong>'+name+'</strong></div></div>';
   }
-  function cupResult(battle,attempt,won,{showDialog,announce,stockLabel,tenth,record}){
+  function cupResult(battle,attempt,won,{showDialog,announce,stockLabel,tenth,cardTime}){
     const cup=window.YardCup,round=attempt.round+1,entry=attempt.settled;
     const boss=battle.mode==='adventure',clear=won && round===cup.rounds;
     const winner=battle.dogs[boss?(won?0:1):battle.end];
     const title=clear?'Arcade Cup clear!':'Round '+round+(won?' clear':' lost');
     const headline=winner.stats.name+' wins';
     let line;
-    if(clear)line=record(entry.last);
+    if(clear)line=cupRecord(entry.last,cardTime);
     else if(boss)line=window.DispatchView.bossLoss(battle);
     else{
       if(battle.endReason==='time')line='Time expired · '+winner.stocks+'–'+battle.dogs[1-battle.end].stocks+' stocks';
@@ -940,5 +997,5 @@
       if(Math.floor(time*12)!==drawn)paint();
     }};
   }
-  window.VersusRulebook={arenaSelect,cupSelect,cupSchedule,cupScheduleSheet,cupPause,cupResult,openCupRound,saveCup,OpeningDuel,codePad,roomFighters,testInputs,wireLayout,layoutSheet,options,encode,decode,encodeMatchup,decodeMatchup,matchupSheet,quick,open,controlsGuide,controlsTable,cpuSheet};
+  window.VersusRulebook={arenaSelect,cupNameplate,cupEntrance,cupSelect,cupSchedule,cupScheduleSheet,cupPause,cupResult,openCupRound,saveCup,updateCup,OpeningDuel,codePad,roomFighters,testInputs,wireLayout,layoutSheet,options,encode,decode,encodeMatchup,decodeMatchup,matchupSheet,quick,open,controlsGuide,controlsTable,cpuSheet};
 })();
