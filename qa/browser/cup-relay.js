@@ -330,12 +330,13 @@ async function lastStockPractice(browser,device='keyboard',entry=root+'#arcade/l
     assert.match(await page.locator('#chance-reply').textContent(),/Jumped clear/);
     assert.equal(await page.locator('#chance-back').textContent(),'Back to Cup scorecard');
     await confirm(page.locator('#chance-guide'));await page.clock.runFor(2000);
-    assert.match(await page.locator('#countdown').textContent(),/^Tap /);
-    if(pad)await press(0);
-    else if(touch)await hold('jump',48);
-    else {await page.keyboard.down('Space');await page.clock.runFor(48);await page.keyboard.up('Space');}
+    assert.match(await page.locator('#countdown').textContent(),/^Hold /);
+    if(pad){
+      await page.evaluate(()=>cupButton(0,true));await page.clock.runFor(200);await page.evaluate(()=>cupButton(0,false));
+    }else if(touch)await hold('jump',200);
+    else {await page.keyboard.down('Space');await page.clock.runFor(200);await page.keyboard.up('Space');}
     await page.clock.runFor(1800);
-    assert.equal(await page.locator('#dialog-title').textContent(),'Stock saved');
+    assert.equal(await page.locator('#dialog-title').textContent(),'Stock saved',await page.locator('#dialog-body').innerText());
     assert.equal(await action('trial-results').textContent(),'Back to Cup scorecard');
     if(pad)await action('trial-results').focus();
     await confirm(action('trial-results'));

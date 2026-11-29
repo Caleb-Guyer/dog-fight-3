@@ -56,6 +56,11 @@ for(const [kind,lastStock,x,move,expected] of [
   const plan=search(move);
   if(expected){
     assert.equal(plan.action,expected);
+    if(expected==='jump'){
+      const hop=tools.secondChanceAttempt(clip.tape,plan,true);
+      while(!hop.outcome)hop.step({...idleInput,jump:hop.frame===plan.cue});
+      assert.equal(hop.saved,false);assert.equal(hop.detail,'Took Knot Poke');
+    }
     for(const [name,shouldSave] of [[null,false],[expected,true]]){
       const trial=tools.secondChanceAttempt(clip.tape,plan,true);
       while(!trial.outcome){
