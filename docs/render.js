@@ -2409,29 +2409,6 @@
       canvas.height = height;
       return true;
     }
-    cupNameplate(ctx,x,groundY,role,name){
-      const width=this.displayWidth || ctx.canvas.width,ratio=ctx.canvas.width/width;
-      const matrix=ctx.getTransform(),anchor=Math.round((matrix.a*x+matrix.e)/ratio);
-      const foot=Math.round((matrix.d*groundY+matrix.f)/ratio);
-      const size=width<540?18:24,height=size+22,accent=cupTeams[role==='YOU'?0:1];
-      ctx.save();
-      ctx.setTransform(ratio,0,0,ratio,0,0);
-      ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.font=size+'px "Brawl Pixel", monospace';
-      const label=name.toUpperCase();
-      const plate=Math.min(width/2-12,Math.max(84,Math.ceil(ctx.measureText(label).width)+18));
-      const left=clamp(Math.round(anchor-plate/2),role==='YOU'?4:width/2+2,role==='YOU'?width/2-plate-2:width-plate-4);
-      const top=clamp(foot+11,6,ctx.canvas.height/ratio-height-4);
-      const pointer=clamp(anchor,left+6,left+plate-6);
-      ctx.fillStyle=accent;
-      ctx.fillRect(pointer-2,top-6,4,3);ctx.fillRect(pointer-4,top-3,8,3);
-      ctx.fillStyle=ink;ctx.fillRect(left,top,plate,height);
-      ctx.fillStyle=accent;ctx.fillRect(left,top,plate,2);
-      ctx.font='bold 11px monospace';ctx.fillText(role,left+plate/2,top+11,plate-8);
-      ctx.font=size+'px "Brawl Pixel", monospace';ctx.fillStyle=cream;
-      ctx.fillText(label,left+plate/2,top+18+size/2,plate-10);
-      ctx.restore();
-    }
     add(type, x, y, color, life, size, face = 1, details) {
       const behind = type === 'smoke' || type === 'land' || type === 'skid';
       this.effects.push({ type, x, y, color, life, max: life, size, face, behind, ...details });
@@ -3005,14 +2982,11 @@
       }
       for (const e of this.effects) if (e.behind) drawEffect(ctx, e);
       const poseTime = world.end === null ? world.time : time;
-      if(entrance || cupOpening){
-        for(const dog of world.dogs){
-          let x=dog.x;
-          if(entrance)x=entrance.draw(ctx,dog,world,this.entrance.remaining,reduced.matches || this.entrance.still);
-          else drawFighter(ctx,dog,world,poseTime);
-          if(cupOpening)this.cupNameplate(ctx,x,dog.y,dog.index?'OPPONENT':'YOU',dog.stats.name);
-        }
-        if(!cupOpening)entrance.names(ctx,world,this.entrance.seats);
+      if(cupOpening){
+        window.VersusRulebook.cupEntrance(ctx,this,world,entrance,reduced.matches,poseTime);
+      }else if(entrance){
+        for(const dog of world.dogs)entrance.draw(ctx,dog,world,this.entrance.remaining,reduced.matches || this.entrance.still);
+        entrance.names(ctx,world,this.entrance.seats);
       }else if (world.grapple) {
         const grip = world.grapple,
           holder = world.dogs[grip.owner],

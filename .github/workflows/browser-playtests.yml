@@ -433,6 +433,13 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/portable-cup.js "$RUNNER_TEMP/Dog Fight 3/Play Arcade Cup.html"
           NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/fetch-catch.js
           NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/runoff-trump.js
+      - name: Save Cup walk-in screens
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cup-walk-ins
+          path: cup-walk-in-*.png
+          retention-days: 3
   versus-rules:
     runs-on: ubuntu-24.04
     timeout-minutes: 4

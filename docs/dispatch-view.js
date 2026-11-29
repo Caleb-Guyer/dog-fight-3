@@ -179,7 +179,7 @@
       }else if(!still && elapsed<1.28){pose='windup';phase=(elapsed-.78)/.5;}
       else if(!still && elapsed<1.64){pose='strike';phase=(elapsed-1.28)/.36;}
       window.DispatchActors.draw(ctx,enemy.kind,x,f.y,{face:f.face,pose,phase,time:still?0:elapsed});
-      this.cupNameplate(ctx,x,f.y,'FINAL BOSS',f.stats.name);
+      window.VersusRulebook.cupNameplate(ctx,this.displayWidth || ctx.canvas.width,x,f.y,'FINAL BOSS',f.stats.name);
       if(pose==='strike' && phase<.8){
         const stampX=f.x+f.face*88;
         ctx.fillStyle='#e5bc79';
@@ -437,7 +437,7 @@
         }
       } else {
         drawFighter(ctx,hero,world,t);
-        if(this.cupOpening?.remaining)this.cupNameplate(ctx,hero.x,hero.y,'YOU',hero.stats.name);
+        if(this.cupOpening?.remaining)window.VersusRulebook.cupNameplate(ctx,this.displayWidth || ctx.canvas.width,hero.x,hero.y,'YOU',hero.stats.name);
       }
       if (world.grapple) gripLead(ctx, world.dogs[world.grapple.owner], world.grapple);
       if (l.rules === 'horde') drawHordeDamage(ctx, world.foes);

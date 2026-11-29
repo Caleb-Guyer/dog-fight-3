@@ -1631,28 +1631,7 @@
     return cup.read(null);
   }
   function updateCup(kind,change,durable=false) {
-    const key = 'dog-fight-3.cup.' + kind,practice=cupPractice;
-    const commit = () => {
-      const entry = cupEntry(kind,practice), next = change(entry);
-      if (next && next !== entry) {
-        next.playedAt = Date.now();
-        if(practice){practice.set(kind,next);return next;}
-        try {
-          localStorage.setItem(key,JSON.stringify(next));
-          unsavedCup.delete(kind);
-        } catch(error) { if(durable)throw error;unsavedCup.set(kind,next); }
-      }
-      return next;
-    };
-    if (practice || !navigator.locks) return Promise.resolve(commit());
-    return navigator.locks.request(key,commit).catch(error=>{
-      if (error.name==='SecurityError') return commit();
-      throw error;
-    });
-  }
-  function cupRecord(run) {
-    return run.retries + (run.retries === 1 ? ' retry' : ' retries') + ' · ' +
-      cup.stocks(run) + '/12 stocks kept · ' + cardTime(cup.frames(run));
+    return window.VersusRulebook.updateCup(kind,change,durable,cupPractice,unsavedCup,cupEntry);
   }
   function cupSheet(kind,resume=false,resumePad=menuConfirmPad) {
     kind ??= cupChoice ?? savedGames().find(game=>Object.hasOwn(cup.courses,game.id))?.id ?? settings.p1;
@@ -1693,7 +1672,7 @@
       }});
   }
   function showCupSchedule(){
-    window.VersusRulebook.cupScheduleSheet(cupAttempt,cupShown,{showDialog,stageName,stockLabel,record:cupRecord,
+    window.VersusRulebook.cupScheduleSheet(cupAttempt,cupShown,{showDialog,stageName,stockLabel,cardTime,
       cardButton:world.matchCard?cardButton:'',hasReplay:finishTape?.length && finishTape.reel,focus:cupAttempt.scoreAction});
   }
   function returnFromCupSchedule(){
@@ -1716,7 +1695,7 @@
     }
     cupShown = attempt.settled;
     if(attempt.scoreAction)return showCupSchedule();
-    window.VersusRulebook.cupResult(world,attempt,won,{showDialog,announce,stockLabel,tenth,record:cupRecord});
+    window.VersusRulebook.cupResult(world,attempt,won,{showDialog,announce,stockLabel,tenth,cardTime});
   }
   const frameLab = {mode:'live', count:0, pending:0, renderTime:0};
   let trainingMoment = null;
@@ -4247,7 +4226,7 @@
     FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
     PadFeedback:'pad-feedback.js?v=depot-duo-1',StickCalibration:'stick-calibration.js?v=1',CouchControllers:'couch-controllers.js?v=1',
     PlayerProfiles:'player-profiles.js?v=rumble-1',
-    VersusRulebook:'versus-rules.js?v=cup-scorecard-1',
+    VersusRulebook:'versus-rules.js?v=cup-intro-1',
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=arena-board-1',
     ComboLab:'combo-lab.js?v=drop-aerial-1', FinishTools:'finish-tools.js?v=second-chance-1',

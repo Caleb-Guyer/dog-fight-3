@@ -402,11 +402,11 @@ async function bossEntrance(browser,device){
       await page.evaluate(()=>{
         window.poses=[];window.liveFrames=[];
         window.finalists={};
-        const tag=DispatchView.prototype.cupNameplate;
-        DispatchView.prototype.cupNameplate=function(ctx,x,y,role,name){
-          if(!this.cupOpening?.remaining)throw Error('An introduction tag survived GO');
+        const tag=VersusRulebook.cupNameplate;
+        VersusRulebook.cupNameplate=function(ctx,width,x,y,role,name){
+          if(!window.depotView?.cupOpening?.remaining)throw Error('An introduction tag survived GO');
           finalists[role]=name;
-          return tag.call(this,ctx,x,y,role,name);
+          return tag(ctx,width,x,y,role,name);
         };
         const draw=DispatchView.prototype.draw,step=DispatchRun.prototype.step,actor=DispatchActors.draw;
         DispatchView.prototype.draw=function(canvas,w,...args){window.depot=w;window.depotView=this;return draw.call(this,canvas,w,...args);};
