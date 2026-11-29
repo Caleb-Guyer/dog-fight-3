@@ -6016,7 +6016,10 @@
     const low=horizontal?'top':'left', high=horizontal?'bottom':'right';
     const fraction=focusLane?.item===items[current] && focusLane.horizontal===horizontal ? focusLane.fraction : .5;
     const lane=rect[low]+fraction*(rect[high]-rect[low]);
-    const next=window.FightControls.menuNeighbor(rects,current,direction,lane);
+    // The Cup has two result actions. Either D-pad axis follows their reading order.
+    const cupPair=items.length===2 && items[current].closest('.cup-result');
+    const next=cupPair ? Number(direction==='down' || direction==='right') :
+      window.FightControls.menuNeighbor(rects,current,direction,lane);
     if(next===current)return;
     const dest=rects[next];
     focusLane={item:items[next],horizontal,fraction:clamp((lane-dest[low])/Math.max(1,dest[high]-dest[low]),0,1)};
