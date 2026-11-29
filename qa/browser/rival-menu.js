@@ -19,7 +19,13 @@ async function rivalMenu(browser,device,site,allFights=false){
     await page.evaluate(i=>pressRivalButton(i,true),index);await page.clock.runFor(64);
     await page.evaluate(i=>pressRivalButton(i,false),index);await page.clock.runFor(64);
   }
-  const focus=async selector=>assert.equal(await page.locator(selector).evaluate(el=>el===document.activeElement),true,selector+' focus');
+  async function focus(selector){
+    const active=await page.locator(selector).evaluate(el=>{
+      const current=document.activeElement;
+      return current===el?'matched':(current?.outerHTML || '').slice(0,200);
+    });
+    assert.equal(active,'matched',device+' focus at '+selector+'; active '+active+'; page errors '+errors.join(', '));
+  }
   const choose=async selector=>{
     if(touch)return page.locator(selector).tap();
     await focus(selector);await press('Enter',0);

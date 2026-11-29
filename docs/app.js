@@ -6042,7 +6042,7 @@
     else if (page === 'dispatch-route' || page === 'lobby' || page === 'online-lobby') returnToHome();
   }
   window.addEventListener('keydown', (e) => {
-    if(dialogType==='practice' && e.code==='Escape' && !e.isComposing){
+    if((dialogType==='practice' || dialogType==='rival-matchups') && e.code==='Escape' && !e.isComposing){
       e.preventDefault();
       if(!e.repeat)menuBack();
       return;
