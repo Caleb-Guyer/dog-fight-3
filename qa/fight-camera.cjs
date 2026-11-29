@@ -52,6 +52,14 @@ test('mirror fighters keep seat labels, stay separated at either pixel density a
   Object.assign(w.dogs[0],{x:300});w.dogs[1].stockLift={};
   assert.deepEqual(offscreen(w).labels,[]);
 });
+test('the offscreen rival leaves the ledge guard visible and draws the full platform tip above the label',()=>{
+  const w=make({runoffTrump:undefined,wideReturn:'left'}),guard=w.dogs[0];
+  const {cards:[[x,y,width,height]],lips:[lip]}=offscreen(w,{displayWidth:390});
+  const unit=1200/390;
+  assert(x<guard.x && x+width>guard.x);
+  assert(y+height<=guard.y-guard.stats.height-34);
+  assert(lip[1]+6*unit<=y+height-16*unit);
+});
 test('the fight canvas follows resize notifications, reopens from hidden, and other canvases size independently',()=>{
   window.matchMedia=()=>({matches:false});
   require('../docs/render.js');

@@ -143,9 +143,10 @@
     ctx.beginPath();ctx.rect(2,2,cardWidth-4,cardHeight-footer-2);ctx.clip();
     if (lip) {
       const dx=lip.x-f.x, dy=lip.y-f.y;
-      const scale=Math.min(.52,50/Math.max(1,Math.abs(dx)),20/Math.max(1,Math.abs(dy)));
+      // Keep room for ears above the paws and the platform face below its lip.
+      const scale=Math.min(.52,50/Math.max(1,Math.abs(dx)),(dy>0?11:20)/Math.max(1,Math.abs(dy)));
       feetX=Math.round(feetX-dx*scale/2);
-      feetY=Math.round(feetY-Math.max(0,dy*scale)*.8);
+      feetY=Math.round(36-Math.max(0,dy*scale)*.75);
       const x=Math.round(feetX+dx*scale), y=Math.round(feetY+dy*scale);
       const left=lip.inward===1?x:0, right=lip.inward===1?cardWidth:x;
       ctx.fillStyle='#74605a';ctx.fillRect(left,y,right-left,9);
@@ -164,7 +165,7 @@
     ctx.restore();
   }
 
-  function edgeInsets(view,ctx,world,markers,width,height,time,labels,colors) {
+  function edgeInsets(view,ctx,world,markers,width,height,time,labels,colors,zoom) {
     // Measure in display pixels even when the arena renders at a different resolution.
     const unit=Math.min(width/(view.displayWidth || width),width/(cardWidth*2+16),height/(cardHeight*2+16));
     const w=width/unit,h=height/unit;
@@ -175,6 +176,18 @@
       m.py=clamp(m.y/unit,padY,h-padY);
     }
     const [a,b]=markers;
+    if (!b && (a.x<10 || a.x>width-10)) {
+      // Leave the dog guarding this edge and its nameplate visible inside the arena.
+      const guard=world.dogs[1-a.f.index], scale=zoom/unit;
+      const guardX=a.x/unit+(guard.x-a.f.x)*scale;
+      const feet=a.y/unit+(guard.y-a.f.y+a.f.stats.height*.52)*scale;
+      const above=feet-(guard.stats.height+34)*scale-cardHeight/2-4;
+      const below=feet+cardHeight/2+4;
+      if (!guard.absent && guard.stocks && !guard.stockLift && Math.abs(guardX-a.px)<cardWidth/2+guard.stats.width*scale &&
+          a.py>above && a.py<below) {
+        a.py=clamp(above>=padY?above:below,padY,h-padY);
+      }
+    }
     if (b && Math.abs(a.px-b.px)<cardWidth+4 && Math.abs(a.py-b.py)<cardHeight+4) {
       const side=a.x<10 && b.x<10 || a.x>width-10 && b.x>width-10;
       const axis=side?'py':'px', raw=side?'y':'x';

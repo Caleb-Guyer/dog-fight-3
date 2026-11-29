@@ -3116,7 +3116,7 @@
       if (!markers.length) return;
       if (world.mode !== 'adventure' && window.FightCamera?.edgeInsets) {
         window.FightCamera.edgeInsets(this,ctx,world,markers,width,height,time,
-          fighterLabels(world,this.cupMatch,this.onlineSide),this.cupMatch?cupTeams:team);
+          fighterLabels(world,this.cupMatch,this.onlineSide),this.cupMatch?cupTeams:team,zoom);
         return;
       }
       const [a,b] = markers;
