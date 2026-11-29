@@ -2192,6 +2192,11 @@
     f.attack = { name, moveId, aim, power, time: 0, hitBeat: -1, ballHit: false, fired: false, ...move };
     f.lastMove = move.label;
   }
+  function beginDashAttack(f,face){
+    f.face=face;
+    beginAttack(f,'dash',0,0,f.kit.dashAttack);
+    f.vx=face*Math.max(0,f.vx*face)*f.attack.carry;
+  }
   function ledgePosition(move, time = move.time) {
     const frame = time * 60;
     let previous = hangingFeet;
@@ -2687,6 +2692,7 @@
       if(config.impactTech!==false)this.impactTech=true;
       if(config.heldAerials!==false)this.heldAerials=true;
       if(config.dropAerials!==false)this.dropAerials=true;
+      if(config.tiltedGrabs!==false)this.tiltedGrabs=true;
       if(config.liftChords!==false)this.liftChords=true;
       if(config.dashSmash!==false)this.dashSmash=true;
       this.time = 0;
@@ -2862,8 +2868,15 @@
       }
       if (config.dodgeReturn && this.mode === 'solo') this.placeLastDodge(config.dodgeReturn.side, config.dodgeReturn.wide, 1);
       if(config.dashPressure && this.mode==='solo' && this.cpuLevel==='rival'){
-        this.placeDashPressure();
-        this.bot.guardRushUntil=this.time+.65;
+        if(config.dashPressure==='defend'){
+          this.placeDashPressure(1);
+          const runner=this.dogs[1];
+          runner.x+=runner.face*runner.stats.speed*9/60;
+          beginDashAttack(runner,runner.face);
+        }else{
+          this.placeDashPressure();
+          this.bot.guardRushUntil=this.time+.65;
+        }
       }
       if (config.shieldLanding && this.mode === 'solo') {
         const {dir,cross} = config.shieldLanding;
@@ -3268,7 +3281,7 @@
       // Copy one graph so both ends of a grab and fighter keys in hit ledgers stay linked.
       Object.assign(this, structuredClone(state));
       for(const rule of ['itemDrops','shieldPogo','aimedDrive','groundSpace','wallSpring','risingCatch',
-        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords']){
+        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs']){
         if(!(rule in state))delete this[rule];
       }
       this.random.state = random.state;
@@ -3316,15 +3329,16 @@
         Object.assign(this.comboPractice,{phase:'ready',reply:'punish'});
       }
     }
-    placeDashPressure(){
-      const [runner,guard]=this.dogs,ground=this.terrain.findIndex(p=>!p.thin),floor=this.terrain[ground];
+    placeDashPressure(slot=0){
+      const runner=this.dogs[slot],guard=this.dogs[1-slot],dir=slot?-1:1;
+      const ground=this.terrain.findIndex(p=>!p.thin),floor=this.terrain[ground];
       const dash=moves[runner.kit.dashAttack],speed=runner.stats.speed*dash.carry;
       const windup=Math.min(dash.start+2/60,speed/dash.brake);
       const slide=speed*windup-.5*dash.brake*windup*windup;
       const gap=dash.box[0]+dash.box[2]+guard.stats.width+slide-5,center=(floor.x1+floor.x2)/2;
-      Object.assign(runner,{ground,y:floor.y,x:center-gap/2,face:1,vx:runner.stats.speed,vy:0,sprintDir:1});
-      moveOnFoot(runner,1,1/60);
-      Object.assign(guard,{ground,y:floor.y,x:center+gap/2,face:-1,vx:0,vy:0,shield:true});
+      Object.assign(runner,{ground,y:floor.y,x:center-dir*gap/2,face:dir,vx:dir*runner.stats.speed,vy:0,sprintDir:dir});
+      moveOnFoot(runner,dir,1/60);
+      Object.assign(guard,{ground,y:floor.y,x:center+dir*gap/2,face:-dir,vx:0,vy:0,shield:true});
     }
     comboPlayerInput(input) {
       const d = this.comboPractice;
@@ -6749,8 +6763,9 @@
           (f.ground < 0 || f.jumpSquat || f.jumpBuffer > 0 || (this.heldAerials && f.heldRecoveryJump) || f.guardIntent === 'platformDrop' ||
             (this.dropAerials && f.dropPrep?.frames > 0 && f.dropPrep.platform === f.ground && !input.shield && aimFor(input.y) !== 1));
         const stickTilt = button === 'aimStick' && input.tiltMode && f.ground >= 0 && !stickAerial;
+        const aimingShield=this.tiltedGrabs && f.shield && was.shield && !f.shieldAxis && !f.guardIntent;
         const guardGrab = button === 'attack' && input.shield && (f.shield || (pressed('shield') && !f.parryFlash)) && f.ground >= 0 &&
-          Math.abs(input.y) < .45 && f.guardIntent !== 'platformDrop' &&
+          (Math.abs(input.y) < .45 || aimingShield) && f.guardIntent !== 'platformDrop' &&
           !f.jumpBuffer && !f.jumpSquat && !f.floorAction && !f.attack && !f.stun && !f.grip && f.charge < 0;
         const type = guardGrab ? 'grab' : button === 'aimStick' ? (stickAerial || stickTilt ? 'attack' : 'smash') : button;
         const independent = button === 'aimStick' || button === 'smash';
@@ -7929,9 +7944,7 @@
               moveId:f.attack.moveId, face:f.face, point:{x:f.x,y:f.y}});
           }
           else if (command.runFace) {
-            f.face = command.runFace;
-            beginAttack(f, 'dash', 0, 0, f.kit.dashAttack);
-            f.vx = f.face * Math.max(0, f.vx * f.face) * f.attack.carry;
+            beginDashAttack(f,command.runFace);
           } else if (command.released) {
             groundStrike(f, command.groundDirection, command.heldFor, command.slideDir, command.tiltAngle);
             if (f.attack.moveId === 'pipCross') f.attack.holdForFlurry = !command.button && !!input.attack;

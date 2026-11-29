@@ -345,6 +345,45 @@ async function play(browser,device) {
       assert.deepEqual(await page.evaluate(()=>contacts.slice(0,2)),[['block','pipFlip'],['hit',reply]],device+' '+side);
       assert.deepEqual(await page.evaluate(()=>[live.dogs[0].stocks,live.dogs[1].stocks,live.cpuLevel]),[3,3,'rival']);
     }
+    await page.goto('http://127.0.0.1:8080/?catch#solo/block-the-rush/pip');
+    await page.locator('#match').waitFor();
+    await page.evaluate(()=>{
+      const step=DogFight.Battle.prototype.step;
+      DogFight.Battle.prototype.step=function(dt,a,b){
+        if(!window.live){
+          window.live=this;window.contacts=[];
+          const emit=this.emit;
+          this.emit=(name,e)=>{
+            if(name==='block' || name==='grabCatch')contacts.push([name,e.moveId,this.dogs[0].shieldLeanY]);
+            emit(name,e);
+          };
+        }
+        return step.call(this,dt,a,b);
+      };
+    });
+    const spot=async(name,id)=>{
+      const b=await page.locator('[data-touch='+name+']').boundingBox();
+      assert(b,name+' is visible');return {id,x:b.x+b.width/2,y:b.y+b.height/2};
+    };
+    let shieldPoint,aimPoint;
+    if(touch){
+      shieldPoint=await spot('shield',1);aimPoint=await spot('up',2);
+      await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[shieldPoint,await spot('neutral',2)]});
+      await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[shieldPoint,aimPoint]});
+    }else if(pad){
+      await hold('shield',true);await page.evaluate(()=>{
+        const p=navigator.getGamepads()[0];p.buttons[5]={pressed:true,value:1};p.axes[1]=-1;
+      });
+    }else{
+      await page.keyboard.down('ShiftLeft');await hold('shield',true);await hold('up',true);
+    }
+    await advanceTo(10);
+    assert.deepEqual(await page.evaluate(()=>contacts[0]),['block','brisketYardBuster',-1],device+' guarded high');
+    if(touch)await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[shieldPoint,aimPoint,await spot('attack',3)]});
+    else await hold('attack',true);
+    await page.clock.runFor(550);
+    assert.deepEqual(await page.evaluate(()=>contacts.map(e=>e.slice(0,2))),[['block','brisketYardBuster'],['grabCatch','pipCollarTag']],device+' caught the dash');
+    assert.deepEqual(await page.evaluate(()=>live.dogs.map(d=>d.stocks)),[3,3]);
     assert.deepEqual(errors,[]);
   } finally { await page.close(); }
 }

@@ -147,17 +147,42 @@ test('a real landing cancel makes Rival Brisket choose his faster up smash while
   }
 });
 
+test('an aimed shield can answer a dash attack on the same frame as Grab at each dog’s real reach',()=>{
+  function reply(dog,delay,y,button,enabled){
+    const events=[];let tick,blocked=-1;
+    const w=new Battle({...config,mode:'local',p1:'brisket',p2:dog,tiltedGrabs:enabled},(name,e)=>{
+      if(name==='block')blocked=tick;
+      if(name==='block' || name==='grabCatch' || name==='hit')events.push([name,e.moveId,tick]);
+    },seededRandom(42));
+    w.placeDashPressure();
+    for(tick=0;tick<64;tick++){
+      const rush=tick<delay?{x:1}:tick===delay?{attack:true}:{shield:true};
+      w.step(dt,{...idleInput,...rush},{...guard,y,[button]:blocked>=0 && tick===blocked+1});
+    }
+    assert.equal(events[0][1],kits.brisket.dashAttack);
+    return events;
+  }
+  for(const dog of Object.keys(kits))for(const y of [-64/127,64/127])for(const delay of [0,9]){
+    const actual=reply(dog,delay,y,'attack',true);
+    assert.deepEqual(actual,reply(dog,delay,y,'grab',true));
+    const reaches=delay===9 || ['clover','noodle'].includes(dog);
+    assert.equal(actual[1]?.[1],reaches?kits[dog].grab:undefined);
+    assert.equal(reply(dog,delay,y,'attack',false).length,1);
+  }
+});
+
 test('eight-frame rollback corrects predicted shield grabs and back airs in either player slot', () => {
   const stamp=w=>[w.hitStop,...w.dogs.map(f=>[f.x,f.y,f.vx,f.vy,f.face,f.ground,f.damage,f.shield,
     f.shieldStun,f.landingLag,f.grip?.owner,f.grip?.phase,f.attack?.moveId,f.attack?.time])];
-  for (const slot of [0,1]) for (const cross of [false,true]) {
+  for (const slot of [0,1]) for (const approach of ['front','angled','behind']) {
+    const cross=approach==='behind', y=approach==='angled'?-64/127:0;
     const dir=slot?-1:1;
     const cfg={...config,mode:'local',p1:slot?'brisket':'pip',p2:slot?'pip':'brisket'};
     const ref=new Battle(cfg,undefined,seededRandom(7));ref.placeShieldLanding(slot,dir,cross);
     const peers=[0,1].map(index=>{
       let world; const packets=[];
       const session=new window.DogOnline.OnlineSession({start(c,r){world=new Battle(c,undefined,r);}});
-      session.side=index;session.send=p=>{if(p[0]==='input')packets[p[2]]=p[3];};
+      session.side=index;session.tiltedGrabs=true;session.send=p=>{if(p[0]==='input')packets[p[2]]=p[3];};
       session.beginRound(['start',1,cfg.p1,cfg.p2,cfg.stage,7]);
       for (const w of [world,session.match.confirmedWorld]) w.placeShieldLanding(slot,dir,cross);
       return {world,net:session.match,packets};
@@ -167,7 +192,7 @@ test('eight-frame rollback corrects predicted shield grabs and back airs in eith
     for (let n=0;n<68;n++) {
       const pair=[],reply=n===23;
       pair[1-slot]={...ref.landingApproach(dir,n===0),grabX:-dir};
-      pair[slot]={...guard,x:cross&&reply?-dir:0,grabX:cross&&reply?-dir:0,attack:reply,jump:cross&&reply};
+      pair[slot]={...guard,y,x:cross&&reply?-dir:0,grabX:cross&&reply?-dir:0,attack:reply,jump:cross&&reply};
       ref.step(dt,...pair);history.push(stamp(ref));
       connected ||= cross?ref.dogs[1-slot].damage>0:ref.dogs[slot].grip?.owner===slot;
       for (const [i,p] of peers.entries()) {
