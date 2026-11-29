@@ -1988,7 +1988,7 @@
   }
   function startDashBack(role) {
     leaveOnline(); afterStory = null;
-    const p1 = role === 'bait' ? 'pip' : 'brisket', p2 = role === 'bait' ? 'brisket' : 'pip';
+    const p1 = role==='bait' || role==='corner' ? 'pip' : 'brisket', p2 = p1==='pip' ? 'brisket' : 'pip';
     startMatch({mode:'solo', p1, p2, coats:[savedCoat(0,p1),savedCoat(1,p2)], stage:'picnic', cpuLevel:'rival',
       stockCount:3, minutes:7, fetch:false, dashBackOpening:role}, undefined, 42);
   }
@@ -3481,7 +3481,7 @@
     if (action === 'shield-read-match') startShieldReadMatch();
     if (action === 'throw-read-perch' || action === 'throw-read-edge') startThrowRead(action.slice('throw-read-'.length));
     if (action === 'perch-fight') startPerchFight();
-    if (['dash-back-bait','dash-back-watch','dash-back-delay'].includes(action)) startDashBack(action.slice('dash-back-'.length));
+    if (action?.startsWith('dash-back-')) startDashBack(action.slice('dash-back-'.length));
     if (action==='lift-fight')startLiftFight();
     if (action==='return-perch')startLiftFight(settings.p2,settings.p1,true);
     if (action === 'cut-off-clover') startCloverApproach();
@@ -4226,7 +4226,7 @@
     FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
     PadFeedback:'pad-feedback.js?v=depot-duo-1',StickCalibration:'stick-calibration.js?v=1',CouchControllers:'couch-controllers.js?v=1',
     PlayerProfiles:'player-profiles.js?v=rumble-1',
-    VersusRulebook:'versus-rules.js?v=cup-defense-1',
+    VersusRulebook:'versus-rules.js?v=corner-roll-1',
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=arena-board-1',
     ComboLab:'combo-lab.js?v=drop-aerial-1', FinishTools:'finish-tools.js?v=cup-defense-1',
@@ -6774,7 +6774,7 @@
       startLiftFight(hash.split('/').pop(),'pip');
     } else if (/^#solo\/landing-read\/(stay|through)$/.test(hash)) {
       startLandingRead(hash.split('/').pop(),'pip','brisket');
-    } else if (/^#solo\/dash-back\/(bait|watch|delay)$/.test(hash)) {
+    } else if (/^#solo\/dash-back\/(bait|watch|delay|corner|corner-rival)$/.test(hash)) {
       startDashBack(hash.split('/').pop());
     } else if (hash === '#solo/last-stock') {
       leaveOnline();

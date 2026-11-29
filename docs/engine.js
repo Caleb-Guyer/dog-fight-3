@@ -2846,14 +2846,19 @@
           this.dogs[0].damage=135;
         }
       }
-      if (this.mode === 'solo' && ['bait','watch','delay'].includes(config.dashBackOpening)) {
-        const slot = config.dashBackOpening === 'bait' ? 0 : 1;
+      if (this.mode === 'solo' && ['bait','watch','delay','corner','corner-rival'].includes(config.dashBackOpening)) {
+        const corner=config.dashBackOpening.startsWith('corner');
+        const slot = config.dashBackOpening === 'bait' || config.dashBackOpening==='corner' ? 0 : 1;
         const dancer = this.dogs[slot], puncher = this.dogs[1-slot];
         const floor = this.terrain[0], dir = slot === 0 ? -1 : 1, center = (floor.x1 + floor.x2) / 2;
         Object.assign(puncher, {ground:0, x:center-dir*50, y:floor.y, face:dir});
         const delay = config.dashBackOpening === 'delay', smash = smashes[puncher.kit.smashes.side];
         const distance = smash.box[0]+smash.box[2]+dancer.stats.width+(delay ? 10 : -18);
         Object.assign(dancer, {ground:0, x:puncher.x+dir*distance, y:floor.y, face:-dir});
+        if(corner){
+          dancer.x=dir>0?floor.x2-10:floor.x1+10;
+          puncher.x=dancer.x-dir*64;
+        }
         puncher.charge = .35;
         lockSmash(puncher, 'smash', 0, dir);
         if (delay) this.bot.missedSmash = {id:puncher.kit.smashes.side,expires:this.time+9};
@@ -2915,6 +2920,7 @@
         this.bot.readPlatforms=true;
         this.bot.platformCounters=true;
         this.bot.multiGuard=true;
+        this.bot.cornerRolls=true;
         this.bot.clockAware=true;
         this.bot.landingHabit={choice:0,count:0};
       }
@@ -2947,7 +2953,7 @@
     resetCpu() {
       const memory = this.bot;
       this.bot = {timer:0, pulse:{}, hold:0, guard:0, landingGuardUntil:0, jumpHold:0, hop:null, hopDelay:0, smashHold:0};
-      if (memory) for (const key of ['rookieWindup','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','liftReadEnabled','returnPerches','readPlatforms','platformCounters','multiGuard','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
+      if (memory) for (const key of ['rookieWindup','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','liftReadEnabled','returnPerches','readPlatforms','platformCounters','multiGuard','cornerRolls','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
         if (memory[key] !== undefined) this.bot[key] = memory[key];
       if(memory?.landingHabit)this.bot.landingHabit=memory.landingHabit;
       if(memory?.coveredLanding)this.bot.coveredLanding=memory.coveredLanding;
@@ -2962,6 +2968,7 @@
         this.bot.rollForecast = null;
         this.bot.jumpIn = null;
         delete this.bot.dashBack;
+        delete this.bot.cornerSwing;
         delete this.bot.missedSmash;
         delete this.bot.perchExit;
         delete this.bot.perchGrab;
@@ -11425,6 +11432,51 @@
       if (left > Math.min(dash.start,tilt.start)) return {...idleInput,x:dir};
       return idleInput;
     }
+    cornerRollInput(f,foe){
+      const brain=this.bot,swing=foe.attack;
+      if(brain.cornerSwing){
+        if(swing===brain.cornerSwing && f.floorAction?.type==='shieldRoll')return idleInput;
+        const missed=swing===brain.cornerSwing && !swing.connected;
+        delete brain.cornerSwing;
+        if(!missed || f.ground<0 || f.ground!==foe.ground || f.stun || f.grip || f.floorAction || protectionTime(foe))return null;
+        const gap=(foe.x-f.x)*f.face;
+        if(gap<=0 || f.face!==foe.face || swing.time<swing.start+swing.active)return null;
+        for(const id of [f.kit.ground[0],f.kit.tilts.forward]){
+          const move=moves[id],[x,,rx]=move.box;
+          if(move.start+1/60>=swing.end-swing.time || Math.abs(gap-x)>rx+foe.stats.width-3)continue;
+          return id===f.kit.ground[0]?{...idleInput,quickAttack:true,tapped:{attack:true}}:
+            {...idleInput,aimStick:true,tiltMode:true,smashX:f.face,tapped:{aimStick:true}};
+        }
+        return null;
+      }
+      if(!swing || swing.connected || swing.second || swing.projectile || swing.burst || swing.step ||
+          !(swing.smashSide==='side' || swing.grabStyle==='standing') || swing.time<3/60-1e-8 || swing.time>=swing.start+swing.active ||
+          f.ground<0 || f.ground!==foe.ground || f.attack || f.floorAction || f.run || f.stun || f.shieldStun ||
+          f.landingLag || f.grip || f.command || f.charge>=0 || f.jumpSquat || f.shieldDrop ||
+          protectionTime(f) || protectionTime(foe) || Math.abs(foe.vx)>30 || f.face===foe.face)return null;
+      const floor=this.terrain[f.ground],dir=f.face,gap=(foe.x-f.x)*dir;
+      const room=dir>0?f.x-floor.x1:floor.x2-f.x;
+      const distance=f.kit.defense.rollDistance,landing=f.x+dir*distance;
+      if(floor.thin || room>f.stats.width+12 || gap<=0)return null;
+      const outside=(dir>0?floor.x1:floor.x2)-dir*2;
+      if(this.terrain.some(p=>p!==floor && Math.abs(p.y-floor.y)<=2 && outside>=p.x1 && outside<=p.x2))return null;
+      const [x,,rx]=swing.box,reach=rx+f.stats.width;
+      if(Math.abs(gap-x)>reach)return null;
+      const guard=swing.smashSide?{...idleInput,shield:true}:null;
+      if(swing.time>=swing.start || distance-gap<foe.stats.width/2 || landing<floor.x1+5 || landing>floor.x2-5)return guard;
+      const roll=dodgeTiming(f,f.kit.defense.roll);
+      // Check each active frame, including the exposed end of a worn roll.
+      for(let n=1;n<=Math.ceil((swing.start+swing.active-swing.time)*60);n++){
+        const t=n/60;
+        if(swing.time+t<swing.start-1e-8 || swing.time+t>=swing.start+swing.active-1e-8)continue;
+        if(t+1e-8>=roll.safeFrom && t<roll.safeUntil-1e-8)continue;
+        if(Math.abs(gap+foe.vx*dir*t-distance*rollProgress(roll,t)-x)<=reach+2)return guard;
+      }
+      brain.cornerSwing=swing;
+      brain.hop=null;
+      brain.guard=brain.hold=brain.jumpHold=0;
+      return {...idleInput,x:dir,shield:true};
+    }
     baitRepeatSmash(f, foe) {
       const read = this.bot.missedSmash;
       if (!read) return null;
@@ -12113,7 +12165,7 @@
           }
           return idleInput;
         }
-        const answer = (!unsafe && (this.cpuDiscResponse(f) ||
+        const answer = (!unsafe && (this.cpuDiscResponse(f) || (brain.cornerRolls && this.cornerRollInput(f,foe)) ||
           (brain.dashBackEnabled && (this.baitRepeatSmash(f,foe) || this.dashBackPunish(f,foe))) || this.cpuDashShield(f, foe))) ||
           this.rivalLedgeReturn(f, foe) || this.readShieldEscape(f, foe) || this.rivalJumpIn(f, foe, dt) ||
           this.attackCancelInput(f, foe) || this.runningAntiAir(f, foe) || this.angledTiltInput(f, foe);
