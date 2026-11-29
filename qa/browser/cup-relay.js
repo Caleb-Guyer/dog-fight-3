@@ -156,7 +156,7 @@ async function play(browser,device){
         liveCup.knockouts([hero]);liveCup.knockouts([hero]);
         liveCup.matchFrames=Math.max(120,liveCup.matchFrames);
         liveCup.matchCard.players[0].lastHit={id:'brisketHaymaker',frame:liveCup.matchFrames-91};
-        hero.x=liveCup.stageWidth/2;hero.y=liveCup.blastBounds().bottom+1;hero.damage=47;
+        hero.x=liveCup.stageWidth/2;hero.y=liveCup.blastBounds().bottom+1;hero.damage=47;hero.jumps=0;
       });
       await rings(0,1);
       assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Retry round 3');
