@@ -78,7 +78,7 @@ async function rivalMenu(browser,device,site,allFights=false){
         await board(topic+i);await page.locator('[data-rival-topic='+topic+']').click();
         const rows=page.locator('.rival-bout');assert.equal(await rows.count(),count);
         const row=rows.nth(i),label=await row.locator('strong').textContent();
-        assert(!choices.has(label));choices.add(label);
+        assert(!choices.has(label),'Duplicate matchup title in '+topic+': '+label);choices.add(label);
         const names=(await row.locator('.rival-seats span').allTextContents()).map(s=>s.split(' · ')[1]);
         await row.click();await page.locator('#match').waitFor();
         assert.deepEqual(await page.evaluate(()=>chosenBout),['rival',...names],label+' matches its advertised lineup');

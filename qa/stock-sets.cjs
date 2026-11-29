@@ -229,6 +229,8 @@ async function rivalSet(browser) {
   await page.clock.pauseAt(new Date('2030-01-01T00:00:05Z'));
   await page.goto(root + '#solo');
   await page.locator('#cpu-level').click();
+  await page.locator('#rival-browse').click();
+  await page.locator('[data-rival-topic=pressure]').click();
   await page.locator('[data-do=shield-read-set]').click();
   await page.evaluate(() => {
     const proto = DogFight.Battle.prototype, step = proto.step, block = proto.block;

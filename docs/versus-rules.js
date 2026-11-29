@@ -411,7 +411,7 @@
         case 'pressure':
           rows=fight('shield-read-match','Fight Noodle','Change how you escape after blocking his lead.','pip','noodle')+
             fight('shield-read-set','Play a Rival set','Noodle remembers repeated escapes between games.','pip','noodle')+
-            fight('cut-off-clover','Intercept Clover','Catch Clover on her approach to your shield.','pip','clover');
+            fight('cut-off-clover','Block Clover’s approach','Catch Clover on her approach to your shield.','pip','clover');
           break;
         case 'platforms':
           rows=fight('lift-fight','Face the returning Rival','Watch for a falling aerial or an empty landing into a grab.')+
