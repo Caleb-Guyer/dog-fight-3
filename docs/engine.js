@@ -6763,7 +6763,8 @@
           (f.ground < 0 || f.jumpSquat || f.jumpBuffer > 0 || (this.heldAerials && f.heldRecoveryJump) || f.guardIntent === 'platformDrop' ||
             (this.dropAerials && f.dropPrep?.frames > 0 && f.dropPrep.platform === f.ground && !input.shield && aimFor(input.y) !== 1));
         const stickTilt = button === 'aimStick' && input.tiltMode && f.ground >= 0 && !stickAerial;
-        const aimingShield=this.tiltedGrabs && f.shield && was.shield && !f.shieldAxis && !f.guardIntent;
+        const aimingShield=this.tiltedGrabs && f.shield && was.shield && !f.shieldAxis && !f.guardIntent &&
+          was.y*Math.sign(input.y)>=.45;
         const guardGrab = button === 'attack' && input.shield && (f.shield || (pressed('shield') && !f.parryFlash)) && f.ground >= 0 &&
           (Math.abs(input.y) < .45 || aimingShield) && f.guardIntent !== 'platformDrop' &&
           !f.jumpBuffer && !f.jumpSquat && !f.floorAction && !f.attack && !f.stun && !f.grip && f.charge < 0;

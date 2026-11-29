@@ -171,6 +171,18 @@ test('an aimed shield can answer a dash attack on the same frame as Grab at each
   }
 });
 
+test('a new vertical input keeps its own command and old checkpoints keep their shield controls',()=>{
+  for(const [previousY,enabled,grabs] of [[0,true,false],[.5,true,false],[-.5,true,true],[-.5,false,false]]){
+    const cfg={...config,mode:'local',tiltedGrabs:enabled};
+    const original=new Battle(cfg,undefined,seededRandom(7));
+    const restored=new Battle({...cfg,tiltedGrabs:true},undefined,seededRandom(9));
+    restored.copyFightFrom(original);
+    restored.step(dt,{...guard,y:previousY},idleInput);
+    restored.step(dt,{...guard,y:-.5,attack:true},idleInput);
+    assert.equal(restored.dogs[0].attack?.moveId===kits.pip.grab,grabs);
+  }
+});
+
 test('eight-frame rollback corrects predicted shield grabs and back airs in either player slot', () => {
   const stamp=w=>[w.hitStop,...w.dogs.map(f=>[f.x,f.y,f.vx,f.vy,f.face,f.ground,f.damage,f.shield,
     f.shieldStun,f.landingLag,f.grip?.owner,f.grip?.phase,f.attack?.moveId,f.attack?.time])];

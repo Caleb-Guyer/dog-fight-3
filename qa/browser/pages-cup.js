@@ -3,6 +3,7 @@ const {execFileSync} = require('node:child_process');
 const {appendFileSync} = require('node:fs');
 const {play} = require('./cup-full-run.js');
 const {trial} = require('./cup-frame-times.js');
+const {play:playRush} = require('./dash-back.js');
 const {lastStockPractice} = require('./cup-relay.js');
 const {chromium} = require('playwright-core');
 
@@ -16,6 +17,7 @@ async function main() {
     if (kind !== 'pip') return;
     for(const device of ['keyboard','touch','controller']){
       await lastStockPractice(browser,device,site+'#arcade/last-stock');
+      await playRush(browser,device,site);
       console.log('::notice title=Published last-stock practice::'+device+' completed fighter select, loss, retry, win and round two.');
     }
     // Use separate, real-time browser contexts for timing. The route above uses a virtual clock.

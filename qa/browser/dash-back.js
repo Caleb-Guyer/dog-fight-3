@@ -3,7 +3,7 @@ const {execFileSync} = require('node:child_process');
 if (process.env.GITHUB_ACTIONS !== 'true' || process.env.RUNNER_OS !== 'Linux') throw Error('Use hosted Linux for browser input.');
 const {chromium} = require('playwright-core');
 
-async function play(browser,device) {
+async function play(browser,device,publicSite) {
   const touch=device==='touch', pad=device==='controller';
   const page=await browser.newPage({viewport:touch?{width:390,height:844}:{width:1280,height:720},isMobile:touch,hasTouch:touch});
   const errors=[]; page.on('pageerror',e=>errors.push(e.message));
@@ -38,6 +38,49 @@ async function play(browser,device) {
     }
     await page.clock.install({time:new Date('2030-01-01T00:00:00Z')});
     await page.clock.pauseAt(new Date('2030-01-01T00:00:05Z'));
+    async function blockTheRush(site){
+      await page.goto(site+'?catch#solo/block-the-rush/pip');
+      await page.locator('#match').waitFor();
+      await page.evaluate(()=>{
+        const step=DogFight.Battle.prototype.step;
+        DogFight.Battle.prototype.step=function(dt,a,b){
+          if(!window.rushBattle){
+            window.rushBattle=this;window.contacts=[];
+            const emit=this.emit;
+            this.emit=(name,e)=>{
+              if(name==='block' || name==='grabCatch')contacts.push([name,e.moveId,this.dogs[0].shieldLeanY]);
+              emit(name,e);
+            };
+          }
+          return step.call(this,dt,a,b);
+        };
+      });
+      const spot=async(name,id)=>{
+        const b=await page.locator('[data-touch='+name+']').boundingBox();
+        assert(b,name+' is visible');return {id,x:b.x+b.width/2,y:b.y+b.height/2};
+      };
+      let shieldPoint,aimPoint;
+      if(touch){
+        shieldPoint=await spot('shield',1);aimPoint=await spot('up',2);
+        await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[shieldPoint,await spot('neutral',2)]});
+        await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[shieldPoint,aimPoint]});
+      }else if(pad){
+        await hold('shield',true);await page.evaluate(()=>{
+          const p=navigator.getGamepads()[0];p.buttons[5]={pressed:true,value:1};p.axes[1]=-1;
+        });
+      }else{
+        await page.keyboard.down('ShiftLeft');await hold('shield',true);await hold('up',true);
+      }
+      await page.clock.runFor(2050);
+      for(let i=0;i<70 && !await page.evaluate(()=>window.contacts?.length);i++)await page.clock.runFor(16);
+      assert.deepEqual(await page.evaluate(()=>contacts[0]),['block','brisketYardBuster',-1],device+' guarded high');
+      if(touch)await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[shieldPoint,aimPoint,await spot('attack',3)]});
+      else await hold('attack',true);
+      await page.clock.runFor(550);
+      assert.deepEqual(await page.evaluate(()=>contacts.map(e=>e.slice(0,2))),[['block','brisketYardBuster'],['grabCatch','pipCollarTag']],device+' caught the dash');
+      assert.deepEqual(await page.evaluate(()=>rushBattle.dogs.map(d=>d.stocks)),[3,3]);
+    }
+    if(publicSite){await blockTheRush(publicSite);assert.deepEqual(errors,[]);return;}
     await page.goto('http://127.0.0.1:8080/#solo/dash-back/watch');
     await page.evaluate(()=>{
       const step=DogFight.Battle.prototype.step;
@@ -345,50 +388,13 @@ async function play(browser,device) {
       assert.deepEqual(await page.evaluate(()=>contacts.slice(0,2)),[['block','pipFlip'],['hit',reply]],device+' '+side);
       assert.deepEqual(await page.evaluate(()=>[live.dogs[0].stocks,live.dogs[1].stocks,live.cpuLevel]),[3,3,'rival']);
     }
-    await page.goto('http://127.0.0.1:8080/?catch#solo/block-the-rush/pip');
-    await page.locator('#match').waitFor();
-    await page.evaluate(()=>{
-      const step=DogFight.Battle.prototype.step;
-      DogFight.Battle.prototype.step=function(dt,a,b){
-        if(!window.live){
-          window.live=this;window.contacts=[];
-          const emit=this.emit;
-          this.emit=(name,e)=>{
-            if(name==='block' || name==='grabCatch')contacts.push([name,e.moveId,this.dogs[0].shieldLeanY]);
-            emit(name,e);
-          };
-        }
-        return step.call(this,dt,a,b);
-      };
-    });
-    const spot=async(name,id)=>{
-      const b=await page.locator('[data-touch='+name+']').boundingBox();
-      assert(b,name+' is visible');return {id,x:b.x+b.width/2,y:b.y+b.height/2};
-    };
-    let shieldPoint,aimPoint;
-    if(touch){
-      shieldPoint=await spot('shield',1);aimPoint=await spot('up',2);
-      await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[shieldPoint,await spot('neutral',2)]});
-      await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[shieldPoint,aimPoint]});
-    }else if(pad){
-      await hold('shield',true);await page.evaluate(()=>{
-        const p=navigator.getGamepads()[0];p.buttons[5]={pressed:true,value:1};p.axes[1]=-1;
-      });
-    }else{
-      await page.keyboard.down('ShiftLeft');await hold('shield',true);await hold('up',true);
-    }
-    await advanceTo(10);
-    assert.deepEqual(await page.evaluate(()=>contacts[0]),['block','brisketYardBuster',-1],device+' guarded high');
-    if(touch)await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[shieldPoint,aimPoint,await spot('attack',3)]});
-    else await hold('attack',true);
-    await page.clock.runFor(550);
-    assert.deepEqual(await page.evaluate(()=>contacts.map(e=>e.slice(0,2))),[['block','brisketYardBuster'],['grabCatch','pipCollarTag']],device+' caught the dash');
-    assert.deepEqual(await page.evaluate(()=>live.dogs.map(d=>d.stocks)),[3,3]);
+    await blockTheRush('http://127.0.0.1:8080/');
     assert.deepEqual(errors,[]);
   } finally { await page.close(); }
 }
-(async()=>{
+if(require.main===module)(async()=>{
   const browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
   try { for(const device of ['keyboard','touch','controller']) await play(browser,device); }
   finally { await browser.close(); }
 })().catch(e=>{console.error(e);console.log('::error::'+e.stack.replaceAll('\n','%0A'));process.exitCode=1;});
+module.exports={play};
