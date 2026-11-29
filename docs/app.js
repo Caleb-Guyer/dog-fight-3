@@ -1488,7 +1488,7 @@
       elapsed>=600?' · Ceiling and floor closing':elapsed>=480?' · Ceiling and floor close in '+Math.ceil((600-elapsed)/60)+' seconds':'') : 'Match clock';
     if (clock.getAttribute('aria-label') !== clockLabel) clock.setAttribute('aria-label', clockLabel);
     const combo = world.lastCombo;
-    const grip = world.grapple;
+    const grip = confirmed.grapple;
     const prompt = $('grapple-prompt');
     const hideGrip = !grip || grip.phase === 'throw' || world.comboPractice?.source==='throwChase' || world.comboPractice?.source==='confirm' || !!world.launchPractice || !!world.stockPractice || !!world.survivalPractice;
     const carrier=confirmed.ball?.holder;
@@ -1505,15 +1505,8 @@
         (rival?'Shield the throw or time a Grab to catch it':confirmed.itemDrops && f.ground<0?'Neutral Grab to drop · Aim + Attack to throw':'Aim + Attack or Grab to throw');
       if(prompt.textContent!==text)prompt.textContent=text;
     } else if (!hideGrip) {
-      const holder = world.dogs[grip.owner].stats.name;
-      const captive = world.dogs[grip.target].stats.name;
-      const holdTip = grappleControls(world,grip);
-      const text =
-        world.hasSecondPlayer
-          ? holder + ' · ' + holdTip + ' / ' + captive + ' · Tap buttons to escape'
-          : grip.owner === world.trainingPlayerSlot
-            ? holdTip
-            : 'Grabbed · Tap action buttons to escape';
+      const slot=online.match?online.side:world.hasSecondPlayer?null:world.trainingPlayerSlot;
+      const text=grapplePrompt(confirmed,grip,slot);
       if (prompt.textContent !== text) prompt.textContent = text;
     }
     const player = world.dogs[world.trainingPlayerSlot], lab = world.freshnessPractice;
@@ -2137,6 +2130,7 @@
     $('match').hidden = false;
     view = resume?.view || new FightView($('blast-radar'));
     view.cupMatch=!!cupAttempt;
+    view.onlineSide=online.match?online.side:null;
     showContactBoxes(false);
     view.shakeEnabled = settings.shake;
     const Match = config.stageRun?window.StageStrike.StageRun:config.eventId?window.SoloEvents.Run:config.mode==='targets' ? window.BellBreak.Run : config.mode==='parcel'?window.ParcelPunt.Run:Battle;
@@ -2811,8 +2805,7 @@
     const hide=!grip || grip.phase==='throw';
     if(prompt.hidden!==hide)prompt.hidden=hide;
     if(!hide){
-      const label=finishTrial.seats?'P'+(grip.owner+1)+' grabbed P'+(2-grip.owner)+' · Aim to throw or tap to escape':
-        grip.owner===slot?'Grabbed rival · Aim to throw':'Grabbed · Tap buttons or flick the stick';
+      const label=grapplePrompt(battle,grip,finishTrial.seats?null:slot);
       if(prompt.textContent!==label)prompt.textContent=label;
     }
   }
@@ -3560,10 +3553,14 @@
   let drillSide = null,
     drillWaiting = false,
     practiceSide = 'left';
-  function grappleControls(match,grip) {
-    if (grip.carry) return 'Move or jump · Aim + Grab to throw';
-    const basic = 'Tap Attack to pummel · Aim to throw';
-    return match.dogs[grip.owner].kit.shoulderCarry ? basic + ' · Special to carry' : basic;
+  function grapplePrompt(match,grip,slot) {
+    const holder=match.dogs[grip.owner], captive=match.dogs[grip.target];
+    const escape='Tap buttons or switch directions to escape';
+    if(slot===grip.target)return holder.stats.name+' caught you · '+escape;
+    const hold=grip.carry?'Move or jump · Aim + Grab to throw':
+      'Tap Attack to pummel · Aim to throw'+(holder.kit.shoulderCarry?' · Special to carry':'');
+    if(slot===grip.owner)return 'You caught '+captive.stats.name+' · '+hold;
+    return 'P'+(holder.index+1)+' '+holder.stats.name+' · '+hold+' / P'+(captive.index+1)+' '+captive.stats.name+' · '+escape;
   }
   let footworkCues=[];
   function loadFootworkCues(battle,exercise) {
@@ -4825,8 +4822,7 @@
     const hero = world.dogs[0], foes = world.foes;
     const recovery = world.bridge || hero.absent ? null : offstageOptions(hero, world.terrain);
     const grip = world.grapple;
-    const order = !grip || grip.phase === 'throw' || world.team ? world.objective : grip.owner === 0
-      ? grappleControls(world,grip) : 'Grabbed · Tap action buttons to escape';
+    const order = !grip || grip.phase === 'throw' || world.team ? world.objective : grapplePrompt(world,grip,0);
     const offer=world.stockOffer, jump=offer && (seatPad(offer.seat)?padFor(offer.seat,'jump'):
       !offer.seat && matchMedia('(pointer:coarse)').matches?'Jump':keyFor(offer.seat,'jump'));
     const key = [world.roomIndex, world.wave, hero.stocks, tenth(hero.damage), world.stamps, order, recovery,jump,offer?.held,offer?.release,

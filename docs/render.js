@@ -66,16 +66,18 @@
       ay = by;
     }
   }
-  function fighterTags(ctx, world, leftFighter, cupMatch) {
+  function fighterTags(ctx, world, leftFighter, cupMatch, onlineSide, grip) {
     ctx.save();
     ctx.font = '14px "Brawl Pixel",monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const second = world.mode === 'local' || world.hasSecondPlayer ? 'P2' : world.mode === 'training' ? 'DUMMY' : 'CPU';
     const recorded = world.hasSecondPlayer && world.comboPractice && world.comboPractice.source !== 'record';
-    const labels = world.warmupPartner ? ['YOU',window.DogFight.warmupPartners[world.warmupPartner].tag] :
+    const labels = onlineSide!=null ? (onlineSide===0?['YOU','RIVAL']:['RIVAL','YOU']) :
+      world.warmupPartner ? ['YOU',window.DogFight.warmupPartners[world.warmupPartner].tag] :
       world.comboPractice?.defending ? ['TAPE','YOU'] : [recorded ? 'TAPE' : cupMatch?'YOU':'P1', second];
-    const widths = labels.map((label) => snap(Math.max(26, ctx.measureText(label).width + 8), 2));
+    const captive=grip?.capacity>0 && grip.phase!=='throw'?grip.target:null;
+    const widths = labels.map((label,i) => snap(Math.max(i===captive?48:26, ctx.measureText(label).width + 8), 2));
     const tops = world.dogs.map((f) => {
       let top = -f.stats.height;
       if (f.floorAction?.type === 'downed') top *= 0.58;
@@ -99,7 +101,7 @@
         }
       } else if (f.attack?.aim === -1 || f.smashCharge?.side === 'up') top -= 12;
       if (f.stockGuard) top = Math.min(top, -f.stats.height - 7);
-      return snap(f.y + top - 33, 2);
+      return snap(f.y + top - 33 - (f.index===captive?6:0), 2);
     });
     for (const f of world.dogs) {
       if (!f.stocks) continue;
@@ -121,14 +123,19 @@
       }
       const left = snap(x - w / 2, 2);
       const pointer = snap(clamp(f.x, left + 6, left + w - 6), 2);
+      const extra=i===captive?6:0;
       ctx.fillStyle = ink;
-      ctx.fillRect(left - 2, top - 2, w + 4, 20);
-      ctx.fillRect(pointer - 4, top + 17, 8, 3);
-      ctx.fillRect(pointer - 2, top + 20, 4, 2);
+      ctx.fillRect(left - 2, top - 2, w + 4, 20+extra);
+      ctx.fillRect(pointer - 4, top + 17+extra, 8, 3);
+      ctx.fillRect(pointer - 2, top + 20+extra, 4, 2);
       ctx.fillStyle = cupMatch?cupTeams[i]:team[i];
       ctx.fillRect(left, top, w, 16);
       ctx.fillStyle = ink;
       ctx.fillText(labels[i], left + w / 2, top + 8);
+      if(i===captive){
+        ctx.fillStyle=!reduced.matches && grip.struggleFlash>0?cream:grip.remaining<.35?'#ff9076':gold;
+        ctx.fillRect(left,top+18,Math.round(w*clamp(grip.remaining/grip.capacity,0,1)),4);
+      }
     }
     ctx.restore();
   }
@@ -2965,7 +2972,7 @@
       if (Math.abs(a.x-b.x) > 14) this.leftFighter = a.x < b.x ? 0 : 1;
       const entrance=this.entrance && window.FighterEntrances;
       const cupOpening=this.cupMatch && this.entrance;
-      if(!entrance && !cupOpening && !finishPhase)fighterTags(ctx,world,this.leftFighter,this.cupMatch);
+      if(!entrance && !cupOpening && !finishPhase)fighterTags(ctx,world,this.leftFighter,this.cupMatch,this.onlineSide,confirmed.grapple);
       for (const f of world.dogs) {
         const speed = Math.hypot(f.vx, f.vy);
         if (!reduced.matches && f.stun > 0 && speed > 460 && world.time - this.lastTrail[f.index] > 0.052) {
@@ -2995,13 +3002,6 @@
         drawFighter(ctx, captive, world, poseTime);
         drawFighter(ctx, holder, world, poseTime);
         gripLead(ctx, holder, grip);
-        if (grip.phase !== 'throw' && (grip.carry || world.escapePractice?.gripDrill)) {
-          const x = snap(captive.x,2)-24, y = snap(captive.y-captive.stats.height-22,2);
-          ctx.fillStyle = ink;
-          ctx.fillRect(x-2,y-2,52,8);
-          ctx.fillStyle = grip.struggleFlash > 0 ? cream : grip.remaining < .35 ? '#ff9076' : gold;
-          ctx.fillRect(x,y,Math.round(48*clamp(grip.remaining/grip.capacity,0,1)),4);
-        }
       } else {
         // Keep the hands that actually hold the lip visible for either player slot.
         const order = a.ledge && b.ledgeTrump ? [b, a] : world.dogs;
