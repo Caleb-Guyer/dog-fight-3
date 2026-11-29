@@ -745,7 +745,7 @@
   function replyKey(action){return {guard:'shield',spot:'shield',attack:'attack',jump:'jump'}[action];}
   function replyLabel(plan,label){
     const key=label(replyKey(plan.action));
-    return plan.action==='spot'?label('down')+' + '+key:plan.action==='guard'?'Hold '+key:'Tap '+key;
+    return plan.action==='spot'?label('down')+' + '+key:plan.action==='attack'?'Tap '+key:'Hold '+key;
   }
   function replyGate(plan,input){
     const key=replyKey(plan.action),pressed=input[key] || input.tapped?.[key];
@@ -782,7 +782,7 @@
     function offer(plan){
       if(!plan){el('reply').textContent='None of the tested replies got through this recording safely. Watch the approach in the KO replay.';return;}
       const prompt=replyLabel(plan,label);
-      el('reply').textContent=prompt+' before '+contact.move+'. '+plan.reply+' in the replay test. In rehearsal the fight waits for your input.';
+      el('reply').textContent=prompt+' before '+contact.move+'. '+(plan.action==='jump'?'Keep Jump held through takeoff. ':'')+plan.reply+' in the replay test. In rehearsal the fight waits for your input.';
       for(const [id,guided] of [['guide',true],['speed',false]]){
         const b=el(id);b.hidden=false;b.onclick=()=>play(plan,guided,prompt);
       }
