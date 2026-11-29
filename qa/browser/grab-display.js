@@ -65,13 +65,18 @@ async function room(browser,phone,device,owner){
     await host.page.locator('#online-invite').waitFor();
     await guest.page.locator('#online-code').fill(await host.page.locator('#online-room-code').textContent());
     await guest.press('#online-join');
-    for(const p of peers)await p.page.waitForFunction(()=>grabFrames.some(f=>f.tags.includes('RIVAL')));
+    for(const p of peers)await p.page.waitForFunction(()=>window.observedBattle?.matchFrames>24 &&
+      grabFrames.some(f=>f.tags.includes('RIVAL')));
     async function tap(d,action){
       if(d.mobile)await d.press('[data-touch='+action+']');
       else await d.page.keyboard.press(action==='grab'?'u':'j');
     }
     await tap(holder,'grab');
-    await holder.page.waitForFunction(()=>grabEvents.includes('grabCatch'));
+    await holder.page.waitForFunction(()=>grabEvents.includes('grabCatch'),null,{timeout:4500}).catch(async error=>{
+      const state=await holder.page.evaluate(()=>({events:grabEvents,frame:observedBattle.matchFrames,
+        dogs:observedBattle.dogs.map(f=>[f.x,f.y,f.face,f.lastMove]),tags:grabFrames.at(-1)?.tags}));
+      throw Error('P'+(owner+1)+' grab '+JSON.stringify(state)+' '+error.message);
+    });
     await tap(holder,'attack');
     await holder.page.waitForFunction(()=>grabEvents.includes('pummelHit'));
     if(owner){
@@ -104,6 +109,7 @@ async function practice(browser,site){
     await page.goto(site+'#training/grab-escape');
     await page.locator('#escape-status').waitFor();
     await observe(page);
+    await page.clock.runFor(2700);
     await page.keyboard.press('j');
     for(let n=0;n<45 && !(await page.evaluate(()=>grabEvents.includes('grabCatch')));n++)await page.clock.runFor(80);
     for(let n=0;n<20 && !(await page.evaluate(()=>grabEvents.includes('grabEscape')));n++){
