@@ -858,8 +858,8 @@
     const id=window.YardCup.courses[kind].bouts[round]?.[0];
     const name=id?window.DogFight.fighters[id].name:'Copper Hound';
     const portrait=id?window.DogArt.portrait(id):'./assets/copper-hound.png';
-    return '<img src="'+portrait+'" alt="" width="64" height="64"><span class="cup-bout-name"><small>'+label+' · Round '+(round+1)+
-      '</small> <strong>'+name+'</strong></span> <span class="cup-intent">'+action+'</span>';
+    return '<img src="'+portrait+'" alt="" width="64" height="64"><span class="cup-bout-name"><small>'+label+' <span>· Round '+(round+1)+
+      '</span></small> <strong>'+name+'</strong></span> <span class="cup-intent">'+action+'</span>';
   }
   function cupResult(battle,attempt,won,{showDialog,announce,stockLabel,tenth,cardTime}){
     const cup=window.YardCup,round=attempt.round+1,entry=attempt.settled;

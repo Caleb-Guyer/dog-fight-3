@@ -321,9 +321,9 @@ async function lastStockPractice(browser,device='keyboard',entry=root+'#arcade/l
     await checkResult('Next opponent · Round 2 Clover Fight');
     if(touch){await page.setViewportSize(portrait);await page.clock.runFor(64);await checkResult('Next opponent · Round 2 Clover Fight');}
     if(pad){
-      await press(15);await confirm(action('cup-sheet'));
+      await press(13);await confirm(action('cup-sheet'));
       assert(await action('match-card').isVisible());
-      await press(1);assert(!(await action('match-card').isVisible()));await press(14);
+      await press(1);assert(!(await action('match-card').isVisible()));await press(12);
     }else{
       await confirm(action('cup-sheet'));await confirm(action('match-card'));await confirm(action('card-back'));await confirm(action('cup-return'));
     }
@@ -337,7 +337,7 @@ async function lastStockPractice(browser,device='keyboard',entry=root+'#arcade/l
     if(pad)await press(9);else await confirm(page.locator('#pause'));
     assert.equal(await action('cup-save').count(),0);
     const end=page.getByRole('button',{name:'End practice'});
-    if(pad)for(let i=0;i<5 && !(await end.evaluate(el=>el===document.activeElement));i++)await press(13);
+    if(pad){await press(15);await press(13);}
     await confirm(end);await page.locator('#home-continue[data-save=clover]').waitFor();
     assert.deepEqual(await ledgers(),before);
     if(device!=='keyboard'){assert.deepEqual(errors,[]);return;}

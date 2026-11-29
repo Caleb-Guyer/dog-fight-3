@@ -80,6 +80,7 @@ dialog:is([data-view='finish-stock-film'],[data-view='finish-rematch']) { width:
 #film-defense select { max-width:100%; font:inherit; }
 #film-defense label { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
 #film-time { font-variant-numeric:tabular-nums; }
+#dialog:has(.cup-result) { width:min(650px,calc(100% - 24px)); }
 .cup-result .winner { align-items:center; gap:clamp(14px,3vw,24px); margin:4px 0 20px; }
 .cup-result .winner h3 { font:clamp(22px,4vw,36px)/1 var(--pixel); margin:0; }
 .cup-result .winner .victory-shot { width:clamp(94px,22vw,152px); }

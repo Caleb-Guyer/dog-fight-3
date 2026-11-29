@@ -219,6 +219,7 @@ dialog[data-view='tournament'] { width:min(790px,calc(100% - 16px)); }
 .primary.cup-opponent:hover { background:#c6eee7; }
 .cup-opponent img { display:block; width:clamp(54px,6vw,84px); height:clamp(54px,6vw,84px); object-fit:contain; image-rendering:pixelated; background:#283342; }
 .cup-bout-name small { display:block; margin-bottom:4px; font:700 clamp(11px,1vw,15px)/1.2 var(--body); text-transform:uppercase; letter-spacing:.035em; }
+.cup-bout-name small span { white-space:nowrap; }
 .cup-bout-name strong { display:block; text-transform:none; font:clamp(25px,3.6vw,48px)/1 var(--pixel); }
 .cup-intent { display:inline-flex; align-items:center; gap:8px; font:clamp(14px,1.6vw,22px)/1 var(--pixel); }
 .cup-intent::after { content:''; flex:none; width:7px; height:7px; border:solid currentColor; border-width:3px 3px 0 0; transform:rotate(45deg); }
