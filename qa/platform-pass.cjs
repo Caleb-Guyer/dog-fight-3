@@ -162,3 +162,37 @@ test('late jump and attack packets reconstruct the same rising aerial from a res
     (ref,w,i)=>ref.dogs[i].attack?.moveId===ref.dogs[i].kit.air.up && !w.dogs[i].attack,
     (w,i)=>{assert.equal(w.dogs[i].stocks,2);assert.equal(w.dogs[i].jumps,1);});
 });
+
+function counterExchange(kind,drift,{behind=false,legacy=false}={}){
+  const contacts=[];
+  const w=new Battle({...config,mode:'solo',cpuLevel:'rival',p2:kind,platformCounter:true},(type,e)=>{
+    if(type==='block' || type==='hit')contacts.push([type,e.moveId]);
+    else if(type==='platformDrop' && e.fromShield)contacts.push([type]);
+  },seededRandom(42));
+  if(behind){w.dogs[0].vx=0;w.dogs[1].face=1;}
+  if(legacy)delete w.bot.platformCounters;
+  const tape=new window.DogFight.FinishTape();
+  for(let n=0;n<28;n++){
+    const first=input({x:typeof drift==='function'?drift(n):drift});
+    tape.record(w,first,idleInput);w.step(dt,first,idleInput);
+  }
+  const replay=tape.playback(tape.length).battle;
+  assert.deepEqual(replay.dogs,w.dogs);
+  assert.deepEqual(replay.matchCard,w.matchCard);
+  return contacts;
+}
+test('Rival reads the path below the platform using its own aerial reach',()=>{
+  const block=['block','pipFlip'];
+  assert.deepEqual(counterExchange('clover',-1).slice(0,3),[block,['platformDrop'],['hit','cloverFore']]);
+  assert.deepEqual(counterExchange('clover',1).slice(0,3),[block,['platformDrop'],['hit','cloverSkip']]);
+  for(const kind of Object.keys(kits)){
+    assert.deepEqual(counterExchange(kind,-1,{behind:true}).slice(0,3),[block,['platformDrop'],['hit',kits[kind].air.back]]);
+  }
+  assert.deepEqual(counterExchange('brisket',-1),[block]);
+  assert.deepEqual(counterExchange('noodle',-1).slice(0,3),[block,['platformDrop'],['hit','noodleCast']]);
+});
+test('a late change in drift can bait the counter, and old Cup recordings replay their down air',()=>{
+  const miss=[['block','pipFlip'],['platformDrop']];
+  assert.deepEqual(counterExchange('clover',n=>n<2?1:-1),miss);
+  assert.deepEqual(counterExchange('clover',-1,{legacy:true}),miss);
+});

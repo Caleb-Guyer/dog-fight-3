@@ -45,6 +45,9 @@ async function playCup(browser) {
     assert.equal(await roster.locator('.cup-stops, [data-do=cup-sheet], [data-do=cup-exhibition]').count(),0);
     assert.doesNotMatch(await roster.innerText(),/detour|relay|exhibition/i);
     const next={pip:'Noodle',brisket:'Pip',noodle:'Brisket',clover:'Pip'};
+    assert.equal(await roster.locator('[aria-pressed=true] .cup-role').innerText(),'You');
+    assert.equal(await roster.locator('.cup-rival .cup-role').innerText(),'Opponent');
+    assert.equal(await roster.locator('.cup-rival .cup-name strong').innerText(),next[kind]);
     assert.equal(await roster.locator('.cup-opponent strong').innerText(),next[kind]);
     assert.equal(await roster.locator('.cup-opponent small').textContent(),'Your opponent · Round 1');
     assert.equal(await roster.locator('.cup-opponent img').getAttribute('src'),await page.evaluate(id=>DogArt.portrait(id),next[kind].toLowerCase()));
@@ -115,6 +118,8 @@ async function playCup(browser) {
   await checkResult('Play round 2');
   assert.equal(await page.locator('.cup-result .winner p').innerText(),'3 stocks left');
   assert.equal(await page.locator('.cup-result .cup-opponent strong').innerText(),'Clover');
+  assert.equal(await page.locator('.cup-next-bout .primary').getAttribute('aria-describedby'),'cup-next-rival');
+  assert.match(await page.locator('#cup-next-rival').innerText(),/Clover/i);
   assert(!(await page.locator('[data-do=match-card]').isVisible()));await tap('cup-sheet');
   await tap('match-card'); await tap('card-back'); await title('Cup scorecard');
   assert.equal(await page.evaluate(()=>document.activeElement.dataset.do),'match-card');

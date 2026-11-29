@@ -870,11 +870,15 @@
       else line=(!won && cupLossLine(battle,tenth)) || stockLabel(winner.stocks)+' left'+(won?'':' at '+tenth(winner.damage)+'%');
     }
     const action=clear?'Choose a fighter':won?'Play round '+(round+1):'Retry round '+round;
+    const upcoming=won && !clear;
+    const advance='<button class="primary" data-do="'+(clear?'cup-roster':'cup-next')+'"'+
+      (upcoming?' aria-describedby="cup-next-rival"':'')+'>'+action+'</button>';
+    const scorecard='<button class="utility" data-do="cup-sheet">Cup scorecard</button>';
+    const ticket=upcoming?'<div class="cup-next-bout"><div id="cup-next-rival">'+cupOpponent(attempt.kind,round,'Next opponent')+
+      '</div>'+advance+'</div>':'';
     showDialog('result',title,'<div class="cup-result"><div class="winner"><span data-podium></span><div><h3>'+
-      headline+'</h3><p>'+line+'</p></div></div>'+
-      (won && !clear?cupOpponent(attempt.kind,round,'Next opponent'):'')+
-      '<div class="cup-advance"><button class="primary" data-do="'+(clear?'cup-roster':'cup-next')+'">'+action+'</button>'+
-      '<button class="utility" data-do="cup-sheet">Cup scorecard</button></div></div>',false);
+      headline+'</h3><p>'+line+'</p></div></div>'+ticket+'<div class="cup-advance">'+
+      (upcoming?'':advance)+scorecard+'</div></div>',false);
     const result=document.querySelector('.cup-result');
     result.querySelector('.primary').focus();
     const rival=result.querySelector('.cup-opponent strong');
@@ -885,15 +889,15 @@
     const art={pip:'picnic',brisket:'nightmail',noodle:'laundry',clover:'canal'};
     const cards=Object.entries(fighters).map(([id,f])=>
       '<button type="button" class="cup-poster" data-cup-dog="'+id+'" style="--dog-color:'+f.color+'">'+
-      '<span class="cup-portrait" aria-hidden="true"><canvas width="300" height="224"></canvas><canvas width="300" height="224"></canvas></span>'+
+      '<span class="cup-portrait" aria-hidden="true"><canvas width="300" height="224"></canvas><canvas width="300" height="224"></canvas><span class="cup-role"></span></span>'+
       '<span class="cup-name"><strong>'+f.name+'</strong><small>'+f.style+'</small></span></button>').join('');
     root.dataset.view='roster';
     root.innerHTML='<div class="cup-select-inner"><header class="cup-select-head"><div><span>'+
       (practice?'Arcade Cup · Last-stock practice':'Arcade Cup')+'</span><h1>Fighter select</h1></div>'+
       '<button id="cup-back" class="utility">Main menu</button></header>'+
       '<div class="cup-posters" role="group" aria-label="Choose your fighter">'+cards+'</div>'+
-      '<footer class="cup-ticket"><div class="cup-matchup" aria-live="polite" aria-atomic="true"></div><div class="cup-ticket-actions">'+
-      '<button type="button" class="primary" data-do="cup-start"></button></div></footer>'+
+      '<footer class="cup-ticket"><div class="cup-matchup" id="cup-current-rival" aria-live="polite" aria-atomic="true"></div><div class="cup-ticket-actions">'+
+      '<button type="button" class="primary" data-do="cup-start" aria-describedby="cup-current-rival"></button></div></footer>'+
       '<p data-cup-storage hidden>Progress lasts for this tab while storage is unavailable.</p></div>';
     const startButton=root.querySelector('[data-do=cup-start]'),dogs=[...root.querySelectorAll('[data-cup-dog]')];
     let chosen;
@@ -901,7 +905,13 @@
       if(chosen===id)return;
       chosen=id;
       const run=progress(id).active,round=run?.wins.length || 0;
-      for(const dog of dogs)dog.setAttribute('aria-pressed',String(dog.dataset.cupDog===id));
+      const opponent=window.YardCup.courses[id].bouts[round]?.[0];
+      for(const dog of dogs){
+        const player=dog.dataset.cupDog===id,rival=dog.dataset.cupDog===opponent;
+        dog.setAttribute('aria-pressed',String(player));
+        dog.classList.toggle('cup-rival',rival);
+        dog.querySelector('.cup-role').textContent=player?'You':rival?'Opponent':'';
+      }
       root.querySelector('.cup-matchup').innerHTML=cupOpponent(id,round,'Your opponent');
       root.querySelector('[data-cup-storage]').hidden=!temporary(id);
       startButton.disabled=false;

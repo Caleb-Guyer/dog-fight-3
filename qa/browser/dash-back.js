@@ -323,6 +323,28 @@ async function play(browser,device) {
       assert.deepEqual(await page.evaluate(()=>openingContacts[0]),answer==='guard'?
         ['block',1,'brisketHaymaker']:['hit',0,'pipGrassSkid'],device+' '+answer);
     }
+    await page.goto('http://127.0.0.1:8080/#solo/platform-counter');
+    await page.locator('#match').waitFor();
+    await page.evaluate(()=>{
+      const step=DogFight.Battle.prototype.step,seen=new WeakSet();
+      DogFight.Battle.prototype.step=function(...args){
+        if(!seen.has(this)){
+          seen.add(this);window.contacts=[];window.live=this;
+          const emit=this.emit;
+          this.emit=(name,e)=>{
+            if(name==='hit' || name==='block')contacts.push([name,e.moveId]);
+            emit(name,e);
+          };
+        }
+        return step.apply(this,args);
+      };
+    });
+    for(const [side,reply] of [['left','cloverFore'],['right','cloverSkip']]){
+      if(side==='right'){await choose('#pause');await choose('[data-do=rematch]');}
+      await hold(side,true);await page.clock.runFor(2900);await hold(side,false);
+      assert.deepEqual(await page.evaluate(()=>contacts.slice(0,2)),[['block','pipFlip'],['hit',reply]],device+' '+side);
+      assert.deepEqual(await page.evaluate(()=>[live.dogs[0].stocks,live.dogs[1].stocks,live.cpuLevel]),[3,3,'rival']);
+    }
     assert.deepEqual(errors,[]);
   } finally { await page.close(); }
 }
