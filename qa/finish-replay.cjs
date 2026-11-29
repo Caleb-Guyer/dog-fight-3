@@ -33,6 +33,41 @@ test('Second Chance verifies real replies, reproduces them in a film and leaves 
   assert.equal(tools.findSecondChance(null,null).next().value,null);
 });
 function state({emit,random,...fields}) { return {fields,seed:random.state}; }
+for(const [kind,lastStock,x,move,expected] of [
+  ['pip',true,0,'Knot Poke','jump'],['brisket',true,0,'Bolt Kick','guard'],
+  ['noodle',true,0,'Haymaker','guard'],['clover',true,0,'Bolt Kick','guard'],
+  ['clover',false,0,'Heel Kick','guard'],['pip',true,1,'Whiplash',null],
+])test(kind+' Cup scorecard checks a playable reply to '+move,()=>{
+  require('../docs/arcade.js');
+  const battle=new Battle({...window.YardCup.stockBout(kind,0,0),lastStockStart:lastStock},undefined,seededRandom(17));
+  const tape=new FinishTape(true),input={...idleInput,x};
+  while(battle.end===null && tape.count<3000){
+    tape.record(battle,input,idleInput);battle.step(dt,input,idleInput);tape.captureKnockouts(battle);
+  }
+  const clip=tape.knockouts.at(-1),loss=clip.losses[0],tools=window.FinishTools;
+  assert.equal(battle.end,1);assert.equal(loss.remaining,0);assert.match(loss.zone,/^(left|right|top)$/);
+  const card=structuredClone(battle.matchCard),seed=battle.random.state;
+  function search(label){
+    const steps=tools.cupDefense(clip.tape,label);
+    let item;do{item=steps.next();}while(!item.done);
+    return item.value;
+  }
+  assert.equal(search('Unrecorded move'),null);
+  const plan=search(move);
+  if(expected){
+    assert.equal(plan.action,expected);
+    for(const [name,shouldSave] of [[null,false],[expected,true]]){
+      const trial=tools.secondChanceAttempt(clip.tape,plan,true);
+      while(!trial.outcome){
+        const reply=name==='guard'?'shield':'jump';
+        trial.step(name && trial.frame>=plan.cue?{...idleInput,[reply]:true}:idleInput);
+      }
+      assert.equal(trial.saved,shouldSave);
+      assert.equal(trial.battle.dogs[0].stocks,Number(shouldSave));
+    }
+  }else assert.equal(plan,null);
+  assert.deepEqual(battle.matchCard,card);assert.equal(battle.random.state,seed);
+});
 function archive(tape) {
   const {catalog,blocks}=structuredClone(window.MatchReview.pack(tape));
   const restore=span=>window.MatchReview.restore(span,[...blocks].filter(([start])=>start>=span.start && start<span.count)

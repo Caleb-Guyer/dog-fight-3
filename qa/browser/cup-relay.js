@@ -315,6 +315,35 @@ async function lastStockPractice(browser,device='keyboard',entry=root+'#arcade/l
     if(pad)await press(14);
     assert.deepEqual(await ledgers(),before);
     await confirm(action('cup-next'));await page.locator('#dialog').waitFor({state:'hidden'});
+    await page.clock.runFor(11000);
+    await checkResult('Your opponent · Round 1 Noodle Retry');
+    assert.equal(await page.locator('.cup-result .winner p').innerText(),'Out on the left at 134.6% after Knot Poke.');
+    if(pad)await press(15);
+    await confirm(action('cup-sheet'));
+    const defense=page.getByRole('button',{name:'Defend against Knot Poke'});
+    for(let i=0;i<45 && !await defense.isVisible();i++)await page.clock.runFor(80);
+    assert(await defense.isVisible(),'Expected a playable defense on the scorecard');
+    assert.equal(await action('cup-recovery').count(),0);
+    if(pad)await defense.focus();
+    await confirm(defense);
+    await page.locator('#chance-guide').waitFor();
+    assert.match(await page.locator('#chance-reply').textContent(),/Jumped clear/);
+    assert.equal(await page.locator('#chance-back').textContent(),'Back to Cup scorecard');
+    await confirm(page.locator('#chance-guide'));await page.clock.runFor(2000);
+    assert.match(await page.locator('#countdown').textContent(),/^Tap /);
+    if(pad)await press(0);
+    else if(touch)await hold('jump',48);
+    else {await page.keyboard.down('Space');await page.clock.runFor(48);await page.keyboard.up('Space');}
+    await page.clock.runFor(1800);
+    assert.equal(await page.locator('#dialog-title').textContent(),'Stock saved');
+    assert.equal(await action('trial-results').textContent(),'Back to Cup scorecard');
+    if(pad)await action('trial-results').focus();
+    await confirm(action('trial-results'));
+    assert.equal(await page.evaluate(()=>document.activeElement.dataset.do),'cup-defense');
+    if(pad)await press(1);else await confirm(action('cup-return'));
+    if(pad)await press(14);
+    assert.deepEqual(await ledgers(),before);
+    await confirm(action('cup-next'));await page.locator('#dialog').waitFor({state:'hidden'});
     await hold('smash',9500);
     assert.equal(await page.locator('#dialog-title').textContent(),'Round 1 clear',
       JSON.stringify(await page.evaluate(()=>[cupGame.end,cupGame.matchFrames,cupGame.dogs.map(f=>[f.kind,f.damage,f.lastMove])])));

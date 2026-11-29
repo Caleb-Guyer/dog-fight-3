@@ -674,17 +674,40 @@
     return '<ol class="cup-stops" aria-label="Cup schedule">'+rows+'</ol>'+
       (record && entry.clears?'<p>'+entry.clears+(entry.clears===1?' clear':' clears')+(entry.best?' · Personal best · '+record(entry.best):'')+'</p>':'');
   }
-  function cupScheduleSheet({kind,settled},shown,{showDialog,stageName,stockLabel,cardTime,cardButton,hasReplay,hasFall,focus}){
+  function cupScheduleSheet(attempt,shown,{showDialog,stageName,stockLabel,cardTime,cardButton,hasReplay,battle,clip,loadDispatch,recoverySheet,secondChance}){
+    const {kind,settled,scoreAction}=attempt;
     const entry=settled || shown,run=entry.active || entry.last;
     const current=!settled?'Fighting now':run.started?'Retry':'Up next';
     const rows=cupSchedule(kind,entry,{run,current,stageName,stockLabel,record:r=>cupRecord(r,cardTime)});
+    const loss=clip && battle.endReason==='ko' && clip.losses.find(l=>l.slot===0 && l.remaining===0 && l.frame===battle.matchFrames);
+    const fall=loss?.zone==='bottom',move=loss && !fall && cupLastMove(loss);
     const tools=settled?'<div class="cup-score-tools">'+
-      (hasFall?'<button class="utility" data-do="cup-recovery">Practice my recovery</button>':'')+cardButton+
+      (fall?'<button class="utility" data-do="cup-recovery">Practice my recovery</button>':
+        move?'<button class="utility" data-do="cup-defense" hidden></button>':'')+cardButton+
       (hasReplay?'<button class="utility" data-do="watch-match">Watch full match</button>':'')+
       '<button class="utility" data-do="home">Main menu</button></div>':'';
     showDialog('cup-schedule',settled?'Cup scorecard':'Cup schedule','<div class="cup-route-board">'+rows+'</div>'+tools+'<div class="dialog-actions">'+
       '<button class="primary" data-do="'+(settled?'cup-return':'cup-resume')+'">'+(settled?'Back to results':'Resume fight')+'</button></div>');
-    const target=focus && document.querySelector('.cup-score-tools [data-do="'+focus+'"]');
+    const review={from:'cup',slot:0,clip,result:battle};
+    const practice=document.querySelector('.cup-score-tools [data-do^="cup-"]');
+    if(fall)practice.onclick=()=>{attempt.scoreAction='cup-recovery';recoverySheet(review);};
+    if(move){
+      const offer=plan=>{
+        attempt.defense=plan;
+        if(!plan)return;
+        practice.textContent='Defend against '+plan.contact.move;
+        practice.hidden=false;
+        practice.onclick=()=>{attempt.scoreAction='cup-defense';secondChance(review,plan.contact,plan);};
+      };
+      if(Object.hasOwn(attempt,'defense'))offer(attempt.defense);
+      else{
+        const open=()=>practice.isConnected && practice.closest('dialog')?.open;
+        loadDispatch('FinishTools').then(()=>{
+          if(open())window.FinishTools.checkReply(window.FinishTools.cupDefense(clip.tape,move),open,offer);
+        },()=>{});
+      }
+    }
+    const target=scoreAction && document.querySelector('.cup-score-tools [data-do="'+scoreAction+'"]:not([hidden])');
     (target || document.querySelector('#dialog-body .primary')).focus();
   }
   function cupPause(attempt,showDialog,reviewButton){
@@ -807,16 +830,19 @@
       if(current()){button.disabled=false;caption.textContent='Try again';button.focus();}
     }
   }
+  function cupLastMove(loss){
+    const hit=loss.lastHit,age=hit?loss.frame-hit.frame:Infinity;
+    if(age>=0 && age<=90){
+      const {moves,specials,throws,smashes,pummels}=window.DogFight;
+      return [moves,specials,throws,smashes,pummels].find(group=>Object.hasOwn(group,hit.id))?.[hit.id]?.label;
+    }
+  }
   function cupLossLine(battle,tenth){
     const loss=battle.matchCard?.losses.findLast(l=>l.slot===0);
     const exits={left:'Out on the left',right:'Out on the right',top:'Out at the top',bottom:'Fell below the stage'};
     if(!loss || !Object.hasOwn(exits,loss.zone) || loss.frame!==battle.matchFrames)return '';
-    const hit=loss.lastHit,age=hit?loss.frame-hit.frame:Infinity;
-    if(age>=0 && age<=90){
-      const {moves,specials,throws,smashes,pummels}=window.DogFight;
-      const move=[moves,specials,throws,smashes,pummels].find(group=>Object.hasOwn(group,hit.id))?.[hit.id]?.label;
-      if(move)return 'Out at '+tenth(loss.damage)+'% · Last hit was '+move;
-    }
+    const move=cupLastMove(loss);
+    if(move)return exits[loss.zone]+' at '+tenth(loss.damage)+'% after '+move+'.';
     const dog=battle.dogs[0];
     if(loss.zone==='bottom' && dog.jumps>0 && !dog.stun && !dog.tumble && !dog.attack && !dog.airDodge)
       return 'Fell at '+tenth(loss.damage)+'% with an air jump left.';

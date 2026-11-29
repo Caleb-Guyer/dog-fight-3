@@ -751,47 +751,55 @@
     const key=replyKey(plan.action),pressed=input[key] || input.tapped?.[key];
     return pressed && (plan.action==='spot'?input.y>=.65:plan.action==='attack'?Math.abs(input.x || 0)<.3 && Math.abs(input.y || 0)<.3:true);
   }
-  function secondChanceSheet(tape,slot,{showDialog,back,play,label,loadFilm},contact){
+  function checkReply(search,current,ready){
+    function check(){
+      if(!current())return;
+      const until=performance.now()+5;
+      do{
+        const next=search.next();
+        if(next.done){ready(next.value);return;}
+      }while(performance.now()<until);
+      requestAnimationFrame(check);
+    }
+    requestAnimationFrame(check);
+  }
+  function* cupDefense(tape,move){
+    const contact=analyze(tape,0).contact;
+    if(!contact || (contact.kind==='hit' && contact.move!==move))return null;
+    return yield* findSecondChance(tape,contact);
+  }
+  function secondChanceSheet(tape,slot,{showDialog,back,play,label,loadFilm,backLabel='Back'},contact,verified){
     showDialog('finish-second-chance','Second Chance','<p id="chance-move"></p><p role="status" id="chance-reply">Checking your recording…</p>'+
       '<div class="dialog-actions"><button class="primary" id="chance-guide" hidden>Rehearse the reply</button>'+
       '<button class="utility" id="chance-speed" hidden>Try at match speed</button><button class="utility" id="chance-film" hidden>Compare both replies</button><button class="utility" id="chance-back">Back</button></div><div id="chance-rink"></div>',false);
     const el=id=>document.getElementById('chance-'+id),backButton=el('back');
-    let raf=0;backButton.onclick=()=>{cancelAnimationFrame(raf);back();};backButton.focus();
+    backButton.textContent=backLabel;backButton.onclick=back;backButton.focus();
     contact ??= analyze(tape,slot).contact;
     if(!contact){el('reply').textContent='This KO recording has no hit or grab to rehearse. Open the replay to see where your dog left the stage.';return;}
     const dogs=tape.playback(contact.frame-1).battle.dogs;
     const [f,r]=[slot,contact.owner].map(i=>dogs[i].stats.name);
     el('move').textContent=r+' '+(contact.kind==='grab'?'caught ':'hit ')+f+' with '+contact.move+' before the knockout.';
-    const search=findSecondChance(tape,contact);
-    function check(){
-      if(!backButton.isConnected || !backButton.closest('dialog')?.open)return;
-      const until=performance.now()+5;
-      do{
-        const next=search.next();
-        if(!next.done)continue;
-        const plan=next.value;
-        if(!plan){el('reply').textContent='None of the tested replies got through this recording safely. Watch the approach in the KO replay.';return;}
-        const prompt=replyLabel(plan,label);
-        el('reply').textContent=prompt+' before '+contact.move+'. '+plan.reply+' in the replay test. In rehearsal the fight waits for your input.';
-        for(const [id,guided] of [['guide',true],['speed',false]]){
-          const b=el(id);b.hidden=false;b.onclick=()=>play(plan,guided,prompt);
-        }
-        const film=el('film');film.hidden=false;
-        film.onclick=async()=>{
-          film.disabled=true;
-          try{
-            await loadFilm();
-            if(!film.isConnected || !film.closest('dialog')?.open)return;
-            window.MatchReview.pairedFilm(el('rink'),secondChanceFilm(tape,plan),'Reply',tape.length-plan.cue,slot);
-            el('rink').querySelector('button').focus();film.hidden=true;
-          }catch{film.disabled=false;film.textContent='Retry comparison';}
-        };
-        if(document.activeElement===backButton)el('guide').focus({preventScroll:true});
-        return;
-      }while(performance.now()<until);
-      raf=requestAnimationFrame(check);
+    function offer(plan){
+      if(!plan){el('reply').textContent='None of the tested replies got through this recording safely. Watch the approach in the KO replay.';return;}
+      const prompt=replyLabel(plan,label);
+      el('reply').textContent=prompt+' before '+contact.move+'. '+plan.reply+' in the replay test. In rehearsal the fight waits for your input.';
+      for(const [id,guided] of [['guide',true],['speed',false]]){
+        const b=el(id);b.hidden=false;b.onclick=()=>play(plan,guided,prompt);
+      }
+      const film=el('film');film.hidden=false;
+      film.onclick=async()=>{
+        film.disabled=true;
+        try{
+          await loadFilm();
+          if(!film.isConnected || !film.closest('dialog')?.open)return;
+          window.MatchReview.pairedFilm(el('rink'),secondChanceFilm(tape,plan),'Reply',tape.length-plan.cue,slot);
+          el('rink').querySelector('button').focus();film.hidden=true;
+        }catch{film.disabled=false;film.textContent='Retry comparison';}
+      };
+      if(document.activeElement===backButton)el('guide').focus({preventScroll:true});
     }
-    raf=requestAnimationFrame(check);
+    if(verified)offer(verified);
+    else checkReply(findSecondChance(tape,contact),()=>backButton.isConnected && backButton.closest('dialog')?.open,offer);
   }
   function secondChanceReport(player,review,showDialog){
     const points=player.battle.matchCard.points && !player.battle.suddenDeath;
@@ -804,7 +812,7 @@
     return '<div class="dialog-actions"><button class="primary" data-do="trial-retry">Retry exchange</button>'+
       '<button class="utility" data-do="recovery-speed">'+(review.guided?'Try at match speed':'Rehearse the reply')+'</button>'+
       '<button class="utility" data-do="trial-replay">Back to Second Chance</button><button class="utility" data-do="trial-results">'+
-      (review.rescue?'Fight School':review.stockBreak?'Back to next stock':review.from==='pause'?'Back to fight':review.from==='result'?'Back to results':'Back to match stats')+'</button></div>';
+      (review.rescue?'Fight School':review.stockBreak?'Back to next stock':review.from==='cup'?'Back to Cup scorecard':review.from==='pause'?'Back to fight':review.from==='result'?'Back to results':'Back to match stats')+'</button></div>';
   }
   function defensePanel(nav,tape,contact,jump,practice,signal,coach) {
     const panel=document.createElement('details');
@@ -1067,5 +1075,5 @@
     const sync=inputPanel(nav,{tape,twoPlayers,initialSeat,frame,jump,signal});
     return ()=>{sync();if(panel && selected)panel.hidden=frame()!==selected.frame;};
   }
-  window.FinishTools={secondChanceFilm,secondChanceSheet,secondChanceAttempt,secondChanceReport,secondChanceActions,findSecondChance,replyGate,chooseFighter,install,moments,analyze,inputFrame,launchFlight,holdAttempt,holdPreview,holdReport,ledgeDemo,ledgeAttempt,ledgePreview,ledgeLine,ledgeActions,ledgeReport,defenseReply,returnTrace,returnComparison,landingDemo,stageTechDemo,landingTry,landingPreview,landingName,timing,landingActions,landingCue,landingGate,landingReport};
+  window.FinishTools={cupDefense,checkReply,secondChanceFilm,secondChanceSheet,secondChanceAttempt,secondChanceReport,secondChanceActions,findSecondChance,replyGate,chooseFighter,install,moments,analyze,inputFrame,launchFlight,holdAttempt,holdPreview,holdReport,ledgeDemo,ledgeAttempt,ledgePreview,ledgeLine,ledgeActions,ledgeReport,defenseReply,returnTrace,returnComparison,landingDemo,stageTechDemo,landingTry,landingPreview,landingName,timing,landingActions,landingCue,landingGate,landingReport};
 })();

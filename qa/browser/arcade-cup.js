@@ -109,7 +109,7 @@ async function playCup(browser) {
     fight.knockouts([rival]);fight.knockouts([rival]);rival.damage=116.4;window.finalLoss=true;
   });
   await finish(0,'Round 1 lost');await checkResult('Your opponent · Round 1 Brisket Retry');
-  assert.equal(await page.locator('.cup-result .winner p').innerText(),'Out at 112.5% · Last hit was Haymaker');
+  assert.equal(await page.locator('.cup-result .winner p').innerText(),'Out on the right at 112.5% after Haymaker.');
   await page.evaluate(()=>delete window.finalLoss);
   assert.equal(await page.locator('.cup-result .victory-shot').getAttribute('aria-label'),'Brisket on the winner’s podium');
   assert.equal(await page.locator('[data-do=cup-next] .victory-shot').count(),1);

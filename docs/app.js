@@ -1665,14 +1665,10 @@
         if(resume)showPause(false);
       }});
   }
-  function finalCupFall(){
-    if(!cupAttempt?.settled || world.mode!=='solo' || world.end!==1)return null;
-    const clip=knockoutClips(world).at(-1);
-    return clip?.losses.some(l=>l.slot===0 && l.zone==='bottom' && l.remaining===0 && l.frame===world.matchFrames)?clip:null;
-  }
   function showCupSchedule(){
     window.VersusRulebook.cupScheduleSheet(cupAttempt,cupShown,{showDialog,stageName,stockLabel,cardTime,
-      cardButton:world.matchCard?cardButton:'',hasReplay:finishTape?.length && finishTape.reel,hasFall:!!finalCupFall(),focus:cupAttempt.scoreAction});
+      cardButton:world.matchCard?cardButton:'',hasReplay:finishTape?.length && finishTape.reel,battle:world,
+      clip:cupAttempt.settled && world.mode==='solo' && world.end===1 && knockoutClips(world).at(-1),loadDispatch,recoverySheet,secondChance});
   }
   function returnFromCupSchedule(){
     cupAttempt.scoreAction=null;
@@ -2408,14 +2404,15 @@
     finishTape?.captureKnockouts(battle);
     return finishTape?.knockouts || [];
   }
-  function secondChance({replyPlan,guided,replyPrompt,...review},contact){
+  function secondChance({replyPlan,guided,replyPrompt,...review},contact,plan=replyPlan){
     const back=()=>review.chanceClip?showFinishReplay(contact?.frame,review):review.rescue?closeRecoveryClinic():
       review.stockBreak?showStockBreak():showResult();
-    if(!window.FinishTools)return waitForDispatch('Second Chance',()=>loadDispatch('FinishTools'),()=>secondChance(review,contact),back);
+    if(!window.FinishTools)return waitForDispatch('Second Chance',()=>loadDispatch('FinishTools'),()=>secondChance(review,contact,plan),back);
     const device=promptDevice(getPads()),slot=review.slot ?? 0;
     const label=k=>device===0?keyFor(0,k):device===1 && k!=='down'?padFor(0,k):k;
-    window.FinishTools.secondChanceSheet(review.clip.tape,slot,{showDialog,back,label,loadFilm:()=>loadDispatch('MatchReview'),play:(plan,guided,prompt)=>
-      startFinishTrial(Math.max(plan.contact.from,plan.cue-45),slot,{...review,replyPlan:plan,guided,replyPrompt:prompt})},contact);
+    window.FinishTools.secondChanceSheet(review.clip.tape,slot,{showDialog,back,label,backLabel:review.from==='cup'?'Back to Cup scorecard':'Back',
+      loadFilm:()=>loadDispatch('MatchReview'),play:(plan,guided,prompt)=>
+      startFinishTrial(Math.max(plan.contact.from,plan.cue-45),slot,{...review,replyPlan:plan,guided,replyPrompt:prompt})},contact,plan);
   }
   function stockBreakToggle(){
     return '<button class="utility" data-do="stock-break-toggle" aria-pressed="'+settings.stockBreaks+'">Pause after my KOs · '+(settings.stockBreaks?'On':'Off')+'</button>';
@@ -3366,11 +3363,6 @@
     if(action==='instant-replay' && dialogType==='pause' && !online.match && finishTape?.length)
       return showFinishReplay(null,{instant:true,finish:true,from:'pause',result:world,clip:{tape:finishTape,losses:[]}});
     if(action==='ko-replays')return showKnockouts(dialogType==='pause'?'pause':'result');
-    if(dialogType==='cup-schedule' && action==='cup-recovery'){
-      const clip=finalCupFall();
-      if(clip){cupAttempt.scoreAction=action;recoverySheet({from:'cup',slot:0,clip,result:world});}
-      return;
-    }
     if(dialogType==='cup-schedule' && cupAttempt?.settled && (action==='watch-match' || action==='match-card'))cupAttempt.scoreAction=action;
     if(action==='watch-match')return watchMatch();
     if(action==='rematch-film'){
@@ -4234,10 +4226,10 @@
     FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
     PadFeedback:'pad-feedback.js?v=depot-duo-1',StickCalibration:'stick-calibration.js?v=1',CouchControllers:'couch-controllers.js?v=1',
     PlayerProfiles:'player-profiles.js?v=rumble-1',
-    VersusRulebook:'versus-rules.js?v=cup-rematch-1',
+    VersusRulebook:'versus-rules.js?v=cup-defense-1',
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=arena-board-1',
-    ComboLab:'combo-lab.js?v=drop-aerial-1', FinishTools:'finish-tools.js?v=second-chance-1',
+    ComboLab:'combo-lab.js?v=drop-aerial-1', FinishTools:'finish-tools.js?v=cup-defense-1',
     MoveGuide:'move-guide.js?v=orbit-guard-1', FighterSchool:'fighter-lessons.js?v=field-card-1',
     DispatchCovers:'dispatch-covers.js?v=disc-range-1', DispatchFilm:'dispatch-film.js?v=film-area-1',
     DispatchActors:'dispatch-actors.js?v=missions-1', YardArt:'yard-art.js?v=letter-lift-1',
