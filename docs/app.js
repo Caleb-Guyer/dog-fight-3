@@ -1962,10 +1962,10 @@
     startMatch({ ...settings, p1:'pip', p2:'noodle', mode:'solo', cpuLevel:'rival', stage:'picnic', fetch:false },
       undefined, 42, series ? new StockSet('picnic') : null);
   }
-  function startDashPressure(p1,p2,stage='picnic',form='original'){
+  function startDashPressure(p1,p2,stage='picnic',form='original',dashPressure=true){
     leaveOnline();afterStory=null;
     startMatch({mode:'solo',p1,p2,stage,form,coats:[savedCoat(0,p1),savedCoat(1,p2)],cpuLevel:'rival',
-      dashPressure:true,stockCount:3,minutes:7,fetch:false},undefined,42);
+      dashPressure,stockCount:3,minutes:7,fetch:false},undefined,42);
   }
   function startCloverApproach() {
     leaveOnline();
@@ -4226,7 +4226,7 @@
   let campaign = yardChapter;
   const dispatchSources={
     SoloEvents:'solo-events.js?v=impact-tech-1',
-    PracticeFeedback:'practice-feedback.js?v=platform-drop-1', DogOnline:'online.js?v=lift-chords-1',
+    PracticeFeedback:'practice-feedback.js?v=platform-drop-1', DogOnline:'online.js?v=tilted-grabs-1',
     LessonGuide:'lesson-guide.js?v=button-check-1',
     YardScore:'score.js?v=stage-music-1',
     StageMusic:'stage-music.js?v=1',
@@ -6860,6 +6860,8 @@
       leaveOnline();afterStory=null;
       startMatch({...settings,mode:'training',p1:'brisket',p2:'pip',stage:'nightmail',fetch:false});
       world.setDummyDamage(60);drill('combo',false,'throwChase','diMix');
+    } else if (/^#solo\/block-the-rush(?:\/(pip|brisket|noodle|clover))?$/.test(hash)) {
+      startDashPressure(hash.split('/')[2] || 'pip','brisket','picnic','original','defend');
     } else if (/^#(training|solo)\/dash-pressure(?:\/(pip|brisket|noodle|clover)\/(pip|brisket|noodle|clover))?$/.test(hash)) {
       const [,,p1='brisket',p2='pip']=hash.split('/');
       if(hash.startsWith('#solo'))startDashPressure(p1,p2);
