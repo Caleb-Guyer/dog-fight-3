@@ -19,10 +19,9 @@ async function build() {
     const source = await fs.readFile(path.join(site, name), 'utf8');
     // Menu handlers live inside app's closure. Simulation and replay code retain their function names.
     const result = await minify(source, {
-      compress: ['engine.js','fighters-art.js','arena-art.js'].includes(name) ? { defaults: false, booleans: true, sequences: true, join_vars: true,
+      compress: { defaults: false, booleans: true, sequences: true, join_vars: true,
         comparisons: true, evaluate: true, properties: true, computed_props: true, dead_code: true, unused: true, arrows: true,
-        reduce_vars: true, collapse_vars: true, hoist_props: true } :
-        ['app.js','render.js'].includes(name) ? { defaults: false, booleans: true, sequences: true, join_vars: true } : false,
+        reduce_vars: true, collapse_vars: true, hoist_props: true },
       mangle: true,
       keep_fnames: name !== 'app.js',
       keep_classnames: true,

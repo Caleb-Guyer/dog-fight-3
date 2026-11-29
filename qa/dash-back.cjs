@@ -15,6 +15,57 @@ function fight(role, overrides = {}) {
 }
 function tick(b,input = idleInput) { b.step(1/60,{...idleInput,...input},idleInput); }
 
+for(const kind of Object.keys(kits))test(kind+' can reverse a corner position and keep its recorded timing',()=>{
+  for(const mirror of [false,true])for(const worn of [false,true]){
+    const {battle:b,events}=fight('corner-rival',{p2:kind});
+    const [p,cpu]=b.dogs,dir=mirror?1:-1;
+    if(mirror)for(const f of b.dogs){f.x=1200-f.x;f.face*=-1;}
+    if(worn){cpu.dodgeFatigue=3;p.attack.time=7/60;}
+    const tape=new FinishTape(true);
+    let mid;
+    for(let i=0;i<43;i++){
+      tape.record(b,idleInput,idleInput);tick(b);
+      if(i===9)mid=tape.copy(b);
+    }
+    if(worn){
+      assert.equal(events.find(e=>e.name==='block')?.id,'brisketHaymaker');
+      assert(!events.some(e=>e.name==='shieldRoll'));
+    }else{
+      assert.equal(events.find(e=>e.name==='shieldRoll')?.frame,1);
+      assert.equal(mid.bot.cornerSwing,mid.dogs[0].attack);
+      assert((cpu.x-p.x)*dir>0);
+      assert(events.find(e=>e.name==='hit')?.id.startsWith(kind));
+    }
+    assert.equal(cpu.damage,0);assert.equal(cpu.stocks,3);
+    const snapshot=w=>[w.random.state,w.dogs.map(f=>[f.x,f.damage,f.lastMove,f.face])];
+    const replay=tape.playback(9);while(replay.step()){}
+    assert.deepEqual(snapshot(replay.battle),snapshot(b));
+    for(let i=10;i<43;i++)tick(mid);
+    assert.deepEqual(snapshot(mid),snapshot(b));
+    b.resetCpu();assert.equal(b.bot.cornerRolls,true);assert.equal(b.bot.cornerSwing,undefined);
+  }
+});
+
+test('fighters can hold the corner, wait two frames, or roll immediately against the same Haymaker',()=>{
+  for(const [kind,frame] of [['brisket',null],['clover',1],['pip',3],['noodle',1]]){
+    const {battle:b,events}=fight('corner-rival',{p2:kind});
+    b.dogs[0].x=b.dogs[1].x-90;
+    for(let n=0;n<42;n++)tick(b);
+    assert.equal(events.find(e=>e.name==='shieldRoll')?.frame ?? null,frame);
+    if(frame===null)assert(events.some(e=>e.name==='block' && e.id==='brisketHaymaker'));
+    assert.equal(b.dogs[1].damage,0);
+  }
+});
+
+test('Pip can take Haymaker or roll to center and jab using player inputs',()=>{
+  for(const evade of [false,true]){
+    const {battle:b,events}=fight('corner',{p1:'pip',p2:'brisket'});
+    for(let n=0;n<40;n++)tick(b,evade?{x:n<6?1:0,shield:n<6,attack:n===26}:idleInput);
+    assert.equal(events.find(e=>e.name==='hit')?.id,evade?'pipJab':'brisketHaymaker');
+    assert.deepEqual(b.dogs.map(f=>f.stocks),[3,3]);
+  }
+});
+
 test('overlapping directions reverse an early dash and retain fighter-specific braking on a full run',()=>{
   const stops=new Set();
   for(const kind of Object.keys(kits))for(const dir of [-1,1])for(const running of [false,true]){

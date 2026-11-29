@@ -382,6 +382,9 @@
         '<button class="utility" data-do="dash-back-watch">Face Rival Pip as Brisket</button></div>' +
         '<p>Pip has seen Haymaker miss once. Hold Smash through GO, watch his front foot, then release as he steps toward you. Wait too long and he can grab you.</p>' +
         '<button class="utility" data-do="dash-back-delay">Catch Pip stepping in</button>' +
+        '<details><summary>Fight from the corner</summary><p>Start at the left edge as Pip. Hold Shield + Right at GO to roll past Haymaker. Tap Attack as Pip turns back toward Brisket.</p>'+
+        '<div class="dialog-actions"><button class="utility" data-do="dash-back-corner">Roll through as Pip</button>'+
+        '<button class="utility" data-do="dash-back-corner-rival">Face a cornered Pip</button></div></details>'+
         '<h3>Change your landing</h3><p>You are falling onto the train roof. Rival has seen the same tech twice. Tap Shield just before landing. Center the stick to plant, or hold a side to roll. The fight continues for three stocks.</p>'+
         '<div class="dialog-actions"><button class="utility" data-do="landing-read" data-landing-read="stay">Rival expects you to stay</button>'+
         '<button class="utility" data-do="landing-read" data-landing-read="through">Rival expects a roll through</button></div>'+

@@ -38,6 +38,48 @@ async function play(browser,device,publicSite) {
     }
     await page.clock.install({time:new Date('2030-01-01T00:00:00Z')});
     await page.clock.pauseAt(new Date('2030-01-01T00:00:05Z'));
+    async function cornerFight(site,role){
+      await page.goto(site+'?'+role+'#solo/dash-back/'+role);await page.locator('#match').waitFor();
+      await page.evaluate(()=>{
+        const step=DogFight.Battle.prototype.step;
+        DogFight.Battle.prototype.step=function(...args){
+          if(!window.cornerFight){
+            window.cornerFight=this;window.cornerEvents=[];
+            const emit=this.emit;
+            this.emit=(name,e)=>{
+              if(name==='shieldRoll' || name==='hit')cornerEvents.push([name,e.f.index,e.moveId || e.dir]);
+              emit(name,e);
+            };
+          }
+          return step.apply(this,args);
+        };
+      });
+      const advance=async frame=>{
+        for(let i=0;i<230 && !await page.evaluate(n=>window.cornerFight?.matchFrames>=n,frame);i++)await page.clock.runFor(16);
+      };
+      if(role==='corner'){
+        await advance(1);
+        if(touch){
+          const points=[];
+          for(const [i,action] of ['right','shield'].entries()){
+            const box=await page.locator('[data-touch='+action+']').boundingBox();
+            points.push({id:i+1,x:box.x+box.width/2,y:box.y+box.height/2});
+          }
+          await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points});
+        }else {await hold('shield',true);await hold('right',true);}
+        await advance(7);
+        if(touch)await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        else {await hold('right',false);await hold('shield',false);}
+        await advance(26);await hold('attack',true);await advance(28);await hold('attack',false);
+      }
+      await advance(34);
+      const defender=role==='corner'?0:1,dir=role==='corner'?1:-1;
+      assert.deepEqual(await page.evaluate(()=>cornerEvents.slice(0,2)),[['shieldRoll',defender,dir],['hit',1-defender,'pipJab']],device+' '+role);
+      const dogs=await page.evaluate(()=>cornerFight.dogs.map(f=>({x:f.x,damage:f.damage,stocks:f.stocks})));
+      assert((dogs[defender].x-dogs[1-defender].x)*dir>0);
+      assert.equal(dogs[defender].damage,0);assert.deepEqual(dogs.map(d=>d.stocks),[3,3]);
+    }
+    for(const role of ['corner','corner-rival'])await cornerFight(publicSite || 'http://127.0.0.1:8080/',role);
     async function guardOrbit(site){
       await page.goto(site+'?two-beats#solo/platform-counter/guard');
       await page.locator('#match').waitFor();
@@ -153,6 +195,7 @@ async function play(browser,device,publicSite) {
     }
     async function opening(role) {
       await choose('#pause'); await choose('[data-do=lobby]'); await choose('#cpu-level');
+      if(role.startsWith('corner'))await choose('details:has([data-do=dash-back-corner]) > summary');
       await choose('[data-do=dash-back-'+role+']');
       await page.evaluate(()=>{window.live=null;});
       await page.clock.runFor(2050);
@@ -166,6 +209,8 @@ async function play(browser,device,publicSite) {
     await advanceTo(36);
     assert.deepEqual(await damage(),[0,7],device+' running punish');
     assert.equal(await page.evaluate(()=>live.stockCount),3);
+    await opening('corner-rival');await advanceTo(34);
+    assert.deepEqual(await page.evaluate(()=>contacts[0]),['hit','pipJab']);
     await opening('delay');
     await hold('smash',true); await advanceTo(24); await hold('smash',false);
     await advanceTo(42);
