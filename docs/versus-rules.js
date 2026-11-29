@@ -674,11 +674,12 @@
     return '<ol class="cup-stops" aria-label="Cup schedule">'+rows+'</ol>'+
       (record && entry.clears?'<p>'+entry.clears+(entry.clears===1?' clear':' clears')+(entry.best?' · Personal best · '+record(entry.best):'')+'</p>':'');
   }
-  function cupScheduleSheet({kind,settled},shown,{showDialog,stageName,stockLabel,cardTime,cardButton,hasReplay,focus}){
+  function cupScheduleSheet({kind,settled},shown,{showDialog,stageName,stockLabel,cardTime,cardButton,hasReplay,hasFall,focus}){
     const entry=settled || shown,run=entry.active || entry.last;
     const current=!settled?'Fighting now':run.started?'Retry':'Up next';
     const rows=cupSchedule(kind,entry,{run,current,stageName,stockLabel,record:r=>cupRecord(r,cardTime)});
-    const tools=settled?'<div class="cup-score-tools">'+cardButton+
+    const tools=settled?'<div class="cup-score-tools">'+
+      (hasFall?'<button class="utility" data-do="cup-recovery">Practice my recovery</button>':'')+cardButton+
       (hasReplay?'<button class="utility" data-do="watch-match">Watch full match</button>':'')+
       '<button class="utility" data-do="home">Main menu</button></div>':'';
     showDialog('cup-schedule',settled?'Cup scorecard':'Cup schedule','<div class="cup-route-board">'+rows+'</div>'+tools+'<div class="dialog-actions">'+
@@ -814,6 +815,9 @@
       const move=[moves,specials,throws,smashes,pummels].find(group=>Object.hasOwn(group,hit.id))?.[hit.id]?.label;
       if(move)return 'Out at '+tenth(loss.damage)+'% · Last hit was '+move;
     }
+    const dog=battle.dogs[0];
+    if(loss.zone==='bottom' && dog.jumps>0 && !dog.stun && !dog.tumble && !dog.attack && !dog.airDodge)
+      return 'Fell at '+tenth(loss.damage)+'% with an air jump left.';
     return exits[loss.zone]+' at '+tenth(loss.damage)+'%';
   }
   function cupNameplate(ctx,width,x,groundY,role,name){
