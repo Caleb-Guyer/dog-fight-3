@@ -15,6 +15,7 @@ async function main() {
   try {
     await play(browser,kind,site);
     if (kind !== 'pip') return;
+    await require('./grab-display.js').practice(browser,site);
     for(const device of ['keyboard','touch','controller']){
       await lastStockPractice(browser,device,site+'#arcade/last-stock');
       await playRush(browser,device,site);

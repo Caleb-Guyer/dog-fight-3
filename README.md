@@ -744,6 +744,8 @@ Press **U** as P1, **M** as P2, **Y** on a gamepad, or **Grab** on touch. A catc
 
 When caught, alternate movement directions, rotate the stick through distinct directions, or tap action buttons to shorten the hold. Your dog wriggles on each counted input. Holding a direction counts once, and pressing several controls together counts as one effort. You can struggle through the impact pause of a pummel until the throw begins. Starting at higher damage gives the holder more time.
 
+During a stock fight, the bar under the captive’s fighter tag shows how much grip is left. As the holder, watch it before choosing another pummel. As the captive, switch directions and watch the bar drop. In online rooms each screen marks its own dog **YOU** and the other dog **RIVAL**. The grab prompt tells you what your dog can do once the catch is confirmed.
+
 In **Combo escape → Escape a grab**, let the rival land two pummels and throw. Retry and alternate Left and Right from the catch. The bar above the captive shows the remaining hold. Under **Pummel or throw**, you hold the resisting rival. Try throwing after one pummel, then see what happens when you wait for another. [Play the grab escape drill](https://caleb-guyer.github.io/dog-fight-3/#training/grab-escape)
 
 **Brisket’s Shoulder Carry.** After a catch, tap Special to lift the rival onto Brisket’s shoulder. Walk forward or backward, or jump onto a platform with them. Brisket keeps his facing. Tap Attack to squeeze, or hold a direction and tap Grab for one of his four throws. The rival can struggle throughout the lift and walk. A pummel costs you some of the time you could spend carrying them toward the lip.

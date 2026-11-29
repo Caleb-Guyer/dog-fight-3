@@ -873,6 +873,15 @@ async function main(){
       try{await friendRules(browser,phone);assert.deepEqual(errors,[]);}finally{await phone.close();}
       return;
     }
+    if(process.argv.includes('--grab-display')){
+      const grip=require('./browser/grab-display.js'), phone=await chromium.launch(options);
+      try{
+        for(const owner of [0,1])await grip.room(browser,phone,device,owner);
+        await grip.practice(browser,root);
+        assert.deepEqual(errors,[]);
+      }finally{await phone.close();}
+      return;
+    }
     if(process.argv.includes('--rulesets')){await versusRules(browser);assert.deepEqual(errors,[]);return;}
     if(process.argv.includes('--pack-relay')){await packRelay(browser);assert.deepEqual(errors,[]);return;}
     if(process.argv.includes('--time-battle')){

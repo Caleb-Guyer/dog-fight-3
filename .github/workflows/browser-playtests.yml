@@ -410,6 +410,7 @@ jobs:
           peer_pid=$!
           trap 'kill "$http_pid" "$peer_pid"' EXIT
           node qa/stock-sets.cjs --time-battle
+          node qa/stock-sets.cjs --grab-display
   pack-relay:
     runs-on: ubuntu-24.04
     timeout-minutes: 4
