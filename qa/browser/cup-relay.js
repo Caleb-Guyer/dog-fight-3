@@ -247,12 +247,40 @@ async function lastStockPractice(browser,device='keyboard',entry=root+'#arcade/l
     assert.equal(await action('cup-start').textContent(),'Start Clover’s run');
     if(pad){for(let i=0;i<3;i++)await press(14);}
     else await confirm(page.locator('[data-cup-dog=pip]'));
+    if(device==='keyboard' && !offline)await page.route('**/fighter-entrances.js*',r=>r.abort());
     await page.evaluate(()=>{
       const view=DogFightView.FightView.prototype,draw=view.draw;
-      view.draw=function(canvas,w,...args){window.cupGame=w;return draw.call(this,canvas,w,...args);};
+      const print=CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText=function(text,x,y,...rest){
+        if(this.canvas.id==='game' && window.cupLabels){
+          const bounds=this.canvas.getBoundingClientRect(),m=this.getTransform();
+          const left=bounds.left+(m.a*x+m.e)*bounds.width/this.canvas.width;
+          const top=bounds.top+(m.d*y+m.f)*bounds.height/this.canvas.height;
+          cupLabels.push({text,x:left,y:top});
+        }
+        return print.call(this,text,x,y,...rest);
+      };
+      view.draw=function(canvas,w,...args){
+        window.cupGame=w;window.cupLabels=[];
+        return draw.call(this,canvas,w,...args);
+      };
     });
+    async function checkWalkIn(rival,round){
+      await page.clock.runFor(160);
+      assert.match(await page.locator('#announce').textContent(),new RegExp('round '+round+'. You are Pip. Your opponent is '+rival));
+      const labels=await page.evaluate(()=>window.cupLabels);
+      const one=text=>{const hits=labels.filter(t=>t.text===text);assert.equal(hits.length,1,text);return hits[0];};
+      const hero=one('PIP'),opponent=one(rival.toUpperCase());
+      for(const [role,name] of [[one('YOU'),hero],[one('OPPONENT'),opponent]]){
+        assert(role.x===name.x && name.y>role.y && role.y>0 && name.y<page.viewportSize().height);
+      }
+      assert(hero.x>0 && hero.x<opponent.x && opponent.x<page.viewportSize().width);
+      assert.equal(await page.evaluate(()=>cupGame.matchFrames),0);
+    }
     const stocks=()=>page.evaluate(()=>cupGame.dogs.map(f=>[f.kind,f.stocks,f.damage]));
     await confirm(pad?page.locator('[data-cup-dog=pip]'):action('cup-start'));await page.locator('#pause').waitFor();
+    await checkWalkIn('Noodle',1);
+    if(!offline && !pad)await page.screenshot({path:'cup-walk-in-'+device+'.png'});
     assert.deepEqual(await stocks(),[['pip',1,125],['noodle',1,125]]);
     await hold('left',6500);
     await page.getByRole('heading',{name:'Round 1 lost'}).waitFor();
@@ -272,7 +300,12 @@ async function lastStockPractice(browser,device='keyboard',entry=root+'#arcade/l
       await confirm(action('cup-sheet'));await confirm(action('match-card'));await confirm(action('card-back'));await confirm(action('cup-return'));
     }
     await confirm(action('cup-next'));await page.locator('#dialog').waitFor({state:'hidden'});
+    await checkWalkIn('Clover',2);
     assert.deepEqual(await stocks(),[['pip',3,0],['clover',3,0]]);
+    await page.clock.runFor(2370);
+    const live=await page.evaluate(()=>({frame:cupGame.matchFrames,text:cupLabels.map(l=>l.text)}));
+    assert(live.frame>0 && live.text.includes('YOU') && live.text.includes('CPU'));
+    assert(!live.text.includes('OPPONENT') && !live.text.includes('CLOVER'));
     if(pad){await press(9);await press(13);}else await confirm(page.locator('#pause'));
     await confirm(page.locator('#cup-pause-tools summary'));
     assert.equal(await action('cup-save').count(),0);

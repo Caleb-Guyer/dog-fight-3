@@ -401,6 +401,13 @@ async function bossEntrance(browser,device){
       assert.match(await page.locator('#announce').textContent(),/Clover versus Copper Hound.*Bell Depot/);
       await page.evaluate(()=>{
         window.poses=[];window.liveFrames=[];
+        window.finalists={};
+        const tag=DispatchView.prototype.cupNameplate;
+        DispatchView.prototype.cupNameplate=function(ctx,x,y,role,name){
+          if(!this.cupOpening?.remaining)throw Error('An introduction tag survived GO');
+          finalists[role]=name;
+          return tag.call(this,ctx,x,y,role,name);
+        };
         const draw=DispatchView.prototype.draw,step=DispatchRun.prototype.step,actor=DispatchActors.draw;
         DispatchView.prototype.draw=function(canvas,w,...args){window.depot=w;window.depotView=this;return draw.call(this,canvas,w,...args);};
         window.DispatchActors={...DispatchActors,draw(ctx,kind,x,y,opts){
@@ -445,6 +452,7 @@ async function bossEntrance(browser,device){
         await page.clock.runFor(16);
       }
       assert(await page.evaluate(()=>depotView.cupOpening.remaining>0 && depotView.cupOpening.remaining<=.085));
+      assert.deepEqual(await page.evaluate(()=>finalists),{'FINAL BOSS':'Copper Hound',YOU:'Clover'});
       if(pad){await page.evaluate(()=>jump(true));await page.clock.runFor(16);await page.evaluate(()=>jump(false));}
       else if(phone)await page.locator('[data-touch=jump]').tap();
       else await page.keyboard.press('Space');

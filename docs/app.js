@@ -650,6 +650,7 @@
   const labelFor = (i) => {
     if (world?.lesson) return i ? 'COACH' : 'P1';
     if (online.match) return 'P' + (i + 1) + (i === online.side ? ' · YOU' : '');
+    if (page==='match' && cupAttempt) return i?'CPU':'YOU';
     if(world?.warmupPartner)return i ? warmupPartners[world.warmupPartner].tag : 'YOU';
     if (page === 'match' && world?.comboPractice?.defending) return i === 0 ? 'REPLAY' : 'YOU';
     if (page === 'match' && world?.hasSecondPlayer && world.mode === 'training') {
@@ -2151,6 +2152,7 @@
     $('lobby').hidden = true;
     $('match').hidden = false;
     view = resume?.view || new FightView($('blast-radar'));
+    view.cupMatch=!!cupAttempt;
     showContactBoxes(false);
     view.shakeEnabled = settings.shake;
     const Match = config.stageRun?window.StageStrike.StageRun:config.eventId?window.SoloEvents.Run:config.mode==='targets' ? window.BellBreak.Run : config.mode==='parcel'?window.ParcelPunt.Run:Battle;
@@ -2304,7 +2306,8 @@
     $('game').focus({ preventScroll: true });
     window.scrollTo(0, 0);
     const matchup=view.entrance?world.dogs.map((f,i)=>view.entrance.seats[i]+' '+f.stats.name).join(' versus ')+'. ':'';
-    announce(matchup + matchName + ' on ' + stageName(config.stage,world.form));
+    announce(cupAttempt?'Arcade Cup round '+(cupAttempt.round+1)+'. You are '+world.dogs[0].stats.name+'. Your opponent is '+world.dogs[1].stats.name+'. '+stageName(config.stage,world.form):
+      matchup + matchName + ' on ' + stageName(config.stage,world.form));
   }
   function toLobby() {
     corner=spar=null;
@@ -4241,7 +4244,7 @@
     RecoveryCoach:'recovery-coach.js?v=launch-aim-1', MatchReview:'match-review.js?v=cup-scorecard-1',
     StockCall:'stock-call.js?v=finish-call-1', BellBreak:'bell-break.js?v=course-pause-1',
     FightCamera:'fight-camera.js?v=finish-shot-1',
-    FighterEntrances:'fighter-entrances.js?v=1',
+    FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
     PadFeedback:'pad-feedback.js?v=depot-duo-1',StickCalibration:'stick-calibration.js?v=1',CouchControllers:'couch-controllers.js?v=1',
     PlayerProfiles:'player-profiles.js?v=rumble-1',
     VersusRulebook:'versus-rules.js?v=cup-scorecard-1',
@@ -4251,7 +4254,7 @@
     MoveGuide:'move-guide.js?v=rising-catch-1', FighterSchool:'fighter-lessons.js?v=field-card-1',
     DispatchCovers:'dispatch-covers.js?v=disc-range-1', DispatchFilm:'dispatch-film.js?v=film-area-1',
     DispatchActors:'dispatch-actors.js?v=missions-1', YardArt:'yard-art.js?v=letter-lift-1',
-    DispatchBridge:'dispatch-bridge.js?v=missions-1', DispatchRun:'dispatch-run.js?v=stock-share-1', DispatchView:'dispatch-view.js?v=cup-save-1',
+    DispatchBridge:'dispatch-bridge.js?v=missions-1', DispatchRun:'dispatch-run.js?v=stock-share-1', DispatchView:'dispatch-view.js?v=cup-intro-1',
     ParcelPunt:'parcel-punt.js?v=1', DispatchSuspend:'dispatch-suspend.js?v=cup-save-1', PracticeDirectory:'practice-directory.js?v=training-topics-1',
   };
   const dispatchLoads=new Map();
