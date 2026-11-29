@@ -175,7 +175,7 @@ async function play(browser, kind, url='http://127.0.0.1:8080/') {
     assert.equal(title,round===4?'Arcade Cup clear!':'Round '+round+' clear',JSON.stringify({round,title,fight,errors}));
     assert.equal(fight.fighter,kind);
     assert.deepEqual(await result.locator('button:visible').allTextContents(),
-      [round===4?'Choose a fighter':'Play round '+(round+1),'More options']);
+      [round===4?'Choose a fighter':'Play round '+(round+1),'Cup scorecard']);
     const entry = await save(), run = entry.active || entry.last;
     runId ??= run.id;
     assert.equal(run.id,runId);assert.equal(run.retries,0);
@@ -193,8 +193,8 @@ async function play(browser, kind, url='http://127.0.0.1:8080/') {
     }
     rounds.push({opponent:round===4?'Copper Hound':fight.opponent,...won});
     if(round===1){
-      await result.locator('#cup-more').click();
-      await result.locator('[data-do=home]').click();
+      await result.locator('[data-do=cup-sheet]').click();
+      await page.locator('.cup-score-tools [data-do=home]').click();
       await page.locator('#home-continue[data-save='+kind+']').waitFor();
       assert.match(await page.locator('#continue-detail').textContent(),/Round 2 of 4/);
       await page.reload();

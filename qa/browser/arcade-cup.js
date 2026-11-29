@@ -13,7 +13,7 @@ async function playCup(browser) {
   const title=async text=>page.getByRole('heading',{name:text,exact:true}).waitFor();
   async function checkResult(primary){
     const actions=page.locator('.cup-result button:visible');
-    assert.deepEqual(await actions.allTextContents(),[primary,'More options']);
+    assert.deepEqual(await actions.allTextContents(),[primary,'Cup scorecard']);
     assert.equal(await page.evaluate(()=>document.activeElement.textContent),primary);
     assert.doesNotMatch(await page.locator('.cup-result').innerText(),/relay|detour|stamp/i);
   }
@@ -23,7 +23,7 @@ async function playCup(browser) {
   await roster.waitFor();assert(!(await page.locator('#dialog').isVisible()));
   await page.keyboard.press('ArrowRight');assert.equal(await page.evaluate(()=>document.activeElement.dataset.cupDog),'brisket');
   assert.equal(await roster.locator('[aria-pressed=true]').getAttribute('data-cup-dog'),'brisket');
-  assert.match(await roster.locator('.cup-ticket p').textContent(),/Pip/);
+  assert.equal(await roster.locator('.cup-opponent strong').textContent(),'Pip');
   assert.equal(await page.evaluate(()=>localStorage.getItem('dog-fight-3.cup.brisket')),null);
   // A delayed save must not launch a fighter the player browsed away from, including A -> B -> A.
   await page.evaluate(()=>{
@@ -44,8 +44,10 @@ async function playCup(browser) {
     assert.equal(await roster.locator('.cup-ticket button').count(),1);
     assert.equal(await roster.locator('.cup-stops, [data-do=cup-sheet], [data-do=cup-exhibition]').count(),0);
     assert.doesNotMatch(await roster.innerText(),/detour|relay|exhibition/i);
-    const next={pip:'Pip vs. Noodle',brisket:'Brisket vs. Pip',noodle:'Noodle vs. Brisket',clover:'Clover vs. Pip'};
-    assert.equal(await roster.locator('.cup-ticket p').innerText(),next[kind]);
+    const next={pip:'Noodle',brisket:'Pip',noodle:'Brisket',clover:'Pip'};
+    assert.equal(await roster.locator('.cup-opponent strong').innerText(),next[kind]);
+    assert.equal(await roster.locator('.cup-opponent small').textContent(),'Your opponent · Round 1');
+    assert.equal(await roster.locator('.cup-opponent img').getAttribute('src'),await page.evaluate(id=>DogArt.portrait(id),next[kind].toLowerCase()));
   }
   await page.locator('[data-cup-dog=pip]').click();
   await page.screenshot({path:'cup-select-desktop.png'});
@@ -103,18 +105,21 @@ async function playCup(browser) {
   assert.equal(await page.locator('.cup-result .winner p').innerText(),'Out at 112.5% · Last hit was Haymaker');
   await page.evaluate(()=>delete window.finalLoss);
   assert.equal(await page.locator('.cup-result .victory-shot').getAttribute('aria-label'),'Brisket on the winner’s podium');
-  await page.locator('#cup-more').click();
-  const options=page.locator('#cup-review button:visible');
-  assert.deepEqual(await options.allTextContents(),['Cup schedule','Match stats','Watch full match','Main menu']);
+  assert.equal(await page.locator('.cup-result .cup-opponent').count(),0);
   await tap('cup-sheet');
+  const options=page.locator('.cup-score-tools button:visible');
+  assert.deepEqual(await options.allTextContents(),['Match stats','Watch full match','Main menu']);
   assert.match(await page.locator('.cup-stops [aria-current]').innerText(),/Brisket[\s\S]*Retry/);
   await tap('cup-return');await title('Round 1 lost');await tap('cup-next');
   await assertRound('brisket','rookie'); await finish(1,'Round 1 clear');
   await checkResult('Play round 2');
-  assert.match(await page.locator('.cup-result .winner p').innerText(),/^3 stocks left · Next up, Clover$/);
-  assert(!(await page.locator('[data-do=match-card]').isVisible()));await page.locator('#cup-more').click();
-  await tap('match-card'); await tap('card-back'); await title('Round 1 clear');
+  assert.equal(await page.locator('.cup-result .winner p').innerText(),'3 stocks left');
+  assert.equal(await page.locator('.cup-result .cup-opponent strong').innerText(),'Clover');
+  assert(!(await page.locator('[data-do=match-card]').isVisible()));await tap('cup-sheet');
+  await tap('match-card'); await tap('card-back'); await title('Cup scorecard');
   assert.equal(await page.evaluate(()=>document.activeElement.dataset.do),'match-card');
+  await tap('watch-match');await page.locator('#film-back').click();await title('Cup scorecard');
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.do),'watch-match');
   const saved=await record();
   assert.equal(saved.active.retries,1); assert.equal(saved.active.wins.length,1);
   await page.goto(root+'?resume#arcade/noodle'); await observe();
@@ -125,15 +130,18 @@ async function playCup(browser) {
   await tap('cup-start');await assertRound('clover','arcade');
   await page.evaluate(()=>{fight.knockouts([fight.dogs[1]]);fight.clockFrames=1;});
   await title('Round 2 clear');await checkResult('Play round 3');
-  assert.match(await page.locator('.winner p').innerText(),/^Time expired · 3–2 stocks · Next up, Pip$/);
+  assert.equal(await page.locator('.winner p').innerText(),'Time expired · 3–2 stocks');
+  assert.equal(await page.locator('.cup-opponent strong:visible').innerText(),'Pip');
   await tap('cup-next');await assertRound('pip','rival');
   await page.evaluate(()=>{fight.clockFrames=1;});
   await page.waitForFunction(()=>fight.suddenDeath && !fight.suddenDeath.intro);
   await finish(1,'Round 3 clear');
-  assert.equal(await page.locator('.winner p').innerText(),'Sudden Death KO · Next up, Copper Hound');
+  assert.equal(await page.locator('.winner p').innerText(),'Sudden Death KO');
+  assert.equal(await page.locator('.cup-result .cup-opponent strong').innerText(),'Copper Hound');
+  await page.locator('.cup-result .cup-opponent img').evaluate(img=>img.decode());
   const fronts=page.locator('.cup-result button:visible');
   await checkResult('Play round 4');
-  assert.equal(await page.locator('#cup-more').getAttribute('aria-expanded'),'false');
+  assert.equal(await options.count(),0);
   await page.evaluate(()=>{
     const proto=DogFightView.FightView.prototype,draw=proto.draw;
     window.resultRedraws=[];
@@ -148,8 +156,8 @@ async function playCup(browser) {
     assert(await page.evaluate(()=>resultRedraws.every(([,phase])=>phase==='results')));
     await page.screenshot({path:'cup-clear-'+name+'.png'});
   }
-  await page.locator('#cup-more').click();await page.locator('[data-do=watch-match]').waitFor();
-  assert.deepEqual(await options.allTextContents(),['Cup schedule','Match stats','Watch full match','Main menu']);
+  await tap('cup-sheet');await page.locator('[data-do=watch-match]').waitFor();
+  assert.deepEqual(await options.allTextContents(),['Match stats','Watch full match','Main menu']);
   for(const button of await options.all()){
     const bounds=await button.boundingBox();
     assert(bounds.height>=44 && bounds.x>=0 && bounds.y>=0 && bounds.x+bounds.width<=390 && bounds.y+bounds.height<=844);
@@ -222,9 +230,9 @@ async function playCup(browser) {
   assert.equal(cleared.best.id,saved.active.id);
   assert.equal(cleared.best.wins.length,4);assert(cleared.best.wins.every(w=>w.frames>0));
   assert.equal(await page.evaluate(()=>localStorage.getItem(DispatchScript.saveKey)),null);
-  await page.locator('#cup-more').click();
-  assert.deepEqual(await options.allTextContents(),['Cup schedule','Main menu']);
+  assert.equal(await page.locator('.cup-result .cup-opponent').count(),0);
   await tap('cup-sheet');
+  assert.deepEqual(await options.allTextContents(),['Main menu']);
   assert.match(await page.locator('.cup-route-board').textContent(),/Personal best/);
   assert.equal(await page.locator('.cup-stops [aria-current]').count(),0);
   assert((await page.locator('.cup-stops b').allTextContents()).every(label=>label.includes('kept')));

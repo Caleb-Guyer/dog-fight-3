@@ -83,16 +83,18 @@ dialog:is([data-view='finish-stock-film'],[data-view='finish-rematch']) { width:
 .cup-result .winner { align-items:center; gap:clamp(14px,3vw,24px); margin:4px 0 20px; }
 .cup-result .winner h3 { font:clamp(22px,4vw,36px)/1 var(--pixel); margin:0; }
 .cup-result .winner .victory-shot { width:clamp(94px,22vw,152px); }
-.cup-advance .primary { width:100%; min-height:46px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.cup-result .cup-opponent { background:#302f41; border-left:4px solid #78bbbf; padding:8px 12px; margin-bottom:14px; }
+.cup-result .cup-opponent img { width:48px; height:48px; }
+.cup-result .cup-opponent strong { font-size:clamp(22px,2.6vw,32px); }
+.cup-advance { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.cup-advance .primary { flex:1 1 155px; min-height:46px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .cup-advance .primary::after { content:''; width:8px; height:8px; border:solid currentColor; border-width:3px 3px 0 0; transform:rotate(45deg); margin-right:4px; }
-.cup-links { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 12px; margin-top:6px; }
-.cup-result .cup-links button,.cup-result #cup-review button { background:transparent; box-shadow:none; border:0; padding:8px 3px; min-height:44px; text-align:left; font:600 14px/1.25 var(--body); }
-.cup-result button.utility:hover { text-decoration:underline; }
-.cup-links #cup-more::after { content:' +'; }
-.cup-links #cup-more[aria-expanded=true]::after { content:' −'; }
-#cup-review { border-top:2px solid #beae8f; padding-top:7px; }
-#cup-review .dialog-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 12px; margin:0; }
-#cup-review .dialog-actions button { border-bottom:1px solid #cfbea1; }
+.cup-advance .utility { min-height:44px; padding:6px 4px; border:0; background:transparent; box-shadow:none; text-decoration:underline; text-underline-offset:3px; }
+@media(max-height:480px) and (orientation:landscape) {
+  .cup-result:has(.cup-opponent) { display:grid; grid-template-columns:1.1fr 1fr; align-items:center; gap:10px; }
+  .cup-result:has(.cup-opponent) .winner,.cup-result .cup-opponent { margin:0; }
+  .cup-result .cup-advance { grid-column:1/-1; }
+}
 body:has(#dialog[open] :is(.cup-result,.school-result)) :is(#match .match-top,#hud,#dispatch-hud,#dispatch-orders,#countdown,.topbar,.touch-pad) { visibility:hidden; }
 .school-result .winner { align-items:center; }
 .school-result .winner .victory-shot { width:clamp(92px,23vw,146px); }

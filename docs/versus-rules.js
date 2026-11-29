@@ -669,13 +669,17 @@
     return '<ol class="cup-stops" aria-label="Cup schedule">'+rows+'</ol>'+
       (record && entry.clears?'<p>'+entry.clears+(entry.clears===1?' clear':' clears')+(entry.best?' · Personal best · '+record(entry.best):'')+'</p>':'');
   }
-  function cupScheduleSheet({kind,settled},shown,{showDialog,stageName,stockLabel,record}){
+  function cupScheduleSheet({kind,settled},shown,{showDialog,stageName,stockLabel,record,cardButton,hasReplay,focus}){
     const entry=settled || shown,run=entry.active || entry.last;
     const current=!settled?'Fighting now':run.started?'Retry':'Up next';
     const rows=cupSchedule(kind,entry,{run,current,stageName,stockLabel,record});
-    showDialog('cup-schedule','Cup schedule','<div class="cup-route-board">'+rows+'</div><div class="dialog-actions">'+
+    const tools=settled?'<div class="cup-score-tools">'+cardButton+
+      (hasReplay?'<button class="utility" data-do="watch-match">Watch full match</button>':'')+
+      '<button class="utility" data-do="home">Main menu</button></div>':'';
+    showDialog('cup-schedule',settled?'Cup scorecard':'Cup schedule','<div class="cup-route-board">'+rows+'</div>'+tools+'<div class="dialog-actions">'+
       '<button class="primary" data-do="'+(settled?'cup-return':'cup-resume')+'">'+(settled?'Back to results':'Resume fight')+'</button></div>');
-    document.querySelector('#dialog-body .primary').focus();
+    const target=focus && document.querySelector('.cup-score-tools [data-do="'+focus+'"]');
+    (target || document.querySelector('#dialog-body .primary')).focus();
   }
   function cupPause(attempt,showDialog,reviewButton){
     const cup=window.YardCup,round=attempt.round+1;
@@ -787,7 +791,14 @@
     }
     return exits[loss.zone]+' at '+tenth(loss.damage)+'%';
   }
-  function cupResult(battle,attempt,won,{showDialog,announce,stockLabel,tenth,record,cardButton,hasReplay}){
+  function cupOpponent(kind,round,label){
+    const id=window.YardCup.courses[kind].bouts[round]?.[0];
+    const name=id?window.DogFight.fighters[id].name:'Copper Hound';
+    const portrait=id?window.DogArt.portrait(id):'./assets/copper-hound.png';
+    return '<div class="cup-opponent"><img src="'+portrait+'" alt="" width="56" height="56">'+
+      '<div><small>'+label+' · Round '+(round+1)+'</small><strong>'+name+'</strong></div></div>';
+  }
+  function cupResult(battle,attempt,won,{showDialog,announce,stockLabel,tenth,record}){
     const cup=window.YardCup,round=attempt.round+1,entry=attempt.settled;
     const boss=battle.mode==='adventure',clear=won && round===cup.rounds;
     const winner=battle.dogs[boss?(won?0:1):battle.end];
@@ -800,35 +811,20 @@
       if(battle.endReason==='time')line='Time expired · '+winner.stocks+'–'+battle.dogs[1-battle.end].stocks+' stocks';
       else if(battle.endReason==='sudden')line='Sudden Death KO';
       else line=(!won && cupLossLine(battle,tenth)) || stockLabel(winner.stocks)+' left'+(won?'':' at '+tenth(winner.damage)+'%');
-      if(won){
-        const rival=cup.courses[attempt.kind].bouts[round]?.[0];
-        line+=' · Next up, '+(rival?window.DogFight.fighters[rival].name:'Copper Hound');
-      }
     }
-    const open=!!attempt.detailsOpen;
     const action=clear?'Choose a fighter':won?'Play round '+(round+1):'Retry round '+round;
     showDialog('result',title,'<div class="cup-result"><div class="winner"><span data-podium></span><div><h3>'+
-      headline+'</h3><p>'+line+'</p></div></div><div class="cup-advance"><button class="primary" data-do="'+
-      (clear?'cup-roster':'cup-next')+'">'+action+'</button></div>'+
-      '<div class="cup-links"><button class="utility" id="cup-more" aria-controls="cup-review" aria-expanded="'+open+'">More options</button></div>'+
-      '<section id="cup-review" aria-label="More options"'+(open?'':' hidden')+'><div class="dialog-actions">'+
-      '<button class="utility" data-do="cup-sheet">Cup schedule</button>'+
-      (battle.matchCard?cardButton:'')+
-      (hasReplay?'<button class="utility" data-do="watch-match">Watch full match</button>':'')+
-      '<button class="utility" data-do="home">Main menu</button></div></section></div>',false);
-    const more=document.getElementById('cup-more'),review=document.getElementById('cup-review');
-    more.onclick=()=>{
-      attempt.detailsOpen=review.hidden;review.hidden=!attempt.detailsOpen;
-      attempt.reviewAction=null;
-      more.setAttribute('aria-expanded',String(attempt.detailsOpen));
-    };
-    review.onclick=e=>{attempt.reviewAction=e.target.closest('button')?.dataset.do;};
-    const previous=open && [...review.querySelectorAll('button')].find(b=>b.dataset.do===attempt.reviewAction);
-    (previous || document.querySelector('.cup-advance button')).focus();
-    announce(title+'. '+headline+'. '+line);
+      headline+'</h3><p>'+line+'</p></div></div>'+
+      (won && !clear?cupOpponent(attempt.kind,round,'Next opponent'):'')+
+      '<div class="cup-advance"><button class="primary" data-do="'+(clear?'cup-roster':'cup-next')+'">'+action+'</button>'+
+      '<button class="utility" data-do="cup-sheet">Cup scorecard</button></div></div>',false);
+    const result=document.querySelector('.cup-result');
+    result.querySelector('.primary').focus();
+    const rival=result.querySelector('.cup-opponent strong');
+    announce(title+'. '+headline+'. '+line+(rival?'. Next opponent, '+rival.textContent:''));
   }
   function cupSelect(root,{kind,practice,progress,temporary,coatFor,back,start}){
-    const {fighters}=window.DogFight,cup=window.YardCup;
+    const {fighters}=window.DogFight;
     const art={pip:'picnic',brisket:'nightmail',noodle:'laundry',clover:'canal'};
     const cards=Object.entries(fighters).map(([id,f])=>
       '<button type="button" class="cup-poster" data-cup-dog="'+id+'" style="--dog-color:'+f.color+'">'+
@@ -839,7 +835,7 @@
       (practice?'Arcade Cup · Last-stock practice':'Arcade Cup')+'</span><h1>Fighter select</h1></div>'+
       '<button id="cup-back" class="utility">Main menu</button></header>'+
       '<div class="cup-posters" role="group" aria-label="Choose your fighter">'+cards+'</div>'+
-      '<footer class="cup-ticket"><div aria-live="polite" aria-atomic="true"><strong></strong><p></p></div><div class="cup-ticket-actions">'+
+      '<footer class="cup-ticket"><div class="cup-matchup" aria-live="polite" aria-atomic="true"></div><div class="cup-ticket-actions">'+
       '<button type="button" class="primary" data-do="cup-start"></button></div></footer>'+
       '<p data-cup-storage hidden>Progress lasts for this tab while storage is unavailable.</p></div>';
     const startButton=root.querySelector('[data-do=cup-start]'),dogs=[...root.querySelectorAll('[data-cup-dog]')];
@@ -847,11 +843,9 @@
     function preview(id){
       if(chosen===id)return;
       chosen=id;
-      const entry=progress(id), course=cup.courses[id],run=entry.active,round=run?.wins.length || 0;
-      const opponent=course.bouts[round]?.[0];
+      const run=progress(id).active,round=run?.wins.length || 0;
       for(const dog of dogs)dog.setAttribute('aria-pressed',String(dog.dataset.cupDog===id));
-      root.querySelector('.cup-ticket strong').textContent='Round '+(round+1)+' of '+cup.rounds;
-      root.querySelector('.cup-ticket p').textContent=fighters[id].name+' vs. '+(opponent?fighters[opponent].name:'Copper Hound');
+      root.querySelector('.cup-matchup').innerHTML=cupOpponent(id,round,'Your opponent');
       root.querySelector('[data-cup-storage]').hidden=!temporary(id);
       startButton.disabled=false;
       startButton.textContent=run?(run.saved?'Resume round ':run.started?'Retry round ':'Continue to round ')+(round+1):'Start '+fighters[id].name+'’s run';
