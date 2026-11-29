@@ -854,11 +854,12 @@
       cupNameplate(ctx,view.displayWidth || ctx.canvas.width,x,dog.y,dog.index?'OPPONENT':'YOU',dog.stats.name);
     }
   }
-  function cupOpponent(kind,round,label,action){
+  function cupOpponent(kind,round,label,action,rematch=false){
     const id=window.YardCup.courses[kind].bouts[round]?.[0];
     const name=id?window.DogFight.fighters[id].name:'Copper Hound';
-    const portrait=id?window.DogArt.portrait(id):'./assets/copper-hound.png';
-    return '<img src="'+portrait+'" alt="" width="64" height="64"><span class="cup-bout-name"><small>'+label+' <span>· Round '+(round+1)+
+    const art=rematch?'<span class="cup-rematch-portrait" aria-hidden="true"><span data-podium></span></span>':
+      '<img src="'+(id?window.DogArt.portrait(id):'./assets/copper-hound.png')+'" alt="" width="64" height="64">';
+    return art+'<span class="cup-bout-name"><small>'+label+' <span>· Round '+(round+1)+
       '</span></small> <strong>'+name+'</strong></span> <span class="cup-intent">'+action+'</span>';
   }
   function cupResult(battle,attempt,won,{showDialog,announce,stockLabel,tenth,cardTime}){
@@ -875,19 +876,17 @@
       else if(battle.endReason==='sudden')line='Sudden Death KO';
       else line=(!won && cupLossLine(battle,tenth)) || stockLabel(winner.stocks)+' left'+(won?'':' at '+tenth(winner.damage)+'%');
     }
-    const upcoming=won && !clear;
-    const advance=clear?'<button class="primary" data-do="cup-roster">Choose a fighter</button>':
-      '<button class="primary" data-do="cup-next">Retry round '+round+'</button>';
+    const advance=clear?'<button class="primary" data-do="cup-roster">Choose a fighter</button>':'';
     const scorecard='<button class="utility" data-do="cup-sheet">Cup scorecard</button>';
-    const ticket=upcoming?'<div class="cup-next-bout"><button type="button" class="primary cup-opponent" data-do="cup-next">'+
-      cupOpponent(attempt.kind,round,'Next opponent','Fight')+'</button></div>':'';
-    showDialog('result',title,'<div class="cup-result"><div class="winner"><span data-podium></span><div><h3>'+
+    const ticket=clear?'':'<div class="cup-next-bout"><button type="button" class="primary cup-opponent" data-do="cup-next">'+
+      (won?cupOpponent(attempt.kind,round,'Next opponent','Fight'):cupOpponent(attempt.kind,attempt.round,'Your opponent','Retry',true))+'</button></div>';
+    showDialog('result',title,'<div class="cup-result"><div class="winner">'+(won?'<span data-podium></span>':'')+'<div><h3>'+
       headline+'</h3><p>'+line+'</p></div></div>'+ticket+'<div class="cup-advance">'+
-      (upcoming?'':advance)+scorecard+'</div></div>',false);
+      advance+scorecard+'</div></div>',false);
     const result=document.querySelector('.cup-result');
     result.querySelector('.primary').focus();
     const rival=result.querySelector('.cup-opponent strong');
-    announce(title+'. '+headline+'. '+line+(rival?'. Next opponent, '+rival.textContent:''));
+    announce(title+'. '+headline+'. '+line+(rival?(won?'. Next opponent, ':'. Rematch against ')+rival.textContent:''));
   }
   function cupSelect(root,{kind,practice,progress,temporary,coatFor,back,start}){
     const {fighters}=window.DogFight;

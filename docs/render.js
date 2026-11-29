@@ -66,16 +66,19 @@
       ay = by;
     }
   }
+  function fighterLabels(world, cupMatch, onlineSide) {
+    const second = world.mode === 'local' || world.hasSecondPlayer ? 'P2' : world.mode === 'training' ? 'DUMMY' : 'CPU';
+    const recorded = world.hasSecondPlayer && world.comboPractice && world.comboPractice.source !== 'record';
+    return onlineSide!=null ? (onlineSide===0?['YOU','RIVAL']:['RIVAL','YOU']) :
+      world.warmupPartner ? ['YOU',window.DogFight.warmupPartners[world.warmupPartner].tag] :
+      world.comboPractice?.defending ? ['TAPE','YOU'] : [recorded ? 'TAPE' : cupMatch?'YOU':'P1', second];
+  }
   function fighterTags(ctx, world, leftFighter, cupMatch, onlineSide, grip) {
     ctx.save();
     ctx.font = '14px "Brawl Pixel",monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const second = world.mode === 'local' || world.hasSecondPlayer ? 'P2' : world.mode === 'training' ? 'DUMMY' : 'CPU';
-    const recorded = world.hasSecondPlayer && world.comboPractice && world.comboPractice.source !== 'record';
-    const labels = onlineSide!=null ? (onlineSide===0?['YOU','RIVAL']:['RIVAL','YOU']) :
-      world.warmupPartner ? ['YOU',window.DogFight.warmupPartners[world.warmupPartner].tag] :
-      world.comboPractice?.defending ? ['TAPE','YOU'] : [recorded ? 'TAPE' : cupMatch?'YOU':'P1', second];
+    const labels = fighterLabels(world,cupMatch,onlineSide);
     const captive=grip?.capacity>0 && grip.phase!=='throw'?grip.target:null;
     const widths = labels.map((label,i) => snap(Math.max(i===captive?48:26, ctx.measureText(label).width + 8), 2));
     const tops = world.dogs.map((f) => {
@@ -3067,13 +3070,15 @@
       }
       // Draw the moving fighter last if both markers meet at this scale.
       const active = world.dogs.filter(f => !f.absent && f.stocks > 0 && !f.stockLift);
+      radar.classList.toggle('right-side',active.some(f=>f.x<left));
+      const seats=this.cupMatch || this.onlineSide!=null?fighterLabels(world,this.cupMatch,this.onlineSide):['P1','P2'];
       const positions = active.map(f => {
         const nearest=Math.min(f.x-start,end-f.x,f.y-bounds.top,bounds.bottom-f.y);
         const side=nearest===f.x-start?'left':nearest===end-f.x?'right':nearest===f.y-bounds.top?'top':'bottom';
         const where = nearest < margin ? 'near the ' + side + ' boundary' : f.ledge ? 'at the ledge' : f.ground >= 0 ? 'onstage' : 'airborne';
-        return 'P' + (f.index+1) + ' ' + f.stats.name + ' ' + where;
+        return seats[f.index] + ' ' + f.stats.name + ' ' + where;
       });
-      const description = 'Blast radar. ' + positions.join('. ') + '. Square marks P1, diamond marks P2.';
+      const description = 'Blast radar. ' + positions.join('. ') + '. Square marks '+seats[0]+', diamond marks '+seats[1]+'.';
       if (radar.getAttribute('aria-label') !== description) radar.setAttribute('aria-label', description);
       const tracked = active.find(f => f.tumble) || active[0];
       for (const f of [...active.filter(f => f !== tracked), tracked]) {
@@ -3105,8 +3110,14 @@
       const markers = [];
       for (const f of world.dogs) {
         const x = (f.x - left) * zoom, y = (f.y - f.stats.height * .52 - top) * zoom;
-        if (f.absent || f.stocks <= 0 || (x >= 10 && x <= width - 10 && y >= 0 && y <= height + 4)) continue;
+        if (f.absent || f.stocks <= 0 || f.stockLift || (x >= 10 && x <= width - 10 && y >= 0 && y <= height + 4)) continue;
         markers.push({ f, x, y, px:clamp(x, 27, width-27), py:clamp(y, 26, height-29) });
+      }
+      if (!markers.length) return;
+      if (world.mode !== 'adventure' && window.FightCamera?.edgeInsets) {
+        window.FightCamera.edgeInsets(this,ctx,world,markers,width,height,time,
+          fighterLabels(world,this.cupMatch,this.onlineSide),this.cupMatch?cupTeams:team,zoom);
+        return;
       }
       const [a,b] = markers;
       if (b && Math.abs(a.px-b.px) < 48 && Math.abs(a.py-b.py) < 48) {
