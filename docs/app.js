@@ -1001,7 +1001,7 @@
     if(dialogType==='rumble')window.PadFeedback?.stop();
     if((kind.startsWith('finish-') || ['match-card','record-card','records','result','online-result','ko-replays'].includes(kind)) && !$('replay-sheet')){
       const link=document.createElement('link');
-      link.id='replay-sheet';link.rel='stylesheet';link.href='./replays.css?v=cup-scorecard-1';
+      link.id='replay-sheet';link.rel='stylesheet';link.href='./replays.css?v=cup-bout-2';
       link.onerror=()=>link.remove();document.head.append(link);
     }
     movePreview=null;
@@ -4226,7 +4226,7 @@
     FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
     PadFeedback:'pad-feedback.js?v=depot-duo-1',StickCalibration:'stick-calibration.js?v=1',CouchControllers:'couch-controllers.js?v=1',
     PlayerProfiles:'player-profiles.js?v=rumble-1',
-    VersusRulebook:'versus-rules.js?v=cup-intro-1',
+    VersusRulebook:'versus-rules.js?v=cup-bout-2',
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=arena-board-1',
     ComboLab:'combo-lab.js?v=drop-aerial-1', FinishTools:'finish-tools.js?v=second-chance-1',
@@ -4243,7 +4243,7 @@
       versusStylesheet=new Promise((resolve,reject)=>{
         const link=document.createElement('link');
         link.rel='stylesheet';
-        link.href='./versus-select.css?v=cup-opponent-1';
+        link.href='./versus-select.css?v=cup-bout-2';
         link.onload=()=>{versusStyled=true;resolve();};
         link.onerror=()=>{
           link.remove();versusStylesheet=null;
@@ -6759,6 +6759,10 @@
       startMatch({...settings,p1:'pip',p2:'brisket',mode:'solo',stage:'picnic',cpuLevel:'rival',minutes:1,fetch:false,timeBattle:true},undefined,42);
     } else if (/^#solo\/throw-read\/(perch|edge)$/.test(hash)) {
       startThrowRead(hash.split('/').pop());
+    } else if (hash==='#solo/platform-counter') {
+      leaveOnline();afterStory=null;
+      startMatch({mode:'solo',stage:'bandstand',p1:'pip',p2:'clover',coats:[savedCoat(0,'pip'),savedCoat(1,'clover')],
+        cpuLevel:'rival',stockCount:3,minutes:7,fetch:false,platformCounter:true},undefined,42);
     } else if (/^#solo\/platform-read\/(pip|brisket|noodle|clover)$/.test(hash)) {
       startPerchFight(hash.split('/').pop(),'pip');
     } else if (hash==='#solo/stock-return/perch') {

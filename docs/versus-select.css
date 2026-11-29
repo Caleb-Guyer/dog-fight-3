@@ -211,7 +211,9 @@ dialog[data-view='tournament'] { width:min(790px,calc(100% - 16px)); }
 .cup-poster small { display:block; margin-top:6px; font:clamp(11px,1vw,15px)/1.2 var(--body); }
 .cup-poster[aria-pressed=true] { border-color:var(--gold); }
 .cup-poster[aria-pressed=true] .cup-name { background:var(--gold); color:var(--ink); border-color:var(--gold); }
-.cup-poster[aria-pressed=true]::before { content:'P1'; position:absolute; z-index:1; top:6px; left:6px; background:var(--gold); color:var(--ink); padding:4px 6px; font:14px var(--pixel); }
+.cup-role:not(:empty) { position:absolute; top:6px; left:6px; padding:4px 7px; background:var(--gold); color:var(--ink); font:clamp(12px,1.2vw,17px)/1 var(--pixel); }
+.cup-rival { border-color:#9ddbdd; }
+.cup-rival .cup-role { left:auto; right:6px; background:#9ddbdd; }
 .cup-ticket { padding:clamp(8px,1vw,16px) clamp(12px,2vw,24px); background:#353547; border-left:5px solid #9ddbdd; }
 .cup-opponent { display:flex; align-items:center; gap:clamp(12px,1.5vw,20px); min-width:0; }
 .cup-opponent img { display:block; flex:none; width:clamp(48px,5.5vw,76px); height:clamp(48px,5.5vw,76px); object-fit:contain; image-rendering:pixelated; background:#252737; }

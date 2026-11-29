@@ -2804,6 +2804,13 @@
         Object.assign(rival,{x,y:bench.y,ground:1,face:1,landingLag:8/60,landTime:8/60});
         Object.assign(guard,{x:x+guard.stats.width+rival.stats.width,y:this.terrain[0].y,ground:0,face:-1});
       }
+      if(config.platformCounter && this.mode==='solo' && this.geometryStage==='bandstand'){
+        const [attacker,guard]=this.dogs,platform=this.terrain[2],x=(platform.x1+platform.x2)/2;
+        Object.assign(guard,{x,y:platform.y,ground:2,face:-1,shield:true,prev:{...idleInput,shield:true}});
+        this.bot.timer=.3;this.bot.guard=.2;
+        Object.assign(attacker,{x:x-54,y:platform.y+90,ground:-1,vy:-300,vx:-100,jumps:1,face:1});
+        aerialStrike(attacker,{airSide:'up',facing:1});
+      }
       if(config.scoutedRoll && this.mode==='solo' && this.cpuLevel==='rival'){
         const left=config.scoutedRoll.side!=='right', floors=this.terrain.filter(p=>!p.thin);
         const floor=left?floors[0]:floors.at(-1);
@@ -2890,6 +2897,7 @@
         this.bot.liftReadEnabled=true;
         this.bot.returnPerches=true;
         this.bot.readPlatforms=true;
+        this.bot.platformCounters=true;
         this.bot.clockAware=true;
         this.bot.landingHabit={choice:0,count:0};
       }
@@ -2922,7 +2930,7 @@
     resetCpu() {
       const memory = this.bot;
       this.bot = {timer:0, pulse:{}, hold:0, guard:0, landingGuardUntil:0, jumpHold:0, hop:null, hopDelay:0, smashHold:0};
-      if (memory) for (const key of ['rookieWindup','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','liftReadEnabled','returnPerches','readPlatforms','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
+      if (memory) for (const key of ['rookieWindup','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','liftReadEnabled','returnPerches','readPlatforms','platformCounters','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
         if (memory[key] !== undefined) this.bot[key] = memory[key];
       if(memory?.landingHabit)this.bot.landingHabit=memory.landingHabit;
       if(memory?.coveredLanding)this.bot.coveredLanding=memory.coveredLanding;
@@ -11198,10 +11206,29 @@
           incoming?.airSide !== 'up' || foe.y <= f.y || protectionTime(foe)) return null;
       const dx = foe.x - f.x;
       if (f.shield && f.shieldGrabWindow > 0) {
+        const hold={...idleInput,shield:true};
+        if (!floor || f.x < floor.x1 + 32 || f.x > floor.x2 - 32 || f.guardIntent === 'platformDrop') return hold;
+        if(this.bot.platformCounters){
+          const wait=f.shieldStun,height=bodyHeight(foe);
+          const flank=(dx+foe.vx*wait)*f.face>=0?'forward':'back';
+          for(const side of ['down',flank]){
+            const move=moves[f.kit.air[side]],[x,y,rx,ry]=move.box;
+            // Judge the first half of the active window from visible drift and remaining shieldstun.
+            for(const air of [move.start,move.start+move.active/2]){
+              const t=wait+air,feet=f.y+air*(110+770*f.kit.gravity*air);
+              const targetY=foe.y+t*(foe.vy+770*foe.kit.gravity*t);
+              const gap=(dx+foe.vx*t-f.vx*Math.min(wait,.06))*f.face;
+              if(feet>=floor.y || targetY>floor.y || Math.abs(gap-x)>rx+foe.stats.width ||
+                Math.abs(targetY-height*.52-feet-y)>ry+height*.4)continue;
+              return {...hold,x:Math.sign(dx)||f.face,y:1,aimStick:true,
+                smashX:side==='down'?0:side==='forward'?f.face:-f.face,smashY:side==='down'?1:0};
+            }
+          }
+          return hold;
+        }
         const [x,,reach] = moves[f.kit.air.down].box;
         const inReach = Math.abs(dx - f.face * x) <= reach + foe.stats.width;
-        if (!floor || !inReach || f.x < floor.x1 + 32 || f.x > floor.x2 - 32) return { ...idleInput, shield: true };
-        if (f.guardIntent === 'platformDrop') return { ...idleInput, shield: true };
+        if (!inReach) return hold;
         return { ...idleInput, shield: true, x: Math.sign(dx) || f.face, y: 1, attack: true };
       }
       const lead = Math.max(0, incoming.start - incoming.time);
