@@ -550,7 +550,7 @@
   function layoutSheet(edit,layout,settings,prefKeys,message,legend=window.FightControls.padLegend(null),style='auto'){
     const {device,slot,mode}=edit,keyboard=device==='keyboard',testing=mode==='test',pending=mode==='swap'||mode==='reset';
     const controls=window.FightControls;
-    const map=layout[device][slot],actions=Object.keys(map);
+    const map=layout[device][slot],actions=keyboard?['attack','jump',...Object.keys(map).filter(a=>a!=='attack' && a!=='jump')]:Object.keys(map);
     const value=a=>keyboard?controls.keyName(map[a]):legend[map[a]];
     const rows=actions.map(a=>{
       const label=controls.names[a];
@@ -568,9 +568,10 @@
         'Choose a button for each action. '+legend[0]+' selects and '+legend[1]+' goes back in menus.')+'</p>'+
       '<p id="layout-status" role="status">'+(message || (mode==='capture'?'Press a key for '+controls.names[edit.action]+'. Escape cancels.':
         mode==='reset'?keyboard?'Restore both keyboard layouts to their defaults?':'Restore the P'+(slot+1)+' controller defaults?':'Online uses your P1 layout.'))+'</p>'+
+      (keyboard && mode==='idle'?'<button type="button" class="utility" data-playstyle="'+prefKeys(slot)[1]+'" aria-pressed="'+settings[prefKeys(slot)[1]]+'">Jump with '+value('up')+' · '+(settings[prefKeys(slot)[1]]?'On':'Off')+'</button>':'')+
       '<div id="layout-grid"'+(pending?' hidden':'')+'>'+rows+'</div>'+
       (mode==='idle'?'<div class="layout-playstyle" role="group" aria-label="P'+(slot+1)+' fight controls">'+
-        prefKeys(slot).map((key,n)=>'<button type="button" class="utility" data-playstyle="'+key+'" aria-pressed="'+settings[key]+'">'+
+        prefKeys(slot).map((key,n)=>keyboard && n===1?'':'<button type="button" class="utility" data-playstyle="'+key+'" aria-pressed="'+settings[key]+'">'+
           ['Ground Attack','Flick jump','Aim stick'][n]+' · '+[settings[key]?'On press':'Hold to smash',settings[key]?'On':'Off',settings[key]?'Tilt':'Smash'][n]+'</button>').join('')+'</div>':'')+
       '<div class="dialog-actions">'+(pending?'<button type="button" class="primary" id="layout-confirm">'+(mode==='swap'?'Swap assignments':'Restore defaults')+'</button>':'')+
       (mode==='idle'?'<button type="button" class="primary" id="layout-test">Test layout</button><button type="button" class="utility" id="layout-profiles">Player profiles</button><button type="button" class="utility" id="layout-reset">'+(keyboard?'Restore keyboards':'Restore controller')+'</button>':'')+
@@ -930,13 +931,14 @@
       cupNameplate(ctx,view.displayWidth || ctx.canvas.width,x,dog.y,dog.index?'OPPONENT':'YOU',dog.stats.name);
     }
   }
-  function cupOpponent(kind,round,label,action,rematch=false){
+  function cupOpponent(kind,round,label,action,result=false){
     const id=window.YardCup.courses[kind].bouts[round]?.[0];
     const name=id?window.DogFight.fighters[id].name:'Copper Hound';
-    const art=rematch?'<span class="cup-rematch-portrait" aria-hidden="true"><span data-podium></span></span>':
+    const art=result && action==='Rematch'?'<span class="cup-rematch-portrait" aria-hidden="true"><span data-podium></span></span>':
       '<img src="'+(id?window.DogArt.portrait(id):'./assets/copper-hound.png')+'" alt="" width="64" height="64">';
     return art+'<span class="cup-bout-name"><small>'+label+' <span>· Round '+(round+1)+
-      '</span></small> <strong>'+name+'</strong></span> <span class="cup-intent">'+action+'</span>';
+      '</span></small> <strong>'+(result?action+' ':'')+name+'</strong></span>'+
+      (result?'<span class="cup-intent" aria-hidden="true"></span>':' <span class="cup-intent">'+action+'</span>');
   }
   function cupResult(battle,attempt,won,{showDialog,announce,stockLabel,tenth,cardTime}){
     const cup=window.YardCup,round=attempt.round+1,entry=attempt.settled;
@@ -955,14 +957,14 @@
     const advance=clear?'<button class="primary" data-do="cup-roster">Choose a fighter</button>':'';
     const scorecard='<button class="utility" data-do="cup-sheet">Cup scorecard</button>';
     const ticket=clear?'':'<div class="cup-next-bout"><button type="button" class="primary cup-opponent" data-do="cup-next">'+
-      (won?cupOpponent(attempt.kind,round,'Next opponent','Fight'):cupOpponent(attempt.kind,attempt.round,'Your opponent','Retry',true))+'</button></div>';
+      (won?cupOpponent(attempt.kind,round,'Next opponent','Fight',true):cupOpponent(attempt.kind,attempt.round,'Your opponent','Rematch',true))+'</button></div>';
     showDialog('result',title,'<div class="cup-result"><div class="winner">'+(won?'<span data-podium></span>':'')+'<div><h3>'+
       headline+'</h3><p>'+line+'</p></div></div>'+ticket+'<div class="cup-advance">'+
       advance+scorecard+'</div></div>',false);
     const result=document.querySelector('.cup-result');
     result.querySelector('.primary').focus();
     const rival=result.querySelector('.cup-opponent strong');
-    announce(title+'. '+headline+'. '+line+(rival?(won?'. Next opponent, ':'. Rematch against ')+rival.textContent:''));
+    announce(title+'. '+headline+'. '+line+(rival?'. '+rival.textContent:''));
   }
   function cupSelect(root,{kind,practice,progress,temporary,coatFor,back,start}){
     const {fighters}=window.DogFight;
@@ -970,7 +972,7 @@
     const cards=Object.entries(fighters).map(([id,f])=>
       '<button type="button" class="cup-poster" data-cup-dog="'+id+'" style="--dog-color:'+f.color+'">'+
       '<span class="cup-portrait" aria-hidden="true"><canvas width="300" height="224"></canvas><canvas width="300" height="224"></canvas><span class="cup-role"></span></span>'+
-      '<span class="cup-name"><strong>'+f.name+'</strong><small>'+f.style+'</small></span></button>').join('');
+      '<span class="cup-name"><strong>'+f.name+'</strong><small>'+f.strength+'</small></span></button>').join('');
     root.dataset.view='roster';
     root.innerHTML='<div class="cup-select-inner"><header class="cup-select-head"><div><span>'+
       (practice?'Arcade Cup · Last-stock practice':'Arcade Cup')+'</span><h1>Fighter select</h1></div>'+

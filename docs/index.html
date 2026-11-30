@@ -13,17 +13,17 @@
     <link rel="preload" href="./assets/brawl-pixel.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="./style.css?v=finish-call-1" />
     <link rel="stylesheet" href="./dispatch.css?v=stock-share-1" />
-    <link rel="stylesheet" href="./screen.css?v=recovery-inset-1" />
+    <link rel="stylesheet" href="./screen.css?v=first-play-1" />
     <script defer id="menu-controls" src="./runtime/controls.js?v=d68ebb9fa8be70be"></script>
-    <script defer src="./runtime/fighters-art.js?v=6b3f1359caea4eb3"></script>
-    <script defer src="./runtime/arena-art.js?v=f6a583f433b2f684"></script>
-    <script defer src="./runtime/engine.js?v=1fec0e279d674b89"></script>
+    <script defer src="./runtime/fighters-art.js?v=25eda138feec4156"></script>
+    <script defer src="./runtime/arena-art.js?v=4344ead9d1678257"></script>
+    <script defer src="./runtime/engine.js?v=9c214ae1c71e40dc"></script>
     <script defer src="./runtime/fight-records.js?v=1a24146ca0cd4dd5"></script>
-    <script defer src="./runtime/fight-school.js?v=27ab9e8a9dbc820c"></script>
+    <script defer src="./runtime/fight-school.js?v=b749896d8fb44619"></script>
     <script defer src="./runtime/arcade.js?v=e2fb0b22f9d4966c"></script>
-    <script defer src="./runtime/render.js?v=4a5dd3ecacd716ae"></script>
+    <script defer src="./runtime/render.js?v=468a4208ece20ff1"></script>
     <script defer src="./runtime/dispatch-script.js?v=e9d9c8905564cb08"></script>
-    <script defer src="./runtime/app.js?v=65a568e7df37c2cb"></script>
+    <script defer src="./runtime/app.js?v=04d039fb35098e15"></script>
   </head>
   <body class="menu-screen">
     <header class="topbar">
@@ -71,6 +71,7 @@
           <button class="dispatch-primary" id="welcome-play" type="button">Play tutorial</button>
           <button class="board-back" id="welcome-field" type="button">Learn in a match</button>
           <button class="board-back" id="welcome-dismiss" type="button">Skip for now</button>
+          <button class="board-back" id="welcome-keys" type="button">Change keys</button>
         </aside>
         <nav id="home-saves" hidden aria-label="Continue playing">
           <button type="button" id="home-continue">
@@ -538,6 +539,10 @@
           <canvas id="blast-radar" width="160" height="108" role="img"
             aria-label="Blast radar. Square marks player one, diamond marks player two. The border is the knockout boundary." hidden></canvas>
           <div id="hud" class="hud"></div>
+          <aside id="fight-key-help" aria-label="Keyboard controls" hidden>
+            <button id="fight-keys" type="button"><span id="fight-key-label"></span> <u>Change keys</u></button>
+            <button id="use-up-jump" type="button" hidden></button>
+          </aside>
           <aside id="corner-tip" role="status" aria-atomic="true" hidden>
             <strong id="corner-title"></strong><span id="corner-line"></span>
           </aside>

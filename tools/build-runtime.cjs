@@ -17,13 +17,13 @@ async function build() {
 
   for (const name of scripts) {
     const source = await fs.readFile(path.join(site, name), 'utf8');
-    // Menu handlers live inside app's closure. Simulation and replay code retain their function names.
+    // Art helpers and menu handlers are private. Simulation and replay code retain their function names.
     const result = await minify(source, {
       compress: { defaults: false, booleans: true, sequences: true, join_vars: true,
         comparisons: true, evaluate: true, properties: true, computed_props: true, dead_code: true, unused: true, arrows: true,
         reduce_vars: true, collapse_vars: true, hoist_props: true },
       mangle: true,
-      keep_fnames: name !== 'app.js',
+      keep_fnames: !['app.js', 'render.js', 'fighters-art.js', 'arena-art.js'].includes(name),
       keep_classnames: true,
       format: { comments: /^!/ }
     });

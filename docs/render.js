@@ -2677,7 +2677,7 @@
       },world.form,world.terrain);
       if (world.bells) window.BellBreak.draw(ctx,world);
       world.drawCourse?.(ctx);
-      world.lesson?.drawCourse?.(ctx);
+      world.lesson?.drawCourse?.(ctx,world);
       if (this.finishReturn) finalHitBackdrop(ctx,left,top,2*halfW,2*halfH,focus,steady,this.finishReturn/.24);
       if (world.suddenDeath) {
         const bounds=world.blastBounds();
