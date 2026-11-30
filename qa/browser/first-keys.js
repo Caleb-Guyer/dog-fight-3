@@ -7,12 +7,33 @@ async function firstKeys(browser,site,capture=false){
   page.on('pageerror',e=>errors.push(e.message));
   const click=id=>page.locator('#'+id).click();
   const tick=ms=>page.clock.runFor(ms);
+  async function checkCue(text){
+    for(const viewport of [{width:844,height:390},{width:390,height:844},{width:1280,height:720}]){
+      await page.setViewportSize(viewport);
+      await tick(130);
+      const visible=await page.evaluate(text=>{
+        const cue=window.arenaCues.get(text);
+        if(!cue)return false;
+        const canvas=document.querySelector('#game'), rect=canvas.getBoundingClientRect();
+        const coach=document.querySelector('#school-coach').getBoundingClientRect();
+        const left=rect.left+cue.left*rect.width/canvas.width, right=rect.left+cue.right*rect.width/canvas.width;
+        const top=rect.top+cue.top*rect.height/canvas.height, bottom=rect.top+cue.bottom*rect.height/canvas.height;
+        return left>=rect.left && right<=rect.right && top>=rect.top && bottom<=rect.bottom &&
+          (right<=coach.left || left>=coach.right || bottom<=coach.top || top>=coach.bottom);
+      },text);
+      assert(visible,text+' must be fully visible at '+viewport.width+'×'+viewport.height);
+    }
+  }
   try{
     await page.addInitScript(()=>{
       const draw=CanvasRenderingContext2D.prototype.fillText;
-      window.arenaCues=new Set();
+      window.arenaCues=new Map();
       CanvasRenderingContext2D.prototype.fillText=function(text,...args){
-        if(this.canvas.id==='game' && /^(Jump|Attack) · /.test(text))window.arenaCues.add(text);
+        if(this.canvas.id==='game' && /^(Jump|Attack) · /.test(text)){
+          const [x,y]=args, matrix=this.getTransform(), half=this.measureText(text).width/2+8;
+          const start=matrix.transformPoint({x:x-half,y:y-13}), end=matrix.transformPoint({x:x+half,y:y+13});
+          window.arenaCues.set(text,{left:start.x,right:end.x,top:start.y,bottom:end.y});
+        }
         return draw.call(this,text,...args);
       };
     });
@@ -30,14 +51,14 @@ async function firstKeys(browser,site,capture=false){
     await tick(65);assert.match(await page.locator('#school-task').textContent(),/Jump \(Space\)/);
     await page.keyboard.press('w');await tick(80);
     assert(await page.locator('#use-up-jump').isVisible());
-    assert(await page.evaluate(()=>arenaCues.has('Jump · Space')));
+    await checkCue('Jump · Space');
     if(capture)await page.screenshot({path:'first-keys-jump.png'});
     await click('use-up-jump');await tick(64);
     assert.match(await page.locator('#school-task').textContent(),/Space \/ W/);
     await page.keyboard.down('w');await tick(165);await page.keyboard.up('w');await tick(80);
     await page.keyboard.down('w');await tick(1200);await page.keyboard.up('w');await click('school-next');
     await tick(64);assert.match(await page.locator('#school-task').textContent(),/Attack \(B\)/);
-    assert(await page.evaluate(()=>arenaCues.has('Attack · B')));
+    await checkCue('Attack · B');
     if(capture)await page.screenshot({path:'first-keys-attack.png'});
     await click('fight-keys');assert.equal(await attack.textContent(),'B');
     await click('layout-back');await tick(64);

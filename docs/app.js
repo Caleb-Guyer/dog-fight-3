@@ -5081,6 +5081,7 @@
     if ($('school-coach').dataset.key===key) return;
     $('school-coach').dataset.key=key;
     $('school-coach').dataset.state=state;
+    $('school-coach').dataset.lesson=lesson.id;
     const count=lesson.course?window.FighterSchool.courses[lesson.course].lessons.length:schoolLessons.length;
     $('school-count').textContent=matchConfig.tryout?'Tryouts · '+fighters[lesson.course].name+
       (lesson.pace?' · Pace '+fighters[lesson.pace.kind].name:''):matchConfig.specialStudy?fighters[lesson.course].name+' · '+specialInputs[matchConfig.specialStudy.side]:
