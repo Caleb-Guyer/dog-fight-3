@@ -177,7 +177,7 @@ async function play(browser, kind, url='http://127.0.0.1:8080/') {
     const rivalId=route.opponents[round];
     const nextName=rivalId?rivalId[0].toUpperCase()+rivalId.slice(1):'Copper Hound';
     assert.deepEqual(await result.locator('button:visible').allTextContents(),
-      [round===4?'Choose a fighter':'Next opponent · Round '+(round+1)+' '+nextName+' Fight','Cup scorecard']);
+      [round===4?'Choose a fighter':'Next opponent · Round '+(round+1)+' Fight '+nextName,'Cup scorecard']);
     const entry = await save(), run = entry.active || entry.last;
     runId ??= run.id;
     assert.equal(run.id,runId);assert.equal(run.retries,0);

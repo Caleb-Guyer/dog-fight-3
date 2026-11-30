@@ -109,7 +109,7 @@ async function play(browser,device){
     }
     assert.equal(await page.evaluate(()=>document.activeElement.dataset.do),'cup-next');
     if(pad){await page.evaluate(()=>button(0,false));await page.clock.runFor(64);}
-    assert.deepEqual(await page.locator('.cup-result button:visible').allTextContents(),['Next opponent · Round 2 Clover Fight','Cup scorecard']);
+    assert.deepEqual(await page.locator('.cup-result button:visible').allTextContents(),['Next opponent · Round 2 Fight Clover','Cup scorecard']);
     await choose(action('cup-sheet'));
     await schedule.waitFor();
     assert.equal(await schedule.locator('li').count(),4);
@@ -133,7 +133,7 @@ async function play(browser,device){
       liveCup.dogs.map(dog=>dog.stocks),!!liveCup.relayTeams]),['pip',2,'clover',[3,3],false]);
     assert.equal(JSON.parse(await stored()).active.retries,saved.active.retries);
     await rings(1,3);
-    assert.deepEqual(await page.locator('.cup-result button:visible').allTextContents(),['Next opponent · Round 3 Brisket Fight','Cup scorecard']);
+    assert.deepEqual(await page.locator('.cup-result button:visible').allTextContents(),['Next opponent · Round 3 Fight Brisket','Cup scorecard']);
     assert.doesNotMatch(await page.locator('.cup-result').innerText(),/relay|detour|stamp|exhibition/i);
     await choose(action('cup-sheet'));await schedule.waitFor();
     const after=JSON.parse(await stored());
@@ -159,7 +159,7 @@ async function play(browser,device){
         hero.x=liveCup.stageWidth/2;hero.y=liveCup.blastBounds().bottom+1;hero.damage=47;hero.jumps=0;
       });
       await rings(0,1);
-      assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Your opponent · Round 3 Brisket Retry');
+      assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Your opponent · Round 3 Rematch Brisket');
       assert.equal(await page.locator('.cup-result .winner p').innerText(),'Fell below the stage at 47%');
       await page.evaluate(()=>button(0,true,0));await page.clock.runFor(120);
       await page.evaluate(()=>button(0,false,0));await page.clock.runFor(3200);
@@ -284,9 +284,9 @@ async function lastStockPractice(browser,device='keyboard',entry=root+'#arcade/l
     assert.deepEqual(await stocks(),[['pip',1,125],['noodle',1,125]]);
     await hold('left',6500);
     await page.getByRole('heading',{name:'Round 1 lost'}).waitFor();
-    await checkResult('Your opponent · Round 1 Noodle Retry');
+    await checkResult('Your opponent · Round 1 Rematch Noodle');
     assert.equal(await page.locator('.cup-result .winner p').innerText(),'Fell at 125% with an air jump left.');
-    if(touch){await page.setViewportSize(landscape);await page.clock.runFor(64);await checkResult('Your opponent · Round 1 Noodle Retry');}
+    if(touch){await page.setViewportSize(landscape);await page.clock.runFor(64);await checkResult('Your opponent · Round 1 Rematch Noodle');}
     if(pad)await press(15);
     await confirm(action('cup-sheet'));
     if(pad)await action('cup-recovery').focus();
@@ -316,7 +316,7 @@ async function lastStockPractice(browser,device='keyboard',entry=root+'#arcade/l
     assert.deepEqual(await ledgers(),before);
     await confirm(action('cup-next'));await page.locator('#dialog').waitFor({state:'hidden'});
     await page.clock.runFor(11000);
-    await checkResult('Your opponent · Round 1 Noodle Retry');
+    await checkResult('Your opponent · Round 1 Rematch Noodle');
     assert.equal(await page.locator('.cup-result .winner p').innerText(),'Out on the left at 134.6% after Knot Poke.');
     if(pad)await press(15);
     await confirm(action('cup-sheet'));
@@ -348,8 +348,8 @@ async function lastStockPractice(browser,device='keyboard',entry=root+'#arcade/l
     await hold('smash',9500);
     assert.equal(await page.locator('#dialog-title').textContent(),'Round 1 clear',
       JSON.stringify(await page.evaluate(()=>[cupGame.end,cupGame.matchFrames,cupGame.dogs.map(f=>[f.kind,f.damage,f.lastMove])])));
-    await checkResult('Next opponent · Round 2 Clover Fight');
-    if(touch){await page.setViewportSize(portrait);await page.clock.runFor(64);await checkResult('Next opponent · Round 2 Clover Fight');}
+    await checkResult('Next opponent · Round 2 Fight Clover');
+    if(touch){await page.setViewportSize(portrait);await page.clock.runFor(64);await checkResult('Next opponent · Round 2 Fight Clover');}
     if(pad){
       await press(13);await confirm(action('cup-sheet'));
       assert(await action('match-card').isVisible());

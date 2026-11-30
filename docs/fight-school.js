@@ -90,7 +90,21 @@
         if ((this.cast || this.caught) && f.ground===0 && !f.ledge && !f.floorAction) this.done=true;
       }
     }
-    drawCourse(ctx){if(!this.example && !this.done)this.guide?.draw(ctx);}
+    drawCourse(ctx,world){
+      if(this.example || this.done || this.missed)return;
+      this.guide?.draw(ctx);
+      if(!this.inputCue || !world)return;
+      const bench=world.terrain[1],rival=world.dogs[1];
+      const x=Math.round(this.id==='platform'?(bench.x1+bench.x2)/2:rival.x);
+      const y=Math.round(this.id==='platform'?bench.y-31:rival.y-rival.stats.height-54);
+      ctx.save();
+      ctx.font='bold 18px monospace';
+      const w=Math.ceil(ctx.measureText(this.inputCue).width)+16;
+      ctx.fillStyle='#26233a';ctx.fillRect(x-w/2,y,w,26);
+      ctx.fillStyle='#f7ce74';ctx.fillRect(x-4,y+26,8,4);
+      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(this.inputCue,x,y+13);
+      ctx.restore();
+    }
   }
   const cornerTips={
     opening:['jab','First stock','Close in on Brisket. Release the direction and tap {attack} for a jab.'],

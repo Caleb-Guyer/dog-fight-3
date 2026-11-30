@@ -671,7 +671,7 @@
           : 'Computer';
   function tip(kind) {
     const f = fighters[kind];
-    $('signature').innerHTML = '<strong>' + f.style + '</strong> · ' + kits[kind].style;
+    $('signature').innerHTML = '<strong>' + f.style + '</strong> · ' + f.strength;
   }
   function syncFetch() {
     const toggle = $('fetch-switch');
@@ -2182,6 +2182,8 @@
     if (config.lesson !== undefined) world.lesson = config.fighterCourse ?
       window.FighterSchool.makeTrial(config.lesson,world,storage) : new window.FightSchool.Lesson(config.lesson,world,config.schoolReview);
     if(world.lesson && !world.lesson.course && settings.guidedLessons)prepareGuide(world.lesson,world.terrain);
+    keyHelpWorld=!online.match && (world.lesson || (world.mode==='solo' && !keyboardBasicsDone))?world:null;
+    updateKeyLegend();
     const openingFrames = leadInFrames || (config.mode === 'solo' && config.openingFrames);
     if (openingFrames && !resume && !rehearsal) {
       const opener = new Battle(config, undefined, seededRandom(soloSeed));
@@ -4225,7 +4227,7 @@
     FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
     PadFeedback:'pad-feedback.js?v=depot-duo-1',StickCalibration:'stick-calibration.js?v=1',CouchControllers:'couch-controllers.js?v=1',
     PlayerProfiles:'player-profiles.js?v=rumble-1',
-    VersusRulebook:'versus-rules.js?v=rival-board-1',
+    VersusRulebook:'versus-rules.js?v=first-play-1',
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=arena-board-1',
     ComboLab:'combo-lab.js?v=drop-aerial-1', FinishTools:'finish-tools.js?v=cup-defense-1',
@@ -4242,7 +4244,7 @@
       versusStylesheet=new Promise((resolve,reject)=>{
         const link=document.createElement('link');
         link.rel='stylesheet';
-        link.href='./versus-select.css?v=rival-board-1';
+        link.href='./versus-select.css?v=first-play-1';
         link.onload=()=>{versusStyled=true;resolve();};
         link.onerror=()=>{
           link.remove();versusStylesheet=null;
@@ -4992,6 +4994,28 @@
     }
   }
   let schoolDevice=null, schoolPadBits=0;
+  let keyHelpWorld=null, keyboardBasicsDone=false, usedAttack=false, usedJump=false, keyHelpVisible=false;
+  try{keyboardBasicsDone=storage?.getItem('dog-fight-3.keyboard-basics')==='1';}catch{}
+  function keyboardHint(action){
+    return keyFor(0,action)+(action==='jump' && settings.flickJump1?' / '+keyFor(0,'up'):'');
+  }
+  function updateKeyLegend(){
+    $('fight-key-label').textContent=keyFor(0,'attack')+' Attack  ·  '+keyboardHint('jump')+' Jump';
+    $('use-up-jump').hidden=true;
+    $('use-up-jump').textContent='Jump with '+keyFor(0,'up')+' too?';
+  }
+  $('use-up-jump').onclick=()=>{
+    settings.flickJump1=true;profileTags[0]='';flickJumpStates[0]={};applyLayouts(true);
+    announce(keyFor(0,'up')+' now jumps.');$('game').focus({preventScroll:true});
+  };
+  function noteKeyboardBasics(player,input){
+    usedAttack ||= !!(input.attack && player.attack);
+    usedJump ||= !!(input.jump && (player.jumpSquat || player.vy<0));
+    if(!usedAttack || !usedJump)return;
+    keyboardBasicsDone=true;
+    if(!world.lesson)keyHelpWorld=null;
+    try{storage?.setItem('dog-fight-3.keyboard-basics','1');}catch{}
+  }
   function promptDevice(pads){
     const pad=soloSeat?.get(pads) || (soloSeat && (schoolDevice===0 || schoolDevice===2)?null:pads[0]);
     let bits=0;
@@ -5094,6 +5118,16 @@
       device===1 && !['right','up','down','left'].includes(action)?padFor(0,action):(device===1?'Stick ':'')+action[0].toUpperCase()+action.slice(1));
     else if(state==='loading-guide')$('school-task').textContent='Loading guided practice…';
     else if(lesson.guideError && state==='playing')$('school-task').textContent=info.task+' Guided practice could not load.';
+    if(!lesson.course && !lesson.done && !lesson.missed){
+      const label=action=>device===0?keyboardHint(action):device===1?padFor(0,action):action==='attack'?'Attack':'Jump';
+      const task=$('school-task');
+      if(device!==2)task.textContent=task.textContent.replace(/\b(Jump|Attack)\b/g,word=>word+' ('+label(word.toLowerCase())+')');
+      if(lesson.id==='platform' || lesson.id==='jab'){
+        const action=lesson.id==='jab'?'attack':'jump';
+        const verb=lesson.guide?.step?.keys.includes('!'+action)?'Release':action==='attack'?'Attack':'Jump';
+        lesson.inputCue=device===2 && verb===label(action)?verb:verb+' · '+label(action);
+      }
+    }
     if(matchConfig.cornerLesson){
       if(lesson.done && lesson.course)window.FighterSchool.mark(storage,lesson.id);
       if(matchConfig.fieldLesson && lesson.done && !schoolSave.passed.includes(lesson.id)){
@@ -5307,7 +5341,7 @@
   }
   function openLessonList(){return matchConfig?.tryout?openTryout(world.lesson.course):matchConfig?.specialStudy?leaveSpecialStudy():matchConfig?.cornerLesson?returnToFight():world?.lesson?.course?fighterSheet(world.lesson.course):schoolList();}
   $('home').addEventListener('click',e=>{
-    if (!$('school-welcome').hidden && e.target.closest('button')) {
+    if (!$('school-welcome').hidden && e.target.closest('button') && e.target.id!=='welcome-keys') {
       if (!schoolSave.seen) saveSchool();
       $('school-welcome').hidden=true;
       $('home').classList.remove('has-welcome');
@@ -5702,6 +5736,7 @@
     clearInput();
     delete $('school-coach').dataset.key;
     delete $('corner-tip').dataset.cue;
+    updateKeyLegend();
     hudKey='';
     if(persist)try {localStorage.setItem(layoutStore,JSON.stringify({...layout,tags:profileTags,labelStyles,rumble,prefs:[seatPrefs(0),seatPrefs(1)]}));} catch {return false;}
     return true;
@@ -5752,6 +5787,9 @@
     edit.source=source;edit.mode='idle';edit.down.clear();
     drawLayouts();
   }
+  for(const id of ['welcome-keys','fight-keys'])$(id).onclick=()=>{
+    edit.slot=0;edit.device='keyboard';edit.action='attack';openLayouts(id);
+  };
   function leaveLayouts() {
     if(edit.mode!=='idle'){
       edit.mode='idle';edit.down.clear();drawLayouts();return;
@@ -5760,7 +5798,11 @@
     else if(edit.source==='controls') showControls();
     else if(edit.source==='options') showOptions();
     else if(edit.source==='lobby')openProfiles('lobby',edit.slot);
-    else dismiss();
+    else{
+      dismiss();
+      if(edit.source==='welcome-keys')$('welcome-keys').focus();
+      if(edit.source==='fight-keys' && world?.lesson)renderSchool(getPads());
+    }
   }
   let chooseBinding;
   function showTestInputs(pads) {
@@ -5854,7 +5896,9 @@
     if(e.repeat && !held.has(e.code))return;
     if(!e.repeat && Object.values(keys[0]).includes(e.code)){
       if(soloSeat?.index!=null)soloSeat.useOtherInput(currentPads);
-      if(world?.lesson || corner)schoolDevice=0;
+      if(world?.lesson || corner || keyHelpWorld===world)schoolDevice=0;
+      if(keyHelpWorld===world && e.code===keys[0].up && !settings.flickJump1 &&
+          (world.lesson?world.lesson.id==='platform':!usedJump))$('use-up-jump').hidden=false;
     }
     e.preventDefault();
     held.add(e.code);
@@ -5909,7 +5953,7 @@
   touchButtons.forEach((el) => {
     el.addEventListener('pointerdown', (e) => {
       if(soloSeat?.index!=null)soloSeat.useOtherInput(currentPads);
-      if(world?.lesson || corner)schoolDevice=2;
+      if(world?.lesson || corner || keyHelpWorld===world)schoolDevice=2;
       e.preventDefault();
       el.setPointerCapture(e.pointerId);
       if (el.dataset.touch === 'neutral') walkPointer = e.pointerId;
@@ -6494,6 +6538,9 @@
     const pads=getPads();
     if(pads.length && !currentPads.length)loadDispatch('PadFeedback').catch(()=>{});
     currentPads=pads;refreshController?.();
+    const showKeys=!!keyHelpWorld && keyHelpWorld===world && page==='match' && world.end===null &&
+      !finishTrial && !clipScreen && !dialogType && !world.lesson?.example && promptDevice(pads)===0;
+    if(showKeys!==keyHelpVisible){keyHelpVisible=showKeys;$('fight-key-help').hidden=!showKeys;}
     checkSoloPad(pads);
     const couchMatch=page==='match' && (world?.mode==='local' || world?.team);
     if(couchMatch)checkLocalPads(pads);
@@ -6551,6 +6598,7 @@
             const second=world.lesson ? world.lesson.partner(input) : world.hasSecondPlayer ? playerInput(1,pads) : idleInput;
             finishTape?.record(world,input,second);
             world.step(1 / 60, input, second);
+            if(!keyboardBasicsDone && keyHelpVisible && schoolDevice===0)noteKeyboardBasics(player,input);
             corner?.target?.step(world);
             if(corner?.field){
               const card=corner.field;
