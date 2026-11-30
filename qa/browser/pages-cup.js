@@ -16,6 +16,7 @@ async function main() {
     await play(browser,kind,site);
     if (kind !== 'pip') return;
     await require('./first-keys.js').firstKeys(browser,site);
+    await require('./attack-reach.js').attackReach(browser,site,'keyboard');
     await require('./recovery-inset.js').recoveryInset(browser,site);
     await require('./grab-display.js').practice(browser,site);
     for(const device of ['keyboard','touch','controller']){

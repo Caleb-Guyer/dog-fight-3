@@ -119,7 +119,7 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/dash-back.js
   menu-navigation:
     runs-on: ubuntu-24.04
-    timeout-minutes: 4
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -325,7 +325,7 @@ jobs:
           persist-credentials: false
       - name: Play all lessons and measure menu and match timing
         run: |
-          node --test qa/fight-school.cjs qa/rematch-film.cjs qa/fighter-lessons.cjs qa/layouts.cjs qa/pad-feedback.cjs qa/couch-select.cjs qa/winner-stays.cjs
+          node --test qa/attack-reach.cjs qa/fight-school.cjs qa/rematch-film.cjs qa/fighter-lessons.cjs qa/layouts.cjs qa/pad-feedback.cjs qa/couch-select.cjs qa/winner-stays.cjs
           npm install --prefix "$RUNNER_TEMP/df3" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
           python3 -m http.server 8080 --bind 127.0.0.1 --directory docs > "$RUNNER_TEMP/school-http.log" 2>&1 &
           game_pid=$!
@@ -346,7 +346,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: first-keys
-          path: first-keys-*.png
+          path: |
+            first-keys-*.png
+            attack-reach-*.png
           retention-days: 3
   combo-practice:
     runs-on: ubuntu-24.04
