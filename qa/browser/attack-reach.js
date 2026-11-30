@@ -39,9 +39,13 @@ async function attackReach(browser,site,device,capture=false){
     await page.clock.runFor(450);
     assert.match(await status.innerText(),/Quick Paw missed by \d+ px on frame \d+\. Step right/);
     assert.equal(await page.locator('#frame-toggle').innerText(),'Resume play');
+    const retry=page.locator('#reach-again');
+    assert.equal(await retry.innerText(),'Retry moment');
+    const box=await retry.boundingBox(),viewport=page.viewportSize();
+    assert(box && box.x>=0 && box.x+box.width<=viewport.width && box.y>=0 && box.y+box.height<=viewport.height);
     if(capture)await page.screenshot({path:'attack-reach-'+device+'.png'});
-    const retry=page.locator('#moment-retry');
     if(touch)await retry.tap();else await retry.click();
+    assert(await retry.isHidden());
     assert.equal(await armed.getAttribute('aria-pressed'),'true');
     await hold('right',110);
     await hold('attack',40);await page.clock.runFor(450);

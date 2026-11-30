@@ -128,6 +128,8 @@ body .topbar .wordmark {
 #school-coach div { display:flex; flex-wrap:wrap; gap:5px; margin-top:5px; }
 #school-coach[data-state^="example"] { border-color:#96dcd1; }
 #school-bindings { color:#aadcd8; }
+#reach-again { pointer-events:auto; min-height:40px; padding:5px 12px; color:var(--ink); background:var(--gold); }
+#reach-again:not([hidden]) ~ #training-move { display:none; }
 #school-coach:is([data-lesson="jab"],[data-lesson="platform"])[data-state="playing"] #school-bindings { display:none; }
 @media (orientation:landscape) {
   #school-coach:is([data-lesson="jab"],[data-lesson="platform"]) {

@@ -1730,12 +1730,17 @@
   }
   function showFrameStatus() {
     const status = $('frame-status');
+    $('reach-again').hidden=frameLab.mode!=='frozen' || !view?.reachMiss;
     if (frameLab.mode === 'live') return;
     if(frameLab.mode==='reach'){
       status.textContent='Try a jab, tilt, smash or aerial. A swing out of reach freezes the fight.';
       return;
     }
-    if(view?.reachMiss){status.textContent=view.reachMiss.caption;return;}
+    if(view?.reachMiss){
+      status.textContent=view.reachMiss.caption;
+      $('reach-again').textContent=trainingMoment?'Retry moment':'Resume play';
+      return;
+    }
     if (frameLab.mode === 'armed') {
       status.textContent = world.dogs[world.trainingPlayerSlot].kind === 'brisket' ?
         'Jump, then tap Down + Attack for Belly Drop. Training will freeze on landing.' :
@@ -1785,6 +1790,7 @@
     start();
   }
   $('frame-miss').onclick=()=>armMiss();
+  $('reach-again').onclick=()=>trainingMoment?$('moment-retry').click():toggleFrames();
   function momentNotice(action) {
     const text = action + ' · ' + world.dogs.map(f => f.stats.name + ' ' + tenth(f.damage) + '%').join(' / ');
     $('recovery-tip').textContent = text;
