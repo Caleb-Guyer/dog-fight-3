@@ -2226,8 +2226,9 @@
       world.copyFightFrom(opener);
     }
     if (rehearsal) {
-      world.copyFightFrom(visit.returnStart || visit.battle);
-      if(!visit.returnStart){
+      world.copyFightFrom(visit.reachStart || visit.returnStart || visit.battle);
+      if(visit.reachStart)window.PracticeFeedback.firstReach.brief(visit.corner.spacing);
+      if(!visit.returnStart && !visit.reachStart){
         const {cx,cy,zoom,leftFighter}=visit.view;
         Object.assign(view,{cx,cy,zoom,leftFighter});
       }
@@ -2242,7 +2243,7 @@
     $('damage-output').textContent = '0%';
     const matchName = world.eventId?world.event.name:world.warmupPartner ? 'Online warm-up' : online.match ? 'Online · You are P' + (online.side + 1) : config.mode === 'solo' ?
       (rehearsal ? 'Practice' : 'Solo') + ' · ' + cpuLevels[world.cpuLevel].name + ' CPU' : world.bells ? 'Bell Break' : modes[config.mode];
-    $('match-mode').textContent = rehearsal && visit.returnStart ? 'Stock return · '+(config.mode==='local'?'Local versus':cpuLevels[world.cpuLevel].name+' CPU') :
+    $('match-mode').textContent = visit?.reachStart?'Practice · Land the first hit':rehearsal && visit.returnStart ? 'Stock return · '+(config.mode==='local'?'Local versus':cpuLevels[world.cpuLevel].name+' CPU') :
       cupAttempt ? (cupAttempt.practice?'Cup practice':'Arcade Cup')+' · Round '+(cupAttempt.round+1)+'/4' :
       config.rotationRound?(config.tourneyRound || 'Bout '+config.rotationRound)+' · P1 '+config.rotationTags[0]+' / P2 '+config.rotationTags[1]:
       world.lesson ? 'Fight School' : spar?'Sparring · '+world.dogs[0].stats.name:matchName + (world.relayTeams?' · Pack Relay':world.matchCard?.points?' · Time Battle':config.lastStockStart ? ' · Last stock' : '');
@@ -2386,7 +2387,7 @@
         '<button class="utility" data-do="moves">Move list</button>' + screenAction() + cameraButton() + '</div>' +
         (matchConfig.stageTrack!==undefined && window.YardScore?'<p id="music-credit">'+(window.YardScore.scores[matchConfig.stageTrack]?.title || 'Quiet arena')+'</p>':'')+
         targetRecap() + (spar?spar.goals(true):'') + (['solo','training'].includes(world.mode) ? '<div class="dialog-actions">' +
-          (corner?fieldButton()+'<button class="utility" data-do="corner-practice">Practice · '+(schoolLessons.find(l=>l.id===corner.practice)?.title || $(corner.practice).textContent)+'</button>'+
+          (corner?fieldButton()+'<button class="utility" data-do="corner-practice">Practice · '+(canPracticeMiss()?'Retry your approach':schoolLessons.find(l=>l.id===corner.practice)?.title || $(corner.practice).textContent)+'</button>'+
             '<button class="utility" data-do="corner-toggle" aria-pressed="'+settings.cornerTips+'">Ringside tips · '+(settings.cornerTips?'On':'Off')+'</button>'+
             stockBreakToggle()+'<button class="utility" data-do="school-suspend">Save &amp; quit</button>':'')+
           (world.mode === 'solo' ? '<button class="utility" data-do="rehearse">' + (practiceFight?.returnStart?'Retry stock return':practiceFight?'Retry position':'Practice this position') + '</button>' : '') +
@@ -3758,31 +3759,9 @@
     if (combo) {
       message=window.ComboLab.setup(world,drill,()=>world);
     } else if (wave) {
-      const d = world.wavePractice;
-      $('wave-back').setAttribute('aria-pressed', String(d.pattern === 'back'));
-      $('wave-platform').setAttribute('aria-pressed', String(d.pattern === 'platform'));
-      $('wave-slow').setAttribute('aria-pressed', String(d.slow));
-      window.PracticeFeedback.waveFeedback(world);
-      message = $('wave-tip').textContent;
+      message=window.PracticeFeedback.wavePanel(world);
     } else if (freshness) {
-      const lab = world.freshnessPractice;
-      const rageTest = lab.rageDamage != null;
-      $('freshness-ko').hidden = $('freshness-guard').hidden = $('freshness-clear').hidden =
-        $('freshness-history').hidden = rageTest || !!lab.drive;
-      $('freshness-rage').hidden = !!lab.drive;
-      $('freshness-drive').setAttribute('aria-pressed', String(!!lab.drive));
-      $('freshness-edge').hidden = $('freshness-fight').hidden = !lab.drive;
-      $('freshness-edge').textContent = lab.drive?.edge ? 'Move to center' : 'Move to ledge';
-      $('freshness-percent').hidden = !rageTest && !lab.drive;
-      $('freshness-percent').textContent = 'Set yourself to ' + (lab.rageDamage ? 0 : 150) + '%';
-      $('freshness-rage').setAttribute('aria-pressed', String(rageTest));
-      $('freshness-ko').setAttribute('aria-pressed', String(lab.koTest && !rageTest));
-      $('freshness-guard').setAttribute('aria-pressed', String(lab.guard));
-      message = lab.drive ? 'Tap Smash for ' + smashes[world.dogs[0].kit.smashes.side].label +
-        '. Hold and release to charge. Try the same swing from the ledge or against a hurt rival.' :
-        rageTest ? 'Fully charge Up + Smash and release. Switch your own damage and repeat. The mint trail follows the last launch.' :
-        lab.koTest ? 'Fully charge Up + Smash, release, then choose Return to marks. The mint trail shows your previous launch.' :
-        'Land a hit, choose Return to marks, and repeat. Mix in other moves to restore its power.';
+      message=window.PracticeFeedback.freshnessPanel(world);
     } else if (spacing) {
       message=window.PracticeFeedback.spacingPanel(world,pattern,player,keyFor,padFor,settings,flickJumpTip);
     } else if (climb) {
@@ -4218,7 +4197,7 @@
   let campaign = yardChapter;
   const dispatchSources={
     SoloEvents:'solo-events.js?v=impact-tech-1',
-    PracticeFeedback:'practice-feedback.js?v=attack-reach-1', DogOnline:'online.js?v=tilted-grabs-1',
+    PracticeFeedback:'practice-feedback.js?v=first-hit-1', DogOnline:'online.js?v=tilted-grabs-1',
     LessonGuide:'lesson-guide.js?v=button-check-1',
     YardScore:'score.js?v=stage-music-1',
     StageMusic:'stage-music.js?v=1',
@@ -5044,15 +5023,16 @@
     const t=corner.target;
     const goal=t && (t.doneAt!==null?world.matchFrames-t.doneAt<160:(!cue || cue==='opening') && world.matchFrames<300);
     const earned=(!cue || cue==='opening') && corner.field?.notice(world.matchFrames);
-    if(!settings.cornerTips || (!cue && !goal && !earned)){if(!tip.hidden)tip.hidden=true;return;}
-    const key=(goal?t.id+'/'+t.title:earned || cue)+'/'+device+(device===1?padNames(0,seatPad(0,pads))[0]:'');
+    const reach=canPracticeMiss() && window.PracticeFeedback.firstReach.cue(world,corner);
+    if(!settings.cornerTips || (!cue && !goal && !earned && !reach)){if(!tip.hidden)tip.hidden=true;return;}
+    const key=(goal?t.id+'/'+t.title:reach?reach+corner.spacing.at:earned || cue)+'/'+device+(device===1?padNames(0,seatPad(0,pads))[0]:'');
     if(tip.dataset.cue!==key){
       const label=action=>{
         if(device===0)return keyFor(0,action);
         if(device===2)return action[0].toUpperCase()+action.slice(1);
         return ['left','right','up','down'].includes(action)?'stick '+action:padFor(0,action);
       };
-      const [title,line]=goal?[t.title,t.line]:earned?['Skill earned',earned+' · See your skill card in Pause.']:
+      const [title,line]=goal?[t.title,t.line]:reach?window.PracticeFeedback.firstReach.line(reach,corner.spacing,label):earned?['Skill earned',earned+' · See your skill card in Pause.']:
         corner.field && cue==='opening'?['Take center stage','Hold '+label('right')+' to run across the middle of the table.']:window.FightSchool.cornerLine(cue,label);
       $('corner-title').textContent=title;$('corner-line').textContent=line;tip.dataset.cue=key;
     }
@@ -5224,7 +5204,14 @@
       delete $('school-coach').dataset.key;renderSchool(getPads());
     },over?showResult:dismiss,over);
   }
+  function canPracticeMiss(){return settings.cornerTips && window.PracticeFeedback?.firstReach?.available(world,corner,finishTape);}
   function startCornerLesson(){
+    if(canPracticeMiss()){
+      if(!window.MatchReview && corner.spacing.start<finishTape.count-finishTape.length)
+        return waitForDispatch('Recorded approach',()=>loadDispatch('MatchReview'),startCornerLesson,showPause);
+      const visit={...pausedFight(),reachStart:window.PracticeFeedback.firstReach.opening(finishTape,corner.spacing)};
+      return startMatch(visit.config,undefined,visit.seed,null,{visit});
+    }
     if(corner.practice==='air-lastDodge'){
       if(!window.RecoveryCoach)return waitForDispatch('Practice this recovery',()=>loadDispatch('RecoveryCoach'),startCornerLesson,showPause);
       const {clip}=window.RecoveryCoach.recordFall(world);
@@ -6603,6 +6590,7 @@
             const second=world.lesson ? world.lesson.partner(input) : world.hasSecondPlayer ? playerInput(1,pads) : idleInput;
             finishTape?.record(world,input,second);
             world.step(1 / 60, input, second);
+            if(corner && finishTape)window.PracticeFeedback?.firstReach?.step(world,corner,finishTape.count,settings.cornerTips);
             if(!keyboardBasicsDone && keyHelpVisible && schoolDevice===0)noteKeyboardBasics(player,input);
             corner?.target?.step(world);
             if(corner?.field){
@@ -6641,6 +6629,9 @@
           taps.clear();
           touchTaps.clear();
           accumulator = Math.max(0, accumulator - 1 / 60);
+          if(practiceFight?.reachStart && window.PracticeFeedback.firstReach.report(world,practiceFight,showDialog)){
+            accumulator=0;break;
+          }
           const duel=matchConfig?.openingDuel;
           if(duel?.takePoint(world)){openOpeningDuel(duel.card,duel,'point');break;}
           if(watchedStocks>world.dogs[0].stocks && world.dogs[0].stockLift && world.end===null && !world.suddenDeath){

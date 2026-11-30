@@ -349,6 +349,7 @@ jobs:
           path: |
             first-keys-*.png
             attack-reach-*.png
+            first-approach-*.png
           retention-days: 3
   combo-practice:
     runs-on: ubuntu-24.04

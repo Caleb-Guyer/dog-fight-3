@@ -3,9 +3,21 @@ const assert=require('node:assert/strict');
 global.window={};
 require('../docs/engine.js');
 require('../docs/practice-feedback.js');
+require('../docs/fight-school.js');
+require('../docs/match-review.js');
 const {Battle,idleInput,kits,seededRandom}=window.DogFight;
 const coach=window.PracticeFeedback;
 const tick=1/60;
+function firstFight(){
+  const world=new Battle({mode:'solo',schoolFinal:true,cpuLevel:'rookie',stage:'picnic',p1:'pip',p2:'brisket',fetch:false},undefined,seededRandom(42));
+  const corner=new window.FightSchool.Corner(),tape=new window.DogFight.FinishTape(true);
+  function step(input={},enabled=true){
+    const keys={...idleInput,quickAttack:true,...input};
+    tape.record(world,keys,idleInput);world.step(tick,keys);
+    coach.firstReach.step(world,corner,tape.count,enabled);corner.read(world);
+  }
+  return {world,corner,tape,step};
+}
 
 function setup(kind='pip'){
   const world=new Battle({mode:'training',stage:'nightmail',p1:kind,p2:'brisket',fetch:false},undefined,seededRandom(42));
@@ -64,4 +76,45 @@ test('blocking a normal or evading it within reach does not report a spacing mis
     assert.equal(rival.damage,0);
     if(defense==='shield')assert(rival.shield && rival.shieldHP<1);
   }
+});
+test('Rookie spacing practice recreates the CPU, positions, clock and seed before a real whiff; both retries leave the live stock intact',()=>{
+  const {world,corner,tape,step}=firstFight();
+  for(let n=0;n<44;n++)step({attack:n===24});
+  const miss=structuredClone(corner.spacing), reach=coach.firstReach;
+  assert.equal(miss.move,'Quick Paw');assert(miss.gap>100 && miss.start>0 && miss.start<24);
+  assert(reach.available(world,corner,tape));
+  const original=tape.playback(miss.start).battle;
+  const live=world.saveTrainingMoment(),liveClock=world.clockFrames;
+  function retry(){
+    const w=reach.opening(tape,miss);
+    assert.equal(w.cpuLevel,'rookie');assert.equal(w.random.state,original.random.state);
+    assert.deepEqual(w.saveTrainingMoment(),original.saveTrainingMoment());
+    for(let i=0;i<120 && !w.matchCard.players.some(p=>p.hits);i++){
+      const gap=w.dogs[1].x-w.dogs[0].x;
+      w.step(tick,{...idleInput,x:Math.abs(gap)>91?Math.sign(gap):0,attack:Math.abs(gap)<=91 && i%3===0,quickAttack:true});
+    }
+    assert.deepEqual(w.matchCard.players.map(p=>p.hits),[1,0]);
+    return w.saveTrainingMoment();
+  }
+  const result=retry();assert.deepEqual(retry(),result);
+  assert.deepEqual(world.saveTrainingMoment(),live);assert.equal(world.clockFrames,liveClock);
+  for(let n=0;n<330;n++)step();
+  assert(miss.start<tape.count-tape.length);
+  assert.deepEqual(retry(),result,'the full film reproduces an approach that left the four-second replay window');
+});
+test('first-stock coaching respects the current side and range, protection, the first connection and ringside preferences',()=>{
+  const {world,corner,tape,step}=firstFight(),reach=coach.firstReach;
+  for(let n=0;n<35;n++)step({attack:n===8});
+  const [p,rival]=world.dogs;
+  rival.x=p.x+140;assert.equal(reach.cue(world,corner),'close/right');
+  assert.match(reach.line('close/right',corner.spacing,action=>({attack:'B',right:'D'})[action])[1],/D.*tap B/);
+  rival.x=p.x+60;assert.equal(reach.cue(world,corner),'jab/right');
+  rival.x=p.x-60;assert.equal(reach.cue(world,corner),'turn/left');
+  rival.shield=true;corner.read(world);assert(!reach.available(world,corner,tape));
+  rival.shield=false;p.face=-1;corner.read(world);
+  for(let n=0;n<25;n++)step({attack:n===0});
+  assert(world.matchCard.players[0].hits);assert(!corner.spacing);
+  const other=firstFight();
+  for(let n=0;n<35;n++)other.step({attack:n===8},false);
+  assert(!other.corner.spacing);
 });

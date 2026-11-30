@@ -18,21 +18,22 @@ async function attackReach(browser,site,device,capture=false){
     const armed=page.locator('#frame-miss'),status=page.locator('#frame-status');
     await page.waitForFunction(()=>document.getElementById('frame-miss').getAttribute('aria-pressed')==='true',null,{polling:30});
     const cdp=touch && await page.context().newCDPSession(page);
-    async function hold(action,ms){
+    async function hold(action,ms,settle=200){
+      const key={right:'d',left:'a',attack:'j'}[action];
       if(touch){
         const box=await page.locator('[data-touch='+action+']').boundingBox();
         await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+box.width/2,y:box.y+box.height/2}]});
       }else if(pad){
         await page.evaluate(a=>{
-          if(a==='right')studyPad.axes[0]=1;
+          if(a!=='attack')studyPad.axes[0]=a==='right'?1:-1;
           else Object.assign(studyPad.buttons[2],{pressed:true,value:1});
         },action);
-      }else await page.keyboard.down(action==='right'?'d':'j');
+      }else await page.keyboard.down(key);
       await page.clock.runFor(ms);
       if(touch)await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
       else if(pad)await page.evaluate(()=>{studyPad.axes[0]=0;Object.assign(studyPad.buttons[2],{pressed:false,value:0});});
-      else await page.keyboard.up(action==='right'?'d':'j');
-      await page.clock.runFor(200);
+      else await page.keyboard.up(key);
+      await page.clock.runFor(settle);
     }
     await page.clock.runFor(250);
     await hold('attack',40);
@@ -51,6 +52,45 @@ async function attackReach(browser,site,device,capture=false){
     await hold('attack',40);await page.clock.runFor(450);
     assert.equal(await armed.getAttribute('aria-pressed'),'true');
     assert.match(await page.locator('#hud .percentage').nth(1).textContent(),/4(?:\.0)?%/);
+    await page.goto(site+'?first-approach#tutorial/first-match');
+    await page.waitForFunction(()=>!!window.PracticeFeedback?.firstReach,null,{polling:20});
+    await page.evaluate(()=>{
+      const step=DogFight.Battle.prototype.step;
+      DogFight.Battle.prototype.step=function(...args){
+        if(this.mode==='solo'){
+          window.liveStock??=this;
+          window.lastStockStepped=this;
+        }
+        return step.apply(this,args);
+      };
+      window.stockState=()=>[liveStock.matchFrames,liveStock.clockFrames,liveStock.random.state,
+        ...liveStock.dogs.flatMap(f=>[f.x,f.y,f.vx,f.vy,f.damage,f.stocks])];
+    });
+    await page.clock.runFor(2480);
+    await hold('attack',45,310);
+    assert.match(await page.locator('#corner-title').innerText(),/Quick Paw fell short/);
+    assert.match(await page.locator('#corner-line').innerText(),touch?/tap Attack/:pad?/tap X/:/tap J/);
+    if(capture)await page.screenshot({path:'first-approach-'+device+'.png'});
+    const press=async selector=>{const b=page.locator(selector);if(touch)await b.tap();else await b.click();};
+    await press('#pause');
+    const frozen=await page.evaluate(()=>stockState());
+    assert.match(await page.locator('[data-do=corner-practice]').innerText(),/Retry your approach/);
+    await press('[data-do=corner-practice]');
+    assert.match(await page.locator('#match-mode').innerText(),/Land the first hit/);
+    for(let i=0;i<60 && !await page.locator('#dialog[open][data-view=reach-result]').count();i++){
+      await page.clock.runFor(17);
+      if(await page.locator('#dialog[open][data-view=reach-result]').count())break;
+      const dx=await page.evaluate(()=>lastStockStepped.dogs[1].x-lastStockStepped.dogs[0].x);
+      await hold(Math.abs(dx)>94?(dx>0?'right':'left'):'attack',Math.abs(dx)>94?50:20,17);
+    }
+    assert.match(await page.locator('#dialog-title').innerText(),/landed first|Both swings landed/);
+    assert.deepEqual(await page.evaluate(()=>stockState()),frozen);
+    await press('[data-do=rehearse]');
+    assert.match(await page.locator('#match-mode').innerText(),/Land the first hit/);
+    await press('#pause');await press('[data-do=return-fight]');
+    assert.deepEqual(await page.evaluate(()=>stockState()),frozen);
+    await page.clock.runFor(100);
+    assert(await page.evaluate(()=>lastStockStepped===liveStock && liveStock.matchFrames>0));
     assert.deepEqual(errors,[]);
   }finally{await page.close();}
 }

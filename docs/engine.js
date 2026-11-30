@@ -9123,7 +9123,8 @@
         if (f.attack !== attack) continue;
         for (const rival of this.opponents(f)) {
           const height = bodyHeight(rival);
-          if(this.mode==='training')window.PracticeFeedback?.sampleReach?.(this,f,rival,attack,area,height);
+          if(this.mode==='training' || this.mode==='solo' && this.cpuLevel==='rookie')
+            window.PracticeFeedback?.sampleReach?.(this,f,rival,attack,area,height);
           const overlaps =
             Math.abs(rival.x - area.x) <= area.rx + rival.stats.width &&
             Math.abs(rival.y - height * 0.52 - area.y) <= area.ry + height * 0.4;

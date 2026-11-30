@@ -1,4 +1,4 @@
-/* Training-only readouts. Events come from the same battle that owns the exercise. */
+/* Practice and first-match readouts. */
 (() => {
   'use strict';
   const {moves,specials,smashes,pummels,throws,grabs,rageScale,moveFreshness,isSweetPractice,isFootstoolPractice,isReversalPractice}=window.DogFight;
@@ -28,14 +28,18 @@
     const study=reachStudies.get(world);
     if(!study || f.index!==world.trainingPlayerSlot || rival.absent || rival.respawning || rival.stockLift ||
         !['jab','jab2','finisher','tilt','dash','heavy','aerial'].includes(attack.name))return;
-    if(study.attack!==attack){study.attack=attack;study.closest=null;}
+    if(study.attack!==attack){
+      study.attack=attack;study.closest=null;
+      if(study.coaching)study.start=Math.max(0,study.next+1-Math.round(attack.time*60)-15);
+    }
     const body={x:rival.x,y:rival.y-height*.52,rx:rival.stats.width,ry:height*.4};
     const [x1,x2]=nearestAxis(area.x,area.rx,body.x,body.rx);
     const [y1,y2]=nearestAxis(area.y,area.ry,body.y,body.ry);
     const gap=Math.hypot(x2-x1,y2-y1);
     if(study.closest && gap>=study.closest.gap)return;
     const frame=Math.round(attack.time*60);
-    study.closest={swing:{...area},body,x1,y1,x2,y2,gap,frame,label:f.lastMove};
+    study.closest={swing:{...area},body,x1,y1,x2,y2,gap,frame,label:f.lastMove,
+      sameFloor:f.ground>=0 && f.ground===rival.ground};
   }
   function finishedMiss(world){
     const study=reachStudies.get(world), player=world.dogs[world.trainingPlayerSlot];
@@ -63,6 +67,68 @@
     for(const [x,y] of [[miss.x1,miss.y1],[miss.x2,miss.y2]])ctx.fillRect(x-3,y-3,6,6);
     ctx.restore();
   }
+  const firstReach={
+    step(world,corner,tick,enabled){
+      const card=world.matchCard;
+      if(!enabled || corner.target || world.end!==null || world.suddenDeath || card.losses.length || card.players[0].hits){
+        if(corner.spacing)delete corner.spacing;
+        reachStudies.delete(world);
+        return;
+      }
+      let study=reachStudies.get(world);
+      if(!study){
+        study={coaching:true,attack:null,closest:null};
+        reachStudies.set(world,study);
+      }
+      study.next=tick;
+      const miss=finishedMiss(world);
+      if(miss?.sameFloor && miss.x1!==miss.x2 && miss.y1===miss.y2){
+        corner.spacing={move:miss.label,gap:Math.ceil(miss.gap),start:study.start,at:world.matchFrames};
+      }
+    },
+    available(world,corner,tape){
+      return !!(corner?.spacing && tape && (tape.reel || corner.spacing.start>=tape.count-tape.length) &&
+        (!corner.cue || corner.cue==='opening') && !world.dogs[0].stun && !world.grapple &&
+        world.dogs[0].ground>=0 && world.dogs[0].ground===world.dogs[1].ground);
+    },
+    cue(world,corner){
+      if(world.matchFrames-corner.spacing.at>180)return '';
+      const [pip,rival]=world.dogs,dx=rival.x-pip.x,dir=dx<0?'left':'right';
+      if(dx*pip.face<0)return 'turn/'+dir;
+      const box=moves[pip.kit.ground[0]].box;
+      return Math.abs(dx)>box[0]+box[2]+rival.stats.width?'close/'+dir:'jab/'+dir;
+    },
+    line(cue,miss,label){
+      const [action,side]=cue.split('/'),key=label('attack');
+      const text=action==='turn'?'Turn toward Brisket with '+label(side)+', then release and tap '+key+'.':
+        action==='close'?'Move closer with '+label(side)+', then release and tap '+key+'.':
+        'Brisket is in reach. Release the direction and tap '+key+'.';
+      return [miss.move+' fell short',text];
+    },
+    opening(tape,miss){
+      const oldest=tape.count-tape.length;
+      if(miss.start>=oldest)return tape.playback(miss.start-oldest).battle;
+      return new window.MatchReview.MatchFilm(tape.fullMatch()).playback(miss.start).battle;
+    },
+    brief(miss){
+      $('corner-title').textContent=miss.move+' missed by '+miss.gap+' px';
+      $('corner-line').textContent='Close the gap and land a hit before Brisket.';
+      $('corner-tip').hidden=false;
+    },
+    report(world,visit,showDialog){
+      const hits=world.matchCard.players.map((p,i)=>p.hits>visit.reachStart.matchCard.players[i].hits);
+      if(!hits.some(Boolean))return false;
+      const clean=hits[0] && !hits[1];
+      const heading=clean?'You landed first':hits[0]?'Both swings landed':'Brisket landed first';
+      const line=clean?'Your approach put Pip in range.':hits[0]?'You reached Brisket as he swung. Try a shorter approach.':
+        'Let his swing pass, then step in and jab.';
+      showDialog('reach-result',heading,'<p>'+line+'</p><div class="dialog-actions"><button class="'+(clean?'primary':'utility')+
+        '" data-do="return-fight">Back to fight</button><button class="'+(clean?'utility':'primary')+
+        '" data-do="rehearse">Retry approach</button></div>',false);
+      document.querySelector('#dialog-body .primary').focus();
+      return true;
+    }
+  };
   const moveLabel = id => (moves[id] || specials[id] || smashes[id] || pummels[id] || throws[id]).label;
   function freshnessResult(sample) {
     const parts = [];
@@ -1661,6 +1727,34 @@
     }
     return message;
   }
+  function wavePanel(world){
+    const d = world.wavePractice;
+    $('wave-back').setAttribute('aria-pressed', String(d.pattern === 'back'));
+    $('wave-platform').setAttribute('aria-pressed', String(d.pattern === 'platform'));
+    $('wave-slow').setAttribute('aria-pressed', String(d.slow));
+    waveFeedback(world);
+    return $('wave-tip').textContent;
+  }
+  function freshnessPanel(world){
+    const lab = world.freshnessPractice;
+    const rageTest = lab.rageDamage != null;
+    $('freshness-ko').hidden = $('freshness-guard').hidden = $('freshness-clear').hidden =
+      $('freshness-history').hidden = rageTest || !!lab.drive;
+    $('freshness-rage').hidden = !!lab.drive;
+    $('freshness-drive').setAttribute('aria-pressed', String(!!lab.drive));
+    $('freshness-edge').hidden = $('freshness-fight').hidden = !lab.drive;
+    $('freshness-edge').textContent = lab.drive?.edge ? 'Move to center' : 'Move to ledge';
+    $('freshness-percent').hidden = !rageTest && !lab.drive;
+    $('freshness-percent').textContent = 'Set yourself to ' + (lab.rageDamage ? 0 : 150) + '%';
+    $('freshness-rage').setAttribute('aria-pressed', String(rageTest));
+    $('freshness-ko').setAttribute('aria-pressed', String(lab.koTest && !rageTest));
+    $('freshness-guard').setAttribute('aria-pressed', String(lab.guard));
+    return lab.drive ? 'Tap Smash for ' + smashes[world.dogs[0].kit.smashes.side].label +
+      '. Hold and release to charge. Try the same swing from the ledge or against a hurt rival.' :
+      rageTest ? 'Fully charge Up + Smash and release. Switch your own damage and repeat. The mint trail follows the last launch.' :
+      lab.koTest ? 'Fully charge Up + Smash, release, then choose Return to marks. The mint trail shows your previous launch.' :
+      'Land a hit, choose Return to marks, and repeat. Mix in other moves to restore its power.';
+  }
   function launchPanel(world,pattern,result){
     if(pattern==='survival' || pattern==='lastStock'){
       survivalFeedback(world,'survivalReady',{});
@@ -1690,5 +1784,5 @@
         return 'Start at 90%. Hold left or right as the throw hits to bend your launch. Tap Shield just before landing.';
     }
   }
-  window.PracticeFeedback={launchPanel,armReach,setReachOpening,sampleReach,finishedMiss,drawMiss,movementReadout,updateFreshnessReadout,airPanel,trumpPanel,rollPanel,spacingPanel,wallPanel,platformPanel,climbPanel,footworkPanel,edgePanel,shieldPanel,escapePanel,event,techResponses,reversalTip,ledgeTrapCounterTip,crouchCounterPrompt,escapeFeedback,survivalFeedback,meteorFeedback,waveFeedback};
+  window.PracticeFeedback={wavePanel,freshnessPanel,firstReach,launchPanel,armReach,setReachOpening,sampleReach,finishedMiss,drawMiss,movementReadout,updateFreshnessReadout,airPanel,trumpPanel,rollPanel,spacingPanel,wallPanel,platformPanel,climbPanel,footworkPanel,edgePanel,shieldPanel,escapePanel,event,techResponses,reversalTip,ledgeTrapCounterTip,crouchCounterPrompt,escapeFeedback,survivalFeedback,meteorFeedback,waveFeedback};
 })();
