@@ -1731,6 +1731,11 @@
   function showFrameStatus() {
     const status = $('frame-status');
     if (frameLab.mode === 'live') return;
+    if(frameLab.mode==='reach'){
+      status.textContent='Try a jab, tilt, smash or aerial. A swing out of reach freezes the fight.';
+      return;
+    }
+    if(view?.reachMiss){status.textContent=view.reachMiss.caption;return;}
     if (frameLab.mode === 'armed') {
       status.textContent = world.dogs[world.trainingPlayerSlot].kind === 'brisket' ?
         'Jump, then tap Down + Attack for Belly Drop. Training will freeze on landing.' :
@@ -1745,6 +1750,8 @@
       '\n' + rival.stats.name + ' · ' + frameState(rival);
   }
   function setFrameMode(mode) {
+    if(view)view.reachMiss=null;
+    window.PracticeFeedback?.armReach?.(world,mode==='reach');
     frameLab.mode = mode;
     frameLab.count = frameLab.pending = accumulator = 0;
     frameLab.renderTime = performance.now() / 1000;
@@ -1753,6 +1760,7 @@
     $('frame-toggle').textContent = mode === 'frozen' ? 'Resume play' : 'Frame advance';
     $('frame-toggle').setAttribute('aria-pressed', String(mode === 'frozen'));
     $('frame-landing').setAttribute('aria-pressed', String(mode === 'armed'));
+    $('frame-miss').setAttribute('aria-pressed', String(mode === 'reach'));
     $('frame-landing').textContent = mode === 'armed' ? 'Cancel landing freeze' : 'Freeze on landing';
     showFrameStatus();
   }
@@ -1764,6 +1772,19 @@
   $('frame-toggle').onclick = toggleFrames;
   $('frame-step').onclick = stepTrainingFrame;
   $('frame-landing').onclick = () => setFrameMode(frameLab.mode === 'armed' ? 'live' : 'armed');
+  function armMiss(opening=false){
+    const battle=world;
+    const start=()=>{
+      if(page!=='match' || world!==battle)return;
+      if(opening)window.PracticeFeedback.setReachOpening(world);
+      setFrameMode(frameLab.mode==='reach' && !opening?'live':'reach');
+      if(opening)saveMoment(false);
+      $('game').focus({preventScroll:true});
+    };
+    if(!window.PracticeFeedback)return waitForDispatch('Attack reach',()=>loadDispatch('PracticeFeedback'),start,()=>$('game').focus());
+    start();
+  }
+  $('frame-miss').onclick=()=>armMiss();
   function momentNotice(action) {
     const text = action + ' · ' + world.dogs.map(f => f.stats.name + ' ' + tenth(f.damage) + '%').join(' / ');
     $('recovery-tip').textContent = text;
@@ -1771,14 +1792,15 @@
     announce(text);
     $('game').focus({preventScroll:true});
   }
-  $('moment-save').onclick = () => {
+  function saveMoment(notify=true) {
     const {cx,cy,zoom,leftFighter,effects,lastTrail,shake} = view;
     trainingMoment = {battle:world.saveTrainingMoment(), mode:frameLab.mode,
-      picture:structuredClone({cx,cy,zoom,leftFighter,effects,lastTrail,shake}), renderTime:frameLab.renderTime,
+      picture:structuredClone({cx,cy,zoom,leftFighter,effects,lastTrail,shake,reachMiss:view.reachMiss}), renderTime:frameLab.renderTime,
       sticks:structuredClone(strikeSticks), tilt:shieldTiltLocked.slice(), flick:structuredClone(flickJumpStates)};
     $('moment-retry').disabled = false;
-    momentNotice('Moment saved');
-  };
+    if(notify)momentNotice('Moment saved');
+  }
+  $('moment-save').onclick=()=>saveMoment();
   $('moment-retry').onclick = () => {
     if (!trainingMoment) return;
     world.restoreTrainingMoment(trainingMoment.battle);
@@ -1796,6 +1818,8 @@
     view.shakeEnabled = settings.shake;
     showContactBoxes(boxes);
     setFrameMode(trainingMoment.mode);
+    view.reachMiss=trainingMoment.picture.reachMiss;
+    showFrameStatus();
     if (frameLab.mode === 'frozen') frameLab.renderTime = trainingMoment.renderTime;
     $('dummy-damage').value = world.trainingDamage;
     $('damage-output').textContent = world.trainingDamage + '%';
@@ -3775,37 +3799,8 @@
       message=window.PracticeFeedback.airPanel(world,pattern,practiceSide);
     } else if (shield) {
       message=window.PracticeFeedback.shieldPanel(world,pattern,player);
-    } else if (survival) {
-      window.PracticeFeedback.survivalFeedback(world, 'survivalReady', {});
-      message = $('recovery-tip').textContent;
-    } else if (stock) {
-      result.dataset.result = 'ready';
-      result.textContent = 'Tap Attack to begin';
-      message = pattern === 'stockReturn' ? 'Tap Down when the lift lights up. The rival will grab at your landing. Retry and stay aboard to compare.'
-        : 'The rival will drop in front of you. Try an early grab, then retry and time it as the last mail tag goes out.';
-    } else if (meteor) {
-      window.PracticeFeedback.meteorFeedback(world, 'meteorReady', {});
-      message = $('recovery-tip').textContent;
-    } else if (chase) {
-      result.dataset.result = 'ready';
-      result.textContent = 'Tap Attack to begin';
-      message = readTech ? 'Tap Attack to cue the fall. Chase the roll or cover the landing spot, then hit or grab as protection ends. Change Response to rehearse one option.' :
-        baitSweep ? 'Tap Attack to start. Try waiting beside the rival, then retry and block their get-up attack. Tap Grab at the shield spark.' :
-        pattern === 'attack' ? 'Tap Attack to start the fall. As the rival lands, tap neutral Attack. You can jab twice, then tap Down + Smash.'
-        : 'Tap Attack to start the fall. Tap Shield just before you land. If you miss, try rolling away or sweeping as the second jab settles.';
-    } else if (breakaway) {
-      result.dataset.result='ready';
-      result.textContent=world.launchPractice.late?'Delayed Flying Kick':'Rising Flying Kick';
-      message='You’re Clover. Tap Attack to take Chin Flick. Watch for the mint dodge mark and gold aerial mark as you slow down.';
-    } else if (juggle) {
-      result.dataset.result = 'ready';
-      result.textContent = 'Escape the juggle · tap Attack';
-      message = 'Brisket will up throw you on Picnic at 80%. Tap Attack to start. Stay neutral once, then retry and flick toward the mint arrow.';
     } else if (launch) {
-      result.dataset.result = 'ready';
-      result.textContent = 'Up throw incoming';
-      message =
-        'Start at 90%. Hold left or right as the throw hits to bend your launch. Tap Shield just before landing.';
+      message=window.PracticeFeedback.launchPanel(world,pattern,result);
     } else if (fromHang)
       message =
         'Hanging from the ' + ledge + ' ledge. Tap Attack for ' + moves[player.kit.ledgeAttack].label + '.';
@@ -4217,7 +4212,7 @@
   let campaign = yardChapter;
   const dispatchSources={
     SoloEvents:'solo-events.js?v=impact-tech-1',
-    PracticeFeedback:'practice-feedback.js?v=platform-drop-1', DogOnline:'online.js?v=tilted-grabs-1',
+    PracticeFeedback:'practice-feedback.js?v=attack-reach-1', DogOnline:'online.js?v=tilted-grabs-1',
     LessonGuide:'lesson-guide.js?v=button-check-1',
     YardScore:'score.js?v=stage-music-1',
     StageMusic:'stage-music.js?v=1',
@@ -6618,9 +6613,13 @@
             spar?.step(world);
             if (world.lesson) world.lesson.afterStep(world);
             if (frameLab.mode === 'frozen') {
+              view.reachMiss=null;
               frameLab.count++;
               frameLab.renderTime += 1/60;
               steppedFrame = true;
+            } else if(frameLab.mode==='reach'){
+              const miss=window.PracticeFeedback.finishedMiss(world);
+              if(miss){setFrameMode('frozen');view.reachMiss=miss;steppedFrame=true;}
             } else if (frameLab.mode === 'armed' && airborne && player.ground >= 0 && player.landingLag > 0) {
               setFrameMode('frozen');
               steppedFrame = true;
@@ -6849,6 +6848,10 @@
       afterStory = null;
       startMatch({...settings, mode:'training', fetch:false});
       showPractice();
+    } else if(hash==='#training/attack-reach'){
+      leaveOnline();afterStory=null;
+      startMatch({...settings,mode:'training',p1:'pip',p2:'brisket',stage:'nightmail',fetch:false});
+      armMiss(true);
     } else if (hash === '#training/sparring') {
       leaveOnline();
       afterStory = null;

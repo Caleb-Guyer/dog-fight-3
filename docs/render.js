@@ -3020,6 +3020,7 @@
       }
       this.effects = this.effects.filter((e) => e.life > 0);
       if (world.mode === 'training' && this.contactBoxes) drawContactBoxes(ctx, world);
+      if(this.reachMiss)window.PracticeFeedback.drawMiss(ctx,this.reachMiss);
       for (const f of finishers) finalHitArrow(ctx,f,survival?.lockedAim || f.tumble.finalAim || f.prev);
       ctx.restore();
       if(!finishPhase)this.drawOffscreen(ctx, world, left, top, width, height, this.zoom, time);

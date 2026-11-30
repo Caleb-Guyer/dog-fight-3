@@ -4,6 +4,65 @@
   const {moves,specials,smashes,pummels,throws,grabs,rageScale,moveFreshness,isSweetPractice,isFootstoolPractice,isReversalPractice}=window.DogFight;
   const $=id=>document.getElementById(id);
   const tenth=n=>Number(n.toFixed(1));
+  const reachStudies=new WeakMap();
+  function armReach(world,enabled){
+    if(enabled)reachStudies.set(world,{attack:null,closest:null});
+    else reachStudies.delete(world);
+  }
+  function setReachOpening(world){
+    const [player,rival]=world.dogs, floor=world.terrain[0];
+    const jab=moves[player.kit.ground[0]], middle=(floor.x1+floor.x2)/2;
+    const spacing=jab.box[0]+jab.box[2]+rival.stats.width+26;
+    for(const [index,f] of world.dogs.entries()){
+      Object.assign(f,{x:middle+(index?1:-1)*spacing/2,y:floor.y,ground:0,face:index?-1:1,vx:0,vy:0});
+    }
+  }
+  // The midpoint along an overlapping axis gives a stable pair of points on the two contact boxes.
+  function nearestAxis(a,ra,b,rb){
+    if(a+ra<b-rb)return [a+ra,b-rb];
+    if(b+rb<a-ra)return [a-ra,b+rb];
+    const shared=(Math.max(a-ra,b-rb)+Math.min(a+ra,b+rb))/2;
+    return [shared,shared];
+  }
+  function sampleReach(world,f,rival,attack,area,height){
+    const study=reachStudies.get(world);
+    if(!study || f.index!==world.trainingPlayerSlot || rival.absent || rival.respawning || rival.stockLift ||
+        !['jab','jab2','finisher','tilt','dash','heavy','aerial'].includes(attack.name))return;
+    if(study.attack!==attack){study.attack=attack;study.closest=null;}
+    const body={x:rival.x,y:rival.y-height*.52,rx:rival.stats.width,ry:height*.4};
+    const [x1,x2]=nearestAxis(area.x,area.rx,body.x,body.rx);
+    const [y1,y2]=nearestAxis(area.y,area.ry,body.y,body.ry);
+    const gap=Math.hypot(x2-x1,y2-y1);
+    if(study.closest && gap>=study.closest.gap)return;
+    const frame=Math.round(attack.time*60);
+    study.closest={swing:{...area},body,x1,y1,x2,y2,gap,frame,label:f.lastMove};
+  }
+  function finishedMiss(world){
+    const study=reachStudies.get(world), player=world.dogs[world.trainingPlayerSlot];
+    if(!study?.attack || player.attack===study.attack)return null;
+    const {attack,closest}=study;
+    study.attack=study.closest=null;
+    if(!closest?.gap || attack.hitBeat>=0 || attack.connected || attack.ballHit || player.stun || player.grip ||
+        player.clashRecoil || player.stockLift || player.respawning)return null;
+    const dx=closest.x2-closest.x1,dy=closest.y2-closest.y1;
+    const hint=Math.abs(dx)>=Math.abs(dy)?'Step '+(dx>0?'right':'left')+' and try again.':
+      dy>0?'Swing lower on the next try.':'Swing higher on the next try.';
+    closest.caption=closest.label+' missed by '+Math.ceil(closest.gap)+' px on frame '+closest.frame+'. '+hint;
+    return closest;
+  }
+  function drawMiss(ctx,miss){
+    ctx.save();ctx.setLineDash([5,3]);
+    for(const [box,tint] of [[miss.swing,'#ff8a78'],[miss.body,'#98dec8']]){
+      const {x,y,rx,ry}=box;
+      ctx.strokeStyle='#232333';ctx.lineWidth=4;ctx.strokeRect(x-rx,y-ry,rx*2,ry*2);
+      ctx.strokeStyle=tint;ctx.lineWidth=2;ctx.strokeRect(x-rx,y-ry,rx*2,ry*2);
+    }
+    ctx.setLineDash([]);ctx.strokeStyle='#f7ce74';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(miss.x1,miss.y1);ctx.lineTo(miss.x2,miss.y2);ctx.stroke();
+    ctx.fillStyle=ctx.strokeStyle;
+    for(const [x,y] of [[miss.x1,miss.y1],[miss.x2,miss.y2]])ctx.fillRect(x-3,y-3,6,6);
+    ctx.restore();
+  }
   const moveLabel = id => (moves[id] || specials[id] || smashes[id] || pummels[id] || throws[id]).label;
   function freshnessResult(sample) {
     const parts = [];
@@ -1602,5 +1661,34 @@
     }
     return message;
   }
-  window.PracticeFeedback={movementReadout,updateFreshnessReadout,airPanel,trumpPanel,rollPanel,spacingPanel,wallPanel,platformPanel,climbPanel,footworkPanel,edgePanel,shieldPanel,escapePanel,event,techResponses,reversalTip,ledgeTrapCounterTip,crouchCounterPrompt,escapeFeedback,survivalFeedback,meteorFeedback,waveFeedback};
+  function launchPanel(world,pattern,result){
+    if(pattern==='survival' || pattern==='lastStock'){
+      survivalFeedback(world,'survivalReady',{});
+      return $('recovery-tip').textContent;
+    }
+    if(pattern==='spikeFloor' || pattern==='spikeEdge'){
+      meteorFeedback(world,'meteorReady',{});
+      return $('recovery-tip').textContent;
+    }
+    result.dataset.result='ready';
+    result.textContent='Tap Attack to begin';
+    switch(pattern){
+      case 'stockReturn': return 'Tap Down when the lift lights up. The rival will grab at your landing. Retry and stay aboard to compare.';
+      case 'stockCatch': return 'The rival will drop in front of you. Try an early grab, then retry and time it as the last mail tag goes out.';
+      case 'readTech': return 'Tap Attack to cue the fall. Chase the roll or cover the landing spot, then hit or grab as protection ends. Change Response to rehearse one option.';
+      case 'bait': case 'baitBack': return 'Tap Attack to start. Try waiting beside the rival, then retry and block their get-up attack. Tap Grab at the shield spark.';
+      case 'attack': return 'Tap Attack to start the fall. As the rival lands, tap neutral Attack. You can jab twice, then tap Down + Smash.';
+      case 'defend': return 'Tap Attack to start the fall. Tap Shield just before you land. If you miss, try rolling away or sweeping as the second jab settles.';
+      case 'breakaway':
+        result.textContent=world.launchPractice.late?'Delayed Flying Kick':'Rising Flying Kick';
+        return 'You’re Clover. Tap Attack to take Chin Flick. Watch for the mint dodge mark and gold aerial mark as you slow down.';
+      case 'juggle':
+        result.textContent='Escape the juggle · tap Attack';
+        return 'Brisket will up throw you on Picnic at 80%. Tap Attack to start. Stay neutral once, then retry and flick toward the mint arrow.';
+      default:
+        result.textContent='Up throw incoming';
+        return 'Start at 90%. Hold left or right as the throw hits to bend your launch. Tap Shield just before landing.';
+    }
+  }
+  window.PracticeFeedback={launchPanel,armReach,setReachOpening,sampleReach,finishedMiss,drawMiss,movementReadout,updateFreshnessReadout,airPanel,trumpPanel,rollPanel,spacingPanel,wallPanel,platformPanel,climbPanel,footworkPanel,edgePanel,shieldPanel,escapePanel,event,techResponses,reversalTip,ledgeTrapCounterTip,crouchCounterPrompt,escapeFeedback,survivalFeedback,meteorFeedback,waveFeedback};
 })();
