@@ -76,17 +76,17 @@ async function attackReach(browser,site,device,capture=false){
     const frozen=await page.evaluate(()=>stockState());
     assert.match(await page.locator('[data-do=corner-practice]').innerText(),/Retry your approach/);
     await press('[data-do=corner-practice]');
-    assert.match(await page.locator('#match-mode').innerText(),/Land the first hit/);
+    assert.match(await page.locator('#match-mode').textContent(),/Land the first hit/);
     for(let i=0;i<60 && !await page.locator('#dialog[open][data-view=reach-result]').count();i++){
       await page.clock.runFor(17);
       if(await page.locator('#dialog[open][data-view=reach-result]').count())break;
       const dx=await page.evaluate(()=>lastStockStepped.dogs[1].x-lastStockStepped.dogs[0].x);
       await hold(Math.abs(dx)>94?(dx>0?'right':'left'):'attack',Math.abs(dx)>94?50:20,17);
     }
-    assert.match(await page.locator('#dialog-title').innerText(),/landed first|Both swings landed/);
+    assert.match(await page.locator('#dialog-title').textContent(),/landed first|Both swings landed/);
     assert.deepEqual(await page.evaluate(()=>stockState()),frozen);
     await press('[data-do=rehearse]');
-    assert.match(await page.locator('#match-mode').innerText(),/Land the first hit/);
+    assert.match(await page.locator('#match-mode').textContent(),/Land the first hit/);
     await press('#pause');await press('[data-do=return-fight]');
     assert.deepEqual(await page.evaluate(()=>stockState()),frozen);
     await page.clock.runFor(100);
