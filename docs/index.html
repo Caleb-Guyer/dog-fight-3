@@ -13,7 +13,7 @@
     <link rel="preload" href="./assets/brawl-pixel.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="./style.css?v=finish-call-1" />
     <link rel="stylesheet" href="./dispatch.css?v=stock-share-1" />
-    <link rel="stylesheet" href="./screen.css?v=first-play-1" />
+    <link rel="stylesheet" href="./screen.css?v=attack-reach-1" />
     <script defer id="menu-controls" src="./runtime/controls.js?v=d68ebb9fa8be70be"></script>
     <script defer src="./runtime/fighters-art.js?v=25eda138feec4156"></script>
     <script defer src="./runtime/arena-art.js?v=4344ead9d1678257"></script>
@@ -23,7 +23,7 @@
     <script defer src="./runtime/arcade.js?v=e2fb0b22f9d4966c"></script>
     <script defer src="./runtime/render.js?v=6ba8f7f8941d4ce6"></script>
     <script defer src="./runtime/dispatch-script.js?v=e9d9c8905564cb08"></script>
-    <script defer src="./runtime/app.js?v=daa9467cd25e2103"></script>
+    <script defer src="./runtime/app.js?v=d453472a631f2a49"></script>
   </head>
   <body class="menu-screen">
     <header class="topbar">
@@ -584,6 +584,7 @@
           <span id="grapple-prompt" role="status" hidden></span>
           <div class="training-readouts">
             <output id="frame-status" aria-label="Frame advance" hidden></output>
+            <button id="reach-again" type="button" class="utility" aria-describedby="frame-status" hidden>Resume play</button>
             <output id="edge-status" aria-label="Edge practice" aria-live="polite" hidden></output>
             <output id="footwork-status" aria-label="Footwork practice" aria-live="polite" hidden></output>
             <output id="spacing-status" aria-label="Aerial practice" aria-live="polite" hidden></output>
