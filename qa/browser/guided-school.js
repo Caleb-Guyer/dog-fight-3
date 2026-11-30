@@ -82,7 +82,7 @@ async function lesson(browser,device){
         page.goto(root+'?offline#tutorial/guided/air')]);
       await clock(200);assert.match(await page.locator('#school-guide').textContent(),/Retry guided/);
       await click('school-guide');await page.waitForFunction(()=>!!window.LessonGuide,null,{polling:20});await clock(100);
-      assert.equal(await coach.getAttribute('data-state'),'guided');assert.match(await page.locator('#school-task').textContent(),/Jump and Attack/);
+      assert.equal(await coach.getAttribute('data-state'),'guided');assert.match(await page.locator('#school-task').textContent(),/Jump \(Space\) and Attack \(J\)/);
       await click('school-example');await page.waitForFunction(()=>!!window.FighterSchool,null,{polling:20});await clock(2600);
       assert.equal(await coach.getAttribute('data-state'),'example-ended');
       assert(!(await page.evaluate(()=>JSON.parse(localStorage.getItem('dog-fight-3.school')).passed)).includes('air'));

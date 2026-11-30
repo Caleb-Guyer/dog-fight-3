@@ -23,7 +23,7 @@
     <script defer src="./runtime/arcade.js?v=e2fb0b22f9d4966c"></script>
     <script defer src="./runtime/render.js?v=468a4208ece20ff1"></script>
     <script defer src="./runtime/dispatch-script.js?v=e9d9c8905564cb08"></script>
-    <script defer src="./runtime/app.js?v=04d039fb35098e15"></script>
+    <script defer src="./runtime/app.js?v=ae9a5e515f59be12"></script>
   </head>
   <body class="menu-screen">
     <header class="topbar">
@@ -216,7 +216,7 @@
           findCheckpoint().catch(() => {});
           function moveFocus(direction) {
             if (!window.FightControls || !onMenu() || error.open) return;
-            const visible = options.filter(button => !button.closest('[hidden]'));
+            const visible = options.filter(button => !button.closest('[hidden]') && button.getClientRects().length);
             const current = visible.indexOf(document.activeElement);
             if (current < 0) { visible[0].focus(); return; }
             const bounds = visible.map(button => button.getBoundingClientRect());

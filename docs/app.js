@@ -2182,7 +2182,7 @@
     if (config.lesson !== undefined) world.lesson = config.fighterCourse ?
       window.FighterSchool.makeTrial(config.lesson,world,storage) : new window.FightSchool.Lesson(config.lesson,world,config.schoolReview);
     if(world.lesson && !world.lesson.course && settings.guidedLessons)prepareGuide(world.lesson,world.terrain);
-    keyHelpWorld=!online.match && (world.lesson || (world.mode==='solo' && !keyboardBasicsDone))?world:null;
+    view.keyHelp=!online.match && (!!world.lesson || (world.mode==='solo' && !keyboardBasicsDone));
     updateKeyLegend();
     const openingFrames = leadInFrames || (config.mode === 'solo' && config.openingFrames);
     if (openingFrames && !resume && !rehearsal) {
@@ -4732,6 +4732,8 @@
     }
     $('blast-radar').hidden = true;
     view = new window.DispatchView();
+    view.keyHelp=!doubles && !keyboardBasicsDone;
+    updateKeyLegend();
     view.shakeEnabled = settings.shake;
     if(cupRound){
       matchConfig={...settings,mode:'adventure',p1:cupRound.kind};
@@ -4849,6 +4851,7 @@
       const input = playerInput(0, pads);
       if (cupAttempt) world.matchFrames++;
       world.step(1 / 60, input, world.team ? playerInput(1,pads,2) : idleInput);
+      if(keyHelpVisible && schoolDevice===0)noteKeyboardBasics(world.dogs[0],input);
       taps.clear();
       touchTaps.clear();
       accumulator -= 1 / 60;
@@ -4978,7 +4981,7 @@
   function schoolHint(id,device) {
     const touch={move:'Right on the D-pad',platform:'Jump',jab:'Attack',tilt:'Down + Attack',air:'Jump + Attack',guard:'Shield',throw:'Grab, then Right',special:'Right + Special',return:'Up + Special, then Right',stock:'Right + Smash, release Smash'};
     if(device===2)return touch[id];
-    const k=action=>device===1?padFor(0,action):keyFor(0,action);
+    const k=action=>device===1?padFor(0,action):keyboardHint(action);
     const right=device===1?'Stick right':k('right'), down=device===1?'Stick down':k('down');
     switch(id){
       case 'move': return right;
@@ -4994,7 +4997,7 @@
     }
   }
   let schoolDevice=null, schoolPadBits=0;
-  let keyHelpWorld=null, keyboardBasicsDone=false, usedAttack=false, usedJump=false, keyHelpVisible=false;
+  let keyboardBasicsDone=false, usedAttack=false, usedJump=false, keyHelpVisible=false;
   try{keyboardBasicsDone=storage?.getItem('dog-fight-3.keyboard-basics')==='1';}catch{}
   function keyboardHint(action){
     return keyFor(0,action)+(action==='jump' && settings.flickJump1?' / '+keyFor(0,'up'):'');
@@ -5013,7 +5016,7 @@
     usedJump ||= !!(input.jump && (player.jumpSquat || player.vy<0));
     if(!usedAttack || !usedJump)return;
     keyboardBasicsDone=true;
-    if(!world.lesson)keyHelpWorld=null;
+    if(!world.lesson)view.keyHelp=false;
     try{storage?.setItem('dog-fight-3.keyboard-basics','1');}catch{}
   }
   function promptDevice(pads){
@@ -5114,7 +5117,7 @@
       lesson.missed?'':lesson.course?window.FighterSchool.hint(info,device,keyFor,padFor):schoolHint(info.id,device);
     $('school-next').hidden=!lesson.done;
     lesson.guide?.touchPrompts(touchButtons,state==='guided' && device===2);
-    if(state==='guided')lesson.guide.render($('school-task'),$('school-bindings'),action=>device===0?keyFor(0,action):
+    if(state==='guided')lesson.guide.render($('school-task'),$('school-bindings'),action=>device===0?keyboardHint(action):
       device===1 && !['right','up','down','left'].includes(action)?padFor(0,action):(device===1?'Stick ':'')+action[0].toUpperCase()+action.slice(1));
     else if(state==='loading-guide')$('school-task').textContent='Loading guided practice…';
     else if(lesson.guideError && state==='playing')$('school-task').textContent=info.task+' Guided practice could not load.';
@@ -5896,8 +5899,8 @@
     if(e.repeat && !held.has(e.code))return;
     if(!e.repeat && Object.values(keys[0]).includes(e.code)){
       if(soloSeat?.index!=null)soloSeat.useOtherInput(currentPads);
-      if(world?.lesson || corner || keyHelpWorld===world)schoolDevice=0;
-      if(keyHelpWorld===world && e.code===keys[0].up && !settings.flickJump1 &&
+      if(world?.lesson || corner || view?.keyHelp)schoolDevice=0;
+      if(view?.keyHelp && e.code===keys[0].up && !settings.flickJump1 &&
           (world.lesson?world.lesson.id==='platform':!usedJump))$('use-up-jump').hidden=false;
     }
     e.preventDefault();
@@ -5953,7 +5956,7 @@
   touchButtons.forEach((el) => {
     el.addEventListener('pointerdown', (e) => {
       if(soloSeat?.index!=null)soloSeat.useOtherInput(currentPads);
-      if(world?.lesson || corner || keyHelpWorld===world)schoolDevice=2;
+      if(world?.lesson || corner || view?.keyHelp)schoolDevice=2;
       e.preventDefault();
       el.setPointerCapture(e.pointerId);
       if (el.dataset.touch === 'neutral') walkPointer = e.pointerId;
@@ -6538,7 +6541,7 @@
     const pads=getPads();
     if(pads.length && !currentPads.length)loadDispatch('PadFeedback').catch(()=>{});
     currentPads=pads;refreshController?.();
-    const showKeys=!!keyHelpWorld && keyHelpWorld===world && page==='match' && world.end===null &&
+    const showKeys=!!view?.keyHelp && page==='match' && world && world.end==null && !world.finished &&
       !finishTrial && !clipScreen && !dialogType && !world.lesson?.example && promptDevice(pads)===0;
     if(showKeys!==keyHelpVisible){keyHelpVisible=showKeys;$('fight-key-help').hidden=!showKeys;}
     checkSoloPad(pads);

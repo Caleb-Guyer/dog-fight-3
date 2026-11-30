@@ -221,7 +221,7 @@ async function benchmark(browser,url,phone=false) {
 async function main() {
   const browser=await chromium.launch({executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim(),headless:true});
   try {
-    await require('./first-keys.js').firstKeys(browser,current);
+    await require('./first-keys.js').firstKeys(browser,current,true);
     await playCourse(browser,false); await playCourse(browser,true);await ringside(browser);
     const rows={baseline:[],candidate:[]};
     for(const n of [0,1,2]) for(const k of n===1?['candidate','baseline']:['baseline','candidate'])
