@@ -15,15 +15,15 @@
     <link rel="stylesheet" href="./dispatch.css?v=stock-share-1" />
     <link rel="stylesheet" href="./screen.css?v=attack-reach-1" />
     <script defer id="menu-controls" src="./runtime/controls.js?v=d68ebb9fa8be70be"></script>
-    <script defer src="./runtime/fighters-art.js?v=25eda138feec4156"></script>
+    <script defer src="./runtime/fighters-art.js?v=2e1e3a305764470b"></script>
     <script defer src="./runtime/arena-art.js?v=4344ead9d1678257"></script>
-    <script defer src="./runtime/engine.js?v=3b6556d725f63447"></script>
+    <script defer src="./runtime/engine.js?v=7869cd19f6324fe0"></script>
     <script defer src="./runtime/fight-records.js?v=1a24146ca0cd4dd5"></script>
     <script defer src="./runtime/fight-school.js?v=b749896d8fb44619"></script>
     <script defer src="./runtime/arcade.js?v=e2fb0b22f9d4966c"></script>
-    <script defer src="./runtime/render.js?v=6ba8f7f8941d4ce6"></script>
+    <script defer src="./runtime/render.js?v=20351548203604bc"></script>
     <script defer src="./runtime/dispatch-script.js?v=e9d9c8905564cb08"></script>
-    <script defer src="./runtime/app.js?v=fd7ee458031e443a"></script>
+    <script defer src="./runtime/app.js?v=7140ee50472f5f85"></script>
   </head>
   <body class="menu-screen">
     <header class="topbar">
@@ -107,7 +107,7 @@
               ><span><b>Local versus</b><small>Two players on one screen</small></span>
             </button>
             <button type="button" id="home-online">
-              <i data-icon="signal"></i><span><b>Online versus</b><small>Quickplay and friend rooms</small></span>
+              <i data-icon="signal"></i><span><b>Online versus</b><small>Quickplay and 2–4 player rooms</small></span>
             </button>
             <button type="button" data-enter-mode="training">
               <i data-icon="ledge"></i><span><b>Training</b><small>Free practice and drills</small></span>
@@ -395,6 +395,7 @@
           <div class="route-save"><strong id="route-progress"></strong><span id="route-marks"></span></div>
           <div class="route-actions">
             <button class="board-back" id="route-films" type="button">Cutscenes</button>
+            <a class="board-back" href="./pack.html?story">Lantern Shift</a>
             <button class="board-back" id="route-bonus" type="button" hidden>Dead Letter Lift</button>
             <button class="board-back" id="route-switch" type="button" hidden></button>
             <button class="dispatch-primary" id="dispatch-start" type="button">Begin chapter</button>
@@ -444,6 +445,7 @@
         <section class="selection-deck" aria-labelledby="picking">
           <div class="pick-title">
             <h2 id="picking">Choose for P1</h2>
+            <a class="utility" id="pack-solo" href="./pack.html?solo">Meet Fern &amp; Otis</a>
             <span class="deck-rule" aria-hidden="true"></span>
             <button id="lobby-random" class="utility move-link" type="button">Random dog</button>
             <button id="lobby-coat" class="utility move-link" type="button" aria-haspopup="dialog">Coat</button>
@@ -489,6 +491,8 @@
                 <button id="lobby-tryout" type="button" aria-haspopup="dialog">Try fighters</button>
                 <button id="lobby-moves" type="button" aria-haspopup="dialog">Move list</button>
                 <button id="lobby-profiles" type="button" aria-haspopup="dialog">Player profiles</button>
+                <label>Player 1 name <input id="tag-0" maxlength="16" placeholder="P1"></label>
+                <label>Player 2 name <input id="tag-1" maxlength="16" placeholder="P2"></label>
               </section>
             </div>
             <div class="ball-control">

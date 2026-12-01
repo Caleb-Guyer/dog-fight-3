@@ -18,6 +18,8 @@
   const aerialFeature='held-aerial-1', dropAerialFeature='drop-aerial-1';
   const liftFeature='lift-chords-1', tiltedGrabFeature='tilted-grabs-1', ropeTipFeature='rope-tips-1';
   const resumeChannel=channel+'-resume';
+  const readyFeature='ready-seats-1';
+  const tagOf=v=>typeof v==='string'?v.normalize('NFKC').replace(/[^\p{L}\p{N} ._-]/gu,'').trim().slice(0,16):'';
   const resumeTime=18000;
   function readRoomRules(msg){
     if(msg.length!==13 || msg[8]!==roomFeature || !['stock','time'].includes(msg[9]) ||
@@ -219,6 +221,7 @@
       if (peer && !peer.destroyed) peer.destroy();
     }
     close(message = '') {
+      clearTimeout(this.startTimer);this.dualReady=this.guestReady=this.hostStarting=this.wasWarming=false;this.remoteName='';
       clearTimeout(this.timer);
       clearInterval(this.watch);
       this.stopRecovery();
@@ -336,8 +339,12 @@
           if(this.recovery?.dial!==conn)return conn.close();
           return conn.send(['resume',this.roomTicket,this.round,attempt,this.match.received]);
         }
-        if (!host) conn.send(this.action === 'join' ? ['join',this.kind,this.coat,counterpickFeature,timeFeature,roomFeature,rematchFeature,dropFeature,heightFeature,pogoFeature,driveFeature,spaceFeature,resumeFeature,springFeature,catchFeature,lightFeature,impactFeature,dashSmashFeature,aerialFeature,dropAerialFeature,liftFeature,tiltedGrabFeature,ropeTipFeature] :
-          ['join',this.kind,this.coat,rematchFeature,dropFeature,heightFeature,pogoFeature,driveFeature,spaceFeature,springFeature,catchFeature,lightFeature,impactFeature,dashSmashFeature,aerialFeature,dropAerialFeature,liftFeature,tiltedGrabFeature,ropeTipFeature]);
+        if (!host){
+          const msg=this.action === 'join' ? ['join',this.kind,this.coat,counterpickFeature,timeFeature,roomFeature,rematchFeature,dropFeature,heightFeature,pogoFeature,driveFeature,spaceFeature,resumeFeature,springFeature,catchFeature,lightFeature,impactFeature,dashSmashFeature,aerialFeature,dropAerialFeature,liftFeature,tiltedGrabFeature,ropeTipFeature] :
+            ['join',this.kind,this.coat,rematchFeature,dropFeature,heightFeature,pogoFeature,driveFeature,spaceFeature,springFeature,catchFeature,lightFeature,impactFeature,dashSmashFeature,aerialFeature,dropAerialFeature,liftFeature,tiltedGrabFeature,ropeTipFeature];
+          if(this.events.playerTag)msg.push(readyFeature,{tag:tagOf(this.events.playerTag())});
+          conn.send(msg);
+        }
       });
       conn.on('data', (data) => {
         if (!current() || !Array.isArray(data)) return;
@@ -366,6 +373,9 @@
         }
         if (host && data[0] === 'join' && fighter(data[1])) {
           if (this.link || this.recovery) return reject('full');
+          this.dualReady=!!this.events.playerTag && data.includes(readyFeature);
+          if(this.events.playerTag && !this.dualReady)return reject('rules-version');
+          if(this.dualReady)this.remoteName=tagOf(data[data.indexOf(readyFeature)+1]?.tag);
           const rules=this.roomRules;
           this.customRound=!!rules && data[5]===roomFeature;
           if(rules && !this.customRound && (!rules.fetch || !rules.timed && (rules.lives!==3 || rules.minutes!==7))){
@@ -397,6 +407,7 @@
           // Ordered delivery puts both players' colors in the opening match configuration.
           if (window.DogFight.validCoat(data[2])) {
             const reply=['coat',this.coat];
+            if(this.dualReady)reply.push(readyFeature,{tag:tagOf(this.events.playerTag())});
             if (this.fighterPicks) reply.push(counterpickFeature);
             if (this.itemDrops) reply.push(dropFeature);
             if (this.closingHeight) reply.push(heightFeature);
@@ -421,11 +432,13 @@
             conn.send(reply);
           }
           this.attach(conn);
-          this.hostRound(this.customRound);
-          if (this.action === 'quick') peer.disconnect();
+          this.hostRound(this.customRound || this.dualReady);
+          if (this.action === 'quick' && !this.dualReady) peer.disconnect();
         } else if (!host && !this.round && data[0] === 'coat' && window.DogFight.validCoat(data[1])) {
           this.remoteCoat = data[1];
-          this.fighterPicks = this.action === 'join' && data[2] === counterpickFeature;
+          this.dualReady=!!this.events.playerTag && data.includes(readyFeature);
+          if(this.dualReady)this.remoteName=tagOf(data[data.indexOf(readyFeature)+1]?.tag);
+          this.fighterPicks = this.action === 'join' && data.includes(counterpickFeature);
           this.rematchPicks = data.at(-1) === rematchFeature;
           this.itemDrops=data.includes(dropFeature);
           this.closingHeight=data.includes(heightFeature);
@@ -444,10 +457,11 @@
           this.shieldPogo=data.includes(pogoFeature);
           const key=data.indexOf(resumeFeature),ticket=data[key+1];
           if(this.action==='join' && key>=0 && typeof ticket==='string' && /^[0-9a-f-]{36}$/i.test(ticket))this.roomTicket=ticket;
-        } else if (!host && this.action==='join' && !this.round && data[0]==='room-offer' && readRoomRules(data) && this.validStart(data)){
+        } else if (!host && !this.round && data[0]==='room-offer' && (this.dualReady || this.action==='join' && readRoomRules(data)) && this.validStart(data)){
           this.remoteKind=data[2];this.offer=['start',...data.slice(1)];this.attach(conn);
           this.status('review','Review the host’s rules before starting.');
         } else if (!host && data[0] === 'start' && data[8]!==roomFeature && this.validStart(data)) {
+          if(this.events.playerTag)return this.close('Ask the host to reload the game for ready checks.');
           this.remoteKind = data[2];
           this.attach(conn);
           this.beginRound(data);
@@ -527,6 +541,7 @@
       if (this.link?.open) this.link.send(data);
     }
     opponentLeft(message) {
+      clearTimeout(this.startTimer);this.guestReady=this.hostStarting=this.wasWarming=false;
       if (this.action !== 'create' || !this.peer?.open) return this.close(message);
       this.stopRecovery();
       this.roomTicket=null;
@@ -586,21 +601,33 @@
       else if (this.roomSet) data.push(2);
       if(preview){
         this.offer=data;this.send(['room-offer',...data.slice(1)]);
-        this.status('room','Your opponent is reviewing the match.');return;
+        this.status(this.dualReady?'review':'room','Your opponent is reviewing the match.');return;
       }
       this.send(data);
       this.beginRound(data);
     }
     acceptRules(){
+      if(this.dualReady && this.side===0 && this.phase==='review' && this.offer){
+        this.accepted=true;
+        if(this.guestReady)return this.startOffer();
+        this.send(['countdown',this.offer[5]]);
+        this.status('ready','Starting in 10 seconds.');this.startTimer=setTimeout(()=>this.startOffer(),10000);return;
+      }
       if(this.phase!=='review' || this.side!==1 || !this.offer || this.accepted)return;
       this.accepted=true;this.send(['room-ready',this.offer[5]]);
       if(this.offer)this.status('ready','Ready. Starting the fight…');
     }
     get preview(){
       if(!this.offer)return null;
-      return {p1:this.offer[2],p2:this.offer[3],stage:this.offer[4],rules:readRoomRules(this.offer)};
+      return {p1:this.offer[2],p2:this.offer[3],stage:this.offer[4],rules:readRoomRules(this.offer)||{
+        timed:this.offer[8]===timeFeature,lives:3,minutes:this.offer[9]||7,fetch:true,bestOfThree:this.offer[6]===2,stageForm:this.offer[7]||'original'}};
+    }
+    startOffer(){
+      if(!this.offer||!this.link?.open)return;
+      const start=this.offer;this.send(start);this.beginRound(start);
     }
     beginRound(data) {
+      if(this.startTimer){clearTimeout(this.startTimer);this.startTimer=0;}
       const [, round, p1, p2, stage, seed, firstTo, form = 'original', feature, minutes]=data;
       const rules=readRoomRules(data);
       const coats = this.nextLineup()?.map(d=>d.coat) || (this.side === 1 ? [this.remoteCoat,this.coat] : [this.coat,this.remoteCoat]);
@@ -646,9 +673,13 @@
       if (msg[0] === 'ping') return this.send(['pong']);
       if (msg[0] === 'pong') return;
       if(!this.round && this.offer){
+        if(this.dualReady && this.side===1 && msg[0]==='countdown' && msg[1]===this.offer[5]){
+          this.hostStarting=true;this.status(this.accepted?'ready':'review','Host ready. Starting in 10 seconds.');return;
+        }
         if(this.side===0 && msg.length===2 && msg[0]==='room-ready' && msg[1]===this.offer[5]){
+          if(this.dualReady && !this.accepted){this.guestReady=true;this.status('review','Opponent ready. Ready up to start.');return;}
           const start=this.offer;this.send(start);this.beginRound(start);
-        }else if(this.side===1 && this.accepted && msg.length===this.offer.length && msg.every((v,i)=>v===this.offer[i]))this.beginRound(msg);
+        }else if(this.side===1 && (this.accepted||this.dualReady && this.hostStarting) && msg.length===this.offer.length && msg.every((v,i)=>v===this.offer[i]))this.beginRound(msg);
         return;
       }
       if (msg[0] === 'start' && this.side === 1 && this.myVote && this.validStart(msg))
@@ -722,5 +753,52 @@
       if (!this.side && this.theirVote) this.hostRound();
     }
   }
-  window.DogOnline = { OnlineSession, validCode, roomAlphabet };
+  function paintPreview($,online,preview,{portrait,fighters,stageName,roomRuleLabel}){
+    if(!$('online-review').hidden){
+      const {p1,p2,stage,rules}=preview, host=online.side===0;
+      const coats=host?[online.coat,online.remoteCoat]:[online.remoteCoat,online.coat];
+      $('room-p1').src=portrait(p1,window.DogFight.coatFor(0,p1,p2,coats));
+      $('room-p2').src=portrait(p2,window.DogFight.coatFor(1,p1,p2,coats));
+      $('room-pair').textContent=fighters[p1].name+' vs. '+fighters[p2].name;
+      $('room-arena').textContent=stageName(stage,rules.stageForm);
+      $('room-terms').textContent=roomRuleLabel(rules);
+      $('room-ready').hidden=host&&!online.dualReady;$('room-ready').disabled=online.phase==='ready';
+    }
+  }
+  function paintLobby($,{room,reviewing,phase,code,busy,onlineDog,coatNames,savedCoat,portrait}){
+    $('online-connect-title').textContent = reviewing ? 'Match preview' : room ? 'Friend room' : phase === 'search' ? 'Quickplay' : 'Matchmaking';
+    $('online-cancel').textContent = room ? 'Close room' : phase === 'search' ? 'Cancel search' : 'Cancel';
+    $('online-invite').hidden = !room;
+    $('online-invite-url').hidden = true;
+    $('online-room-code').textContent = room ? code : '';
+    $('online-copy').textContent = 'Copy invite link';
+    $('online-coat').disabled = busy;
+    $('online-coat').textContent = 'Coat · ' + coatNames[onlineDog][savedCoat(0,onlineDog)];
+    for (const button of $('online-roster').children) {
+      const kind = button.dataset.dog, coat = savedCoat(0,kind);
+      if (button.dataset.color !== String(coat)) {
+        button.querySelector('img').src = portrait(kind,coat);
+        button.dataset.color = String(coat);
+      }
+      button.disabled = busy;
+      button.setAttribute('aria-pressed', String(button.dataset.dog === onlineDog));
+    }
+  }
+  function fillRoster($){
+    const {arenas,stageForms,fighters}=window.DogFight;
+    const roster = $('online-roster');
+    if (!roster.childElementCount) {
+      for (const [id, arena] of Object.entries(arenas)) $('online-stage').add(new Option(arena.name, id));
+      for (const [id, form] of Object.entries(stageForms)) $('online-form').add(new Option(form.name,id));
+      for (const [kind, dog] of Object.entries(fighters)) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'net-dog';
+        button.dataset.dog = kind;
+        button.innerHTML = '<img alt=""><strong>' + dog.name + '</strong><small>' + dog.style + '</small>';
+        roster.append(button);
+      }
+    }
+  }
+  window.DogOnline = { paintPreview, paintLobby, fillRoster, OnlineSession, validCode, roomAlphabet, pack, unpack, validInput, heldInput };
 })();

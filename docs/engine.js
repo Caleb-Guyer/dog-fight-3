@@ -3028,7 +3028,7 @@
       if(f.index===1)delete this.bot.liftApproach;
       const ground = this.layout?.spawns[lane]?.ground ?? (this.geometryStage === 'laundry' && lane === 1 ? 1 : 0);
       const floor = this.terrain[ground], middle = (floor.x1 + floor.x2) / 2;
-      const x = this.terrain.filter(p => !p.thin).length > 1 ? middle :
+      const x = this.layout?.returnToSpawn ? this.layout.spawns[lane].x : this.terrain.filter(p => !p.thin).length > 1 ? middle :
         clamp(middle + (lane ? 62 : -62), floor.x1 + f.stats.width, floor.x2 - f.stats.width);
       let landing = ground;
       let clearance = floor.y - 146;
@@ -12838,6 +12838,7 @@
     return true;
   }
   window.DogFight = {
+    newFighter,
     cpuLevels,
     stockMinutes,
     validStockCount,validHandicap,versusRules,

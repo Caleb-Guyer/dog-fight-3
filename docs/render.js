@@ -1705,7 +1705,7 @@
       ctx.scale(1,-1);
       spriteTime = f.wallAction.time;
     }
-    window.DogArt.draw(ctx, f.kind, snap(f.x, 2), snap(f.y, 2), {
+    window.DogArt.draw(ctx, f.skin || f.kind, snap(f.x, 2), snap(f.y, 2), {
       coat:world.coatFor(f.index),
       face,
       scale: 1,

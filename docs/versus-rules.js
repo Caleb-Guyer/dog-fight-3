@@ -1095,5 +1095,8 @@
       if(Math.floor(time*12)!==drawn)paint();
     }};
   }
-  window.VersusRulebook={arenaSelect,cupNameplate,cupEntrance,cupSelect,cupSchedule,cupScheduleSheet,cupPause,cupResult,openCupRound,saveCup,updateCup,OpeningDuel,codePad,roomFighters,testInputs,wireLayout,layoutSheet,options,encode,decode,encodeMatchup,decodeMatchup,matchupSheet,quick,open,controlsGuide,controlsTable,cpuSheet};
+  const controlActions=local=>'<div class="dialog-actions"><button class="primary" data-do="bindings">Customize controls</button>'+
+      (local?'<button class="utility" data-do="couch-pads">Assign controllers</button>':'')+
+      '<button class="utility" data-do="pad-check">Check controller</button><button class="utility" data-do="stick-setup">Calibrate sticks</button><button class="utility" data-do="rumble">Controller rumble</button></div>';
+  window.VersusRulebook={controlActions,arenaSelect,cupNameplate,cupEntrance,cupSelect,cupSchedule,cupScheduleSheet,cupPause,cupResult,openCupRound,saveCup,updateCup,OpeningDuel,codePad,roomFighters,testInputs,wireLayout,layoutSheet,options,encode,decode,encodeMatchup,decodeMatchup,matchupSheet,quick,open,controlsGuide,controlsTable,cpuSheet};
 })();

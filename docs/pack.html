@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fighter select · Dog Fight 3</title><link rel="icon" href="./assets/favicon.png"><link rel="stylesheet" href="./pack.css?v=bcbcf83f8af41bf6">
+<script defer src="./runtime/controls.js?v=d68ebb9fa8be70be"></script><script defer src="./runtime/fighters-art.js?v=2e1e3a305764470b"></script><script defer src="./runtime/engine.js?v=7869cd19f6324fe0"></script>
+<script defer src="./runtime/render.js?v=20351548203604bc"></script><script defer src="./vendor/peerjs-1.5.5.min.js"></script><script defer src="./online.js?v=108a6af03784c7f6"></script>
+<script defer src="./pack-battle.js?v=d85181c38c74df7a"></script><script defer src="./pack-art.js?v=b441f14514acf229"></script><script defer src="./pack-room.js?v=d96cd631014fab42"></script><script defer src="./pack-play.js?v=05d3ae0e3241f89c"></script></head>
+<body><main id="select">
+<header><a id="home" href="./index.html">‹ Main menu</a><img src="./assets/wordmark.png" alt="Dog Fight 3"></header>
+<div class="bill"><div><p id="mode">Online versus</p><h1 id="heading">Fighter select</h1></div><label class="tag">Player name <input id="tag" maxlength="16" autocomplete="off" placeholder="Player 1"></label></div>
+<div class="print"><div class="hero"><canvas id="hero" width="320" height="180" aria-hidden="true"></canvas>
+<div class="caption"><small id="breed"></small><h2 id="dog-name"></h2><p id="tip"></p></div></div>
+<div class="opponents"><h2 id="room-title">Matchmaking</h2><ol id="seats"></ol>
+<div id="entry"><button class="gold" id="quick">Quickplay</button><button id="create">Create room</button>
+<form id="join-form"><label for="code">Room code or invite</label><div><input id="code" autocapitalize="characters" autocomplete="off" spellcheck="false"><button id="join">Join</button></div></form></div>
+<div id="room" hidden><div class="roomline"><strong id="address"></strong><button id="copy">Copy invite</button></div>
+<label id="stage-line">Stage <select id="stage"></select></label>
+<button class="gold" id="ready">Ready</button><button class="quiet" id="leave">Leave room</button></div>
+<div id="offline" hidden><label>Stage <select id="solo-stage"></select></label><label>Opponent <select id="rival"></select></label><button id="spar" class="gold">Fight</button></div>
+<div id="story" hidden><h3 id="act"></h3><p id="story-copy"></p><button class="gold" id="take-call"></button></div>
+<p id="status" role="status"></p><button id="cancel" class="quiet" hidden>Cancel search</button></div></div>
+<section id="choose" aria-label="Choose your dog"><div id="roster"></div></section>
+<footer><a id="switch-mode" href="./pack.html?solo">Fight the CPU</a><a id="duel" href="./index.html#online/duel">Duel rules &amp; sets</a><a href="./index.html#controls" id="control-link">Controls</a></footer></main>
+<section id="arena" hidden aria-label="Fight"><canvas id="ring" width="1200" height="660" aria-label="Arena"></canvas>
+<div id="fight-top"><span id="stage-title"></span><div><button id="sound" aria-pressed="true">Sound on</button> <button id="exit">Leave fight</button></div></div><div id="hud"></div><div id="call" role="status"></div>
+<div id="touch" hidden><div><button data-key="left" aria-label="Move left">◀</button><button data-key="right" aria-label="Move right">▶</button><button data-key="up" aria-label="Aim up">▲</button><button data-key="down" aria-label="Aim down">▼</button></div>
+<div><button data-key="shield">Shield</button><button data-key="grab">Grab</button><button data-key="smash">Smash</button><button data-key="jump">Jump</button><button data-key="attack">Attack</button><button data-key="special">Special</button></div></div>
+<dialog id="result"><p id="result-stage"></p><h2 id="winner"></h2><p id="outcome"></p><button class="gold" id="again"></button></dialog></section>
+<dialog id="film" aria-labelledby="line"><canvas id="reel" aria-hidden="true"></canvas><div><p id="speaker"></p><h2 id="line"></h2><button id="roll" class="gold">Fight</button></div></dialog>
+</body></html>

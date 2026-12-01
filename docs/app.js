@@ -648,10 +648,17 @@
     accumulator = 0,
     lastPreview = -1,
     hudKey = '';
+  const tags=[0,1].map(i=>{
+    const el=$('tag-'+i),key='dog-fight-3.tag.'+i;
+    const clean=v=>(v||'').normalize('NFKC').replace(/[^\p{L}\p{N} ._-]/gu,'').trim().slice(0,16);
+    try{el.value=clean(localStorage.getItem(key));}catch{}
+    el.onchange=()=>{tags[i]=el.value=clean(el.value);try{localStorage.setItem(key,el.value);}catch{}syncLobby();};
+    return el.value;
+  });
   const labelFor = (i) => {
     if (world?.lesson) return i ? 'COACH' : 'P1';
-    if (online.match) return 'P' + (i + 1) + (i === online.side ? ' · YOU' : '');
-    if (page==='match' && cupAttempt) return i?'CPU':'YOU';
+    if (online.match) return (i===online.side?tags[0]:online.remoteName)||('P' + (i + 1) + (i === online.side ? ' · YOU' : ''));
+    if (page==='match' && cupAttempt) return i?'CPU':tags[0]||'YOU';
     if(world?.warmupPartner)return i ? warmupPartners[world.warmupPartner].tag : 'YOU';
     if (page === 'match' && world?.comboPractice?.defending) return i === 0 ? 'REPLAY' : 'YOU';
     if (page === 'match' && world?.hasSecondPlayer && world.mode === 'training') {
@@ -659,7 +666,7 @@
       return world.comboPractice && !['record','throwChase','confirm','dashPressure'].includes(world.comboPractice.source) ? 'REPLAY' : 'P1';
     }
     const mode = page === 'match' && world ? world.mode : settings.mode;
-    return i === 0 ? 'P1' : mode === 'local' ? 'P2' : mode === 'training' ? 'DUMMY' : 'CPU';
+    return i === 0 ? tags[0]||'P1' : mode === 'local' ? tags[1]||'P2' : mode === 'training' ? 'DUMMY' : 'CPU';
   };
   const slotLabel = (i) =>
     i === 0
@@ -853,6 +860,8 @@
     $('lobby-coat').setAttribute('aria-label','Choose coat for ' + labelFor(editing) + ' ' + fighters[chosen].name +
       ', currently ' + coatNames[chosen][lobbyCoat(editing)]);
     $('cpu-level').hidden = settings.mode !== 'solo';
+    $('pack-solo').hidden=settings.mode!=='solo';
+    $('tag-1').parentElement.hidden=settings.mode!=='local';
     $('event-matches').hidden=settings.mode!=='solo';
     $('lobby-events').hidden=settings.mode==='training';
     $('pick-together').hidden=settings.mode!=='local';
@@ -1234,9 +1243,7 @@
     if (!window.VersusRulebook) return waitForDispatch('Controls', () => loadDispatch('VersusRulebook'), showControls,
       () => page === 'match' ? showPause() : $('controls').focus());
     backToPause = page === 'match';
-    showDialog('controls','Controls','<div class="dialog-actions"><button class="primary" data-do="bindings">Customize controls</button>'+
-      (page==='lobby' && settings.mode==='local'?'<button class="utility" data-do="couch-pads">Assign controllers</button>':'')+
-      '<button class="utility" data-do="pad-check">Check controller</button><button class="utility" data-do="stick-setup">Calibrate sticks</button><button class="utility" data-do="rumble">Controller rumble</button></div>'+controlTable()+window.VersusRulebook.controlsGuide);
+    showDialog('controls','Controls',window.VersusRulebook.controlActions(page==='lobby' && settings.mode==='local')+controlTable()+window.VersusRulebook.controlsGuide);
   }
   $('controls').onclick = showControls;
   const specialInputs = {
@@ -4198,7 +4205,7 @@
   let campaign = yardChapter;
   const dispatchSources={
     SoloEvents:'solo-events.js?v=impact-tech-1',
-    PracticeFeedback:'practice-feedback.js?v=first-hit-1', DogOnline:'online.js?v=rope-tip-1',
+    PracticeFeedback:'practice-feedback.js?v=first-hit-1', DogOnline:'online.js?v=pack-rooms-1',
     LessonGuide:'lesson-guide.js?v=button-check-1',
     YardScore:'score.js?v=stage-music-1',
     StageMusic:'stage-music.js?v=1',
@@ -4208,7 +4215,7 @@
     FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
     PadFeedback:'pad-feedback.js?v=depot-duo-1',StickCalibration:'stick-calibration.js?v=1',CouchControllers:'couch-controllers.js?v=1',
     PlayerProfiles:'player-profiles.js?v=rumble-1',
-    VersusRulebook:'versus-rules.js?v=rope-tip-1',
+    VersusRulebook:'versus-rules.js?v=pack-rooms-1',
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=arena-board-1',
     ComboLab:'combo-lab.js?v=rope-tip-1', FinishTools:'finish-tools.js?v=cup-defense-1',
@@ -5440,8 +5447,9 @@
     return online.recovery?'Reconnecting to your opponent. The fight is paused.':'The online fight is still running.';
   }
   const roomEvents = {
+    playerTag:()=>tags[0],
     status: onlineStatus, start(config,random){
-      const warmedUp=!!world?.warmupPartner;
+      const warmedUp=!!world?.warmupPartner||online.wasWarming;online.wasWarming=false;
       startMatch(config,random);
       if(warmedUp){
         $('countdown').dataset.caption='Opponent found';
@@ -5475,26 +5483,15 @@
     menuScreen('online-lobby');
     afterStory = null;
     $('online-code').value = invite;
-    const roster = $('online-roster');
-    if (!roster.childElementCount) {
-      for (const [id, arena] of Object.entries(arenas)) $('online-stage').add(new Option(arena.name, id));
-      for (const [id, form] of Object.entries(stageForms)) $('online-form').add(new Option(form.name,id));
-      for (const [kind, dog] of Object.entries(fighters)) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'net-dog';
-        button.dataset.dog = kind;
-        button.innerHTML = '<img alt=""><strong>' + dog.name + '</strong><small>' + dog.style + '</small>';
-        roster.append(button);
-      }
-    }
+    window.DogOnline.fillRoster($);
     onlineStatus('idle', message, '');
     $(invite ? 'online-join' : 'online-quick').focus({ preventScroll: true });
     ready?.();
   }
   function onlineStatus(phase, message, code) {
     const busy = phase !== 'idle', room = phase === 'room';
-    const warming=page==='match' && !!world?.warmupPartner;
+    const warming=page==='match' && !!world?.warmupPartner && phase!=='review';
+    if(phase==='review' && page==='match'){online.wasWarming=!!world?.warmupPartner;menuScreen('online-lobby',true);}
     if (room && page === 'match' && !warming) { roomDraft=null;menuScreen('online-lobby', true); }
     $('online-actions').hidden = busy;
     $('online-wait').hidden = !busy;
@@ -5505,33 +5502,8 @@
       room && online.roomRules?roomRuleLabel(online.roomRules):
       room ? (online.timeMinutes?'Time Battle · '+online.timeMinutes+' min':'Room · 3 stocks · 7 min') : 'Quickplay · 3 stocks · 7 min';
     $('online-review').hidden=!(preview && (room || reviewing));
-    if(!$('online-review').hidden){
-      const {p1,p2,stage,rules}=preview, host=online.side===0;
-      const coats=host?[online.coat,online.remoteCoat]:[online.remoteCoat,online.coat];
-      $('room-p1').src=portrait(p1,window.DogFight.coatFor(0,p1,p2,coats));
-      $('room-p2').src=portrait(p2,window.DogFight.coatFor(1,p1,p2,coats));
-      $('room-pair').textContent=fighters[p1].name+' vs. '+fighters[p2].name;
-      $('room-arena').textContent=stageName(stage,rules.stageForm);
-      $('room-terms').textContent=roomRuleLabel(rules);
-      $('room-ready').hidden=host;$('room-ready').disabled=phase==='ready';
-    }
-    $('online-connect-title').textContent = reviewing ? 'Match preview' : room ? 'Friend room' : phase === 'search' ? 'Quickplay' : 'Matchmaking';
-    $('online-cancel').textContent = room ? 'Close room' : phase === 'search' ? 'Cancel search' : 'Cancel';
-    $('online-invite').hidden = !room;
-    $('online-invite-url').hidden = true;
-    $('online-room-code').textContent = room ? code : '';
-    $('online-copy').textContent = 'Copy invite link';
-    $('online-coat').disabled = busy;
-    $('online-coat').textContent = 'Coat · ' + coatNames[onlineDog][savedCoat(0,onlineDog)];
-    for (const button of $('online-roster').children) {
-      const kind = button.dataset.dog, coat = savedCoat(0,kind);
-      if (button.dataset.color !== String(coat)) {
-        button.querySelector('img').src = portrait(kind,coat);
-        button.dataset.color = String(coat);
-      }
-      button.disabled = busy;
-      button.setAttribute('aria-pressed', String(button.dataset.dog === onlineDog));
-    }
+    window.DogOnline.paintPreview($,online,preview,{portrait,fighters,stageName,roomRuleLabel});
+    window.DogOnline.paintLobby($,{room,reviewing,phase,code,busy,onlineDog,coatNames,savedCoat,portrait});
     if(warming){
       if($('warmup-status'))$('warmup-status').textContent=$('online-status').textContent;
     }else if(phase==='review')$('room-ready').focus({preventScroll:true});
@@ -5639,7 +5611,7 @@
   $('online-rules').onchange=updateRoomSetup;
   $('online-rulebook').onclick=()=>openRulebook();
   $('room-ready').onclick=()=>online.acceptRules();
-  $('home-online').onclick = () => { audioReady(); sound('menu'); showOnline(); };
+  $('home-online').onclick = () => { location.href='./pack.html'; };
   $('online-home').onclick = returnToHome;
   function cancelMatchmaking(){showOnline(online.phase==='room'?'Room closed.':'Matchmaking canceled.');}
   $('online-cancel').onclick = cancelMatchmaking;
@@ -7015,7 +6987,8 @@
     else if (hash === '#cutscenes') openFilmLibraryLink();
     else if (hash === '#adventure/dead-letter-lift') {selectChapter(yardChapter);showRoute(()=>showLiftTicket());}
     else if (hash === '#adventure') showRoute();
-    else if (hash === '#online') showOnline();
+    else if (hash === '#online') location.replace('./pack.html');
+    else if (hash === '#online/duel') showOnline();
     else if (hash === '#online/best-of-three') {
       showOnline('', '', () => {
         setRoomFormat(true);
