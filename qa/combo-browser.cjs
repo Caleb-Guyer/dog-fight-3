@@ -1486,7 +1486,7 @@ async function testCanal(page,mobile) {
   await click('[data-stage="canal"]');await click('#arena-confirm');
   assert.equal(await page.locator('#stage-title').textContent(),'Canal Lock');
   await page.clock.runFor(80);
-  await page.goto(root+'?lock-opener#online');
+  await page.goto(root+'?lock-opener#online/duel');
   await page.selectOption('#online-stage','canal');
   assert.equal(await page.locator('#online-stage option:checked').textContent(),'Canal Lock');
   for(const preference of ['reduce','no-preference']) {
