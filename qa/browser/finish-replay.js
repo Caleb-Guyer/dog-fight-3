@@ -181,7 +181,7 @@ async function play(browser,mobile) {
       }
       return out;
     });
-    assert.deepEqual(Object.values(poses),[4,4,4,4]);
+    assert.deepEqual(poses,{pip:4,brisket:4,noodle:4,clover:4,fern:4,otis:4});
     assert.equal(await page.evaluate(()=>!!window.FinishTools),false);
     if(!mobile)await page.route('**/finish-tools.js*',route=>route.abort(),{times:1});
     await press('[data-do=watch-finish]');

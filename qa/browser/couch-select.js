@@ -320,11 +320,11 @@ async function shuffleDraft(browser){
     for(const i of [0,1]){
       await page.locator('#slots [data-index="'+i+'"]').tap();
       const other=await slot(1-i),seen=[await slot(i)];
-      for(let n=0;n<3;n++){
+      for(let n=0;n<5;n++){
         await random.tap();seen.push(await slot(i));assert.equal(await slot(1-i),other);
         assert.equal(await page.evaluate(()=>document.activeElement.id),'lobby-random');
       }
-      assert.equal(new Set(seen).size,4);
+      assert.equal(new Set(seen).size,6);
     }
     const chosen=[await slot(0),await slot(1)];
     await page.locator('#start').tap();
@@ -369,7 +369,7 @@ async function handheld(browser){
     await press('#couch-start');
     assert.equal(await page.locator('#match-stage').textContent(),'Laundry Line');
     const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('dog-fight-3.config')));
-    assert.deepEqual([saved.p1,saved.p2],['clover','noodle']);
+    assert.deepEqual([saved.p1,saved.p2],['otis','noodle']);
     await page.keyboard.down('ArrowRight');
     for(let i=0;i<24 && !await page.locator('#set-score').isVisible();i++)await page.clock.runFor(2000);
     await page.keyboard.up('ArrowRight');await press('[data-do=set-pick]');
