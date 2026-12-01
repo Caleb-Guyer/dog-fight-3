@@ -162,6 +162,7 @@
       '</span>'+((category==='specials' || category==='air' && direction==='down')?
         '<button type="button" class="utility" '+(category==='specials'?'data-watch-special="'+direction+'" ':'')+
         'data-watch-move="'+(category==='specials'?direction:'down-air')+'" aria-label="Watch '+move.label+'">Watch move</button>':'')+
+      (id==='noodleKnotPoke' || id==='noodleLeadSnap'?'<button type="button" class="utility" data-watch-move="'+(id==='noodleKnotPoke'?'knot-poke':'lead-snap')+'">Compare rope spacing</button>':'')+
       (category==='air'?'<button type="button" class="utility" data-watch-move="land-'+direction+'" aria-label="Compare '+move.label+' landings">Compare landings</button>':'')+'</div></li>'
     );
   }

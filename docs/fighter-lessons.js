@@ -192,7 +192,15 @@
   };
   const airSides=['neutral','forward','back','up','down'];
   const airDirections={neutral:'',forward:'right',back:'left',up:'up',down:'down'};
+  const ropeStudies={
+    'knot-poke':{index:10,id:'noodleKnotPoke',button:'attack'},
+    'lead-snap':{index:11,id:'noodleLeadSnap',button:'smash'},
+  };
   function study(kind,side){
+    if(kind==='noodle' && Object.hasOwn(ropeStudies,side)){
+      const spec=ropeStudies[side], move=(spec.button==='smash'?window.DogFight.smashes:window.DogFight.moves)[spec.id];
+      return {...spec,stage:'nightmail',rival:'brisket',title:move.label};
+    }
     if(side.startsWith('land-')){
       const aim=side.slice(5),id=window.DogFight.kits[kind].air[aim];
       return {index:5+airSides.indexOf(aim),id,stage:'nightmail',rival:courses[kind].rival,
@@ -211,6 +219,43 @@
     noodle:['Swing Underhook from above Pip and pull him up from the roof.','Underhook lifted Pip off the roof.'],
     clover:['Spike Pip outside the right edge. Land back on the mail car.','Skip Shot sent Pip below the lip and Clover landed on the roof.']
   };
+  class RopeTrial {
+    constructor(index,world,close=false){
+      const [f,rival]=world.dogs,side=index===10?'knot-poke':'lead-snap',spec=study('noodle',side);
+      const move=(index===10?window.DogFight.moves:window.DogFight.smashes)[spec.id];
+      const gap=close?move.box[0]:move.box[0]+move.box[2]+rival.stats.width-3;
+      const floor=world.terrain[0],start=(floor.x1+floor.x2-gap)/2;
+      for(const [slot,dog] of world.dogs.entries())Object.assign(dog,{
+        x:start+slot*gap,y:floor.y,ground:0,face:slot?-1:1,vx:0,vy:0
+      });
+      this.course=f.kind;this.index=index;this.id=f.kind+'-'+index;this.moveId=spec.id;this.close=close;
+      this.ticks=0;this.done=this.missed=this.swung=this.knot=false;
+      const action=index===10?'Tap Right and Attack together':'Tap Smash';
+      this.info={title:spec.title,task:action+' to catch Brisket with the '+(close?'middle of the rope.':'knot at full reach.'),
+        keys:[index===10?['right','attack']:['smash']]};
+    }
+    canStep(){if(this.done || this.missed)return false;this.ticks++;return true;}
+    partner(){return idleInput;}
+    contact(name,e){
+      if(name==='hit' && e.owner?.index===0 && e.f?.index===1 && e.moveId===this.moveId)this.damage=e.f.damage;
+      if(name==='sweetSpot' && e.f.index===0 && e.moveId===this.moveId)this.knot=true;
+      if(name==='ko')this.missed=true;
+    }
+    afterStep(world){
+      if(this.done || this.missed)return;
+      if(this.damage!==undefined){
+        this.done=this.knot!==this.close;
+        this.missed=!this.done;
+        const result=(this.knot?'Knot':'Middle of the rope')+' hit for '+Number(this.damage.toFixed(1))+'%.';
+        this.info.success=result;
+        this.info.miss=result+(this.close?' Try it closer.':' Leave more space for the knot.');
+      }else if(world.dogs[0].attack)this.swung=true;
+      else if(this.swung){
+        this.missed=true;
+        this.info.miss='The '+this.info.title+' drill starts within reach. Retry and '+this.info.task.charAt(0).toLowerCase()+this.info.task.slice(1);
+      }
+    }
+  }
   class DownAirTrial{
     constructor(world){
       const [f,r]=world.dogs,deck=world.terrain[0],kind=f.kind;
@@ -490,7 +535,7 @@
       }
     }
   }
-  const makeTrial=(index,world,storage)=>index>=5 && index<10?new LandingTrial(index,world):index===-2?new DiscRange(world):index===-1?new Shuttle(world,storage):index===4?new DownAirTrial(world):index<2?new Trial(index,world):new SpecialTrial(index,world);
+  const makeTrial=(index,world,storage,closeRope=false)=>index===10 || index===11?new RopeTrial(index,world,closeRope):index>=5 && index<10?new LandingTrial(index,world):index===-2?new DiscRange(world):index===-1?new Shuttle(world,storage):index===4?new DownAirTrial(world):index<2?new Trial(index,world):new SpecialTrial(index,world);
   // Durations are in fight frames. A short hold before each new input lets the
   // viewer read the cue without changing the timing between real inputs.
   const examples={
@@ -532,7 +577,7 @@
         [1,lesson.keys.join(' '),'Start '+lesson.move.label+' above the roof.'],
         [180,'',afterLanding?'Wait until the paws touch down.':'Watch the paws approach the roof.'],
         [120,'shield',afterLanding?'Hold Shield from touchdown. Watch for the first frame with a bubble.':'Press Shield before touchdown and keep holding it.'],
-      ]:id==='disc-range'?[
+      ]:lesson instanceof RopeTrial?[[1,lesson.index===10?'right attack':'smash',lesson.info.task],[75,'','Watch where the rope meets Brisket.']]:id==='disc-range'?[
         [8,'right smash','Start a level Line Drive.'],[55,'','Release Smash for the level plate.'],
         [3,'right smash','Start the next charge facing right.'],[44,'right up smash','Hold Up with Right to lift the throw.'],[65,'','Release for the far plate.'],
         [3,'right smash','Start a third Line Drive.'],[18,'right down smash','Add Down while charging.'],[90,'','Release for the low plate.']
@@ -631,11 +676,11 @@
     root.querySelector('[aria-pressed=true]').focus({preventScroll:true});
   }
   class Demonstration{
-    constructor(kind,side,coat,event,afterLanding=false){
+    constructor(kind,side,coat,event,afterLanding=false,closeRope=false){
       const spec=study(kind,side);
       this.battle=new window.DogFight.Battle({mode:'local',stage:spec.stage,p1:kind,p2:spec.rival,fetch:false,
         form:'original',minutes:0,lesson:spec.index,coats:[coat,0]},(name,e)=>{this.trial?.contact(name,e);event?.(name,e);},window.DogFight.seededRandom(11));
-      this.trial=makeTrial(spec.index,this.battle);this.example=new Example(this.trial.id,this.trial,afterLanding);
+      this.trial=makeTrial(spec.index,this.battle,undefined,closeRope);this.example=new Example(this.trial.id,this.trial,afterLanding);
       this.frame=0;this.tail=0;this.ended=false;
     }
     step(){
@@ -655,10 +700,11 @@
   }
   function preview({kind,side,coat,root,shake,reduced,device,keyFor,padFor,showDialog,title,input,canPractice}){
     const name=window.DogFight.fighters[kind].name;
-    const landing=side.startsWith('land-');
+    const landing=side.startsWith('land-'),rope=Object.hasOwn(ropeStudies,side);
     showDialog('special-preview',title,'<p class="clip-caption">'+name+' · '+input+'</p>'+
       '<canvas id="move-arena" width="720" height="405" role="img" aria-label="'+name+' demonstrates '+title+'"></canvas>'+
       '<div class="clip-status"><strong id="move-cue"></strong><output id="move-frame"></output></div><p id="move-caption"></p>'+
+      (rope?'<div class="dialog-actions" role="group" aria-label="Rope spacing"><button class="utility" id="move-tip" aria-pressed="true">At full reach</button><button class="utility" id="move-shaft" aria-pressed="false">Up close</button></div>':'')+
       (landing?'<div class="dialog-actions" role="group" aria-label="Shield timing"><button class="utility" id="move-before" aria-pressed="true">Shield before landing</button><button class="utility" id="move-after" aria-pressed="false">Shield after landing</button><button class="utility" id="move-touchdown">Go to touchdown</button></div>':'')+
       '<div class="dialog-actions"><button class="utility" id="move-play">Play</button><button class="utility" id="move-step">Step 1 frame</button>'+
       '<button class="utility" id="move-speed">Speed · ½×</button><button class="utility" id="move-restart">Restart</button></div>'+
@@ -666,7 +712,7 @@
       '<button class="utility" id="move-back">Back to moves</button></div>');
     const el=id=>root.querySelector('#move-'+id);
     const canvas=el('arena'),toggle=el('play'),speed=el('speed'),output=el('frame'),cue=el('cue'),caption=el('caption');
-    let demo,view,playing=!reduced,rate=.5,carry=0,afterLanding=false;
+    let demo,view,playing=!reduced,rate=.5,carry=0,afterLanding=false,closeRope=false;
     const write=(node,value)=>{if(node.textContent!==value)node.textContent=value;};
     function paint(dt){
       view.draw(canvas,demo.battle,dt,demo.battle.time);
@@ -680,7 +726,13 @@
     }
     function restart(){
       carry=0;view=new window.DogFightView.FightView();view.shakeEnabled=shake && !reduced;
-      demo=new Demonstration(kind,side,coat,(name,e)=>view.event(name,e),afterLanding);paint(0);
+      demo=new Demonstration(kind,side,coat,(name,e)=>view.event(name,e),afterLanding,closeRope);paint(0);
+    }
+    if(rope){
+      for(const [id,close] of [['tip',false],['shaft',true]])el(id).onclick=()=>{
+        closeRope=close;el('tip').setAttribute('aria-pressed',String(!close));el('shaft').setAttribute('aria-pressed',String(close));
+        playing=!reduced;restart();
+      };
     }
     if(landing){
       for(const [id,late] of [['before',false],['after',true]])el(id).onclick=()=>{
@@ -700,7 +752,7 @@
     el('restart').onclick=()=>{playing=!reduced;restart();};
     speed.onclick=()=>{rate=rate===1?.5:1;write(speed,rate===1?'Speed · 1×':'Speed · ½×');};
     restart();
-    return {tick(dt){
+    return {get closeRope(){return closeRope;},tick(dt){
       if(!playing || demo.ended)return;
       carry+=dt*60*rate;
       const frames=Math.floor(carry);

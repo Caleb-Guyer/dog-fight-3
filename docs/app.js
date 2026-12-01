@@ -1244,7 +1244,7 @@
     side: 'Side + Special',
     up: 'Up + Special',
     down: 'Down + Special',
-    'down-air': 'Down + Attack in midair',
+    'down-air': 'Down + Attack in midair', 'knot-poke':'Side + Attack', 'lead-snap':'Side smash',
     'land-neutral':'Neutral air landing','land-forward':'Forward air landing','land-back':'Back air landing',
     'land-up':'Up air landing','land-down':'Down air landing',
   };
@@ -1260,7 +1260,8 @@
   $('lobby-moves').onclick = () => showMoves(settings[editing ? 'p2' : 'p1']);
   $('training-moves').onclick = () => showMoves(world.dogs[world.trainingPlayerSlot].kind);
   function backToMoveCard(source){
-    showMoves(source.kind,source.side==='down-air' || source.side.startsWith('land-')?'air':'specials',source.paused,source.side);
+    const section=source.side==='lead-snap'?'smashes':source.side==='knot-poke' || source.side==='down-air' || source.side.startsWith('land-')?'air':'specials';
+    showMoves(source.kind,section,source.paused,source.side);
   }
   function showSpecialPreview(source){
     const {kind,side}=source,school=window.FighterSchool;
@@ -1276,7 +1277,7 @@
     if(canPractice && school.cleared(storage,kind+'-'+move.index))$('move-try').textContent='Practice again · ✓';
     if(canPractice)$('move-try').onclick=()=>{
       startMatch({...settings,mode:'local',stage:move.stage,form:'original',p1:kind,p2:move.rival,coats:[coat,0],fetch:false,
-        minutes:0,lesson:move.index,fighterCourse:kind,specialStudy:source});
+        minutes:0,lesson:move.index,fighterCourse:kind,specialStudy:source,closeRope:movePreview.closeRope});
       delete $('school-coach').dataset.key;renderSchool(getPads());
     };
     $('move-play').focus({preventScroll:true});
@@ -2210,7 +2211,7 @@
     }
     if(config.sparring && !visit)spar=resume?.spar || new window.FighterSchool.Sparring(world);
     if (config.lesson !== undefined) world.lesson = config.fighterCourse ?
-      window.FighterSchool.makeTrial(config.lesson,world,storage) : new window.FightSchool.Lesson(config.lesson,world,config.schoolReview);
+      window.FighterSchool.makeTrial(config.lesson,world,storage,config.closeRope) : new window.FightSchool.Lesson(config.lesson,world,config.schoolReview);
     if(world.lesson && !world.lesson.course && settings.guidedLessons)prepareGuide(world.lesson,world.terrain);
     view.keyHelp=!online.match && (!!world.lesson || (world.mode==='solo' && !keyboardBasicsDone));
     updateKeyLegend();
@@ -3900,7 +3901,7 @@
     if(active && !world.comboPractice)drill('combo',false,'example');
     window.ComboLab.shelf(hash,active?world:null,showDialog,back,(card,source,slot)=>{
       leaveOnline();afterStory=null;
-      startMatch({...settings,...card.config,dropAerials:!!card.config.dropAerials,heldAerials:!!card.config.heldAerials,dashSmash:!!card.config.dashSmash,impactTech:!!card.config.impactTech,risingCatch:!!card.config.risingCatch,wallSpring:!!card.config.wallSpring,groundSpace:!!card.config.groundSpace,mode:'training',fetch:false},undefined,undefined,null,{visit:active?practiceFight:null});
+      startMatch({...settings,...card.config,ropeTips:!!card.config.ropeTips,dropAerials:!!card.config.dropAerials,heldAerials:!!card.config.heldAerials,dashSmash:!!card.config.dashSmash,impactTech:!!card.config.impactTech,risingCatch:!!card.config.risingCatch,wallSpring:!!card.config.wallSpring,groundSpace:!!card.config.groundSpace,mode:'training',fetch:false},undefined,undefined,null,{visit:active?practiceFight:null});
       window.ComboLab.restore(world,card);
       drill('combo',false,source,'stand',slot);
       if(world.comboPractice.slow!==card.slow)$('combo-slow').click();
@@ -4197,7 +4198,7 @@
   let campaign = yardChapter;
   const dispatchSources={
     SoloEvents:'solo-events.js?v=impact-tech-1',
-    PracticeFeedback:'practice-feedback.js?v=first-hit-1', DogOnline:'online.js?v=tilted-grabs-1',
+    PracticeFeedback:'practice-feedback.js?v=first-hit-1', DogOnline:'online.js?v=rope-tip-1',
     LessonGuide:'lesson-guide.js?v=button-check-1',
     YardScore:'score.js?v=stage-music-1',
     StageMusic:'stage-music.js?v=1',
@@ -4207,11 +4208,11 @@
     FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
     PadFeedback:'pad-feedback.js?v=depot-duo-1',StickCalibration:'stick-calibration.js?v=1',CouchControllers:'couch-controllers.js?v=1',
     PlayerProfiles:'player-profiles.js?v=rumble-1',
-    VersusRulebook:'versus-rules.js?v=first-play-1',
+    VersusRulebook:'versus-rules.js?v=rope-tip-1',
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=arena-board-1',
-    ComboLab:'combo-lab.js?v=drop-aerial-1', FinishTools:'finish-tools.js?v=cup-defense-1',
-    MoveGuide:'move-guide.js?v=orbit-guard-1', FighterSchool:'fighter-lessons.js?v=field-card-1',
+    ComboLab:'combo-lab.js?v=rope-tip-1', FinishTools:'finish-tools.js?v=cup-defense-1',
+    MoveGuide:'move-guide.js?v=rope-tip-1', FighterSchool:'fighter-lessons.js?v=rope-tip-1',
     DispatchCovers:'dispatch-covers.js?v=disc-range-1', DispatchFilm:'dispatch-film.js?v=film-area-1',
     DispatchActors:'dispatch-actors.js?v=missions-1', YardArt:'yard-art.js?v=letter-lift-1',
     DispatchBridge:'dispatch-bridge.js?v=missions-1', DispatchRun:'dispatch-run.js?v=stock-share-1', DispatchView:'dispatch-view.js?v=cup-intro-1',
@@ -6678,7 +6679,7 @@
     const openingStages = {'#solo/night-mail':'nightmail', '#solo/picnic-table':'picnic', '#solo/canal-lock':'canal'};
     const [,arena,form] = hash.split('/');
     if(arena==='events' && hash.startsWith('#solo/'))return eventBoard(form);
-    if(Object.hasOwn(fighters,arena) && Object.hasOwn(specialInputs,form) && hash==='#moves/'+arena+'/'+form){
+    if(Object.hasOwn(fighters,arena) && Object.hasOwn(specialInputs,form) && (arena==='noodle' || !['knot-poke','lead-snap'].includes(form)) && hash==='#moves/'+arena+'/'+form){
       showHome(false);showSpecialPreview({kind:arena,side:form,page:'home',paused:false});
     }else if(hash==='#solo/rivals'){
       settings.mode='solo';toLobby();showCpuLevels(true);

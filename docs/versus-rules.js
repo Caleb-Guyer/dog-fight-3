@@ -731,21 +731,28 @@
     const current=!settled?'Fighting now':run.started?'Retry':'Up next';
     const rows=cupSchedule(kind,entry,{run,current,stageName,stockLabel,record:r=>cupRecord(r,cardTime)});
     const loss=clip && battle.endReason==='ko' && clip.losses.find(l=>l.slot===0 && l.remaining===0 && l.frame===battle.matchFrames);
-    const fall=loss?.zone==='bottom',move=loss && !fall && cupLastMove(loss);
+    const fall=loss?.zone==='bottom',move=loss && cupLastMove(loss);
     const tools=settled?'<div class="cup-score-tools">'+
-      (fall?'<button class="utility" data-do="cup-recovery">Practice my recovery</button>':
-        move?'<button class="utility" data-do="cup-defense" hidden></button>':'')+cardButton+
+      (move?'<button class="utility" data-do="cup-defense" hidden></button>':
+        fall?'<button class="utility" data-do="cup-recovery">Practice my recovery</button>':'')+cardButton+
       (hasReplay?'<button class="utility" data-do="watch-match">Watch full match</button>':'')+
       '<button class="utility" data-do="home">Main menu</button></div>':'';
     showDialog('cup-schedule',settled?'Cup scorecard':'Cup schedule','<div class="cup-route-board">'+rows+'</div>'+tools+'<div class="dialog-actions">'+
       '<button class="primary" data-do="'+(settled?'cup-return':'cup-resume')+'">'+(settled?'Back to results':'Resume fight')+'</button></div>');
     const review={from:'cup',slot:0,clip,result:battle};
     const practice=document.querySelector('.cup-score-tools [data-do^="cup-"]');
-    if(fall)practice.onclick=()=>{attempt.scoreAction='cup-recovery';recoverySheet(review);};
+    function offerRecovery(){
+      if(!fall)return;
+      practice.dataset.do='cup-recovery';
+      practice.textContent='Practice my recovery';
+      practice.hidden=false;
+      practice.onclick=()=>{attempt.scoreAction='cup-recovery';recoverySheet(review);};
+    }
+    if(fall && !move)offerRecovery();
     if(move){
       const offer=plan=>{
         attempt.defense=plan;
-        if(!plan)return;
+        if(!plan)return offerRecovery();
         practice.textContent='Defend against '+plan.contact.move;
         practice.hidden=false;
         practice.onclick=()=>{attempt.scoreAction='cup-defense';secondChance(review,plan.contact,plan);};
@@ -755,7 +762,7 @@
         const open=()=>practice.isConnected && practice.closest('dialog')?.open;
         loadDispatch('FinishTools').then(()=>{
           if(open())window.FinishTools.checkReply(window.FinishTools.cupDefense(clip.tape,move),open,offer);
-        },()=>{});
+        },()=>{if(open())offerRecovery();});
       }
     }
     const target=scoreAction && document.querySelector('.cup-score-tools [data-do="'+scoreAction+'"]:not([hidden])');
