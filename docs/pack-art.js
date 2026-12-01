@@ -11,7 +11,7 @@
     const bridge=stage.name===window.DogPack.stages.viaduct.name,signal=stage.name===window.DogPack.stages.signal.name;
     r(stage.sky,0,0,480,230);r(bridge?'#40516a':'#574056',0,88,480,30);r(bridge?'#69747c':'#885c69',0,118,480,65);
     for(let i=0;i<65;i++)r('#c5b4a0',(i*89+17)%480,(i*i*23+11)%91,1,1);
-    r('#eed6a6',347,22,17,17);r('#eed6a6',344,25,23,11);
+    if(!signal){r('#eed6a6',347,22,17,17);r('#eed6a6',344,25,23,11);}
     if(bridge)r(stage.sky,341,19,17,16);
     for(let i=0;i<21;i++){
       const x=i*24-7,top=110+((i*19)%25);
