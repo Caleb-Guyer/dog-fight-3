@@ -5947,14 +5947,14 @@
   }));
   const skins={
     fern:{id:'fern',base:'pip',tables:palettes({L:'#b79076',l:'#9a7163',H:'#d4b292',C:'#684d49',c:'#805e52',W:'#f3dcba',w:'#d6bb9e'},'pip'),
-      poses:{fernneutral:'pipDewclaw',fernside:'pipPounce',fernup:'pipHopper',ferndown:'pipGrassSkid',fernLance:'pipStampKick'},
+      poses:{fernSlipstream:'pipDiveKick',fernneutral:'pipDewclaw',fernside:'pipPounce',fernup:'pipHopper',ferndown:'pipGrassSkid',fernLance:'pipStampKick'},
       parts:{headAt:[-9,-34],bodyAt:[-11,-22],
         head:tile(`......###### ....##llLHHH## ...#clLLHHHHWW## ..#cclLLLLHWWWWW# .#cclLLLLLWWWWWWW# .#cclllLLlLWWWWWWW# .#clllLLllLWWWWWWWW# ..#cllllLLWWWWWWWWWW## ..#llllLLWWWWWWWWWWWWw### ...#lLLLWWWWWWWWWWWWwwWWW## ....#llWWWWWWWWWWWWWwwWWWWW# .....#lWWWWWWWWWWWWwwwwwww# ......#wwWWWWWWWWwww###### .......##wwWWWwww### .........########`),
         ears:[[10,-2,tile('..### .#lLH# .#lLL# #ccll# #cCll# #ccl# .###')],[1,0,tile('..####### .#lLHLllC## #clLLlCC##. #ccClC##... .#Ccc#..... ..#Cl#..... ...#C#..... ....#......')]],
         face:[[23,8,tile('.### #nn## .###')],[11,10,tile('..c.c.........# .c........####. ....######.....')]],
         tailAt:[-25,-23],tail:tile('## #w# .#w# ..#w# ...#wl# ....#wl## .....#cll## .......#clll### .........#cllll## ...........#####')}},
     otis:{id:'otis',base:'brisket',tables:palettes({B:'#88939a',b:'#697781',I:'#d8d7c9',i:'#a6afb0',W:'#f4e5c8',w:'#d4c9b5'},'brisket'),
-      poses:{otisneutral:'brisketClinch',otisside:'brisketCharge',otisup:'brisketCannon',otisdown:'brisketQuake',otisRake:'brisketCharge'},
+      poses:{otisBroadside:'brisketRam',otisneutral:'brisketClinch',otisside:'brisketCharge',otisup:'brisketCannon',otisdown:'brisketQuake',otisRake:'brisketCharge'},
       parts:{ears:[[16,-2,tile('..###### .#bBiiIB## #bBiiIiiiB# .#BiiWWiiB# ..#biWiBB# ...#iBB# ....###')],[-4,0,tile('.....##### ...##iiIIB## ..#iiIWWWiIB# .#iBIWWiiIiB# #bBiWiiWiIB# #biIWiIBiB# .#biIIBbB# ..#biBBb# ...#bBb# ....#B# .....#')]],
         face:[[1,-3,tile('.....#####...#### .....#iIWW#####iI## ..###iIWWWWIIiIWWW## .#biIIWWWIIWWWWIIWWW# #biIWWIIWWWWIIiWWWiii# .#iIWiiWWiiWiIWiIWii# ..#iiWiWiIiWiiIWiWi# ...#iiBWiIBWiIB#iW# ....#B#iB#iiBB#.#i# .....#.#..#iB#...# ...........##')],[20,10,tile('..#### .#nnnn## #knnn### .##k### ...###')],[5,14,tile('.wWiiWWWwwwwWIw# wWWWiiWwwwwwWWWw# .wwWWWWWWWWWWww# ..#wwWWWWWWwwW# ...#wWwwWwww#W# ....#w##wWw#.## .....#..#w#...# .........#')]],
         tailAt:[-23,-20],tail:tile('...#### ..#iIIW# .#iWWIWi# #biWIWiB# #bIiiIIB# .#BiIIB## ..##BIB# ....###')}}
@@ -6049,5 +6049,10 @@
     return url;
   }
 
-  window.DogArt = Object.freeze({ draw, portrait, coatNames, itemPoint, pawPoint, tile, makeTable });
+  function rosterFace(kind,coat=0){
+    const dog=window.DogFight.fighters[kind];
+    return '<span class="mug"><img alt="" src="'+portrait(kind,coat)+'"></span>'+
+      '<span class="card-copy"><strong>'+dog.name+'</strong><small>'+dog.breed+'</small></span>';
+  }
+  window.DogArt = Object.freeze({ draw, portrait, rosterFace, coatNames, itemPoint, pawPoint, tile, makeTable });
 })();

@@ -2,7 +2,7 @@
 
 Choose **Online versus** for a two-to-four-player stock fight. Pick a dog, enter a player name, and create a room, join an invite or choose Quickplay. Once the room has two players, everyone can ready up. The host’s Ready button also starts a ten-second countdown. A fighter or stage change clears readiness. [Play online](https://caleb-guyer.github.io/dog-fight-3/pack.html)
 
-Fern the whippet can feint and lunge. Otis the sheepdog covers the floor with a delayed shockwave. Choose either from the regular fighter select or take them into a four-player couch battle. **Adventure → Lantern Shift** follows Fern through two three-stock fights, with a checkpoint between them. [Play Lantern Shift](https://caleb-guyer.github.io/dog-fight-3/pack.html?story)
+Fern the whippet can feint and lunge. Otis the sheepdog covers the floor with a delayed shockwave. Choose either from the regular fighter select or take them into a four-player couch battle. **Adventure → Lantern Shift** follows Fern through two three-stock fights, then puts Noodle into a four-way dawn tournament at Signal Crossing. A win saves the next mission. [Play Lantern Shift](https://caleb-guyer.github.io/dog-fight-3/pack.html?story)
 
 During the first two frames of a dash attack, aim up and tap **Smash** to slide into your dog's up smash. Tap for the quickest hit, or hold Smash to charge as your dog brakes. In **Training → Footwork practice → Dash into up smash**, hold forward and tap Attack at the mark. The drill pauses during the windup. Try Up + Smash, then retry and let the dash attack finish to compare. Switch sides or turn off the pause to play at match speed. [Try the sliding up smash as Brisket](https://caleb-guyer.github.io/dog-fight-3/#training/dash-up-smash)
 
@@ -907,3 +907,5 @@ Each fighter is assembled from indexed pixel sprites. The roster, damage meter, 
 Choose **Local versus** on the main menu for a two-, three-, or four-fighter stock battle on one screen. Pick a seat, choose a dog, and set its controls to Keyboard 1, Keyboard 2, a connected controller, CPU, or Open. Press Start on a controller to join it. Two players can share a keyboard, and up to four people can use separate controllers. Choose a stage and stock count, then select **Start battle**. A rematch keeps the same lineup. **Two-player duel rules** opens the full duel setup.
 
 Fern and Otis also appear alongside Pip, Brisket, Noodle and Clover in Solo Fight, Training and Arcade Cup. Chapter One still assigns its cast by mission.
+
+Signal Crossing, Lowbell Foundry and Lantern Viaduct support two to four fighters locally or online. A shared invite opens its lobby directly. Joining leaves everyone at fighter select until everyone is ready or the host’s ten-second countdown finishes. If a lobby link drops, the guest retries that room using the same player identity.

@@ -13,7 +13,9 @@
     viaduct:arena('Lantern Viaduct',1690,[platform(160,1530,490,false),platform(300,560,386),platform(710,980,318),platform(1130,1390,386)],
       [510,1180,340,1350],'#253951','#3d5365','#365257','#f8ba64'),
     foundry:arena('Lowbell Foundry',1810,[platform(185,1625,492,false),platform(376,681,338),platform(790,1018,407),platform(1130,1435,338)],
-      [640,1170,370,1440],'#372d47','#5c4052','#634b59','#95d7bd')
+      [640,1170,370,1440],'#372d47','#5c4052','#634b59','#95d7bd'),
+    signal:arena('Signal Crossing',1980,[platform(150,1830,496,false),platform(340,605,389),platform(810,1170,343),platform(1375,1640,389)],
+      [750,1230,415,1565],'#36475d','#536d74','#454d5b','#efbb66')
   };
   const cleanName = value => typeof value==='string' ? value.normalize('NFKC').replace(/[^\p{L}\p{N} ._-]/gu,'').trim().replace(/\s+/g,' ').slice(0,16) : '';
   class PackBattle extends Battle {

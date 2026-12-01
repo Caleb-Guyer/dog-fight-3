@@ -12,6 +12,14 @@
   kits.otis={...kits.brisket,specials:{...kits.brisket.specials},tilts:{...kits.brisket.tilts}};
   kits.fern.recovery='Switchback rises diagonally. Face the stage, aim up and tap Special.';
   kits.otis.recovery='Boiler Lift rises almost straight up. Drift underneath the lip before using Up Special.';
+  for(const [kind,base,id,pose,label,frames,box,dmg,angle] of [
+    ['fern','pip','fernSlipstream','pipDiveKick','Slipstream',[4,3,13],[49,-42,30,15],7,26],
+    ['otis','brisket','otisBroadside','brisketRam','Broadside',[11,6,18],[34,-38,44,29],13,58]
+  ]){
+    moves[id]={...moves[pose],label,frames,box,dmg,angle};
+    timeMove(moves[id]);
+    kits[kind].air={...kits[base].air,forward:id};
+  }
   function strike(label,frames,box,dmg,base,growth,angle,extra={}){
     return {label,frames,box,dmg,base,growth,angle,...extra};
   }

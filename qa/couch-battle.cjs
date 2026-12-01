@@ -37,7 +37,7 @@ test('four pads join separate seats, can switch dogs and release seats to keyboa
   assert(table.canStart([]));assert.deepEqual(table.lineup().map(s=>s.name),['Birch','Ash','CPU 3','CPU 4']);
   table.setSource(0,'off');table.setSource(1,'off');assert(!table.canStart([]));
 });
-test('a couch CPU keeps fighting after the first player is out, on either large map',()=>{
+test('a couch CPU keeps fighting after the first player is out, on every large map',()=>{
   const table=new CouchTable();table.setSource(1,'cpu');table.setSource(2,'cpu');table.setSource(3,'cpu');
   const seats=table.lineup();
   for(const stage of Object.keys(stages)){
@@ -48,5 +48,30 @@ test('a couch CPU keeps fighting after the first player is out, on either large 
     assert(w.end>=1&&w.end<4,'winner '+w.end+' on '+stage);
     assert.equal(w.dogs.filter(f=>f.stocks).length,1);
     assert.equal(new PackBattle(seats,stage,92,3).dogs[3].stocks,3);
+  }
+});
+
+test('Noodle earns the knot bonus only at full extension under the new rules',()=>{
+  function tug(gap,tugKnot){
+    const events=[];
+    const w=new DogFight.Battle({p1:'noodle',p2:'brisket',mode:'local',stage:'nightmail',lesson:0,minutes:0,tugKnot},
+      evt=>events.push(evt));
+    for(const [i,f] of w.dogs.entries())Object.assign(f,{x:480+gap*i,y:w.terrain[0].y,ground:0,invuln:0,stockGuard:0,face:i?-1:1});
+    for(let n=0;n<35;n++)w.step(1/60,{...DogFight.idleInput,special:n===0},DogFight.idleInput);
+    return [w.dogs[1].damage,events.includes('sweetSpot')];
+  }
+  assert.deepEqual(tug(90,true),[8,false]);assert.deepEqual(tug(162,true),[10,true]);
+  assert.deepEqual(tug(194,true),[10,true]);assert.deepEqual(tug(162,false),[8,false]);assert.deepEqual(tug(220,true),[0,false]);
+});
+test('Fern and Otis have distinct forward airs in the duel engine and on every couch stage',()=>{
+  for(const [dog,id] of [['fern','fernSlipstream'],['otis','otisBroadside']]){
+    const move=DogFight.moves[id];
+    assert.equal(DogFight.kits[dog].air.forward,id);
+    for(const stage of Object.keys(stages)){
+      const w=new PackBattle([{dog},{dog:'pip'}],stage,25),f=w.dogs[0];
+      Object.assign(f,{ground:-1,y:220,face:1});
+      for(let n=0;n<2;n++)w.frame([{...DogFight.idleInput,x:1,attack:n===0,quickAttack:true},DogFight.idleInput]);
+      assert.equal(f.attack.moveId,id);assert.equal(f.attack.dmg,move.dmg);
+    }
   }
 });

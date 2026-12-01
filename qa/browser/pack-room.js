@@ -24,13 +24,21 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
       await p.locator('[data-dog='+['fern','otis','noodle','clover'][i]+']').click();}
     const host=pages[0];await host.locator('#create').click();await host.locator('#address').waitFor();
     const code=await host.locator('#address').innerText();assert.match(code,/^[A-Z2-9]{6}$/);
-    for(const p of pages.slice(1)){await p.locator('#code').fill(root+'pack.html?room='+code);await p.locator('#join').click();await p.locator('#address').waitFor();}
+    for(const [index,p] of pages.slice(1).entries()){
+      if(index===2){
+        await p.goto(root+'pack.html?room='+code);
+        await p.locator('#roster [data-dog=fern]').waitFor();
+        await p.evaluate(()=>{const proto=DogPack.PackRollback.prototype,tick=proto.tick;proto.tick=function(...a){window.matchSample=this;return tick.apply(this,a);};});
+      }
+      else{await p.locator('#code').fill(root+'pack.html?room='+code);await p.locator('#join').click();}
+      await p.locator('#address').waitFor();
+    }
     for(const p of pages){await p.waitForFunction(()=>document.querySelectorAll('#seats li').length===4);
       assert(await p.locator('#arena').isHidden());assert.match(await p.locator('#seats').innerText(),/Tester 4 · Clover/);}
     await host.screenshot({path:'pack-select-desktop.png'});await pages[3].screenshot({path:'pack-select-phone.png',fullPage:true});
     await pages[3].locator('#leave').click();await host.waitForFunction(()=>document.querySelectorAll('#seats li').length===3);
     await pages[3].locator('#join').click();await host.waitForFunction(()=>document.querySelectorAll('#seats li').length===4);
-    await host.locator('#stage').selectOption('foundry');
+    await host.locator('#stage').selectOption('signal');
     await host.locator('#ready').click();await pages[1].waitForFunction(()=>document.querySelector('#status').textContent.includes('Fight starts'));
     await host.locator('#ready').click();
     for(const p of pages.slice(1))await p.locator('#ready').click();

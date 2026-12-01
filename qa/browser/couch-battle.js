@@ -55,6 +55,26 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.locator('#couch-pause').click();await p.locator('#back-select').click();await selectSlot(3);
     await p.locator('#couch-source').selectOption('cpu');await p.locator('#couch-start').click();
     await p.waitForFunction(()=>fight.seats[3].source==='cpu'&&fight.matchFrames>10);
+    await p.evaluate(()=>localStorage.setItem('dog-fight-3.lantern-shift.v1','2'));
+    await p.goto(root+'pack.html?story');
+    await p.locator('#take-call').waitFor();
+    assert.equal(await p.locator('#act').textContent(),'The dawn bell');
+    assert.equal(await p.locator('#dog-name').textContent(),'Noodle');
+    await p.evaluate(()=>{
+      const frame=DogPack.PackBattle.prototype.frame;
+      DogPack.PackBattle.prototype.frame=function(v){window.storyFight=this;return frame.call(this,v);};
+    });
+    await p.locator('#take-call').click();await p.locator('#film[open]').waitFor();
+    assert.equal(await p.locator('#speaker').textContent(),'Noodle');
+    await p.screenshot({path:'pack-dawn-bell.png'});await p.locator('#roll').click();
+    await p.waitForFunction(()=>window.storyFight?.matchFrames>1);
+    assert.deepEqual(await p.evaluate(()=>storyFight.dogs.map(f=>[f.skin,f.stocks])),[['noodle',3],['fern',3],['clover',3],['otis',3]]);
+    await p.evaluate(()=>{const f=storyFight.dogs[0];f.stocks=1;storyFight.knockouts([f]);});
+    await p.locator('#result[open]').waitFor();assert.equal(await p.locator('#winner').textContent(),'Out of stocks');
+    await p.locator('#rematch').click();await p.waitForFunction(()=>storyFight.dogs[0].stocks===3);
+    await p.evaluate(()=>{const rivals=storyFight.dogs.slice(1);for(const f of rivals)f.stocks=1;storyFight.knockouts(rivals);});
+    await p.locator('#result[open]').waitFor();await p.locator('#again').click();
+    await p.reload();await p.locator('#act').waitFor();assert.equal(await p.locator('#act').textContent(),'Shift complete');
     assert.deepEqual(errors,[]);
     console.log('Verified six regular fighters and four couch inputs, disconnect/resume, results, rematch and CPU substitution.');
   }finally{await browser.close();}

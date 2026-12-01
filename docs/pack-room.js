@@ -3,6 +3,7 @@
   const {roster,stages,cleanName}=window.DogPack;
   const {validCode,roomAlphabet,validInput}=window.DogOnline;
   const prefix='dogfight3-pack-1-', quickCodes=['QUCKAA','QUCKAB','QUCKAC','QUCKAD'];
+  const rulesVersion=2;
   const randomCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>roomAlphabet[n%32]).join('');
   function identity(p){
     return p && Object.hasOwn(roster,p.dog) && typeof p.name==='string' ? {dog:p.dog,name:cleanName(p.name)} : null;
@@ -23,11 +24,11 @@
       const peer=this.peer;this.peer=null;peer?.destroy();
       this.peers.clear();this.seats=[];this.deadline=0;this.code='';this.id=0;this.round=null;
     }
-    open(mode,code='',pool=0,attempt=0){
+    open(mode,code='',pool=0,attempt=0,quick=mode==='quick'){
       this.close();
       if(mode==='join'&&!validCode(code)){this.status('Enter the six letters or digits from the invite.');return;}
       const hosting=mode!=='join';
-      this.host=hosting;this.phase='connecting';this.pool=pool;
+      this.host=hosting;this.phase='connecting';this.pool=pool;this.quick=quick;
       this.code=mode==='quick'?quickCodes[pool]:code||randomCode();
       this.status(hosting?'Opening the room…':'Joining '+this.code+'…');
       let peer;
@@ -35,7 +36,8 @@
       catch{this.fail('Could not open the room connection. Try again.');return;}
       const current=()=>this.peer===peer;
       const retry=()=>{if(!current())return;
-        if(attempt<2){this.open(mode,this.code,pool,attempt+1);}
+        if(quick&&!hosting && attempt<2){this.open('quick','',pool,attempt+1,true);}
+        else if(attempt<2){this.open(mode,this.code,pool,attempt+1,quick);}
         else{const missing=this.code;this.fail('Could not reach the host. Check that their room is still open, then join again.');
           if(!hosting&&!quickCodes.includes(missing))this.events.unavailable?.(missing);}};
       this.wait=setTimeout(retry,12500);
@@ -61,6 +63,7 @@
           if(id===undefined){
             if(m[0]!=='hello')return;
             const p=identity(m[1]);
+            if(m[3]!==rulesVersion){this.send(c,['busy','Game versions differ. Reload the game on both devices']);return;}
             if(typeof m[2]!=='string'||!/^[a-f\d-]{36}$/i.test(m[2]))return;
             // A retry from the same tab can replace its own half-open seat.
             const stale=[...this.peers].find(([,link])=>link!==c && link.ticket===m[2]);
@@ -71,7 +74,7 @@
             clearTimeout(ttl);id=[1,2,3].find(i=>!this.seats.some(s=>s.id===i));this.peers.set(id,c);
             c.ticket=m[2];
             this.resetReady();this.seats.push({...p,id,ready:false});this.seats.sort((a,b)=>a.id-b.id);
-            this.send(c,['welcome',id]);this.publish();return;
+            this.send(c,['welcome',id,rulesVersion]);this.publish();return;
           }
           this.message(id,m);
         });
@@ -85,7 +88,7 @@
       });
       peer.on('error',e=>{
         if(!current())return;
-        if(e.type==='unavailable-id' && mode==='quick'){this.open('join',this.code,pool);return;}
+        if(e.type==='unavailable-id' && mode==='quick'){this.open('join',this.code,pool,attempt,true);return;}
         if(e.type==='unavailable-id' && mode==='create' && attempt<3){this.open('create','',pool,attempt+1);return;}
         if(e.type==='peer-unavailable' && !hosting && this.phase==='connecting'){
           this.clearWait();this.retryTimer=setTimeout(retry,700);return;
@@ -108,16 +111,22 @@
     dial(peer,retry){
       const c=peer.connect(prefix+this.code,{reliable:true,serialization:'json'});
       this.link=c;
-      c.on('open',()=>{if(this.peer===peer){c.heard=Date.now();this.send(c,['hello',this.person,this.ticket]);}});
+      c.on('open',()=>{if(this.peer===peer){c.heard=Date.now();this.send(c,['hello',this.person,this.ticket,rulesVersion]);}});
       c.on('data',m=>{
         if(this.peer!==peer||!Array.isArray(m))return;
         c.heard=Date.now();
         switch(m[0]){
           case 'busy':
-            if(this.code===quickCodes[this.pool] && this.pool<quickCodes.length-1)this.open('quick','',this.pool+1);
+            if(this.quick && this.pool<quickCodes.length-1)this.open('quick','',this.pool+1);
             else this.fail(m[1]+'. Try another room.');
             break;
-          case 'welcome':this.clearWait();this.id=m[1];this.phase='lobby';break;
+          case 'welcome':
+            if(m[2]!==rulesVersion){
+              if(this.quick&&this.pool<quickCodes.length-1)this.open('quick','',this.pool+1);
+              else this.fail('Game versions differ. Reload the game on both devices, then rejoin.');
+              break;
+            }
+            this.clearWait();this.id=m[1];this.phase='lobby';break;
           case 'lobby':
             if(!this.validSeats(m[1])||!Object.hasOwn(stages,m[2]))return;
             this.phase='lobby';this.seats=m[1];this.stage=m[2];this.deadline=m[3]?Date.now()+Math.max(0,Math.min(10000,m[3])):0;
@@ -128,7 +137,9 @@
         }
       });
       const lost=()=>{if(this.peer!==peer)return;if(this.phase==='connecting'){this.clearWait();this.retryTimer=setTimeout(retry,600);}
-        else this.fail('Lost contact with the host. Rejoin using the same code.');};
+        else if(this.phase==='lobby'){
+          const code=this.code;this.open('join',code,this.pool,0,false);
+        }else this.fail('Lost contact with the host. Rejoin using the same code.');};
       c.on('close',lost);c.on('error',lost);
     }
     validSeats(list){return Array.isArray(list)&&list.length>=1&&list.length<=4&&list.every(s=>identity(s)&&Number.isInteger(s.id)&&s.id>=0&&s.id<4)&&new Set(list.map(s=>s.id)).size===list.length;}
@@ -144,8 +155,11 @@
       }
       if(this.phase!=='lobby')return;
       if(m[0]==='pick' && identity(m[1])){
-        Object.assign(seat,identity(m[1]));this.resetReady();this.publish();
+        const next=identity(m[1]);
+        if(next.dog===seat.dog&&next.name===seat.name)return;
+        Object.assign(seat,next);this.resetReady();this.publish();
       }else if(m[0]==='ready' && this.seats.length>=2 && typeof m[1]==='boolean'){
+        if(seat.ready===m[1])return;
         seat.ready=m[1];
         if(!seat.ready){clearTimeout(this.clock);this.deadline=0;if(id!==0)this.seats[0].ready=false;}
         if(this.seats.every(s=>s.ready)){this.start();return;}
@@ -162,7 +176,7 @@
     }
     pick(p){this.person=identity(p)||this.person;
       if(this.phase==='lobby'){if(this.host)this.message(0,['pick',this.person]);else this.send(this.link,['pick',this.person]);}}
-    setStage(stage){if(this.host&&this.phase==='lobby'&&Object.hasOwn(stages,stage)){this.stage=stage;this.resetReady();this.publish();}}
+    setStage(stage){if(this.host&&this.phase==='lobby'&&Object.hasOwn(stages,stage)&&this.stage!==stage){this.stage=stage;this.resetReady();this.publish();}}
     ready(){const seat=this.seats.find(s=>s.id===this.id);if(!seat)return;
       if(this.host)this.message(0,['ready',!seat.ready]);else this.send(this.link,['ready',!seat.ready]);}
     start(){if(!this.host||this.phase!=='lobby'||this.seats.length<2||!this.seats[0].ready)return;

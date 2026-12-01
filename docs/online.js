@@ -16,7 +16,7 @@
   const lightFeature='light-shield-1', impactFeature='impact-tech-1', dashSmashFeature='dash-smash-1';
   const resumeFeature='resume-inputs-1';
   const aerialFeature='held-aerial-1', dropAerialFeature='drop-aerial-1';
-  const liftFeature='lift-chords-1', tiltedGrabFeature='tilted-grabs-1', ropeTipFeature='rope-tips-1';
+  const liftFeature='lift-chords-1', tiltedGrabFeature='tilted-grabs-1', ropeTipFeature='rope-tips-1', tugKnotFeature='tug-knot-1';
   const resumeChannel=channel+'-resume';
   const readyFeature='ready-seats-1';
   const tagOf=v=>typeof v==='string'?v.normalize('NFKC').replace(/[^\p{L}\p{N} ._-]/gu,'').trim().slice(0,16):'';
@@ -258,7 +258,7 @@
       this.closingHeight=false;
       this.shieldPogo=false;
       this.aimedDrive=false;
-      this.groundSpace=this.wallSpring=this.risingCatch=this.lightGuard=this.impactTech=this.dashSmash=this.heldAerials=this.dropAerials=this.liftChords=this.tiltedGrabs=this.ropeTips=false;
+      this.groundSpace=this.wallSpring=this.risingCatch=this.lightGuard=this.impactTech=this.dashSmash=this.heldAerials=this.dropAerials=this.liftChords=this.tiltedGrabs=this.ropeTips=this.tugKnot=false;
       this.code = action === 'create' ? roomCode() : code;
       this.attempts = 0;
       this.round = 0;
@@ -323,7 +323,7 @@
       });
     }
     useConnection(peer, conn, host, restoring=false, attempt=0) {
-      if (!host && !restoring) this.itemDrops=this.closingHeight=this.shieldPogo=this.aimedDrive=this.groundSpace=this.wallSpring=this.risingCatch=this.lightGuard=this.impactTech=this.dashSmash=this.heldAerials=this.dropAerials=this.liftChords=this.tiltedGrabs=this.ropeTips=false;
+      if (!host && !restoring) this.itemDrops=this.closingHeight=this.shieldPogo=this.aimedDrive=this.groundSpace=this.wallSpring=this.risingCatch=this.lightGuard=this.impactTech=this.dashSmash=this.heldAerials=this.dropAerials=this.liftChords=this.tiltedGrabs=this.ropeTips=this.tugKnot=false;
       this.pending.add(conn);
       const timeout = setTimeout(() => {
         if (this.pending.delete(conn)) conn.close();
@@ -340,8 +340,8 @@
           return conn.send(['resume',this.roomTicket,this.round,attempt,this.match.received]);
         }
         if (!host){
-          const msg=this.action === 'join' ? ['join',this.kind,this.coat,counterpickFeature,timeFeature,roomFeature,rematchFeature,dropFeature,heightFeature,pogoFeature,driveFeature,spaceFeature,resumeFeature,springFeature,catchFeature,lightFeature,impactFeature,dashSmashFeature,aerialFeature,dropAerialFeature,liftFeature,tiltedGrabFeature,ropeTipFeature] :
-            ['join',this.kind,this.coat,rematchFeature,dropFeature,heightFeature,pogoFeature,driveFeature,spaceFeature,springFeature,catchFeature,lightFeature,impactFeature,dashSmashFeature,aerialFeature,dropAerialFeature,liftFeature,tiltedGrabFeature,ropeTipFeature];
+          const msg=this.action === 'join' ? ['join',this.kind,this.coat,counterpickFeature,timeFeature,roomFeature,rematchFeature,dropFeature,heightFeature,pogoFeature,driveFeature,spaceFeature,resumeFeature,springFeature,catchFeature,lightFeature,impactFeature,dashSmashFeature,aerialFeature,dropAerialFeature,liftFeature,tiltedGrabFeature,ropeTipFeature,tugKnotFeature] :
+            ['join',this.kind,this.coat,rematchFeature,dropFeature,heightFeature,pogoFeature,driveFeature,spaceFeature,springFeature,catchFeature,lightFeature,impactFeature,dashSmashFeature,aerialFeature,dropAerialFeature,liftFeature,tiltedGrabFeature,ropeTipFeature,tugKnotFeature];
           if(this.events.playerTag)msg.push(readyFeature,{tag:tagOf(this.events.playerTag())});
           conn.send(msg);
         }
@@ -401,6 +401,7 @@
           this.dropAerials=data.includes(dropAerialFeature) && window.DogFight.validCoat(data[2]);
           this.liftChords=data.includes(liftFeature) && window.DogFight.validCoat(data[2]);
           this.tiltedGrabs=data.includes(tiltedGrabFeature) && window.DogFight.validCoat(data[2]);
+          this.tugKnot=data.includes(tugKnotFeature);
           this.ropeTips=data.includes(ropeTipFeature) && window.DogFight.validCoat(data[2]);
           this.impactTech=data.includes(impactFeature) && window.DogFight.validCoat(data[2]);
           this.shieldPogo=data.includes(pogoFeature) && window.DogFight.validCoat(data[2]);
@@ -424,6 +425,7 @@
             if (this.liftChords) reply.push(liftFeature);
             if (this.tiltedGrabs) reply.push(tiltedGrabFeature);
             if (this.ropeTips) reply.push(ropeTipFeature);
+            if (this.tugKnot) reply.push(tugKnotFeature);
             if(this.action==='create' && data.includes(resumeFeature)){
               this.roomTicket=crypto.randomUUID();
               reply.push(resumeFeature,this.roomTicket);
@@ -453,6 +455,7 @@
           this.dropAerials=data.includes(dropAerialFeature);
           this.liftChords=data.includes(liftFeature);
           this.tiltedGrabs=data.includes(tiltedGrabFeature);
+          this.tugKnot=data.includes(tugKnotFeature);
           this.ropeTips=data.includes(ropeTipFeature);
           this.shieldPogo=data.includes(pogoFeature);
           const key=data.indexOf(resumeFeature),ticket=data[key+1];
@@ -662,6 +665,7 @@
       if (this.liftChords===false) config.liftChords=false;
       if (this.tiltedGrabs===false) config.tiltedGrabs=false;
       if (this.ropeTips===false) config.ropeTips=false;
+      if (this.tugKnot===false) config.tugKnot=false;
       if(rules)Object.assign(config,{stockCount:rules.lives,minutes:rules.minutes,fetch:rules.fetch});
       if (this.timeMinutes) Object.assign(config, {timeBattle:true,minutes:this.timeMinutes});
       this.match = new RollbackMatch(this.side, round, (message) => this.send(message), config, seed,!!this.roomTicket,this.lightGuard);

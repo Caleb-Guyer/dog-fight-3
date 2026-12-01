@@ -6,16 +6,23 @@
   const read=k=>{try{return localStorage.getItem(k);}catch{return null;}};
   const write=(k,v)=>{try{localStorage.setItem(k,v);}catch{}};
   const calls=[
-    {title:'The missing lantern',dog:'fern',rival:'clover',stage:'viaduct',
-      line:'The last mail train is coming through dark. Clover has the signal lantern and a broken whistle. Race her for the right to run it across the viaduct.',
+    {title:'The missing lantern',dog:'fern',rivals:['clover'],stage:'viaduct',speaker:'Clover',
+      quote:'“Last train. One lantern. Let’s see those legs, Fern.”',
+      line:'The last mail train is coming through dark. Clover has the signal lantern and a broken whistle. Win the race for the right to carry it across the viaduct.',
       clear:'Clover hands you the lantern. Down at Lowbell, a hammer taps twice. Otis is still inside.'},
-    {title:'The last shift',dog:'fern',rival:'otis',stage:'foundry',
+    {title:'The last shift',dog:'fern',rivals:['otis'],stage:'foundry',speaker:'Otis',
+      quote:'“That fire’s been mine for thirty winters. Show me I can leave it.”',
       line:'Otis has kept the furnace burning all night. Win his three-stock shift change so he can catch the last train home.',
-      clear:'Otis banks the furnace. Fern hangs the lantern on the last carriage. For the first time all week, both dogs ride home.'}
+      clear:'Otis banks the furnace. Fern hangs the lantern on the last carriage. Both dogs ride home.'},
+    {title:'The dawn bell',dog:'noodle',rivals:['fern','clover','otis'],stage:'signal',speaker:'Noodle',
+      quote:'“I fixed the whistle. First one to ring it buys breakfast!”',
+      line:'Morning at Signal Crossing. Four dogs play the yard’s first-bell tournament. Take the whistle as Noodle in a three-stock free-for-all.',
+      clear:'Noodle rings the dawn bell. The homebound train rolls past open gates, and four bowls line the counter at the depot.'}
   ];
   const save='dog-fight-3.lantern-shift.v1',saved=Number(read(save));
-  let chapter=Number.isInteger(saved)&&saved>=0&&saved<=2?saved:0;
-  let dog=story?'fern':read('dog-fight-3.pack-dog')||'pip';if(!Object.hasOwn(roster,dog))dog='pip';
+  let chapter=Number.isInteger(saved)&&saved>=0&&saved<=calls.length?saved:0;
+  const currentAct=()=>calls[Math.min(chapter,calls.length-1)];
+  let dog=story?currentAct().dog:read('dog-fight-3.pack-dog')||'pip';if(!Object.hasOwn(roster,dog))dog='pip';
   let world=null,net=null,mine=0,seats=[],roundStage='',intro=0,last=0,debt=0,ended=false;
   const ctx=$('ring').getContext('2d'),flashes=[];
   let audio=null;
@@ -60,6 +67,10 @@
     for(const b of $('roster').children)b.setAttribute('aria-pressed',String(b.dataset.dog===dog));
     thumb($('hero'),dog,2.05);room.pick(person());
   }
+  function stagePreview(){
+    const id=story?currentAct().stage:couch?$('couch-stage').value:solo?$('solo-stage').value:room.stage;
+    if(stages[id])window.DogPack.stageTicket($('stage-ticket'),stages[id]);
+  }
   function showSelect(){
     paused=false;if($('break').open)$('break').close();
     if($('result').open)$('result').close();world=net=null;ended=false;keys.clear();touch.clear();taps.clear();keys2.clear();taps2.clear();
@@ -75,18 +86,21 @@
         const li=document.createElement('li'),label=document.createElement('span'),state=document.createElement('small'),mug=document.createElement('canvas');
         mug.width=64;mug.height=48;mug.setAttribute('aria-hidden','true');thumb(mug,s.dog,.57);
         li.style.setProperty('--tint',tints[i]);li.dataset.ready=String(s.ready);
-        label.textContent=tagFor(s,i)+' · '+roster[s.dog].name;state.textContent=s.ready?'Ready':s.id===0?'Host':'Picking';
+        label.textContent=tagFor(s,i)+' · '+roster[s.dog].name;state.textContent=(s.id===room.id?'You · ':'')+(s.ready?'Ready':s.id===0?'Host':'Picking');
         li.append(mug,label,state);$('seats').append(li);
       }
       $('address').textContent=room.code;$('stage').value=room.stage;$('stage').disabled=!room.host;
       const me=room.seats.find(s=>s.id===room.id);$('ready').disabled=room.seats.length<2;
       $('ready').textContent=me?.ready?'Cancel ready':'Ready';
     }
+    stagePreview();
     if(couch)couchPanel?.refresh();
     if(story){
-      const act=calls[Math.min(chapter,1)];$('act').textContent=chapter===2?'Shift complete':act.title;
-      $('story-copy').textContent=chapter===2?act.clear:act.line;
-      $('take-call').textContent=chapter===2?'Play again':chapter?'Fight Otis':'Fight Clover';
+      const act=currentAct(),complete=chapter===calls.length;
+      if(dog!==act.dog)choose(act.dog);
+      $('act').textContent=complete?'Shift complete':act.title;
+      $('story-copy').textContent=complete?act.clear:act.line;
+      $('take-call').textContent=complete?'Play again':act.rivals.length===1?'Fight '+roster[act.rivals[0]].name:'Fight for the dawn bell';
     }
   }
   function countdown(){
@@ -104,9 +118,12 @@
     start:(list,stage,seed,slot)=>start(list,stage,seed,slot,true)
   },person());
   for(const [id,d] of Object.entries(roster)){
-    const b=document.createElement('button'),c=document.createElement('canvas'),t=document.createElement('b');
-    c.width=88;c.height=64;b.dataset.dog=id;b.type='button';b.append(c,t);t.textContent=d.name;
-    b.onclick=()=>{if(couch){if(table.current.source==='off')table.setSource(table.edit,'cpu');table.choose(id);couchPanel.refresh();}else choose(id);};$('roster').append(b);thumb(c,id,.77);$('rival').add(new Option(d.name,id));
+    const b=document.createElement('button');
+    b.dataset.dog=id;b.type='button';b.className='roster-card';
+    b.innerHTML=window.DogArt.rosterFace(id,0);
+    b.setAttribute('aria-label','Choose '+d.name+', '+d.breed+', '+d.style);
+    b.onclick=()=>{if(couch){if(table.current.source==='off')table.setSource(table.edit,'cpu');table.choose(id);couchPanel.refresh();}else choose(id);};
+    $('roster').append(b);$('rival').add(new Option(d.name,id));
   }
   for(const [id,s] of Object.entries(stages))for(const el of [$('stage'),$('solo-stage'),$('couch-stage')])el.add(new Option(s.name,id));
   if(solo){
@@ -134,15 +151,21 @@
   $('cancel').onclick=$('leave').onclick=()=>{room.close();$('status').textContent='';showSelect();$('quick').focus();};
   $('copy').onclick=async()=>{const u=new URL('pack.html',location.href);u.searchParams.set('room',room.code);
     try{await navigator.clipboard.writeText(u.href);$('status').textContent='Invite copied.';}catch{$('status').textContent=u.href;}};
+  $('couch-stage').onchange=$('solo-stage').onchange=stagePreview;
   $('stage').onchange=e=>room.setStage(e.target.value);$('ready').onclick=()=>room.ready();
   $('spar').onclick=()=>start([person(),{dog:$('rival').value,name:'CPU'}],$('solo-stage').value,Date.now()>>>0,0,false);
   let filmTime=0;
-  $('take-call').onclick=()=>{if(chapter===2){chapter=0;write(save,0);showSelect();return;}
-    filmTime=performance.now();$('speaker').textContent=chapter===0?'Clover':'Otis';
-    $('line').textContent=chapter===0?'“Last train. One lantern. Let’s see those legs, Fern.”':'“That fire’s been mine for thirty winters. Show me I can leave it.”';
-    $('film').showModal();$('roll').focus();};
-  $('roll').onclick=()=>{const a=calls[chapter];$('film').close();
-    start([{...person(),dog:a.dog},{dog:a.rival,name:roster[a.rival].name}],a.stage,Date.now()>>>0,0,false);};
+  $('take-call').onclick=()=>{
+    if(chapter===calls.length){chapter=0;write(save,0);showSelect();return;}
+    const act=currentAct();filmTime=performance.now();$('speaker').textContent=act.speaker;
+    $('line').textContent=act.quote;$('film').showModal();$('roll').focus();
+  };
+  function storyRound(){
+    const act=currentAct();
+    const cast=[{...person(),dog:act.dog},...act.rivals.map(id=>({dog:id,name:roster[id].name}))];
+    start(cast,act.stage,crypto.getRandomValues(new Uint32Array(1))[0],0,false);
+  }
+  $('roll').onclick=()=>{$('film').close();storyRound();};
   function start(list,stage,seed,slot,network){
     seats=list.map(s=>({...s}));mine=slot;roundStage=stage;
     net=network?new PackRollback(seats,stage,seed,mine,(n,v)=>room.frame(n,v)):null;
@@ -157,17 +180,17 @@
       name.textContent=tagFor(s,i)+' · '+roster[s.dog].name;tile.style.setProperty('--tint',tints[s.slot??i]);tile.append(name,score);$('hud').append(tile);}
     document.activeElement?.blur();
   }
-  function finish(end){
+  function finish(end,storyLoss=false){
     ended=true;const win=end>=0&&end===mine;
     $('result-stage').textContent=stages[roundStage].name;
-    $('winner').textContent=end<0?'Draw':tagFor(seats[end],end)+' wins';
-    $('outcome').textContent=end<0?'The last stocks fell together.':roster[seats[end].dog].name+' · '+world.dogs[end].stocks+' stocks left';
+    $('winner').textContent=storyLoss?'Out of stocks':end<0?'Draw':tagFor(seats[end],end)+' wins';
+    $('outcome').textContent=storyLoss?currentAct().title:end<0?'The last stocks fell together.':roster[seats[end].dog].name+' · '+world.dogs[end].stocks+' stocks left';
     if(story&&win){$('outcome').textContent=calls[chapter].clear;chapter++;write(save,chapter);}
     $('again').textContent=net?(room.host?'Back to room':'Waiting for host'):story?'Back to dispatch':'Fighter select';
-    $('rematch').hidden=!couch;
+    $('rematch').hidden=!couch&&!(story&&!win);$('rematch').textContent=story?'Retry mission':'Rematch';
     $('again').disabled=!!net&&!room.host;$('result').showModal();
   }
-  $('rematch').onclick=()=>{if(!couch)return;$('result').close();launchCouch();if(ended)showSelect();};
+  $('rematch').onclick=()=>{$('result').close();if(story)storyRound();else if(couch)launchCouch();};
   function pause(){
     if(!couch||!world||ended)return;
     paused=true;debt=0;keys.clear();keys2.clear();taps.clear();taps2.clear();touch.clear();
@@ -252,8 +275,8 @@
           return input(pads.find(p=>'pad'+p.index===s.source),s.slot===1?1:0,false);
         });
         world.frame(inputs);taps.clear();taps2.clear();
-      }else{world.frame([input(pad),world.cpu(1/60)]);taps.clear();}
-      const end=net?net.known.end:world.end;if(end!==null)finish(end);
+      }else{world.frame([input(pad),...seats.slice(1).map((_,i)=>world.cpuSeat(i+1))]);taps.clear();}
+      const end=net?net.known.end:world.end;if(end!==null)finish(end);else if(story&&world.dogs[0].absent)finish(-1,true);
     }
     const canvas=$('ring'),ratio=Math.min(1,1440/Math.max(1,innerWidth)),w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
@@ -265,6 +288,10 @@
   }
   addEventListener('pagehide',()=>room.close());
   choose(dog);showSelect();
-  if(!solo&&query.has('room')){$('code').value=parseCode(query.get('room'));$('join').focus();}
+  if(!solo&&query.has('room')){
+    const code=parseCode(query.get('room'));$('code').value=code;
+    if(window.DogOnline.validCode(code))room.open('join',code);
+    else{$('status').textContent='This invite needs a six-character room code.';$('code').focus();}
+  }
   requestAnimationFrame(loop);
 })();
