@@ -9,7 +9,7 @@
       poses:{fernneutral:'pipDewclaw',fernside:'pipPounce',fernup:'pipHopper',ferndown:'pipGrassSkid',fernLance:'pipStampKick'},
       parts:{headAt:[-9,-34],bodyAt:[-11,-22],
         head:tile(`......###### ....##llLHHH## ...#clLLHHHHWW## ..#cclLLLLHWWWWW# .#cclLLLLLWWWWWWW# .#cclllLLlLWWWWWWW# .#clllLLllLWWWWWWWW# ..#cllllLLWWWWWWWWWW## ..#llllLLWWWWWWWWWWWWw### ...#lLLLWWWWWWWWWWWWwwWWW## ....#llWWWWWWWWWWWWWwwWWWWW# .....#lWWWWWWWWWWWWwwwwwww# ......#wwWWWWWWWWwww###### .......##wwWWWwww### .........########`),
-        ears:[[11,-6,tile('..### .#lLH# .#lLL# #ccll# #cCll# #ccl# .###')],[-5,-4,tile('..####### .#lLHLllC## #clLLlCC##. #ccClC##... .#Ccc#..... ..#Cl#..... ...#C#..... ....#......')]],
+        ears:[[10,-2,tile('..### .#lLH# .#lLL# #ccll# #cCll# #ccl# .###')],[1,0,tile('..####### .#lLHLllC## #clLLlCC##. #ccClC##... .#Ccc#..... ..#Cl#..... ...#C#..... ....#......')]],
         face:[[23,8,tile('.### #nn## .###')],[11,10,tile('..c.c.........# .c........####. ....######.....')]],
         tailAt:[-25,-23],tail:tile('## #w# .#w# ..#w# ...#wl# ....#wl## .....#cll## .......#clll### .........#cllll## ...........#####')}},
     otis:{id:'otis',base:'brisket',tables:palettes({B:'#88939a',b:'#697781',I:'#d8d7c9',i:'#a6afb0',W:'#f4e5c8',w:'#d4c9b5'}),
