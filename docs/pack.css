@@ -28,9 +28,14 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 #roster .mug{display:grid;place-items:center;height:54px;overflow:hidden}
 #roster .mug img{image-rendering:pixelated;width:100%;height:100%;object-fit:contain}
 #roster .card-copy{display:grid;gap:2px;min-width:0}
-#roster .card-copy strong{font:clamp(16px,1.7vw,26px)/1 Cabinet,monospace}
+#roster .card-copy strong{font:clamp(16px,1.55vw,22px)/1 Cabinet,monospace}
 #roster .card-copy small{font-size:clamp(9px,.82vw,12px);line-height:1.1}
-@media(max-width:680px){#roster .roster-card{padding:3px;gap:3px}#roster .mug{height:37px}}
+@media(min-width:681px) and (max-width:1000px){#roster{grid-template-columns:repeat(3,minmax(0,1fr))}#roster .mug{height:40px}}
+@media(max-width:680px){
+  #roster .roster-card{grid-template-columns:clamp(22px,7.6vw,38px) minmax(0,1fr);padding:3px;gap:3px}
+  #roster .mug{height:37px}
+  #roster .card-copy strong{font-size:clamp(12px,3.55vw,17px)}
+}
 
 #stage-ticket{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;opacity:.8}
 .hero::before{z-index:1;pointer-events:none;background:linear-gradient(90deg,#211e30c4,transparent 70%),linear-gradient(0deg,#211e30c4,transparent 48%)}

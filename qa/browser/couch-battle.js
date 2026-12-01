@@ -34,6 +34,13 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
       if(i>=2)await p.locator('#couch-source').selectOption('pad'+(i-2));
       await p.locator('[data-dog='+dog+']').click();await p.locator('#couch-tag').fill('Player '+(i+1));await p.locator('#couch-tag').blur();
     }
+    for(const width of [320,390,768,1280]){
+      await p.setViewportSize({width,height:width<681?844:720});
+      assert(await p.locator('#roster .card-copy strong').evaluateAll(names=>names.every(name=>{
+        const text=document.createRange();text.selectNodeContents(name);
+        return text.getBoundingClientRect().right<=name.closest('button').getBoundingClientRect().right-2;
+      })),'Fighter names fit at '+width+' pixels');
+    }
     await p.screenshot({path:'pack-couch-select.png'});
     await p.locator('#couch-stocks').selectOption('1');await p.locator('#couch-stage').selectOption('foundry');
     await p.evaluate(()=>{
