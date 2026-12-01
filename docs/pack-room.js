@@ -1,0 +1,163 @@
+(() => {
+  'use strict';
+  const {roster,stages,cleanName}=window.DogPack;
+  const {validCode,roomAlphabet,validInput}=window.DogOnline;
+  const prefix='dogfight3-pack-1-', quickCodes=['QUCKAA','QUCKAB','QUCKAC','QUCKAD'];
+  const randomCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>roomAlphabet[n%32]).join('');
+  function identity(p){
+    return p && Object.hasOwn(roster,p.dog) && typeof p.name==='string' ? {dog:p.dog,name:cleanName(p.name)} : null;
+  }
+  class PackRoom {
+    constructor(events,person,makePeer=id=>new window.Peer(id,{secure:true})){
+      this.events=events;this.person=identity(person);this.makePeer=makePeer;
+      this.peers=new Map();this.seats=[];this.stage='viaduct';this.phase='idle';this.id=0;
+    }
+    status(s){this.events.status(s);}
+    send(c,msg){if(c?.open)c.send(msg);}
+    broadcast(msg){for(const c of this.peers.values())this.send(c,msg);}
+    clearWait(){clearTimeout(this.wait);clearTimeout(this.retryTimer);}
+    close(){
+      this.phase='idle';this.clearWait();clearTimeout(this.clock);clearTimeout(this.signal);
+      const peer=this.peer;this.peer=null;peer?.destroy();
+      this.peers.clear();this.seats=[];this.deadline=0;this.code='';this.id=0;this.round=null;
+    }
+    open(mode,code='',pool=0,attempt=0){
+      this.close();
+      if(mode==='join'&&!validCode(code)){this.status('Enter the six letters or digits from the invite.');return;}
+      const hosting=mode!=='join';
+      this.host=hosting;this.phase='connecting';this.pool=pool;
+      this.code=mode==='quick'?quickCodes[pool]:code||randomCode();
+      this.status(hosting?'Opening the room…':'Joining '+this.code+'…');
+      let peer;
+      try{peer=this.peer=this.makePeer(prefix+(hosting?this.code:'guest-'+crypto.randomUUID()));}
+      catch{this.fail('Could not open the room connection. Try again.');return;}
+      const current=()=>this.peer===peer;
+      const retry=()=>{if(!current())return;
+        if(attempt<2){this.open(mode,this.code,pool,attempt+1);}
+        else this.fail('Could not reach the host. Check that their room is still open, then join again.');};
+      this.wait=setTimeout(retry,12500);
+      peer.on('open',()=>{
+        if(!current())return;
+        if(hosting){this.clearWait();this.phase='lobby';this.seats=[{...this.person,id:0,ready:false}];this.publish();}
+        else this.dial(peer,retry);
+      });
+      peer.on('connection',c=>{
+        if(!current()||!hosting){c.close();return;}
+        const ttl=setTimeout(()=>{if(![...this.peers.values()].includes(c))c.close();},8500);
+        c.on('data',m=>{
+          if(!current()||!Array.isArray(m))return;
+          let id=[...this.peers].find(([,link])=>link===c)?.[0];
+          if(id===undefined){
+            if(m[0]!=='hello')return;
+            const p=identity(m[1]);
+            if(!p || this.phase!=='lobby'||this.seats.length>=4){
+              this.send(c,['busy',this.phase==='fight'?'Match in progress':'Room full']);return;
+            }
+            clearTimeout(ttl);id=[1,2,3].find(i=>!this.seats.some(s=>s.id===i));this.peers.set(id,c);
+            this.resetReady();this.seats.push({...p,id,ready:false});this.seats.sort((a,b)=>a.id-b.id);
+            this.send(c,['welcome',id]);this.publish();return;
+          }
+          this.message(id,m);
+        });
+        const gone=()=>{clearTimeout(ttl);if(!current())return;
+          const id=[...this.peers].find(([,link])=>link===c)?.[0];if(id===undefined)return;
+          this.peers.delete(id);this.seats=this.seats.filter(s=>s.id!==id);
+          if(this.phase==='fight')this.back('A player left the fight. The room is still open.');
+          else{this.resetReady();this.publish();}
+        };
+        c.on('close',gone);c.on('error',gone);
+      });
+      peer.on('error',e=>{
+        if(!current())return;
+        if(e.type==='unavailable-id' && mode==='quick'){this.open('join',this.code,pool);return;}
+        if(e.type==='unavailable-id' && mode==='create' && attempt<3){this.open('create','',pool,attempt+1);return;}
+        if(e.type==='peer-unavailable' && !hosting && this.phase==='connecting'){
+          this.clearWait();this.retryTimer=setTimeout(retry,700);return;
+        }
+        if(this.phase==='connecting')this.fail('The room service could not connect. Try again.');
+        else if(e.type==='network'||e.type==='socket-error')this.reconnect(peer);
+      });
+      peer.on('disconnected',()=>{if(current())this.reconnect(peer);});
+      peer.on('close',()=>{if(current())this.fail('The connection closed. Open or join a room again.');});
+    }
+    reconnect(peer){
+      clearTimeout(this.signal);
+      this.signal=setTimeout(()=>{
+        if(this.peer!==peer||peer.destroyed||!peer.disconnected)return;
+        try{peer.reconnect();}catch{}
+        this.reconnect(peer);
+      },1000);
+    }
+    fail(message){this.close();this.status(message);this.events.lobby(this);}
+    dial(peer,retry){
+      const c=peer.connect(prefix+this.code,{reliable:true,serialization:'json'});
+      this.link=c;
+      c.on('open',()=>{if(this.peer===peer)this.send(c,['hello',this.person]);});
+      c.on('data',m=>{
+        if(this.peer!==peer||!Array.isArray(m))return;
+        switch(m[0]){
+          case 'busy':
+            if(this.code===quickCodes[this.pool] && this.pool<quickCodes.length-1)this.open('quick','',this.pool+1);
+            else this.fail(m[1]+'. Try another room.');
+            break;
+          case 'welcome':this.clearWait();this.id=m[1];this.phase='lobby';break;
+          case 'lobby':
+            if(!this.validSeats(m[1])||!Object.hasOwn(stages,m[2]))return;
+            this.phase='lobby';this.seats=m[1];this.stage=m[2];this.deadline=m[3]?Date.now()+Math.max(0,Math.min(10000,m[3])):0;
+            this.events.lobby(this,m[4]);break;
+          case 'start':if(this.phase==='lobby' && this.validSeats(m[1]) && m[1].length>=2 &&
+            Object.hasOwn(stages,m[2]) && Number.isSafeInteger(m[3]))this.begin(m[1],m[2],m[3]);break;
+          case 'frame':if(this.phase==='fight' && m[1]===this.round)this.events.input(m[2],m[3],m[4]);break;
+        }
+      });
+      const lost=()=>{if(this.peer!==peer)return;if(this.phase==='connecting'){this.clearWait();this.retryTimer=setTimeout(retry,600);}
+        else this.fail('Lost contact with the host. Rejoin using the same code.');};
+      c.on('close',lost);c.on('error',lost);
+    }
+    validSeats(list){return Array.isArray(list)&&list.length>=1&&list.length<=4&&list.every(s=>identity(s)&&Number.isInteger(s.id)&&s.id>=0&&s.id<4)&&new Set(list.map(s=>s.id)).size===list.length;}
+    message(id,m){
+      const seat=this.seats.find(s=>s.id===id);
+      if(!seat)return;
+      if(this.phase==='fight'){
+        if(m[0]!=='frame'||m[1]!==this.round||!Number.isSafeInteger(m[2])||!validInput(m[3],true))return;
+        const index=this.seats.indexOf(seat);
+        if(!this.events.input(index,m[2],m[3]))return;
+        for(const [other,c] of this.peers)if(other!==id)this.send(c,['frame',this.round,index,m[2],m[3]]);
+        return;
+      }
+      if(this.phase!=='lobby')return;
+      if(m[0]==='pick' && identity(m[1])){
+        Object.assign(seat,identity(m[1]));this.resetReady();this.publish();
+      }else if(m[0]==='ready' && this.seats.length>=2 && typeof m[1]==='boolean'){
+        seat.ready=m[1];
+        if(!seat.ready){clearTimeout(this.clock);this.deadline=0;if(id!==0)this.seats[0].ready=false;}
+        if(this.seats.every(s=>s.ready)){this.start();return;}
+        if(id===0 && seat.ready && !this.deadline){
+          this.deadline=Date.now()+10000;this.clock=setTimeout(()=>this.start(),10000);
+        }
+        this.publish();
+      }
+    }
+    resetReady(){clearTimeout(this.clock);this.deadline=0;for(const s of this.seats)s.ready=false;}
+    publish(note=''){
+      this.broadcast(['lobby',this.seats,this.stage,this.deadline?Math.max(1,this.deadline-Date.now()):0,note]);
+      this.events.lobby(this,note);
+    }
+    pick(p){this.person=identity(p)||this.person;
+      if(this.phase==='lobby'){if(this.host)this.message(0,['pick',this.person]);else this.send(this.link,['pick',this.person]);}}
+    setStage(stage){if(this.host&&this.phase==='lobby'&&Object.hasOwn(stages,stage)){this.stage=stage;this.resetReady();this.publish();}}
+    ready(){const seat=this.seats.find(s=>s.id===this.id);if(!seat)return;
+      if(this.host)this.message(0,['ready',!seat.ready]);else this.send(this.link,['ready',!seat.ready]);}
+    start(){if(!this.host||this.phase!=='lobby'||this.seats.length<2||!this.seats[0].ready)return;
+      const seed=crypto.getRandomValues(new Uint32Array(1))[0];
+      this.broadcast(['start',this.seats,this.stage,seed]);this.begin(this.seats,this.stage,seed);}
+    begin(seats,stage,seed){
+      clearTimeout(this.clock);this.deadline=0;this.phase='fight';this.round=seed;
+      this.events.start(seats,stage,seed,seats.findIndex(s=>s.id===this.id));
+    }
+    frame(n,v){if(this.phase!=='fight')return;
+      if(this.host)this.broadcast(['frame',this.round,0,n,v]);else this.send(this.link,['frame',this.round,n,v]);}
+    back(note=''){if(!this.host)return;this.phase='lobby';this.round=null;this.resetReady();this.publish(note);}
+  }
+  window.DogPack.PackRoom=PackRoom;
+})();

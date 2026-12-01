@@ -91,8 +91,8 @@ async function optionalModes(browser,url){
     await page.waitForFunction(()=>!!window.DogOnline);
     assert(await page.locator('#home').isVisible());
     await page.locator('#home-online').click();
-    await page.locator('#online-quick').waitFor();
-    assert.equal(await page.locator('#online-format').getAttribute('aria-pressed'),'false');
+    await page.locator('#quick').waitFor();
+    assert.equal(await page.locator('#seats li').count(),0);
 
     await page.route('**/online.js*',route=>route.abort(),{times:1});
     await page.goto(url+'?retry#online/best-of-three');

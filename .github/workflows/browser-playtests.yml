@@ -5,6 +5,30 @@ on:
 permissions:
   contents: read
 jobs:
+  four-player-rooms:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test four seats, reconnect, countdown, rollback and the Lantern Shift fights
+        run: |
+          node --test qa/pack-room.cjs
+          npm install --prefix "$RUNNER_TEMP/df3" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1 peer@1.0.2
+          export NODE_PATH="$RUNNER_TEMP/df3/node_modules"
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory docs > "$RUNNER_TEMP/pack-http.log" 2>&1 &
+          server=$!
+          node -e "require('peer').PeerServer({host:'127.0.0.1',port:9001,path:'/df3'})" > "$RUNNER_TEMP/pack-peer.log" 2>&1 &
+          signaling=$!
+          trap 'kill "$server" "$signaling"' EXIT
+          node qa/browser/pack-room.js
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: four-player-rooms
+          path: pack-*.png
+          retention-days: 3
   cup-frame-times:
     runs-on: ubuntu-24.04
     timeout-minutes: 4

@@ -88,7 +88,7 @@ async function firstPress(browser, url) {
     assert.equal(await desk.locator('#online-code').inputValue(), 'ABC234');
     await desk.locator('#online-home').click();
     await desk.locator('#home-online').click();
-    await desk.locator('#online-lobby').waitFor();
+    await desk.locator('#roster [data-dog=fern]').waitFor();
 
     await desk.route('**/arena-art.js*', route => route.abort(), {times:1});
     await desk.goto(url+'?interrupted#online/best-of-three');

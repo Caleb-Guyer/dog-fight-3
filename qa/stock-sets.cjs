@@ -351,7 +351,7 @@ async function onlineSet(browser,phoneBrowser) {
   const {page:a}=host,{page:b}=guest;
   for(const [d,key] of [[host,'q'],[guest,'v']]){
     await d.press('[data-key="jump"]');await d.page.keyboard.press(key);
-    await d.page.goto(root+'?custom-key'+(d===host?'#online/best-of-three':'#online'));await observe(d.page);
+    await d.page.goto(root+'?custom-key'+(d===host?'#online/best-of-three':'#online/duel'));await observe(d.page);
     await d.press('#online-coat');await d.press('[data-coat="2"]');
     await d.page.evaluate(()=>{
       const proto=DogOnline.OnlineSession.prototype,attach=proto.attach;
@@ -367,6 +367,7 @@ async function onlineSet(browser,phoneBrowser) {
   for(const letter of roomCode)await guest.press('[data-letter="'+letter+'"]');
   assert.equal(await b.locator('#room-digits').textContent(),roomCode);
   await guest.press('#code-join');
+  await guest.press('#room-ready');await host.press('#room-ready');
   for(const d of [host,guest])await fresh(d,1,'0–0');
   for(const d of [host,guest]){
     await d.page.waitForFunction(()=>window.observedBattle?.matchFrames>12);
@@ -514,7 +515,7 @@ async function onlineSet(browser,phoneBrowser) {
       await d.press('[data-record-drill="1"]');await d.press('#return-fight');
       assert.equal(await d.page.locator('#dialog').getAttribute('data-view'),'record-card');
     }
-    await d.page.goto(root+'?quick-coats#online');await observe(d.page);
+    await d.page.goto(root+'?quick-coats#online/duel');await observe(d.page);
     await d.press('#online-coat');await d.press(d===host?'[data-coat="3"]':'[data-coat="1"]');
   }
   await guest.press('#online-quick');await guest.press('#online-warmup');
@@ -525,6 +526,7 @@ async function onlineSet(browser,phoneBrowser) {
   assert.match(await b.locator('#online-status').innerText(),/canceled/);
   await guest.press('#online-quick');await guest.press('#online-warmup');
   await host.press('#online-quick');
+  await guest.press('#room-ready');await host.press('#room-ready');
   for(const d of [host,guest]){
     await d.page.waitForFunction(()=>window.observedBattle?.matchFrames>2);
     const side=(await d.page.locator('#match-mode').textContent()).includes('P1')?0:1;
@@ -575,7 +577,7 @@ async function timedBattles(browser,phone){
   assert.match(await local.page.locator('#match-mode').textContent(),/Solo.*Time Battle/);
   await local.page.close();
 
-  const host=await device(browser,false,'#online'), guest=await device(phone,true,'#online');
+  const host=await device(browser,false,'#online/duel'), guest=await device(phone,true,'#online/duel');
   await host.press('#online-create');await host.press('#online-warmup');
   await host.page.waitForFunction(()=>window.observedBattle?.warmupPartner==='stand');
   await host.page.evaluate(()=>signalingPeer.disconnect());
@@ -617,6 +619,7 @@ async function timedBattles(browser,phone){
   await guest.press('#open-code-pad');
   for(const letter of code)await guest.press('[data-letter="'+letter+'"]');
   await guest.press('#code-join');
+  await guest.press('#room-ready');await host.press('#room-ready');
   await p.locator('#countdown.opponent-found').waitFor();
   assert.equal(await p.locator('#dialog').evaluate(el=>el.open),false);
   for(const d of [host,guest])await expectHud(d,zero);
@@ -802,7 +805,7 @@ async function friendRules(browser,phone){
   const host=await device(browser,false,'#local/rules/stock/2/0/single/counterweights/off'), a=host.page;
   await a.locator('#rules-name').fill('Friday lifts');await host.press('#rules-save');
   const saved=await a.locator('#rules-choice').inputValue();
-  await a.goto(root+'?room#online');await observe(a);
+  await a.goto(root+'?room#online/duel');await observe(a);
   await host.press('#online-rulebook');await a.selectOption('#rules-choice',saved);
   await host.press('#rules-share');
   assert.equal(new URL(await a.locator('#rules-link').inputValue()).hash,'#online/rules/stock/2/0/single/counterweights/off');
@@ -822,7 +825,7 @@ async function friendRules(browser,phone){
   await a.waitForFunction(()=>document.querySelector('#online-review').hidden && document.querySelector('#online-invite').offsetWidth);
   assert.equal(await a.locator('#online-room-code').textContent(),code);
   await b.locator('#online-code').fill(code);await guest.press('#online-join');await b.locator('#room-ready').waitFor();
-  await host.press('#online-warmup');await a.waitForFunction(()=>window.observedBattle?.warmupPartner==='stand');
+  await host.press('#room-ready');
   assert.equal(await b.evaluate(()=>document.activeElement.id),'room-ready');
   await b.evaluate(()=>{
     window.readyPad={index:0,id:'Ready controller',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};

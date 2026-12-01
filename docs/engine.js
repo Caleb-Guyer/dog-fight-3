@@ -12838,6 +12838,7 @@
     return true;
   }
   window.DogFight = {
+    newFighter,
     cpuLevels,
     stockMinutes,
     validStockCount,validHandicap,versusRules,

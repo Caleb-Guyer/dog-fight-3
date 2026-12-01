@@ -58,8 +58,8 @@ async function observe(page,peer=false){
 }
 
 async function room(browser,phone,device,owner){
-  const host=await device(browser,false,'#online');
-  const guest=await device(phone,true,'#online');
+  const host=await device(browser,false,'#online/duel');
+  const guest=await device(phone,true,'#online/duel');
   const peers=[host,guest],holder=peers[owner],captive=peers[1-owner];
   try{
     for(const p of peers)await observe(p.page,true);
@@ -69,6 +69,7 @@ async function room(browser,phone,device,owner){
     await host.page.locator('#online-invite').waitFor();
     await guest.page.locator('#online-code').fill(await host.page.locator('#online-room-code').textContent());
     await guest.press('#online-join');
+    await guest.press('#room-ready');await host.press('#room-ready');
     for(const p of peers){
       await p.page.waitForFunction(()=>window.observedBattle?.matchFrames>24 && grabFrames.some(f=>f.tags.includes('RIVAL')));
       const ready=await p.page.evaluate(()=>({stage:observedBattle.stage,dogs:observedBattle.dogs.map(f=>[f.x,f.ground,f.invuln])}));

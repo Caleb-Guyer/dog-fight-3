@@ -1,0 +1,53 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {execFileSync}=require('node:child_process');
+if(process.env.GITHUB_ACTIONS!=='true'||process.env.RUNNER_OS!=='Linux')throw Error('Run in isolated hosted Linux.');
+const {chromium}=require('playwright-core');
+const root='http://127.0.0.1:8080/';
+(async()=>{
+  const browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim(),
+    args:['--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
+  const errors=[];
+  async function client(i,route='pack.html'){
+    const context=await browser.newContext({viewport:i===3?{width:390,height:844}:{width:1100,height:700},hasTouch:i===3});
+    const p=await context.newPage();p.setDefaultTimeout(12000);
+    p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack);});
+    await p.route('**/vendor/peerjs-1.5.5.min.js',async r=>{const res=await r.fetch();await r.fulfill({response:res,body:await res.text()+
+      "\nwindow.Peer=class extends Peer {constructor(id,o){super(id,{...o,host:'127.0.0.1',port:9001,path:'/df3',secure:false,config:{iceServers:[]}})}};"});});
+    await p.goto(root+route);await p.locator('#roster [data-dog=fern]').waitFor({state:'attached'});
+    await p.evaluate(()=>{const proto=DogPack.PackRollback.prototype,tick=proto.tick;proto.tick=function(...a){window.matchSample=this;return tick.apply(this,a);};});
+    return p;
+  }
+  try{
+    const pages=await Promise.all([0,1,2,3].map(i=>client(i)));
+    for(const [i,p] of pages.entries()){await p.locator('#tag').fill('Tester '+(i+1));
+      await p.locator('[data-dog='+['fern','otis','noodle','clover'][i]+']').click();}
+    const host=pages[0];await host.locator('#create').click();await host.locator('#address').waitFor();
+    const code=await host.locator('#address').innerText();assert.match(code,/^[A-Z2-9]{6}$/);
+    for(const p of pages.slice(1)){await p.locator('#code').fill(root+'pack.html?room='+code);await p.locator('#join').click();await p.locator('#address').waitFor();}
+    for(const p of pages){await p.waitForFunction(()=>document.querySelectorAll('#seats li').length===4);
+      assert(await p.locator('#arena').isHidden());assert.match(await p.locator('#seats').innerText(),/Tester 4 · Clover/);}
+    await host.screenshot({path:'pack-select-desktop.png'});await pages[3].screenshot({path:'pack-select-phone.png',fullPage:true});
+    await pages[3].locator('#leave').click();await host.waitForFunction(()=>document.querySelectorAll('#seats li').length===3);
+    await pages[3].locator('#join').click();await host.waitForFunction(()=>document.querySelectorAll('#seats li').length===4);
+    await host.locator('#stage').selectOption('foundry');
+    await host.locator('#ready').click();await pages[1].waitForFunction(()=>document.querySelector('#status').textContent.includes('Fight starts'));
+    await host.locator('#ready').click();
+    for(const p of pages.slice(1))await p.locator('#ready').click();
+    assert(await host.locator('#arena').isHidden());await host.locator('#ready').click();
+    for(const p of pages){await p.waitForFunction(()=>window.matchSample?.confirmed>15);
+      assert.equal(await p.locator('#hud div').count(),4);}
+    await pages[2].keyboard.down('Space');
+    try{await Promise.all(pages.map(p=>p.waitForFunction(()=>matchSample.known.dogs[2].ground<0)));}finally{await pages[2].keyboard.up('Space');}
+    await host.screenshot({path:'pack-fight.png'});
+    await pages[2].locator('#exit').click();await host.waitForFunction(()=>!document.querySelector('#select').hidden && document.querySelectorAll('#seats li').length===3);
+    await pages[1].locator('#leave').click();await host.waitForFunction(()=>document.querySelectorAll('#seats li').length===2);
+    await host.locator('#ready').click();await host.waitForFunction(()=>window.matchSample?.count===2 && matchSample.confirmed>5,{},{timeout:19000});
+    await host.locator('#exit').click();
+    const p=pages[2];await p.goto(root+'pack.html?story');await p.locator('#take-call').click();
+    await p.waitForFunction(()=>document.querySelector('#hud').textContent.includes('Clover'));await p.keyboard.press('j');await p.locator('#exit').click();
+    await p.goto(root+'pack.html?solo');await p.locator('[data-dog=otis]').click();await p.locator('#rival').selectOption('fern');await p.locator('#spar').click();
+    assert.match(await p.locator('#hud').innerText(),/Tester 3 · Otis/);
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

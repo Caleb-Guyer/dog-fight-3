@@ -110,7 +110,7 @@ async function controls(browser,phone){
   await page.keyboard.press('Escape');await is('#lobby-more');
   await choose('[data-mode=training]');await choose('#lobby-more');
   assert(await page.locator('#lobby-events').isHidden());assert(await page.locator('#lobby-tryout').isVisible());
-  await page.goto(root+'?codepad#online');
+  await page.goto(root+'?codepad#online/duel');
   await page.locator('#online-code').fill('AB');await focus('#online-code');await tap(0);await is('[data-letter=A]');
   assert.equal(await page.locator('#code-join').isDisabled(),true);
   await tap(15);await tap(0);await tap(2);await is('[data-letter=B]');
