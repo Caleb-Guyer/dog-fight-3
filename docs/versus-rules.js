@@ -975,7 +975,7 @@
   }
   function cupSelect(root,{kind,practice,progress,temporary,coatFor,back,start}){
     const {fighters}=window.DogFight;
-    const art={pip:'picnic',brisket:'nightmail',noodle:'laundry',clover:'canal'};
+    const art={pip:'picnic',brisket:'nightmail',noodle:'laundry',clover:'canal',fern:'laundry',otis:'bandstand'};
     const cards=Object.entries(fighters).map(([id,f])=>
       '<button type="button" class="cup-poster" data-cup-dog="'+id+'" style="--dog-color:'+f.color+'">'+
       '<span class="cup-portrait" aria-hidden="true"><canvas width="300" height="224"></canvas><canvas width="300" height="224"></canvas><span class="cup-role"></span></span>'+

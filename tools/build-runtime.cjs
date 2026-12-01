@@ -16,7 +16,8 @@ async function build() {
   if (!checkOnly) await fs.mkdir(output, { recursive: true });
 
   for (const name of scripts) {
-    const source = await fs.readFile(path.join(site, name), 'utf8');
+    let source = await fs.readFile(path.join(site, name), 'utf8');
+    if (name === 'engine.js') source += '\n' + await fs.readFile(path.join(site, 'roster.js'), 'utf8');
     // Art helpers and menu handlers are private. Simulation and replay code retain their function names.
     const result = await minify(source, {
       compress: { defaults: false, booleans: true, sequences: true, join_vars: true,

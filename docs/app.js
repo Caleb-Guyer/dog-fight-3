@@ -435,7 +435,7 @@
         tone(note, 78, 0.061, 0, 'triangle', 0.09);
         tone(note * 2, note, 0.032, 0.018, 'square', 0.031);
       } else if (detail.timing === 'late' && !detail.emphatic) {
-        const pitch = { pip: 410, brisket: 155, noodle: 325, clover: 510 }[detail.owner.kind];
+        const pitch = { pip: 410, brisket: 155, noodle: 325, clover: 510 }[window.DogFight.bodyType(detail.owner.kind)];
         tone(pitch, pitch * 0.63, 0.045, 0, 'triangle', 0.09);
       } else if (detail.moveId === 'pipSpeedBag') {
         const pitch = detail.owner.attack?.flurryBeat % 2 ? 215 : 270;
@@ -505,7 +505,7 @@
       tone(125, 41, 0.1, 0, 'triangle', 0.095);
       tone(110, 50, 0.045, 0.082, 'square', 0.025);
     } else if (name === 'grabCatch') {
-      const pitch = { pip: 470, brisket: 130, noodle: 315, clover: 635 }[detail.f.kind];
+      const pitch = { pip: 470, brisket: 130, noodle: 315, clover: 635 }[window.DogFight.bodyType(detail.f.kind)];
       tone(pitch * 1.25, pitch, 0.052, 0, 'square', 0.035);
       tone(pitch, pitch * 0.8, 0.065, 0.01, 'triangle', 0.06);
       if (detail.grabStyle === 'dash') tone(pitch * 0.72, pitch, 0.043, 0.027, 'triangle', 0.045);
@@ -516,7 +516,7 @@
         brisket: [145, 62, 'triangle'],
         noodle: [320, 540, 'triangle'],
         clover: [885, 610, 'sine'],
-      }[detail.f.kind];
+      }[window.DogFight.bodyType(detail.f.kind)];
       tone(start, end, 0.053, 0, wave, wave === 'square' ? 0.033 : 0.085);
       tone(end * 0.7, end * 0.45, 0.055, 0.009, 'triangle', 0.068);
     } else if (name === 'blastThreat') {
@@ -569,7 +569,7 @@
       tone(590, 740, 0.065, 0, 'triangle', 0.08);
       tone(880, 1100, 0.105, 0.048, 'triangle', 0.062);
     } else if (name === 'smashRelease') {
-      const pitch = { pip: 400, brisket: 135, noodle: 325, clover: 540 }[detail.f.kind];
+      const pitch = { pip: 400, brisket: 135, noodle: 325, clover: 540 }[window.DogFight.bodyType(detail.f.kind)];
       tone(pitch, pitch * 0.52, 0.075, 0, 'triangle', 0.05 + detail.f.attack.power * 0.04);
     } else if (name === 'shieldPoke') {
       tone(1060, 580, 0.055, 0.018, 'triangle', 0.11);
@@ -860,7 +860,7 @@
     $('lobby-coat').setAttribute('aria-label','Choose coat for ' + labelFor(editing) + ' ' + fighters[chosen].name +
       ', currently ' + coatNames[chosen][lobbyCoat(editing)]);
     $('cpu-level').hidden = settings.mode !== 'solo';
-    $('pack-solo').hidden=settings.mode!=='solo';
+    $('couch-battle').hidden=settings.mode==='training';
     $('tag-1').parentElement.hidden=settings.mode!=='local';
     $('event-matches').hidden=settings.mode!=='solo';
     $('lobby-events').hidden=settings.mode==='training';
@@ -4207,23 +4207,23 @@
     SoloEvents:'solo-events.js?v=impact-tech-1',
     PracticeFeedback:'practice-feedback.js?v=first-hit-1', DogOnline:'online.js?v=pack-rooms-1',
     LessonGuide:'lesson-guide.js?v=button-check-1',
-    YardScore:'score.js?v=stage-music-1',
+    YardScore:'score.js?v=shared-roster-1',
     StageMusic:'stage-music.js?v=1',
     RecoveryCoach:'recovery-coach.js?v=cup-fall-1', MatchReview:'match-review.js?v=cup-scorecard-1',
-    StockCall:'stock-call.js?v=finish-call-1', BellBreak:'bell-break.js?v=course-pause-1',
+    StockCall:'stock-call.js?v=finish-call-1', BellBreak:'bell-break.js?v=shared-roster-1',
     FightCamera:'fight-camera.js?v=recovery-inset-1',
     FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
     PadFeedback:'pad-feedback.js?v=depot-duo-1',StickCalibration:'stick-calibration.js?v=1',CouchControllers:'couch-controllers.js?v=1',
     PlayerProfiles:'player-profiles.js?v=rumble-1',
-    VersusRulebook:'versus-rules.js?v=pack-rooms-1',
+    VersusRulebook:'versus-rules.js?v=shared-roster-1',
     PackRelay:'pack-relay.js?v=versus-2',
-    WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=arena-board-1',
+    WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=shared-roster-1',
     ComboLab:'combo-lab.js?v=rope-tip-1', FinishTools:'finish-tools.js?v=cup-defense-1',
-    MoveGuide:'move-guide.js?v=rope-tip-1', FighterSchool:'fighter-lessons.js?v=rope-tip-1',
+    MoveGuide:'move-guide.js?v=shared-roster-1', FighterSchool:'fighter-lessons.js?v=shared-roster-1',
     DispatchCovers:'dispatch-covers.js?v=disc-range-1', DispatchFilm:'dispatch-film.js?v=film-area-1',
     DispatchActors:'dispatch-actors.js?v=missions-1', YardArt:'yard-art.js?v=letter-lift-1',
     DispatchBridge:'dispatch-bridge.js?v=missions-1', DispatchRun:'dispatch-run.js?v=stock-share-1', DispatchView:'dispatch-view.js?v=cup-intro-1',
-    ParcelPunt:'parcel-punt.js?v=1', DispatchSuspend:'dispatch-suspend.js?v=cup-save-1', PracticeDirectory:'practice-directory.js?v=training-topics-1',
+    ParcelPunt:'parcel-punt.js?v=shared-roster-1', DispatchSuspend:'dispatch-suspend.js?v=cup-save-1', PracticeDirectory:'practice-directory.js?v=training-topics-1',
   };
   const dispatchLoads=new Map();
   let versusStylesheet, versusStyled=false;
@@ -4232,7 +4232,7 @@
       versusStylesheet=new Promise((resolve,reject)=>{
         const link=document.createElement('link');
         link.rel='stylesheet';
-        link.href='./versus-select.css?v=first-play-1';
+        link.href='./versus-select.css?v=shared-roster-1';
         link.onload=()=>{versusStyled=true;resolve();};
         link.onerror=()=>{
           link.remove();versusStylesheet=null;
@@ -4933,6 +4933,7 @@
   document.querySelector('.mode-rack').onclick = (e) => {
     const b = e.target.closest('[data-enter-mode]');
     if (!b) return;
+    if(b.dataset.enterMode==='local'){location.href='./pack.html?local';return;}
     settings.mode = b.dataset.enterMode;
     editing = 0;
     save();
@@ -6665,7 +6666,7 @@
       showHome(false);showMatchup(hash,'shared');
     }else if(hash==='#arcade/disc-range'){
       waitForDispatch('Disc Range',()=>loadDispatch('FighterSchool'),()=>startFighterLesson('clover',-2,true),()=>showHome());
-    }else if(/^#(solo|local)\/tryouts(?:\/(pip|brisket|noodle|clover))?$/.test(hash)){
+    }else if(/^#(solo|local)\/tryouts(?:\/(pip|brisket|noodle|clover|fern|otis))?$/.test(hash)){
       settings.mode=hash.startsWith('#local')?'local':'solo';editing=0;toLobby();openTryout(form);
     }else if(/^#online\/rules(?:\/|$)/.test(hash)){
       showOnline('','',()=>openRulebook(hash));
@@ -6701,7 +6702,7 @@
       bellSheet(arena || 'pip');
     } else if (hash==='#arcade/last-stock') {
       showHome(false);cupPractice=new Map();cupSheet('pip');
-    } else if (/^#arcade\/(pip|brisket|noodle|clover)\/relay\/[23]$/.test(hash)) {
+    } else if (/^#arcade\/(pip|brisket|noodle|clover|fern|otis)\/relay\/[23]$/.test(hash)) {
       showHome(false);cupSheet(arena);
     } else if (hash === '#arcade' || (hash === '#arcade/'+arena && Object.hasOwn(cup.courses,arena))) {
       showHome(false);
@@ -6745,7 +6746,7 @@
       document.querySelector('[data-do=rehearse]').focus();
     } else if (hash === '#solo/runoff-trump') {
       startRunoffFight('left','pip','brisket','nightmail','original');
-    } else if (/^#solo\/(?:ledge-trap|guard-the-return)(?:\/(pip|brisket|noodle|clover)(?:\/(left|right))?)?$/.test(hash)) {
+    } else if (/^#solo\/(?:ledge-trap|guard-the-return)(?:\/(pip|brisket|noodle|clover|fern|otis)(?:\/(left|right))?)?$/.test(hash)) {
       startLedgeFight('pip',form || 'brisket',hash.split('/')[3],arena==='guard-the-return');
     } else if (hash === '#solo/under-the-table') {
       leaveOnline();
@@ -6788,11 +6789,11 @@
       const strike=form==='orbit', p1=strike?'clover':'pip',p2=strike?'pip':'clover';
       startMatch({mode:'solo',stage:'bandstand',p1,p2,coats:[savedCoat(0,p1),savedCoat(1,p2)],
         cpuLevel:'rival',stockCount:3,minutes:7,fetch:false,platformCounter:strike?'orbit':form==='guard'?'guardOrbit':true},undefined,42);
-    } else if (/^#solo\/platform-read\/(pip|brisket|noodle|clover)$/.test(hash)) {
+    } else if (/^#solo\/platform-read\/(pip|brisket|noodle|clover|fern|otis)$/.test(hash)) {
       startPerchFight(hash.split('/').pop(),'pip');
     } else if (hash==='#solo/stock-return/perch') {
       startLiftFight('brisket','pip',true);
-    } else if (/^#solo\/stock-return\/(pip|brisket|noodle|clover)$/.test(hash)) {
+    } else if (/^#solo\/stock-return\/(pip|brisket|noodle|clover|fern|otis)$/.test(hash)) {
       startLiftFight(hash.split('/').pop(),'pip');
     } else if (/^#solo\/landing-read\/(stay|through)$/.test(hash)) {
       startLandingRead(hash.split('/').pop(),'pip','brisket');
@@ -6827,7 +6828,7 @@
       afterStory = null;
       startMatch({...settings, mode:'training', p1:'pip', p2:'brisket', stage:'nightmail', fetch:false});
       drill('partner');
-    } else if (/^#training\/read-the-landing(?:\/(pip|brisket|noodle|clover))?$/.test(hash)) {
+    } else if (/^#training\/read-the-landing(?:\/(pip|brisket|noodle|clover|fern|otis))?$/.test(hash)) {
       leaveOnline();
       afterStory = null;
       startMatch({...settings,mode:'training',p1:hash.split('/')[2] || 'pip',p2:'brisket',stage:'nightmail',fetch:false});
@@ -6858,7 +6859,7 @@
       recoveryClinic(true,true,undefined,true);
     } else if (hash==='#tutorial/launch-survival') {
       recoveryClinic(false,true);
-    } else if(/^#tutorial\/recovery\/(pip|brisket|noodle|clover)$/.test(hash)){
+    } else if(/^#tutorial\/recovery\/(pip|brisket|noodle|clover|fern|otis)$/.test(hash)){
       recoveryClinic(false,false,hash.split('/')[2]);
     } else if (hash==='#tutorial/recovery' || hash==='#tutorial/recovery/wide') {
       recoveryClinic(hash.endsWith('/wide'));
@@ -6879,9 +6880,9 @@
       leaveOnline();afterStory=null;
       startMatch({...settings,mode:'training',p1:'brisket',p2:'pip',stage:'nightmail',fetch:false});
       world.setDummyDamage(60);drill('combo',false,'throwChase','diMix');
-    } else if (/^#solo\/block-the-rush(?:\/(pip|brisket|noodle|clover))?$/.test(hash)) {
+    } else if (/^#solo\/block-the-rush(?:\/(pip|brisket|noodle|clover|fern|otis))?$/.test(hash)) {
       startDashPressure(hash.split('/')[2] || 'pip','brisket','picnic','original','defend');
-    } else if (/^#(training|solo)\/dash-pressure(?:\/(pip|brisket|noodle|clover)\/(pip|brisket|noodle|clover))?$/.test(hash)) {
+    } else if (/^#(training|solo)\/dash-pressure(?:\/(pip|brisket|noodle|clover|fern|otis)\/(pip|brisket|noodle|clover|fern|otis))?$/.test(hash)) {
       const [,,p1='brisket',p2='pip']=hash.split('/');
       if(hash.startsWith('#solo'))startDashPressure(p1,p2);
       else{
@@ -7120,14 +7121,14 @@
       startMatch({...settings,mode:'training',p1:'pip',p2:'brisket',stage:'picnic',fetch:false});
       drill('air',false,'highReturn');
     }
-    else if (/^#training\/interrupted-return(?:\/(pip|brisket|noodle|clover))?$/.test(hash)) {
+    else if (/^#training\/interrupted-return(?:\/(pip|brisket|noodle|clover|fern|otis))?$/.test(hash)) {
       menuScreen('match');
       afterStory = null;
       practiceSide = 'left';
       startMatch({...settings,mode:'training',p1:hash.split('/')[2] || 'pip',p2:'noodle',stage:'nightmail',fetch:false});
       drill('air',false,'interrupted');
     }
-    else if (/^#training\/last-dodge(?:\/(pip|brisket|noodle|clover))?$/.test(hash)) {
+    else if (/^#training\/last-dodge(?:\/(pip|brisket|noodle|clover|fern|otis))?$/.test(hash)) {
       menuScreen('match');
       afterStory = null;
       practiceSide = 'left';
@@ -7146,7 +7147,7 @@
       startMatch({ ...settings, mode: 'training', p1: 'brisket', p2: 'pip', stage: 'nightmail', fetch: false });
       drill('freshness', false, 'rage');
     }
-    else if (/^#training\/sweet-spots(?:\/(pip|brisket|noodle|clover))?$/.test(hash)) {
+    else if (/^#training\/sweet-spots(?:\/(pip|brisket|noodle|clover|fern|otis))?$/.test(hash)) {
       menuScreen('match');
       afterStory = null;
       startMatch({ ...settings, mode:'training', p1:hash.split('/')[2] || 'noodle', p2:'brisket', stage:'nightmail', fetch:false });

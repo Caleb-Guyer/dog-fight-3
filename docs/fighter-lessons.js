@@ -19,6 +19,14 @@
       {title:'Fold the sail',task:'Hold Up + Special to open Disc Sail. Steer right. Release Special once you are above the deck, then land.',success:'Clover crossed the gap and folded the sail over safe ground.',keys:[['up','special'],['right']]},
     ]},
   };
+  if(window.DogFight.fighters.fern){
+  courses.fern={stage:'picnic',rival:'brisket',lessons:[
+    {title:'Needle Run',task:'Aim right and tap Special to lunge into Brisket.',success:'Needle Run caught Brisket.',keys:[['right','special']]},
+    {title:'Switchback',task:'Aim up and toward the ledge, then tap Special and land on the table.',success:'Fern carried Switchback onto the table.',keys:[['up','right','special']]}]};
+  courses.otis={stage:'nightmail',rival:'pip',lessons:[
+    {title:'Floor Shaker',task:'Aim down and tap Special. Let the shockwave catch Pip.',success:'The shockwave caught Pip.',keys:[['down','special']]},
+    {title:'Boiler Lift',task:'Aim up, tap Special, then steer right and climb onto the roof.',success:'Otis made it back to the roof.',keys:[['up','special'],['right']]}]};
+  }
   class Trial {
     constructor(index,world,placeFighters=true){
       const [f,rival]=world.dogs, deck=world.terrain[0];
@@ -26,12 +34,12 @@
       this.info=courses[f.kind].lessons[index];
       this.ticks=0;this.note='';this.started=this.done=this.missed=false;
       if(!placeFighters)return;
-      const gap={pip:62,brisket:56,noodle:110,clover:490}[f.kind];
+      const gap={pip:62,brisket:56,noodle:110,clover:490,fern:82,otis:65}[f.kind];
       const x=deck.x1+(deck.x2-deck.x1)*.32;
       for(const [i,d] of world.dogs.entries())Object.assign(d,{x:i?Math.min(deck.x2-32,x+gap):x,y:deck.y,
         ground:0,face:i?-1:1,vx:0,vy:0,invuln:0,stockGuard:0});
       if(index===1){
-        const [out,below]={pip:[95,64],brisket:[50,95],noodle:[128,84],clover:[152,24]}[f.kind];
+        const [out,below]={pip:[95,64],brisket:[50,95],noodle:[128,84],clover:[152,24],fern:[50,28],otis:[41,24]}[f.kind];
         Object.assign(f,{x:deck.x1-out,y:deck.y+below,ground:-1,jumps:0,coyote:0});
         rival.x=deck.x2-45;
       }
@@ -58,6 +66,7 @@
             if(e.owner.attack?.secondPounce)this.done=true;
             else this.note='Bounce! Tap Side + Special again now.';
           }
+          if(move==='fernside' || move==='otisdown')this.done=true;
           if(move==='brisketBrace')this.done=true;
           if(move==='noodleTug'){this.pulled=this.ticks;this.note='Rope connected. Release Special while Noodle reels Brisket in.';}
           if(this.pulled && this.ticks-this.pulled<60 && move===e.owner.kit.ground[0])this.done=true;
@@ -71,6 +80,7 @@
             this.note=this.technique?'Steer onto the table.':'Release Special. Aim up-right and press Special again.';
           }
           if(move==='brisketCannon' && f.attack.power>=.5){this.technique=true;this.note='Steer right to finish the return.';}
+          if(move==='fernup'||move==='otisup')this.technique=true;
           if(move==='noodleLasso' && f.attack.anchor)this.hooked=true;
         }
         if(name==='ledge' && this.hooked){this.technique=true;this.note='Hooked! Move right or jump to climb onto the roof.';}
@@ -114,6 +124,8 @@
     noodle:['Tap {special} to reel the rival in, then tap {attack} for a jab.','Aim up and tap {special} within lasso range. Catch the ledge and climb.'],
     clover:['Tap {special} to throw the disc. Aim after it and tap {special} again to catch it.','Aim up and hold {special} to sail. Release over the stage and land.']
   };
+  sparTips.fern=['Aim toward the rival and tap {special} to lunge.','Aim up and toward the stage and tap {special}.'];
+  sparTips.otis=['Aim down and tap {special} to cover both sides.','Rise with Up + {special}, then steer toward the ledge.'];
   class Sparring {
     constructor(world){
       this.kind=world.dogs[0].kind;
@@ -190,6 +202,11 @@
       [240,'Aim down and fire Skip Serve. Let the disc skip along the floor to reach Pip.','The skipping disc reached Pip.',['down','special']]
     ]
   };
+  directions.fern=['side','up','neutral','down'];directions.otis=['down','up','neutral','side'];
+  extraStudies.fern=[[35,'Tap Special beside the rival to tag them as you slip back.','False Start connected.',['special']],
+    [52,'Aim down and tap Special to sweep the rival.','Heel Scythe connected.',['down','special']]];
+  extraStudies.otis=[[49,'Tap Special at close range.','Dinner Gong connected.',['special']],
+    [90,'Aim right and tap Special to barrel into the rival.','Wool Bale connected.',['right','special']]];
   const airSides=['neutral','forward','back','up','down'];
   const airDirections={neutral:'',forward:'right',back:'left',up:'up',down:'down'};
   const ropeStudies={
@@ -260,24 +277,25 @@
     constructor(world){
       const [f,r]=world.dogs,deck=world.terrain[0],kind=f.kind;
       this.course=kind;this.index=4;this.id=kind+'-4';this.ticks=0;this.done=this.missed=false;
-      const [task,success]=downAirTasks[kind];
-      this.info={title:study(kind,'down-air').title,task,success,keys:kind==='pip'?[['down','attack'],['right']]:[['down','attack']]};
+      const rig=window.DogFight.bodyType(kind);
+      const [task,success]=downAirTasks[rig].map(line=>window.DogFight.fighters[kind].base ? line.replace(window.DogFight.fighters[rig].name,window.DogFight.fighters[kind].name) : line);
+      this.info={title:study(kind,'down-air').title,task,success,keys:rig==='pip'?[['down','attack'],['right']]:[['down','attack']]};
       const edge=kind==='clover',x=edge?deck.x2-18:520;
-      const gap={pip:34,brisket:54+r.stats.width,noodle:47,clover:46}[kind];
-      const height={pip:95,brisket:76,noodle:136,clover:120}[kind];
-      Object.assign(f,{x,y:deck.y-height,ground:-1,face:1,jumps:1,vx:kind==='pip'?112:0,vy:28});
-      Object.assign(r,{x:x+gap,y:deck.y-(edge?37:0),ground:edge?-1:0,face:-1,vx:0,vy:0,damage:edge?105:0,shield:kind==='pip'});
+      const gap={pip:34,brisket:54+r.stats.width,noodle:47,clover:46}[rig];
+      const height={pip:95,brisket:76,noodle:136,clover:120}[rig];
+      Object.assign(f,{x,y:deck.y-height,ground:-1,face:1,jumps:1,vx:rig==='pip'?112:0,vy:28});
+      Object.assign(r,{x:x+gap,y:deck.y-(edge?37:0),ground:edge?-1:0,face:-1,vx:0,vy:0,damage:edge?105:0,shield:rig==='pip'});
     }
     canStep(input){
       if(this.done || this.missed || !this.ticks && !(input.attack || input.tapped?.attack || input.aimStick || input.tapped?.aimStick))return false;
       this.ticks++;return true;
     }
-    partner(){return this.course==='pip'?{...idleInput,shield:true}:idleInput;}
+    partner(){return window.DogFight.bodyType(this.course)==='pip'?{...idleInput,shield:true}:idleInput;}
     contact(name,e){
       if(name==='ko' && e.f.index===0)this.missed=true;
       if(name==='pogoShield' && e.f.index===0){this.connected=true;this.note='Steer right over the shield.';}
       if(name!=='hit' || e.owner?.index!==0 || e.f?.index!==1 || e.moveId!==e.owner.kit.air.down)return;
-      if(this.course==='brisket')this.done=!!e.owner.attack?.landed;
+      if(window.DogFight.bodyType(this.course)==='brisket')this.done=!!e.owner.attack?.landed;
       if(this.course==='noodle')this.done=e.f.vy<0;
       if(this.course==='clover' && e.meteor){this.connected=true;this.note='Let Clover land on the roof.';}
     }
@@ -285,8 +303,8 @@
       if(this.done || this.missed)return;
       const [f,r]=world.dogs;
       if(f.ground>=0){
-        if(this.connected && (this.course==='clover' || this.course==='pip' && f.x>r.x))this.done=true;
-        else if(!f.attack || this.course!=='brisket')this.missed=true;
+        if(this.connected && (this.course==='clover' || window.DogFight.bodyType(this.course)==='pip' && f.x>r.x))this.done=true;
+        else if(!f.attack || window.DogFight.bodyType(this.course)!=='brisket')this.missed=true;
       }
       if(this.ticks>=150 && !this.done)this.missed=true;
     }
@@ -539,6 +557,10 @@
   // Durations are in fight frames. A short hold before each new input lets the
   // viewer read the cue without changing the timing between real inputs.
   const examples={
+    'fern-0':[[1,'right special','Lunge toward Brisket.'],[110,'','Watch for the hit.']],
+    'otis-0':[[1,'down special','Stamp beside Pip.'],[110,'','Let the shockwave reach him.']],
+    'fern-1':[[1,'up right special','Aim Switchback toward the table.'],[150,'right','Steer over the edge.']],
+    'otis-1':[[1,'up right special','Fire Boiler Lift from below the roof.'],[150,'right','Steer onto the roof.']],
     move:[[120,'right','Hold right until Pip reaches the middle of the roof.']],
     platform:[[16,'jump','Hold Jump to rise through the bench.'],[4,'','Release Jump while Pip is rising.'],
       [1,'jump','Press Jump again in the air.'],[90,'','Let Pip land on the bench.']],
@@ -581,7 +603,7 @@
         [8,'right smash','Start a level Line Drive.'],[55,'','Release Smash for the level plate.'],
         [3,'right smash','Start the next charge facing right.'],[44,'right up smash','Hold Up with Right to lift the throw.'],[65,'','Release for the far plate.'],
         [3,'right smash','Start a third Line Drive.'],[18,'right down smash','Add Down while charging.'],[90,'','Release for the low plate.']
-      ]:index==='4'?[[1,'down attack',downAirTasks[kind][0]],[150,kind==='pip'?'right':'',kind==='pip'?'Carry the bounce past Brisket.':'Watch where the attack connects.']]:
+      ]:index==='4'?[[1,'down attack',downAirTasks[window.DogFight.bodyType(kind)][0]],[150,window.DogFight.bodyType(kind)==='pip'?'right':'',window.DogFight.bodyType(kind)==='pip'?'Carry the bounce past Brisket.':'Watch where the attack connects.']]:
         this.shuttle?[[600,'right','Run to the gold post.'],[600,'left','Reverse and run across the start line.']]:
         extra?[[1,extra[3].join(' '),extra[1]],[180,'','Release the controls and watch the exchange.']]:examples[id];
       this.cues=sequence.map(([frames,chord,caption])=>{
