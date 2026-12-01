@@ -4207,23 +4207,23 @@
     SoloEvents:'solo-events.js?v=impact-tech-1',
     PracticeFeedback:'practice-feedback.js?v=first-hit-1', DogOnline:'online.js?v=pack-rooms-1',
     LessonGuide:'lesson-guide.js?v=button-check-1',
-    YardScore:'score.js?v=stage-music-1',
+    YardScore:'score.js?v=shared-roster-1',
     StageMusic:'stage-music.js?v=1',
     RecoveryCoach:'recovery-coach.js?v=cup-fall-1', MatchReview:'match-review.js?v=cup-scorecard-1',
-    StockCall:'stock-call.js?v=finish-call-1', BellBreak:'bell-break.js?v=course-pause-1',
+    StockCall:'stock-call.js?v=finish-call-1', BellBreak:'bell-break.js?v=shared-roster-1',
     FightCamera:'fight-camera.js?v=recovery-inset-1',
     FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
     PadFeedback:'pad-feedback.js?v=depot-duo-1',StickCalibration:'stick-calibration.js?v=1',CouchControllers:'couch-controllers.js?v=1',
     PlayerProfiles:'player-profiles.js?v=rumble-1',
-    VersusRulebook:'versus-rules.js?v=pack-rooms-1',
+    VersusRulebook:'versus-rules.js?v=shared-roster-1',
     PackRelay:'pack-relay.js?v=versus-2',
-    WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=arena-board-1',
+    WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=shared-roster-1',
     ComboLab:'combo-lab.js?v=rope-tip-1', FinishTools:'finish-tools.js?v=cup-defense-1',
-    MoveGuide:'move-guide.js?v=rope-tip-1', FighterSchool:'fighter-lessons.js?v=rope-tip-1',
+    MoveGuide:'move-guide.js?v=shared-roster-1', FighterSchool:'fighter-lessons.js?v=shared-roster-1',
     DispatchCovers:'dispatch-covers.js?v=disc-range-1', DispatchFilm:'dispatch-film.js?v=film-area-1',
     DispatchActors:'dispatch-actors.js?v=missions-1', YardArt:'yard-art.js?v=letter-lift-1',
     DispatchBridge:'dispatch-bridge.js?v=missions-1', DispatchRun:'dispatch-run.js?v=stock-share-1', DispatchView:'dispatch-view.js?v=cup-intro-1',
-    ParcelPunt:'parcel-punt.js?v=1', DispatchSuspend:'dispatch-suspend.js?v=cup-save-1', PracticeDirectory:'practice-directory.js?v=training-topics-1',
+    ParcelPunt:'parcel-punt.js?v=shared-roster-1', DispatchSuspend:'dispatch-suspend.js?v=cup-save-1', PracticeDirectory:'practice-directory.js?v=training-topics-1',
   };
   const dispatchLoads=new Map();
   let versusStylesheet, versusStyled=false;
@@ -4232,7 +4232,7 @@
       versusStylesheet=new Promise((resolve,reject)=>{
         const link=document.createElement('link');
         link.rel='stylesheet';
-        link.href='./versus-select.css?v=first-play-1';
+        link.href='./versus-select.css?v=shared-roster-1';
         link.onload=()=>{versusStyled=true;resolve();};
         link.onerror=()=>{
           link.remove();versusStylesheet=null;

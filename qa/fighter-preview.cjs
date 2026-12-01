@@ -4,7 +4,7 @@ global.window={matchMedia:()=>({matches:false}),ArenaArt:{draw(){}}};
 global.document={createElement:()=>({getContext:()=>({
   createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){},
 })})};
-for(const file of ['engine','fighters-art','render'])require('../docs/'+file+'.js');
+for(const file of ['engine','roster','fighters-art','render'])require('../docs/'+file+'.js');
 const {arenas,stageForms,fighters,kits,moves}=window.DogFight;
 
 // Capture the destination of each actual trimmed sprite on the two podiums.

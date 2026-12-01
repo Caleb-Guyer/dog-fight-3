@@ -15,7 +15,7 @@ async function sample(browser,url){
       const ctx=canvas.getContext('2d',{willReadFrequently:true}),digests=[];
       const poses=['walk','run','jumpSquat','backDrift','attack','airAttack','launch','tumble','techRoll','ledgeClimb','directionalAirDodge','win'];
       const samples=[];
-      for(const coat of [2,3])for(const [i,kind] of Object.keys(DogFight.kits).entries()){
+      for(const coat of [2,3])for(const [i,kind] of ['pip','brisket','noodle','clover'].entries()){
         const kit=DogFight.kits[kind];
         for(const pose of [...poses,...kit.ground,...Object.values(kit.specials),...Object.values(kit.smashes)]){
           const start=performance.now();

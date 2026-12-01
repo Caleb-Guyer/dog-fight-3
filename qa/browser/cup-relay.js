@@ -63,7 +63,7 @@ async function play(browser,device){
       const alt=b.getContext('2d').getImageData(0,0,b.width,b.height).data;
       return [base.some((value,i)=>value!==alt[i]),getComputedStyle(b).animationName!=='none'];
     }));
-    assert.deepEqual(moving,[[true,true],[true,false],[true,false],[true,false]]);
+    assert.deepEqual(moving,[[true,true],[true,false],[true,false],[true,false],[true,false],[true,false]]);
     assert.equal(await stored(),null);
     if(touch){await pip.tap();assert(await cards.isVisible());await choose(action('cup-start'));}
     else if(pad)await padPress(0);

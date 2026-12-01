@@ -20,7 +20,7 @@ async function build() {
     if (name === 'engine.js') source += '\n' + await fs.readFile(path.join(site, 'roster.js'), 'utf8');
     // Art helpers and menu handlers are private. Simulation and replay code retain their function names.
     const result = await minify(source, {
-      compress: { defaults: false, conditionals: true, if_return: true, loops: true, booleans: true, sequences: true, join_vars: true,
+      compress: { defaults: false, booleans: true, sequences: true, join_vars: true,
         comparisons: true, evaluate: true, properties: true, computed_props: true, dead_code: true, unused: true, arrows: true,
         reduce_vars: true, collapse_vars: true, hoist_props: true },
       mangle: true,

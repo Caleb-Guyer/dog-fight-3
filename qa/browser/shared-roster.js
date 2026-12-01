@@ -16,7 +16,7 @@ async function play(browser,profile,viewport){
     const ready=i=>press('[data-seat="'+i+'"] [data-action=lock]');
     await page.goto(root+'#local');await press('#pick-together');
     await page.locator('#couch-grid [data-choice=clover]').waitFor();
-    assert.deepEqual(await page.locator('#couch-grid strong').allTextContents(),['Pip','Brisket','Noodle','Clover']);
+    assert.deepEqual(await page.locator('#couch-grid strong').allTextContents(),['Pip','Brisket','Noodle','Clover','Fern','Otis']);
     await choose('noodle');await press('[data-target="1"]');await choose('noodle');
     assert.deepEqual(await page.locator('[data-choice=noodle] [data-chip]').allTextContents(),['P1','P2']);
     await press('[data-seat="1"] [data-action=coat]');await ready(0);

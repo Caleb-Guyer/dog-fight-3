@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 global.window = {};
-for (const file of ['engine','arcade','dispatch-script','dispatch-run'])
+for (const file of ['engine','roster','arcade','dispatch-script','dispatch-run'])
   require('../docs/'+file+'.js');
 const {DogFight,DispatchRun,DispatchScript,YardCup:cup} = window;
 const ticket = ({active}) => ({id:active.id,retries:active.retries,round:active.wins.length});
@@ -131,7 +131,9 @@ test('saved Cup replays reproduce the recovery their CPU used, including old mis
 
 test('every route has all three rivals in three-stock fights on playable arena forms',()=>{
   for (const [p1,course] of Object.entries(cup.courses)) {
-    assert.deepEqual(course.bouts.map(b=>b[0]).sort(),Object.keys(DogFight.fighters).filter(k=>k!==p1).sort());
+    const rivals=course.bouts.map(b=>b[0]);
+    assert.equal(new Set(rivals).size,3);
+    assert(rivals.every(k=>k!==p1 && Object.hasOwn(DogFight.fighters,k)));
     for (const [i,[p2,stage,form]] of course.bouts.entries()) {
       const w=new DogFight.Battle({mode:'solo',p1,p2,stage,form,cpuLevel:cup.levels[i]},undefined,DogFight.seededRandom(17+i*31));
       assert.equal(w.form,form);
@@ -170,7 +172,7 @@ test('every Cup fighter can defend the stamp, charge and bell using the counter 
       for(let frame=0;frame<230;frame++){
         const input={...DogFight.idleInput};
         if(defend){
-          if(move==='stamp' || (move==='charge' && kind==='brisket'))input.shield=true;
+          if(move==='stamp' || (move==='charge' && DogFight.bodyType(kind)==='brisket'))input.shield=true;
           else if(move==='charge')input.jump=(boss.phase==='windup' && boss.time>boss.duration-.08) ||
             (boss.phase==='strike' && boss.time<.2);
           else input.jump=boss.wavefront?.radius>60 && boss.wavefront.radius<155;
@@ -213,7 +215,7 @@ for(const kind of Object.keys(DogFight.fighters)) test(kind+' can defeat the fin
   for(let tick=1;tick<=8000 && !w.finished;tick++){
     const [hero,boss]=w.dogs, dx=boss.x-hero.x, face=Math.sign(dx);
     const floor=w.terrain[0], off=hero.x<floor.x1 || hero.x>floor.x2;
-    let x=Math.abs(dx)>64 || (Math.abs(dx)>3 && face!==hero.face) ? face : 0;
+    let x=Math.abs(dx)>(kind==='fern'?48:64) || (Math.abs(dx)>3 && face!==hero.face) ? face : 0;
     if(off) x=hero.x<floor.x1 ? 1 : -1;
     w.step(1/60,{...DogFight.idleInput,x,jump:off && tick%30<12,y:off?-1:0,
       special:off && !hero.jumps && tick%8<2,attack:Math.abs(dx)<139 && Math.abs(hero.y-boss.y)<75 && tick%8<2});

@@ -56,7 +56,7 @@ async function playtest(browser,mobile){
   try {
     await page.goto(root+'#sound-test');
     await page.locator('#audition-track').waitFor();
-    assert.equal(await page.locator('#audition-track option').count(),16);
+    assert.equal(await page.locator('#audition-track option').count(),18);
     assert.equal(await page.evaluate(()=>!!window.band),false);
     if(!mobile)await renderScores(page);
     await press('audition-play'); await playing('picnic');
