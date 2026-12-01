@@ -90,6 +90,7 @@
   }
   const room=new PackRoom({
     status:s=>{$('status').textContent=s;showSelect();},
+    unavailable:code=>{$('duel').href='./index.html#room/'+code;$('duel').textContent='Try '+code+' in Duel rules';},
     lobby:(r,note)=>{showSelect();if(r.phase==='lobby'){
       $('status').textContent=note||(r.seats.length===1?'Share the invite to fill up to four places.':r.host?'Ready starts a 10-second countdown. All ready starts now.':'Pick your dog, then ready up.');
       countdown();}},
@@ -112,7 +113,9 @@
   $('create').onclick=()=>room.open('create');$('quick').onclick=()=>room.open('quick');
   function parseCode(v){try{v=new URL(v).searchParams.get('room')||new URL(v).hash.split('/').pop();}catch{}
     return String(v||'').trim().toUpperCase();}
-  $('join-form').onsubmit=e=>{e.preventDefault();room.open('join',parseCode($('code').value));};
+  $('join-form').onsubmit=e=>{e.preventDefault();const value=$('code').value.trim(),code=parseCode(value);
+    if(window.DogOnline.validCode(code)&&/#room\/[a-z2-9]{6}$/i.test(value)){location.href='./index.html#room/'+code;return;}
+    $('duel').textContent='Duel rules & sets';$('duel').href='./index.html#online/duel';room.open('join',code);};
   $('cancel').onclick=$('leave').onclick=()=>{room.close();$('status').textContent='';showSelect();$('quick').focus();};
   $('copy').onclick=async()=>{const u=new URL('pack.html',location.href);u.searchParams.set('room',room.code);
     try{await navigator.clipboard.writeText(u.href);$('status').textContent='Invite copied.';}catch{$('status').textContent=u.href;}};

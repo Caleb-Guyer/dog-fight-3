@@ -36,7 +36,8 @@
       const current=()=>this.peer===peer;
       const retry=()=>{if(!current())return;
         if(attempt<2){this.open(mode,this.code,pool,attempt+1);}
-        else this.fail('Could not reach the host. Check that their room is still open, then join again.');};
+        else{const missing=this.code;this.fail('Could not reach the host. Check that their room is still open, then join again.');
+          if(!hosting&&!quickCodes.includes(missing))this.events.unavailable?.(missing);}};
       this.wait=setTimeout(retry,12500);
       peer.on('open',()=>{
         if(!current() || this.phase!=='connecting')return;

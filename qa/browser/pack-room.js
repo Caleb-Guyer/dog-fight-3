@@ -55,6 +55,8 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
       await a.waitForFunction(()=>document.querySelectorAll('#seats li').length===2);
       assert(await a.locator('#arena').isHidden());await b.locator('#ready').click();await a.locator('#ready').click();
       await Promise.all([a,b].map(p=>p.locator('#hud div').first().waitFor()));
+      await a.goto(root+'pack.html');await a.locator('#code').fill(root+'#room/ABC234');await a.locator('#join').click();
+      await a.locator('#online-join').waitFor();assert.equal(await a.locator('#online-code').inputValue(),'ABC234');
     }
     assert.deepEqual(errors,[]);
   }finally{await browser.close();}
