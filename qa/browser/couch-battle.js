@@ -15,6 +15,17 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.goto(root);await p.locator('[data-enter-mode=solo]').click();
     assert.equal(await p.locator('#roster [data-kind]').count(),6);
     await p.locator('[data-kind=fern]').click();await p.locator('[data-kind=fern][aria-pressed=true]').waitFor();
+    async function playDuel(button,kind){
+      await p.evaluate(()=>{
+        const step=DogFight.Battle.prototype.step;
+        DogFight.Battle.prototype.step=function(...args){window.selectedDog=this.dogs[0].kind;return step.apply(this,args);};
+      });
+      await p.locator(button).click();await p.waitForFunction(k=>window.selectedDog===k,kind);
+    }
+    await playDuel('#start','fern');
+    await p.goto(root+'#training');await p.locator('[data-kind=otis]').click();await playDuel('#start','otis');
+    await p.goto(root+'#arcade/fern');await p.locator('[data-cup-dog=fern]').click();
+    await playDuel('[data-do=cup-start]','fern');
     await p.goto(root);await p.locator('[data-enter-mode=local]').click();await p.locator('#couch-start').waitFor();
     assert.equal(await p.locator('#roster [data-dog]').count(),6);
     const selectSlot=i=>p.locator('#couch-slots [data-slot="'+i+'"]').click();

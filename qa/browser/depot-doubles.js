@@ -18,7 +18,7 @@ async function play(browser,profile){
     await page.clock.install({time:new Date('2030-01-01Z')});
     await page.clock.pauseAt(new Date('2030-01-01T00:00:05Z'));
     await page.goto('http://127.0.0.1:8080/'+(profile==='keyboard'?'':touch?'#local/stock-share':'#local/depot-doubles'));
-    if(profile==='keyboard'){await choose('[data-enter-mode=local]');await choose('#lobby-more');await choose('#depot-duo');}
+    if(profile==='keyboard'){await choose('[data-enter-mode=local]');await choose('#switch-mode');await choose('#lobby-more');await choose('#depot-duo');}
     await page.getByRole('heading',{name:'Bell Depot doubles'}).waitFor();
     if(touch)assert(await page.locator('#rally-options').evaluate(el=>el.open));
     const progress=()=>page.evaluate(()=>DispatchScript.chapters.map(c=>localStorage.getItem(c.saveKey)));

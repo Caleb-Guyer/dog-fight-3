@@ -31,7 +31,7 @@ async function controllers(browser) {
   const phase=()=>page.locator('#couch-phase').textContent();
   try{
     await page.goto(root);assert.equal(await page.evaluate(()=>!!window.CouchSelect),false);
-    await press('[data-enter-mode=local]');await press('#pick-together');
+    await press('[data-enter-mode=local]');await press('#switch-mode');await press('#pick-together');
     assert.match(await page.locator('[data-seat="1"] [data-device]').textContent(),/Pad 1/);
     await pad(0,[9]);assert(await page.locator('.couch-help[open]').isVisible());
     assert.match(await page.locator('[data-keys="0"]').innerText(),/Q ready/);
@@ -115,7 +115,7 @@ async function reconnectInFight(browser) {
       Object.defineProperty(navigator,'getGamepads',{value:()=>pads});
     });
     await clock(page);await page.goto(root);
-    await page.locator('[data-enter-mode=local]').click();
+    await page.locator('[data-enter-mode=local]').click();await page.locator('#switch-mode').click();
     await page.evaluate(()=>{
       const step=DogFight.Battle.prototype.step;
       DogFight.Battle.prototype.step=function(dt,a,b){

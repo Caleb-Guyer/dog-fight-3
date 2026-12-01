@@ -26,7 +26,7 @@ async function renderScores(page){
     }
     return levels;
   });
-  assert.equal(levels.length,16);
+  assert.equal(levels.length,18);
   for(const [id,peak,rms,tail] of levels){
     assert(peak>.04 && peak<.94 && rms>.009 && tail<.0001,[id,peak,rms,tail].join('/'));
   }
