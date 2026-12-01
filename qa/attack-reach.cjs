@@ -32,6 +32,44 @@ function swing(world,options={}){
   }
   return miss;
 }
+test('the rope touches each rival at full extension on either side, misses beyond it and preserves original replay contacts',()=>{
+  const {moves,smashes}=window.DogFight;
+  for(const [id,move] of [['noodleKnotPoke',moves.noodleKnotPoke],['noodleLeadSnap',smashes.noodleLeadSnap]]){
+    for(const kind of Object.keys(kits))for(const face of [-1,1])for(const version of [true,false]){
+      for(const range of ['inside','knot','limit','clear']){
+        const world=new Battle({mode:'local',stage:'nightmail',p1:'noodle',p2:kind,fetch:false},undefined,seededRandom(42));
+        if(!version){
+          const archive=new Battle({mode:'local',stage:'nightmail',p1:'noodle',p2:kind,fetch:false,ropeTips:false},undefined,seededRandom(42));
+          world.copyFightFrom(archive);
+        }
+        const [f,r]=world.dogs,limit=move.box[0]+move.box[2]+r.stats.width;
+        const distance={inside:move.box[0],knot:move.sweetSpot.box[0],limit,clear:limit+.1}[range];
+        for(const [i,dog] of world.dogs.entries())Object.assign(dog,{x:560+i*distance*face,y:world.terrain[0].y,ground:0,face:i?-face:face});
+        for(let n=0;n<40;n++)world.step(tick,{...idleInput,quickAttack:true,aimStick:n===0,tiltMode:id==='noodleKnotPoke',smashX:n===0?face:0},idleInput);
+        const sweet=range==='knot' || range==='limit' && version;
+        assert.equal(r.damage,range==='clear'?0:move.dmg+(sweet?move.sweetSpot.bonus:0),[id,kind,face,version,range].join('/'));
+      }
+    }
+  }
+});
+
+test('Noodle move films and playable trials score the part of the rope that really connected',()=>{
+  require('../docs/fighter-lessons.js');
+  for(const [side,base,tip] of [['knot-poke',5,7],['lead-snap',11,16]])for(const close of [true,false]){
+    const demo=new window.FighterSchool.Demonstration('noodle',side,0,null,false,close);
+    while(!demo.ended)demo.step();
+    assert(demo.trial.done);
+    assert.equal(demo.battle.dogs[1].damage,close?base:tip);
+    assert.equal(demo.trial.info.success,(close?'Middle of the rope':'Knot')+' hit for '+(close?base:tip)+'%.');
+    const changed=new window.FighterSchool.Demonstration('noodle',side,0,null,false,close);
+    const [f,r]=changed.battle.dogs;
+    r.x=f.x+(close?(side==='knot-poke'?146:196):70);
+    while(!changed.ended)changed.step();
+    assert(changed.trial.missed);
+    assert.match(changed.trial.info.miss,close?/Try it closer/:/Leave more space/);
+  }
+});
+
 test('a real miss shows the closest active contact boxes and a successful second attempt keeps playing',()=>{
   for(const kind of Object.keys(kits)){
     const world=setup(kind), [dog,rival]=world.dogs;

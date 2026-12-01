@@ -33,19 +33,20 @@ test('Second Chance verifies real replies, reproduces them in a film and leaves 
   assert.equal(tools.findSecondChance(null,null).next().value,null);
 });
 function state({emit,random,...fields}) { return {fields,seed:random.state}; }
-for(const [kind,lastStock,x,move,expected] of [
-  ['pip',true,0,'Knot Poke','jump'],['brisket',true,0,'Bolt Kick','guard'],
+for(const [kind,lastStock,x,move,expected,legacy=false] of [
+  ['pip',true,0,'Knot Poke','guard'],['pip',true,0,'Knot Poke','jump',true],['brisket',true,0,'Bolt Kick','guard'],
   ['noodle',true,0,'Haymaker','guard'],['clover',true,0,'Bolt Kick','guard'],
   ['clover',false,0,'Heel Kick','guard'],['pip',true,1,'Whiplash',null],
-])test(kind+' Cup scorecard checks a playable reply to '+move,()=>{
+])test(kind+' Cup scorecard checks a playable reply to '+move+(legacy?' in an older recording':''),()=>{
   require('../docs/arcade.js');
-  const battle=new Battle({...window.YardCup.stockBout(kind,0,0),lastStockStart:lastStock},undefined,seededRandom(17));
+  const battle=new Battle({...window.YardCup.stockBout(kind,0,0),lastStockStart:lastStock,ropeTips:!legacy},undefined,seededRandom(17));
   const tape=new FinishTape(true),input={...idleInput,x};
   while(battle.end===null && tape.count<3000){
     tape.record(battle,input,idleInput);battle.step(dt,input,idleInput);tape.captureKnockouts(battle);
   }
   const clip=tape.knockouts.at(-1),loss=clip.losses[0],tools=window.FinishTools;
-  assert.equal(battle.end,1);assert.equal(loss.remaining,0);assert.match(loss.zone,/^(left|right|top)$/);
+  assert.equal(battle.end,1);assert.equal(loss.remaining,0);if(kind==='pip' && move==='Knot Poke' && !legacy){assert.equal(loss.zone,'bottom');assert.equal(loss.damage,132);}
+  else assert.match(loss.zone,/^(left|right|top)$/);
   const card=structuredClone(battle.matchCard),seed=battle.random.state;
   function search(label){
     const steps=tools.cupDefense(clip.tape,label);

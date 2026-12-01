@@ -220,6 +220,7 @@ async function play(browser, kind, url='http://127.0.0.1:8080/') {
   assert.deepEqual(errors,[]);
   await page.close();
   console.log('::notice title=Full Cup run::'+kind+' '+JSON.stringify(rounds));
+  if(kind==='noodle')await require('./rope-spacing.js').ropeSpacing(browser,url);
 }
 
 if(require.main===module)(async()=>{

@@ -317,7 +317,7 @@ async function lastStockPractice(browser,device='keyboard',entry=root+'#arcade/l
     await confirm(action('cup-next'));await page.locator('#dialog').waitFor({state:'hidden'});
     await page.clock.runFor(11000);
     await checkResult('Your opponent · Round 1 Rematch Noodle');
-    assert.equal(await page.locator('.cup-result .winner p').innerText(),'Out on the left at 134.6% after Knot Poke.');
+    assert.equal(await page.locator('.cup-result .winner p').innerText(),'Fell below the stage at 132% after Knot Poke.');
     if(pad)await press(15);
     await confirm(action('cup-sheet'));
     const defense=page.getByRole('button',{name:'Defend against Knot Poke'});
@@ -327,14 +327,14 @@ async function lastStockPractice(browser,device='keyboard',entry=root+'#arcade/l
     if(pad)await defense.focus();
     await confirm(defense);
     await page.locator('#chance-guide').waitFor();
-    assert.match(await page.locator('#chance-reply').textContent(),/Jumped clear/);
+    assert.match(await page.locator('#chance-reply').textContent(),/Blocked Knot Poke/);
     assert.equal(await page.locator('#chance-back').textContent(),'Back to Cup scorecard');
     await confirm(page.locator('#chance-guide'));await page.clock.runFor(2000);
     assert.match(await page.locator('#countdown').textContent(),/^Hold /);
     if(pad){
-      await page.evaluate(()=>cupButton(0,true));await page.clock.runFor(200);await page.evaluate(()=>cupButton(0,false));
-    }else if(touch)await hold('jump',200);
-    else {await page.keyboard.down('Space');await page.clock.runFor(200);await page.keyboard.up('Space');}
+      await page.evaluate(()=>cupButton(4,true));await page.clock.runFor(200);await page.evaluate(()=>cupButton(4,false));
+    }else if(touch)await hold('shield',200);
+    else {await page.keyboard.down('l');await page.clock.runFor(200);await page.keyboard.up('l');}
     await page.clock.runFor(1800);
     assert.equal(await page.locator('#dialog-title').textContent(),'Stock saved',await page.locator('#dialog-body').innerText());
     assert.equal(await action('trial-results').textContent(),'Back to Cup scorecard');

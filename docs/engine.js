@@ -2697,6 +2697,7 @@
       if(config.heldAerials!==false)this.heldAerials=true;
       if(config.dropAerials!==false)this.dropAerials=true;
       if(config.tiltedGrabs!==false)this.tiltedGrabs=true;
+      if(config.ropeTips!==false)this.ropeTips=true;
       if(config.liftChords!==false)this.liftChords=true;
       if(config.dashSmash!==false)this.dashSmash=true;
       this.time = 0;
@@ -3296,7 +3297,7 @@
       // Copy one graph so both ends of a grab and fighter keys in hit ledgers stay linked.
       Object.assign(this, structuredClone(state));
       for(const rule of ['itemDrops','shieldPogo','aimedDrive','groundSpace','wallSpring','risingCatch',
-        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs']){
+        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips']){
         if(!(rule in state))delete this[rule];
       }
       this.random.state = random.state;
@@ -9203,15 +9204,17 @@
           if (attack.dashAttack && (rival.x - f.x) * f.face < 0) continue;
           if (attack.edge && (rival.x - attack.edge.x) * f.face < 0) continue;
           if (!overlaps && (!rival.shield && !canParry(rival) || attack.commandGrab)) continue;
-          hits.push({
-            f, rival, attack, beat, beatIndex, area,
-            face: hitFacing(rival.x),
-            bodySweet: overlaps && sweetSpotAt(f, beat, rival.x, rival.y - height * 0.52),
-            bodyPoint: overlaps && {
-              x: clamp(area.x, rival.x - rival.stats.width, rival.x + rival.stats.width),
-              y: clamp(area.y, rival.y - height * 0.92, rival.y - height * 0.12),
-            },
-          });
+          const bodyPoint = overlaps && {
+            x: clamp(area.x, rival.x - rival.stats.width, rival.x + rival.stats.width),
+            y: clamp(area.y, rival.y - height * 0.92, rival.y - height * 0.12),
+          };
+          let bodySweet = overlaps && sweetSpotAt(f, beat, rival.x, rival.y - height * 0.52);
+          // At full extension the knot can touch the near shoulder while the rival's center is beyond the rope.
+          if (!bodySweet && bodyPoint && this.ropeTips &&
+              (attack.moveId === 'noodleKnotPoke' || attack.moveId === 'noodleLeadSnap')) {
+            bodySweet = sweetSpotAt(f, beat, bodyPoint.x, bodyPoint.y);
+          }
+          hits.push({ f, rival, attack, beat, beatIndex, area, face:hitFacing(rival.x), bodyPoint, bodySweet });
         }
       }
       if (swats.length) {
