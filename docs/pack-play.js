@@ -67,9 +67,11 @@
     $('seats').replaceChildren();
     if(lobby){
       for(const [i,s] of room.seats.entries()){
-        const li=document.createElement('li'),label=document.createElement('span'),state=document.createElement('small');
+        const li=document.createElement('li'),label=document.createElement('span'),state=document.createElement('small'),mug=document.createElement('canvas');
+        mug.width=64;mug.height=48;mug.setAttribute('aria-hidden','true');thumb(mug,s.dog,.57);
+        li.style.setProperty('--tint',tints[i]);li.dataset.ready=String(s.ready);
         label.textContent=tagFor(s,i)+' · '+roster[s.dog].name;state.textContent=s.ready?'Ready':s.id===0?'Host':'Picking';
-        li.append(label,state);$('seats').append(li);
+        li.append(mug,label,state);$('seats').append(li);
       }
       $('address').textContent=room.code;$('stage').value=room.stage;$('stage').disabled=!room.host;
       const me=room.seats.find(s=>s.id===room.id);$('ready').disabled=room.seats.length<2;
@@ -83,7 +85,8 @@
   }
   function countdown(){
     if(room.phase!=='lobby')return;
-    if(room.deadline)$('status').textContent='Fight starts in '+Math.max(1,Math.ceil((room.deadline-Date.now())/1000))+'…';
+    if(room.deadline){const message='Fight starts in '+Math.max(1,Math.ceil((room.deadline-Date.now())/1000))+'…';
+      if($('status').textContent!==message)$('status').textContent=message;}
   }
   const room=new PackRoom({
     status:s=>{$('status').textContent=s;showSelect();},
