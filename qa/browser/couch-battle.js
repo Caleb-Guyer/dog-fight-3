@@ -23,8 +23,8 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
       await p.locator(button).click();await p.waitForFunction(k=>window.selectedDog===k,kind);
     }
     await playDuel('#start','fern');
-    await p.goto(root+'#training');await p.locator('[data-kind=otis]').click();await playDuel('#start','otis');
-    await p.goto(root+'#arcade/fern');await p.locator('[data-cup-dog=fern]').click();
+    await p.goto(root+'?visit=training');await p.locator('[data-enter-mode=training]').click();await p.locator('[data-kind=otis]').click();await playDuel('#start','otis');
+    await p.goto(root+'?visit=cup#arcade/fern');await p.locator('[data-cup-dog=fern]').click();
     await playDuel('[data-do=cup-start]','fern');
     await p.goto(root);await p.locator('[data-enter-mode=local]').click();await p.locator('#couch-start').waitFor();
     assert.equal(await p.locator('#roster [data-dog]').count(),6);
