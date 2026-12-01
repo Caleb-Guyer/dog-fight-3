@@ -63,6 +63,7 @@
       color: '#bb9af1',
     },
   };
+  const bodyType=kind=>fighters[kind]?.base || kind;
   const arenas = {
     picnic: {
       name: 'Picnic Table',
@@ -157,7 +158,7 @@
       const choices = {
         pip:['bandstand','laundry'], brisket:['nightmail','picnic'],
         noodle:['laundry','canal'], clover:['nightmail','canal'],
-      }[kind];
+      }[bodyType(kind)];
       return choices.find(stage => !this.games.some(game => game.stage === stage)) ||
         choices.find(stage => stage !== this.current.stage);
     }
@@ -1951,6 +1952,9 @@
     },
   };
   for (const move of [moves, specials, smashes, grabs, pummels, throws].flatMap(Object.values)) {
+    timeMove(move);
+  }
+  function timeMove(move){
     const [startup, active, recovery] = move.frames;
     move.start = startup / 60;
     move.active = active / 60;
@@ -3490,7 +3494,7 @@
       };
       const move = throws[moveId];
       // The canal gate and mail car share the picnic table's lip and blast lines.
-      const launchSpeed = (speeds[this.stage] ?? speeds.picnic)[rival.kind];
+      const launchSpeed = (speeds[this.stage] ?? speeds.picnic)[bodyType(rival.kind)];
       const percent = Math.ceil((launchSpeed * dog.stats.weight - move.base) / move.growth - move.dmg);
       const baseline = clamp(Math.round(damage ?? percent), 0, 200);
       Object.assign(rival, { x: lip - dir * (forehand ? 64 : 14), y: floor.y, face, ground });
@@ -3900,10 +3904,10 @@
         return;
       }
       if (pattern === 'sweet' || pattern === 'sweetAligned') {
-        const side = sweetAerialSide[f.kind], moveId = f.kit.air[side], move = moves[moveId];
+        const side = sweetAerialSide[bodyType(f.kind)], moveId = f.kit.air[side], move = moves[moveId];
         const aligned = pattern === 'sweetAligned';
         const [dx, dy] = aligned ? move.sweetSpot.box :
-          { pip: [12,-64], brisket: [-72,-33], noodle: [-52,-29], clover: [-62,-30] }[f.kind];
+          { pip: [12,-64], brisket: [-72,-33], noodle: [-52,-29], clover: [-62,-30] }[bodyType(f.kind)];
         const face = side === 'back' ? -dir : dir;
         const x = (floor.x1 + floor.x2 - face * dx) / 2, y = Math.min(...this.terrain.map(p => p.y)) - 40;
         Object.assign(f, {x, y, face, ground:-1, vy:-45, jumps:1});
@@ -3937,8 +3941,8 @@
       if (pattern === 'reverse' || pattern === 'wavebounce') {
         const originX = (floor.x1 + floor.x2) / 2, behind = pattern === 'reverse';
         const guardOn = !behind && shieldGrab;
-        const reach = guardOn ? { pip: 104, brisket: 55, noodle: 128, clover: 130 }[f.kind] :
-          { pip: 32, brisket: 25, noodle: 74, clover: 78 }[f.kind] + guard.stats.width;
+        const reach = guardOn ? { pip: 104, brisket: 55, noodle: 128, clover: 130 }[bodyType(f.kind)] :
+          { pip: 32, brisket: 25, noodle: 74, clover: 78 }[bodyType(f.kind)] + guard.stats.width;
         Object.assign(f, { x: originX, y: floor.y - 23, vy: -96, vx: dir * (guardOn ? f.stats.speed : f.kit.airDrift.speed),
           ground: -1, face: dir, jumps: 1 });
         Object.assign(guard, { x: originX + (behind ? -dir : dir) * reach, y: floor.y, ground,
@@ -3951,7 +3955,7 @@
         // Run-in distance and the two takeoff-relative floor marks for each dog's short hop.
         const [runIn, softMark, cleanMark] = {
           pip: [224, 95, 155], brisket: [180, 41, 76], noodle: [240, 58, 119], clover: [216, 79, 134],
-        }[f.kind];
+        }[bodyType(f.kind)];
         const gap = runIn + guard.stats.width, middle = (floor.x1 + floor.x2) / 2;
         Object.assign(guard, { x: middle + dir * gap / 2, y: floor.y, ground, face: -dir });
         Object.assign(f, { x: middle - dir * gap / 2, y: floor.y, ground, face: dir,
@@ -4363,7 +4367,7 @@
         const threshold = this.geometryStage === 'bandstand'
           ? { pip: 117, brisket: 109, noodle: 115, clover: 137 }
           : { pip: 115, brisket: 105, noodle: 108, clover: 132 };
-        this.trainingDamage = damage ?? (same ? prior.baseline : threshold[player.kind] - (rageTest ? 10 : 0));
+        this.trainingDamage = damage ?? (same ? prior.baseline : threshold[bodyType(player.kind)] - (rageTest ? 10 : 0));
         if (rageTest) player.damage = rageDamage;
       } else if (damage !== undefined) this.trainingDamage = damage;
       this.time = 0;
@@ -4541,7 +4545,7 @@
         dummy.x += shift;
       }
       const discBeat = { pip: 60, brisket: 64, noodle: 65, clover: 62 };
-      const sendAt = {disc:discBeat[player.kind], power:74, armor:79, armorGrab:69}[pattern] ?? 75;
+      const sendAt = {disc:discBeat[bodyType(player.kind)], power:74, armor:79, armorGrab:69}[pattern] ?? 75;
       this.footworkPractice = { phase: 'ready', pattern, dir, slow: pattern !== 'bait' && slow,
         mark, originalDogs, tell: 0, beat: 0, sent: false, sendAt, outcome: '' };
       if (discRole) this.footworkPractice.discRole = discRole;
@@ -5203,7 +5207,7 @@
       const floors = this.terrain.filter(p => !p.thin), floor = inward > 0 ? floors[0] : floors.at(-1);
       const lip = inward > 0 ? floor.x1 : floor.x2;
       // Put each dog's first recovery in reach of an ordinary Knot Poke on its first active frame.
-      const [gap,depth] = {pip:[105,75],brisket:[65,0],noodle:[65,25],clover:[65,75]}[f.kind];
+      const [gap,depth] = {pip:[105,75],brisket:[65,0],noodle:[65,25],clover:[65,75]}[bodyType(f.kind)];
       Object.assign(f,{x:lip-inward*gap,y:floor.y+depth,face:inward,ground:-1,jumps:0,usedDodge:true,vy:80});
       Object.assign(guard,{x:lip+inward*10,y:floor.y,ground:this.terrain.indexOf(floor),face:-inward});
     }
@@ -8907,6 +8911,14 @@
           f.vx = (command.face || f.face) * 205;
           break;
       }
+      if(id.startsWith('fern') || id.startsWith('otis')){
+        if(side==='up' || side==='side' || (side==='neutral' && id.startsWith('fern'))){
+          const velocity=id.startsWith('fern') ? {up:[320,-780],side:[590,-82],neutral:[-345,-96]} :
+            {up:[80,-880],side:[390,-155]};
+          const [x,y]=velocity[side];f.ground=-1;f.vx=x*(side==='up' ? command.face || f.face : f.face);f.vy=y;
+          a.motionLocked=true;f.cutJump=false;
+        }else if(side==='down'){f.vx=0;if(f.ground<0)f.vy=id.startsWith('otis')?790:590;}
+      }
       if (a.motionLocked || side === 'up') f.fastFall = false;
       this.emit(side === 'up' && id !== 'brisketCannon' ? 'recover' : 'special', { f, moveId: id });
     }
@@ -11073,7 +11085,9 @@
       if (f.kind === 'pip' && gap > 120) return dir;
       if (f.kind === 'brisket' && gap > 120 && gap <= 210 && height >= 85) return dir;
       if (f.kind === 'noodle') {
-        const foe = this.dogs[1-f.index], reach = (foe.x-f.x)*dir;
+        const foe = this.opponents(f)[0];
+        if(!foe)return;
+        const reach = (foe.x-f.x)*dir;
         if (foe.ground < 0 && !foe.ledge && reach > 20 && reach < 155 &&
             Math.abs(foe.y-f.y) < 35 && !protectionTime(foe)) return dir;
       }
@@ -11342,7 +11356,7 @@
     cpuSweetAerial(f, foe) {
       if (f.ground >= 0 || f.attack || f.command || f.stun || f.tumble || f.airDodge || f.ledge ||
           foe.shield || foe.ledge || protectionTime(foe)) return null;
-      const side = sweetAerialSide[f.kind], move = moves[f.kit.air[side]], t = move.start;
+      const side = sweetAerialSide[bodyType(f.kind)], move = moves[f.kit.air[side]], t = move.start;
       if (this.floorAhead(f, t) >= 0) return null;
       const y = f.y + f.vy*t + 770*f.kit.gravity*t*t;
       const landing = foe.ground < 0 ? this.floorAhead(foe,t) : foe.ground;
@@ -11962,10 +11976,8 @@
       return this.wallSpring && this.cpuLevel==='rival' && foe.ground<0 && !foe.ledge && !foe.stun &&
         Math.abs(foe.x-f.x)<125 && Math.abs(foe.y-f.y)<145;
     }
-    cpu(dt) {
-      const f = this.dogs[1],
-        foe = this.dogs[0],
-        brain = this.bot;
+    cpu(dt, f = this.dogs[1], foe = this.dogs[0]) {
+      const brain = this.bot;
       if (brain.multiGuard && f.shield && foe.attack?.second && this.secondBeatThreat(f,foe)) return {...idleInput,shield:true};
       if(this.cpuLevel==='rival' && f.attack?.specialSide==='up' && !f.prev.grab){
         const lip=this.risingLedge(f);
@@ -12838,7 +12850,7 @@
     return true;
   }
   window.DogFight = {
-    newFighter,
+    newFighter,bodyType,timeMove,
     cpuLevels,
     stockMinutes,
     validStockCount,validHandicap,versusRules,

@@ -13,7 +13,7 @@
   const parryDuration = 12 / 60;
   const shieldDropDuration = 10 / 60;
   const wallOptions = new Set(['wallTech', 'wallTechJump', 'wallBounce', 'wallKick']);
-  const chargeColors = { pip: '#ee9775', brisket: gold, noodle: '#e5b47b', clover: lilac };
+  const chargeColors = { pip: '#ee9775', brisket: gold, noodle: '#e5b47b', clover: lilac, fern:'#a9dc94', otis:'#e6b1ba' };
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const snap = (value, cell = 3) => Math.round(value / cell) * cell;
   let effectsAtlas;

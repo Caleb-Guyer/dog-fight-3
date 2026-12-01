@@ -11,7 +11,7 @@ async function play(browser,phone){
     await page.goto(root+(phone?'#moves/pip/neutral':''));
     if(!phone){
       assert.equal(await page.evaluate(()=>!!window.FighterSchool),false);
-      await press('[data-enter-mode="local"]');
+      await press('[data-enter-mode="local"]');await press('#switch-mode');
       await press('#lobby-more');await press('#lobby-moves');await press('[data-guide-section="specials"]');
       await page.route('**/fighter-lessons.js*',r=>r.abort(),{times:1});
       await press('[data-watch-special="neutral"]');await press('#dispatch-load-retry');
@@ -30,7 +30,7 @@ async function play(browser,phone){
     const bounds=await page.locator('#move-arena').boundingBox();
     assert(Math.abs(bounds.width/bounds.height-16/9)<.04);
     await press('#move-try');
-    assert.match(await page.locator('#school-count').textContent(),/Pip · Special alone/);
+    assert.match(await page.locator('#school-count').textContent(),/Pip Â· Special alone/);
     await press('#school-retry');await press('#school-example');await page.clock.runFor(3200);
     assert.equal(await cleared(),false);
     await press('#school-next');
@@ -114,9 +114,9 @@ async function downAirs(browser,device){
       await enter('[data-watch-move="land-down"]');
       await enter('#move-touchdown');assert.match(await page.locator('#move-frame').textContent(),/Touchdown \+0f/);
       const normal=await page.evaluate(k=>DogFight.moves[DogFight.kits[k].air.down].land,kind);
-      assert.match(await page.locator('#move-caption').textContent(),new RegExp('Canceled · '+Math.ceil(normal/2)+'f'));
+      assert.match(await page.locator('#move-caption').textContent(),new RegExp('Canceled Â· '+Math.ceil(normal/2)+'f'));
       await enter('#move-after');await enter('#move-touchdown');
-      assert.match(await page.locator('#move-caption').textContent(),new RegExp('Landed · '+normal+'f'));
+      assert.match(await page.locator('#move-caption').textContent(),new RegExp('Landed Â· '+normal+'f'));
       await enter('#move-play');await page.clock.runFor(2400);
       assert.match(await page.locator('#move-caption').textContent(),new RegExp('Shield up '+normal+' frames'));
       await enter('#move-try');

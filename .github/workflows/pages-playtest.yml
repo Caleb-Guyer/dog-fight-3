@@ -15,7 +15,9 @@ jobs:
       - name: Join a four-player room using the public game and public signaling
         run: |
           npm install --prefix "$RUNNER_TEMP/df3" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
-          NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/pack-room.js --public
+          export NODE_PATH="$RUNNER_TEMP/df3/node_modules"
+          node qa/browser/couch-battle.js --public
+          node qa/browser/pack-room.js --public
   live-cup:
     strategy:
       fail-fast: false

@@ -15,6 +15,10 @@
       tip:'Send a disc through the low bells. Ride the ferry or double-jump for the ones over the water.',
       marks:[[323,411],[476,411],[565,280,32],[675,201],[823,317],[961,409]]},
   };
+  if(window.DogFight.fighters.fern){
+  courses.fern={...courses.pip,name:'Whistle sprint',tip:'Dash between the baskets and aim up to reach the high bells.'};
+  courses.otis={...courses.brisket,name:'After hours',tip:'Use Boiler Lift to reach the high bells from underneath.'};
+  }
   const noRivals = [];
   const radius = 16;
   function formatTime(frames, precision = 2) {

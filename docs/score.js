@@ -96,6 +96,10 @@
     noodle:['Noodle · Long bow','reed','D3 A4 - D5 F#5 E5 D5 A5 .','D3 F#5 E5 D5 - - - - .'],
     clover:['Clover · Victory toss','bell','F2 F5 A5 C6 . A5 G5 F5 A5','F2 C6 . F5 - - - - .'],
   };
+  if(window.DogFight?.fighters.fern){
+    victories.fern=['Fern · Last whistle','reed','D3 A4 D5 F5 . A5 G5 E5 D5','D3 F5 A5 D6 - - - - .'];
+    victories.otis=['Otis · Closing bell','horn','F2 F4 . C5 A4 . Bb4 C5 F5','F2 A4 C5 F5 - - - - .'];
+  }
   for(const [kind,[title,lead,a,b]] of Object.entries(victories))
     score('win-'+kind,title,136,0,lead,'R...F...','.t..f...','k...s...',a+'\n'+b,[0,1],false);
 

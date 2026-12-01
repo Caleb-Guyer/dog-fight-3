@@ -1,0 +1,50 @@
+'use strict';
+const assert=require('node:assert/strict'),{execFileSync}=require('node:child_process');
+if(process.env.GITHUB_ACTIONS!=='true'||process.env.RUNNER_OS!=='Linux')throw Error('Run on hosted Linux.');
+const {chromium}=require('playwright-core');
+const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-fight-3/':'http://127.0.0.1:8080/';
+(async()=>{
+  const browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
+  try{
+    const p=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:'reduce'});
+    const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack);});p.setDefaultTimeout(10000);
+    await p.addInitScript(()=>{
+      window.pads=Array.from({length:2},(_,i)=>({index:i,id:'Pad '+i,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}));
+      Object.defineProperty(navigator,'getGamepads',{value:()=>window.pads});
+    });
+    await p.goto(root);await p.locator('[data-enter-mode=solo]').click();
+    assert.equal(await p.locator('#roster [data-kind]').count(),6);
+    await p.locator('[data-kind=fern]').click();await p.locator('[data-kind=fern][aria-pressed=true]').waitFor();
+    await p.goto(root);await p.locator('[data-enter-mode=local]').click();await p.locator('#couch-start').waitFor();
+    assert.equal(await p.locator('#roster [data-dog]').count(),6);
+    const selectSlot=i=>p.locator('#couch-slots [data-slot="'+i+'"]').click();
+    for(const [i,dog] of ['fern','otis','noodle','clover'].entries()){
+      await selectSlot(i);
+      if(i>=2)await p.locator('#couch-source').selectOption('pad'+(i-2));
+      await p.locator('[data-dog='+dog+']').click();await p.locator('#couch-tag').fill('Player '+(i+1));await p.locator('#couch-tag').blur();
+    }
+    await p.screenshot({path:'pack-couch-select.png'});
+    await p.locator('#couch-stocks').selectOption('1');await p.locator('#couch-stage').selectOption('foundry');
+    await p.evaluate(()=>{
+      const proto=DogPack.PackBattle.prototype,frame=proto.frame;
+      proto.frame=function(inputs){window.fight=this;window.lastInputs=inputs.map(v=>v.x);return frame.call(this,inputs);};
+    });
+    await p.locator('#couch-start').click();await p.waitForFunction(()=>window.fight?.dogs.length===4);
+    assert.deepEqual(await p.evaluate(()=>fight.dogs.map(f=>[f.skin,f.stocks])),[['fern',1],['otis',1],['noodle',1],['clover',1]]);
+    const layout=await p.evaluate(()=>FightControls.load(null).keyboard);
+    await p.keyboard.down(layout[0].right);await p.keyboard.down(layout[1].left);
+    await p.evaluate(()=>{pads[0].axes[0]=-.65;pads[1].axes[0]=.8;});
+    await p.waitForFunction(()=>lastInputs[0]===1&&lastInputs[1]===-1&&lastInputs[2]<-.5&&lastInputs[3]>.7);
+    await p.keyboard.up(layout[0].right);await p.keyboard.up(layout[1].left);
+    await p.evaluate(()=>{window.unplugged=pads.pop();});await p.locator('#break[open]').waitFor();assert(await p.locator('#resume').isDisabled());
+    await p.evaluate(()=>{pads.push(unplugged);});await p.locator('#resume:enabled').click();
+    await p.evaluate(()=>fight.knockouts(fight.dogs.slice(0,3)));await p.locator('#result[open]').waitFor();
+    assert.match(await p.locator('#winner').textContent(),/Player 4 wins/);
+    await p.locator('#rematch').click();await p.waitForFunction(()=>fight.dogs.every(f=>f.stocks===1));
+    await p.locator('#couch-pause').click();await p.locator('#back-select').click();await selectSlot(3);
+    await p.locator('#couch-source').selectOption('cpu');await p.locator('#couch-start').click();
+    await p.waitForFunction(()=>fight.seats[3].source==='cpu'&&fight.matchFrames>10);
+    assert.deepEqual(errors,[]);
+    console.log('Verified six regular fighters and four couch inputs, disconnect/resume, results, rematch and CPU substitution.');
+  }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

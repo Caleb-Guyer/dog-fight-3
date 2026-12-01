@@ -1,0 +1,40 @@
+(() => {
+  'use strict';
+  const {fighters,kits,specials,moves,timeMove}=window.DogFight;
+  Object.assign(fighters,{
+    fern:{...fighters.pip,base:'pip',name:'Fern',breed:'Whippet',style:'Whiff punisher',color:'#a9dc94',
+      strength:'Slip backward, then spring into the opening.',move:'Needle Run',tip:'Feint with Neutral Special, then lunge with Side Special.',speed:422,jump:702,weight:.80},
+    otis:{...fighters.brisket,base:'brisket',name:'Otis',breed:'Old English sheepdog',style:'Crowd control',color:'#e6b1ba',
+      strength:'Cover both sides with a delayed shockwave.',move:'Floor Shaker',tip:'Aim down and tap Special to catch a rival landing beside you.',speed:255,jump:619,weight:1.32}
+  });
+  // New attacks use the same frame-based hit and shield resolution as the original cast.
+  kits.fern={...kits.pip,specials:{...kits.pip.specials},tilts:{...kits.pip.tilts}};
+  kits.otis={...kits.brisket,specials:{...kits.brisket.specials},tilts:{...kits.brisket.tilts}};
+  kits.fern.recovery='Switchback rises diagonally. Face the stage, aim up and tap Special.';
+  kits.otis.recovery='Boiler Lift rises almost straight up. Drift underneath the lip before using Up Special.';
+  function strike(label,frames,box,dmg,base,growth,angle,extra={}){
+    return {label,frames,box,dmg,base,growth,angle,...extra};
+  }
+  function signature(skin,side,...args){
+    const id=skin+side;
+    specials[id]=strike(...args);
+    timeMove(specials[id]);
+    kits[skin].specials[side]=id;
+  }
+  signature('fern','neutral','False Start',[7,4,10],[32,-36,26,19],6,96,2.8,30);
+  signature('fern','side','Needle Run',[5,9,13],[45,-38,29,19],9,158,4.2,25);
+  signature('fern','up','Switchback',[3,8,16],[14,-53,21,32],6,142,3.3,68);
+  signature('fern','down','Heel Scythe',[7,5,12],[30,-15,39,17],8,140,3.5,62);
+  signature('otis','neutral','Dinner Gong',[9,8,18],[12,-42,57,36],11,180,4.6,55,{around:true});
+  signature('otis','side','Wool Bale',[10,12,16],[43,-35,44,30],13,198,4.5,38);
+  signature('otis','up','Boiler Lift',[6,10,17],[0,-60,44,37],9,165,4.2,84,{around:true});
+  signature('otis','down','Floor Shaker',[15,6,22],[0,-15,87,20],15,232,4.8,72,{around:true});
+  for(const [skin,id,label,frames,box,damage,angle] of [
+    ['fern','fernLance','Whistle Lance',[4,3,7],[47,-34,26,14],6,28],
+    ['otis','otisRake','Wool Rake',[8,6,12],[30,-28,45,24],10,52]
+  ]){
+    moves[id]=strike(label,frames,box,damage,150,3.9,angle);
+    timeMove(moves[id]);
+    kits[skin].tilts.forward=id;
+  }
+})();

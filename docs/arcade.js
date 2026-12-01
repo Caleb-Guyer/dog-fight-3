@@ -22,6 +22,10 @@
       ['noodle','laundry','flat'],
     ]},
   };
+  if(window.DogFight.fighters.fern){
+  courses.fern={name:'Whistle stop',bouts:[['noodle','canal','original'],['clover','laundry','original'],['otis','nightmail','flat']]};
+  courses.otis={name:'The closing shift',bouts:[['brisket','picnic','original'],['fern','nightmail','flat'],['pip','bandstand','trio']]};
+  }
   const rounds = 4, levels = ['rookie','arcade','rival'];
   const routeMask=run=>(run?.wins[1]?.relayLead?1:0) | (run?.wins[2]?.relayLead?2:0);
   const count = n => Number.isSafeInteger(n) && n >= 0;

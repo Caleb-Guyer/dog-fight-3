@@ -5941,7 +5941,25 @@
     ...captivePoses,
     ...Object.keys(kitMoves),
   ];
+  const palettes=(colors)=>['#a6ca70','#e4a4af','#86d2d4','#f3c665'].map(R=>makeTable({...colors,R,r:'#566343'}));
+  const skins={
+    fern:{id:'fern',base:'pip',tables:palettes({L:'#b79076',l:'#9a7163',H:'#d4b292',C:'#684d49',c:'#805e52',W:'#f3dcba',w:'#d6bb9e'}),
+      poses:{fernneutral:'pipDewclaw',fernside:'pipPounce',fernup:'pipHopper',ferndown:'pipGrassSkid',fernLance:'pipStampKick'},
+      parts:{headAt:[-9,-34],bodyAt:[-11,-22],
+        head:tile(`......###### ....##llLHHH## ...#clLLHHHHWW## ..#cclLLLLHWWWWW# .#cclLLLLLWWWWWWW# .#cclllLLlLWWWWWWW# .#clllLLllLWWWWWWWW# ..#cllllLLWWWWWWWWWW## ..#llllLLWWWWWWWWWWWWw### ...#lLLLWWWWWWWWWWWWwwWWW## ....#llWWWWWWWWWWWWWwwWWWWW# .....#lWWWWWWWWWWWWwwwwwww# ......#wwWWWWWWWWwww###### .......##wwWWWwww### .........########`),
+        ears:[[10,-2,tile('..### .#lLH# .#lLL# #ccll# #cCll# #ccl# .###')],[1,0,tile('..####### .#lLHLllC## #clLLlCC##. #ccClC##... .#Ccc#..... ..#Cl#..... ...#C#..... ....#......')]],
+        face:[[23,8,tile('.### #nn## .###')],[11,10,tile('..c.c.........# .c........####. ....######.....')]],
+        tailAt:[-25,-23],tail:tile('## #w# .#w# ..#w# ...#wl# ....#wl## .....#cll## .......#clll### .........#cllll## ...........#####')}},
+    otis:{id:'otis',base:'brisket',tables:palettes({B:'#88939a',b:'#697781',I:'#d8d7c9',i:'#a6afb0',W:'#f4e5c8',w:'#d4c9b5'}),
+      poses:{otisneutral:'brisketClinch',otisside:'brisketCharge',otisup:'brisketCannon',otisdown:'brisketQuake',otisRake:'brisketCharge'},
+      parts:{ears:[[16,-2,tile('..###### .#bBiiIB## #bBiiIiiiB# .#BiiWWiiB# ..#biWiBB# ...#iBB# ....###')],[-4,0,tile('.....##### ...##iiIIB## ..#iiIWWWiIB# .#iBIWWiiIiB# #bBiWiiWiIB# #biIWiIBiB# .#biIIBbB# ..#biBBb# ...#bBb# ....#B# .....#')]],
+        face:[[1,-3,tile('.....#####...#### .....#iIWW#####iI## ..###iIWWWWIIiIWWW## .#biIIWWWIIWWWWIIWWW# #biIWWIIWWWWIIiWWWiii# .#iIWiiWWiiWiIWiIWii# ..#iiWiWiIiWiiIWiWi# ...#iiBWiIBWiIB#iW# ....#B#iB#iiBB#.#i# .....#.#..#iB#...# ...........##')],[20,10,tile('..#### .#nnnn## #knnn### .##k### ...###')],[5,14,tile('.wWiiWWWwwwwWIw# wWWWiiWwwwwwWWWw# .wwWWWWWWWWWWww# ..#wwWWWWWWwwW# ...#wWwwWwww#W# ....#w##wWw#.## .....#..#w#...# .........#')]],
+        tailAt:[-23,-20],tail:tile('...#### ..#iIIW# .#iWWIWi# #biWIWiB# #bIiiIIB# .#BiIIB## ..##BIB# ....###')}}
+  };
+  coatNames.fern=['Meadow','Rose','Tide','Marigold'];
+  coatNames.otis=['Wool','Blush','Harbor','Honey'];
   function fighterName(kind) {
+    if(Object.hasOwn(skins,kind))return skins[kind].base;
     const name = String(kind || '').toLowerCase();
     return names.includes(name) ? name : 'pip';
   }
@@ -5971,7 +5989,8 @@
 
   function draw(ctx, kind, x, y, options = {}) {
     const name = fighterName(kind);
-    const requested = options.pose ?? (options.state === 'ledgeTrump' ? 'ledgeTrump' : undefined);
+    const skin=skins[kind] || options.skin;
+    const requested = skin?.poses[options.pose] || options.pose || (options.state === 'ledgeTrump' ? 'ledgeTrump' : undefined);
     const kitMatches =
       !Object.prototype.hasOwnProperty.call(kitMoves, requested) || requested.startsWith(name);
     const pose = kitMatches && poses.includes(requested) ? requested : 'idle';
@@ -5985,8 +6004,8 @@
       // The caller supplies facing-local X. The canvas reflection below supplies the world facing.
       if (dx || dy) octant = (8 + Math.round(Math.atan2(dy, dx) * 4 / Math.PI)) % 8;
     }
-    const frame = getFrame(name, pose, frameNumber(pose, time, phase, name, options.backRoll), octant,options.skin);
-    const canvas = frameCanvas(frame,name,Number.isInteger(options.coat) && colorTables[name][options.coat] ? options.coat : 0,options.skin);
+    const frame = getFrame(name, pose, frameNumber(pose, time, phase, name, options.backRoll), octant,skin);
+    const canvas = frameCanvas(frame,name,Number.isInteger(options.coat) && colorTables[name][options.coat] ? options.coat : 0,skin);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.translate(Math.round(x), Math.round(y));
@@ -6004,9 +6023,10 @@
   function portrait(kind, coat = 0) {
     const name = fighterName(kind);
     if (!Number.isInteger(coat) || !colorTables[name][coat]) coat = 0;
-    const key = name + '/' + coat;
+    const skin=skins[kind];
+    const key = (skin?.id||name) + '/' + coat;
     if (portraits.has(key)) return portraits.get(key);
-    const frame = getFrame(name, 'idle', 0);
+    const frame = getFrame(name, 'idle', 0, 0,skin);
     const [left, top, width, height] = fighters[name].portrait;
     const zoom = 4;
     const canvas = document.createElement('canvas');
@@ -6015,7 +6035,7 @@
     const ctx = canvas.getContext('2d');
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(
-      frameCanvas(frame,name,coat),
+      frameCanvas(frame,name,coat,skin),
       (frame.x - left) * zoom,
       (frame.y - top) * zoom,
       frame.width * zoom,

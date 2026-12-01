@@ -197,7 +197,7 @@ dialog[data-view='tournament'] { width:min(790px,calc(100% - 16px)); }
 .cup-select-head span { display:block; margin-bottom:6px; color:var(--gold); font:clamp(12px,1.4vw,17px)/1.2 var(--pixel); }
 .cup-select-head h1 { color:inherit; font:clamp(28px,4.4vw,66px)/1 var(--pixel); margin:0; }
 #cup-select .utility { background:transparent; color:#fff1d3; border:1px solid #938b94; box-shadow:none; min-height:44px; }
-.cup-posters { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(7px,1vw,16px); }
+.cup-posters { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:clamp(7px,1vw,16px); }
 .cup-poster { position:relative; min-width:0; padding:0; text-align:left; background:#1b1d2a; color:#fff3d7; border:3px solid #696577; box-shadow:3px 4px #171724; }
 .cup-portrait { display:block; position:relative; }
 .cup-portrait canvas + canvas { position:absolute; inset:0; opacity:0; }
@@ -241,7 +241,8 @@ dialog[data-view='tournament'] { width:min(790px,calc(100% - 16px)); }
 .cup-score-tools .utility { padding:6px 2px; min-height:44px; border:0; box-shadow:none; background:transparent; text-decoration:underline; text-underline-offset:3px; }
 @media(max-width:680px) and (orientation:portrait) {
   .cup-select-inner { padding:14px max(12px,var(--left-edge)) 18px; gap:14px; }
-  .cup-posters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .cup-posters { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .cup-poster .cup-name { padding:5px; font-size:clamp(15px,4.4vw,22px); }
   .cup-poster canvas { max-height:18dvh; object-fit:cover; }
 }
 @media(max-height:540px) and (orientation:landscape) {

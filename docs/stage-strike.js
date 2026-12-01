@@ -26,7 +26,7 @@
       if(this.turn!==1)return false;
       const value=stage=>{
         if(form!=='original')return stage===previous?-1:0;
-        const rival=preferences[dogs[0]].indexOf(stage),mine=preferences[dogs[1]].indexOf(stage);
+        const rival=preferences[window.DogFight.bodyType(dogs[0])].indexOf(stage),mine=preferences[window.DogFight.bodyType(dogs[1])].indexOf(stage);
         return rival-mine*1.4+(stage===previous?-.6:0);
       };
       const choices=this.remaining.slice().sort((a,b)=>value(b)-value(a));

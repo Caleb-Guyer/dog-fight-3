@@ -3,6 +3,8 @@
   const {Battle,idleInput,fighters,smashes,seededRandom}=window.DogFight;
   const origin=600,deck=456,grass=456,gravity=645,limit=600;
   const tips={
+    fern:'Step in with Whistle Lance, then release a charged side smash.',
+    otis:'Shake the bag loose with Floor Shaker and catch its landing with a smash.',
     pip:'Open with Quick Paw. Catch the bag in front of Pip and release Bolt Kick.',
     brisket:'Pummel the bag in a Bear Hug, then catch it on the way down with Haymaker.',
     noodle:'Use Lead Loop to reposition the bag. The knot at the tip of Lead Snap launches it harder.',

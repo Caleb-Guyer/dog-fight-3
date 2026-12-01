@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window=globalThis;
-for(const f of ['engine','online','pack-battle','pack-room'])require('../docs/'+f+'.js');
+for(const f of ['engine','roster','online','pack-battle','pack-room'])require('../docs/'+f+'.js');
 const {PackBattle,PackRollback,PackRoom,roster,stages,cleanName}=DogPack;
 const seats=['fern','otis','noodle','clover'].map((dog,id)=>({dog,id,name:'Dog '+id,ready:false}));
 const empty=DogFight.idleInput;

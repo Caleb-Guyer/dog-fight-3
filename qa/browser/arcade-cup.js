@@ -55,7 +55,7 @@ async function playCup(browser) {
     assert.equal(await ticket.getAttribute('data-do'),'cup-start');
     assert.equal(await roster.locator('.cup-rival .cup-name').evaluate(el=>getComputedStyle(el).backgroundColor),
       await ticket.evaluate(el=>getComputedStyle(el).backgroundColor));
-    assert.equal(await roster.locator('.cup-opponent small').textContent(),'Your opponent · Round 1');
+    assert.equal(await roster.locator('.cup-opponent small').textContent(),'Your opponent Â· Round 1');
     assert.equal(await roster.locator('.cup-opponent img').getAttribute('src'),await page.evaluate(id=>DogArt.portrait(id),next[kind].toLowerCase()));
   }
   await page.locator('[data-cup-dog=pip]').click();
@@ -110,10 +110,10 @@ async function playCup(browser) {
     const rival=fight.dogs[1];
     fight.knockouts([rival]);fight.knockouts([rival]);rival.damage=116.4;window.finalLoss=true;
   });
-  await finish(0,'Round 1 lost');await checkResult('Your opponent · Round 1 Rematch Brisket');
+  await finish(0,'Round 1 lost');await checkResult('Your opponent Â· Round 1 Rematch Brisket');
   assert.equal(await page.locator('.cup-result .winner p').innerText(),'Out on the right at 112.5% after Haymaker.');
   await page.evaluate(()=>delete window.finalLoss);
-  assert.equal(await page.locator('.cup-result .victory-shot').getAttribute('aria-label'),'Brisket on the winner’s podium');
+  assert.equal(await page.locator('.cup-result .victory-shot').getAttribute('aria-label'),'Brisket on the winnerâ€™s podium');
   assert.equal(await page.locator('[data-do=cup-next] .victory-shot').count(),1);
   assert.equal(await page.locator('.cup-result :is(img,canvas)').count(),1);
   await tap('cup-sheet');
@@ -122,7 +122,7 @@ async function playCup(browser) {
   assert.match(await page.locator('.cup-stops [aria-current]').innerText(),/Brisket[\s\S]*Retry/);
   await tap('cup-return');await title('Round 1 lost');await tap('cup-next');
   await assertRound('brisket','rookie'); await finish(1,'Round 1 clear');
-  await checkResult('Next opponent · Round 2 Fight Clover');
+  await checkResult('Next opponent Â· Round 2 Fight Clover');
   assert.equal(await page.locator('.cup-result .winner p').innerText(),'3 stocks left');
   assert.equal(await page.locator('.cup-result .cup-opponent strong').innerText(),'Fight Clover');
   assert(await page.getByRole('button',{name:/Next opponent.*Round 2.*Fight Clover/i}).isVisible());
@@ -140,8 +140,8 @@ async function playCup(browser) {
   await page.locator('[data-cup-dog=noodle]').click();
   await tap('cup-start');await assertRound('clover','arcade');
   await page.evaluate(()=>{fight.knockouts([fight.dogs[1]]);fight.clockFrames=1;});
-  await title('Round 2 clear');await checkResult('Next opponent · Round 3 Fight Pip');
-  assert.equal(await page.locator('.winner p').innerText(),'Time expired · 3–2 stocks');
+  await title('Round 2 clear');await checkResult('Next opponent Â· Round 3 Fight Pip');
+  assert.equal(await page.locator('.winner p').innerText(),'Time expired Â· 3â€“2 stocks');
   assert.equal(await page.locator('.cup-opponent strong:visible').innerText(),'Fight Pip');
   await tap('cup-next');await assertRound('pip','rival');
   await page.evaluate(()=>{fight.clockFrames=1;});
@@ -151,7 +151,7 @@ async function playCup(browser) {
   assert.equal(await page.locator('.cup-result .cup-opponent strong').innerText(),'Fight Copper Hound');
   await page.locator('.cup-result .cup-opponent img').evaluate(img=>img.decode());
   const fronts=page.locator('.cup-result button:visible');
-  await checkResult('Next opponent · Round 4 Fight Copper Hound');
+  await checkResult('Next opponent Â· Round 4 Fight Copper Hound');
   assert.equal(await options.count(),0);
   await page.evaluate(()=>{
     const proto=DogFightView.FightView.prototype,draw=proto.draw;
@@ -210,9 +210,9 @@ async function playCup(browser) {
     Object.assign(boss,{hp:27.4,phase:'approach',time:0,cycle:3,nextBell:3,wavefront:null});
   });
   await page.waitForFunction(()=>fight.lastBossHit==='bell');
-  await finish(0,'Round 4 lost');await checkResult('Your opponent · Round 4 Rematch Copper Hound');
+  await finish(0,'Round 4 lost');await checkResult('Your opponent Â· Round 4 Rematch Copper Hound');
   const podium=page.locator('.cup-result .victory-shot');
-  assert.equal(await podium.getAttribute('aria-label'),'Copper Hound on the winner’s podium');
+  assert.equal(await podium.getAttribute('aria-label'),'Copper Hound on the winnerâ€™s podium');
   assert.equal(await page.locator('.cup-result .winner h3').textContent(),'Copper Hound wins');
   assert.equal(await page.locator('.cup-result .winner p').innerText(),'28 armor left. Jump the bell wave.');
   assert.equal(await page.locator('#dispatch-hud').isVisible(),false);
@@ -235,7 +235,7 @@ async function playCup(browser) {
   assert.equal(retry.active.retries,keep.active.retries+1);
   await finish(1,'Arcade Cup clear!');
   await checkResult('Choose a fighter');
-  assert.equal(await podium.getAttribute('aria-label'),'Noodle on the winner’s podium');
+  assert.equal(await podium.getAttribute('aria-label'),'Noodle on the winnerâ€™s podium');
   const cleared=await record();
   assert.equal(cleared.active,null);assert.equal(cleared.clears,1);assert.equal(cleared.best.retries,2);
   assert.equal(cleared.best.id,saved.active.id);
@@ -261,7 +261,7 @@ async function mobileAndFilms(browser){
   const roster=page.locator('#cup-select');await roster.waitFor();
   const area=await roster.boundingBox();
   assert.equal(await roster.locator('[aria-pressed=true] canvas + canvas').evaluate(c=>getComputedStyle(c).animationName),'none');
-  assert.equal(await page.locator('.cup-poster').count(),4);
+  assert.equal(await page.locator('.cup-poster').count(),6);
   const check=await roster.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth,bottom:el.querySelector('[data-do=cup-start]').getBoundingClientRect().bottom}));
   assert(check.scroll<=check.width && check.bottom<=844,JSON.stringify(check));
   await page.screenshot({path:'cup-select-phone.png'});
@@ -287,7 +287,7 @@ async function mobileAndFilms(browser){
   await page.evaluate(()=>restoreStorage());
   await save.tap();await page.locator('#home-continue[data-save=clover]').waitFor();
   await page.reload();await roster.waitFor();
-  assert.equal(await roster.locator('[data-do=cup-start]').textContent(),'Your opponent · Round 1 Pip Resume');
+  assert.equal(await roster.locator('[data-do=cup-start]').textContent(),'Your opponent Â· Round 1 Pip Resume');
   await roster.locator('[data-do=cup-start]').tap();
   await page.getByRole('heading',{name:'Arcade Cup paused'}).waitFor();
   assert.equal(await page.evaluate(()=>document.activeElement.dataset.do),'resume');
@@ -298,7 +298,7 @@ async function mobileAndFilms(browser){
   const home=page.locator('#home-continue[data-save=clover]');await home.waitFor();
   await page.evaluate(()=>DispatchSuspend.discardCup(JSON.parse(localStorage.getItem('dog-fight-3.cup.clover')).active.saved));
   await home.tap();await page.locator('#cup-save-back').tap();await roster.waitFor();
-  assert.equal(await roster.locator('[data-do=cup-start]').textContent(),'Your opponent · Round 1 Pip Resume');
+  assert.equal(await roster.locator('[data-do=cup-start]').textContent(),'Your opponent Â· Round 1 Pip Resume');
   await roster.locator('[data-do=cup-start]').tap();await page.locator('#cup-save-restart').tap();
   await page.locator('#pause').waitFor();
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('dog-fight-3.cup.clover')).active.retries),1);
@@ -341,7 +341,7 @@ async function returningFighter(browser){
     await page.goto(root+'?open-cup#arcade');
     await chosen.waitFor();
     assert.equal(await chosen.getAttribute('data-cup-dog'),'noodle');
-    assert.equal(await start.textContent(),'Your opponent · Round 1 Brisket Retry');
+    assert.equal(await start.textContent(),'Your opponent Â· Round 1 Brisket Retry');
     assert.deepEqual(await saves(),before);
     await page.locator('[data-cup-dog=clover]').click();
     await page.locator('#cup-back').click();
@@ -400,7 +400,7 @@ async function bossEntrance(browser,device){
     await page.goto(root+'#arcade/clover');
     const start=page.locator('[data-do=cup-start]'),call=page.locator('#countdown');
     for(const retry of [false,true]){
-      await start.waitFor();assert.equal(await start.textContent(),'Your opponent · Round 4 Copper Hound '+(retry?'Retry':'Continue'));
+      await start.waitFor();assert.equal(await start.textContent(),'Your opponent Â· Round 4 Copper Hound '+(retry?'Retry':'Continue'));
       if(pad){
         await start.focus();await page.evaluate(()=>jump(true));await page.clock.runFor(48);
         await page.evaluate(()=>jump(false));
