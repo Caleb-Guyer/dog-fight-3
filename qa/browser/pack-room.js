@@ -12,7 +12,7 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     const context=await browser.newContext({viewport:i===3?{width:390,height:844}:{width:1100,height:700},hasTouch:i===3});
     const p=await context.newPage();p.setDefaultTimeout(12000);
     p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack);});
-    if(!live)await p.route('**/vendor/peerjs-1.5.5.min.js',async r=>{const res=await r.fetch();await r.fulfill({response:res,body:await res.text()+
+    if(!live&&!process.argv.includes('--cloud'))await p.route('**/vendor/peerjs-1.5.5.min.js',async r=>{const res=await r.fetch();await r.fulfill({response:res,body:await res.text()+
       "\nwindow.Peer=class extends Peer {constructor(id,o){super(id,{...o,host:'127.0.0.1',port:9001,path:'/df3',secure:false,config:{iceServers:[]}})}};"});});
     await p.goto(root+route);await p.locator('#roster [data-dog=fern]').waitFor({state:'attached'});
     await p.evaluate(()=>{const proto=DogPack.PackRollback.prototype,tick=proto.tick;proto.tick=function(...a){window.matchSample=this;return tick.apply(this,a);};});
@@ -49,6 +49,13 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     await p.waitForFunction(()=>document.querySelector('#hud').textContent.includes('Clover'));await p.keyboard.press('j');await p.locator('#exit').click();
     await p.goto(root+'pack.html?solo');await p.locator('[data-dog=otis]').click();await p.locator('#rival').selectOption('fern');await p.locator('#spar').click();
     assert.match(await p.locator('#hud').innerText(),/Tester 3 · Otis/);
+    if(!live && !process.argv.includes('--cloud')){
+      const a=pages[0],b=pages[1];await Promise.all([a,b].map(p=>p.goto(root+'pack.html')));
+      await a.locator('#quick').click();await a.locator('#address').waitFor();await b.locator('#quick').click();
+      await a.waitForFunction(()=>document.querySelectorAll('#seats li').length===2);
+      assert(await a.locator('#arena').isHidden());await b.locator('#ready').click();await a.locator('#ready').click();
+      await Promise.all([a,b].map(p=>p.locator('#hud div').first().waitFor()));
+    }
     assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -762,7 +762,7 @@
       $('room-pair').textContent=fighters[p1].name+' vs. '+fighters[p2].name;
       $('room-arena').textContent=stageName(stage,rules.stageForm);
       $('room-terms').textContent=roomRuleLabel(rules);
-      $('room-ready').hidden=host&&!online.dualReady;$('room-ready').disabled=phase==='ready';
+      $('room-ready').hidden=host&&!online.dualReady;$('room-ready').disabled=online.phase==='ready';
     }
   }
   function paintLobby($,{room,reviewing,phase,code,busy,onlineDog,coatNames,savedCoat,portrait}){

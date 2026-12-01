@@ -45,6 +45,18 @@ async function build() {
     if (checkOnly) throw Error('Rebuild the script versions in index.html');
     await fs.writeFile(indexPath, index);
   }
+  const packPath = path.join(site, 'pack.html');
+  const pack = await fs.readFile(packPath, 'utf8');
+  let versioned = pack;
+  for (const match of pack.matchAll(/(?:src|href)="\.\/((?:runtime\/|pack[.-]|online\.js)[^"?]*)(?:\?v=[a-f0-9]+)?"/g)) {
+    const bytes = await fs.readFile(path.join(site, match[1]));
+    const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+    versioned = versioned.replace(match[0], match[0].split('=')[0] + '="./' + match[1] + '?v=' + hash + '"');
+  }
+  if (versioned !== pack) {
+    if (checkOnly) throw Error('Rebuild the asset versions in pack.html');
+    await fs.writeFile(packPath, versioned);
+  }
 }
 
 build().catch(error => { console.error(error.message); process.exitCode = 1; });

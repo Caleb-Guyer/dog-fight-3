@@ -5657,8 +5657,8 @@
     return output;
   }
 
-  function compose(name, s) {
-    const d = fighters[name];
+  function compose(name, s, skin) {
+    const d = skin ? {...fighters[name],...skin.parts} : fighters[name];
     const buffer = bodyScratch;
     buffer.fill(0);
     const resting = s.lowBody ? restingBodies[name] : null;
@@ -5833,12 +5833,12 @@
     if (front && rear) s.behindHead = true;
   }
 
-  function getFrame(name, pose, number, octant = 0) {
+  function getFrame(name, pose, number, octant = 0, skin) {
     const directionKey = pose === 'directionalAirDodge' && number !== 10 ? '/' + octant : '';
-    const key = name + '/' + pose + '/' + number + directionKey;
+    const key = (skin?.id || name) + '/' + pose + '/' + number + directionKey;
     if (frames.has(key)) return frames.get(key);
     const s = number >= 8 && kitMoves[pose]?.lip ? placeGrippingPaws(name, pose, number - 8) : stance(name, pose, number, octant);
-    const pixels = compose(name, s);
+    const pixels = compose(name, s, skin);
     let left = W,
       top = H,
       right = 0,
@@ -5877,13 +5877,13 @@
     frames.set(key, result);
     return result;
   }
-  function frameCanvas(frame, name, coat) {
+  function frameCanvas(frame, name, coat, skin) {
     if (frame.canvases[coat]) return frame.canvases[coat];
     const canvas = document.createElement('canvas');
     canvas.width = frame.width;
     canvas.height = frame.height;
     const ctx = canvas.getContext('2d'), image = ctx.createImageData(frame.width,frame.height);
-    const table = colorTables[name][coat];
+    const table = skin?.tables[coat] || colorTables[name][coat];
     const words = new Uint32Array(image.data.buffer,image.data.byteOffset,frame.indices.length);
     for (let i=0;i<words.length;i++) words[i]=table[frame.indices[i]];
     ctx.putImageData(image,0,0);
@@ -5985,8 +5985,8 @@
       // The caller supplies facing-local X. The canvas reflection below supplies the world facing.
       if (dx || dy) octant = (8 + Math.round(Math.atan2(dy, dx) * 4 / Math.PI)) % 8;
     }
-    const frame = getFrame(name, pose, frameNumber(pose, time, phase, name, options.backRoll), octant);
-    const canvas = frameCanvas(frame,name,Number.isInteger(options.coat) && colorTables[name][options.coat] ? options.coat : 0);
+    const frame = getFrame(name, pose, frameNumber(pose, time, phase, name, options.backRoll), octant,options.skin);
+    const canvas = frameCanvas(frame,name,Number.isInteger(options.coat) && colorTables[name][options.coat] ? options.coat : 0,options.skin);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.translate(Math.round(x), Math.round(y));
@@ -6026,5 +6026,5 @@
     return url;
   }
 
-  window.DogArt = Object.freeze({ draw, portrait, coatNames, itemPoint, pawPoint });
+  window.DogArt = Object.freeze({ draw, portrait, coatNames, itemPoint, pawPoint, tile, makeTable });
 })();

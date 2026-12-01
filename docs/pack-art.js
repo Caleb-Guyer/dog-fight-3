@@ -2,39 +2,26 @@
   'use strict';
   const original=window.DogArt;
   const ink='#211e32';
-  // Each character has a hand-pixelled head. The cloth, feet and ears are drawn
-  // separately so a change of pose reads even at the small roster scale.
-  const heads={
-    fern:['    aa        aa   ','    adda    adda   ','     addaaaaaaaa   ','     abbbbcccbba   ','    abbbcccbcccba  ','    abbccecbcaacbaa','    abbbcccbbbbbfaa','     abbbbbdddaaaa ','      aabbdda      '],
-    otis:['      aaaa         ','   aaaddddaaaa     ','  addbddbddbbda    ',' addbbbbcbbbbdda   ','adbbdbcdbbdbcbdda  ','abbbccbcbccbbcbba  ',' abbbeccbecbbbdaa  ','  adbcbcbbccdbaaa  ','  adbbcdddddfffa   ','   abbddccdddaa    ','    aaabbbbaaa     ','      aaaaaa       ']
+  const {tile,makeTable}=original;
+  const palettes=(colors)=>['#a6ca70','#e4a4af','#86d2d4','#f3c665'].map(R=>makeTable({...colors,R,r:'#566343'}));
+  const skins={
+    fern:{id:'fern',base:'pip',tables:palettes({L:'#b79076',l:'#9a7163',H:'#d4b292',C:'#684d49',c:'#805e52',W:'#f3dcba',w:'#d6bb9e'}),
+      poses:{fernneutral:'pipDewclaw',fernside:'pipPounce',fernup:'pipHopper',ferndown:'pipGrassSkid',fernLance:'pipStampKick'},
+      parts:{headAt:[-9,-34],bodyAt:[-11,-22],
+        head:tile(`......###### ....##llLHHH## ...#clLLHHHHWW## ..#cclLLLLHWWWWW# .#cclLLLLLWWWWWWW# .#cclllLLlLWWWWWWW# .#clllLLllLWWWWWWWW# ..#cllllLLWWWWWWWWWW## ..#llllLLWWWWWWWWWWWWw### ...#lLLLWWWWWWWWWWWWwwWWW## ....#llWWWWWWWWWWWWWwwWWWWW# .....#lWWWWWWWWWWWWwwwwwww# ......#wwWWWWWWWWwww###### .......##wwWWWwww### .........########`),
+        ears:[[11,-6,tile('..### .#lLH# .#lLL# #ccll# #cCll# #ccl# .###')],[-5,-4,tile('..####### .#lLHLllC## #clLLlCC##. #ccClC##... .#Ccc#..... ..#Cl#..... ...#C#..... ....#......')]],
+        face:[[23,8,tile('.### #nn## .###')],[11,10,tile('..c.c.........# .c........####. ....######.....')]],
+        tailAt:[-25,-23],tail:tile('## #w# .#w# ..#w# ...#wl# ....#wl## .....#cll## .......#clll### .........#cllll## ...........#####')}},
+    otis:{id:'otis',base:'brisket',tables:palettes({B:'#88939a',b:'#697781',I:'#d8d7c9',i:'#a6afb0',W:'#f4e5c8',w:'#d4c9b5'}),
+      poses:{otisneutral:'brisketClinch',otisside:'brisketCharge',otisup:'brisketCannon',otisdown:'brisketQuake',otisRake:'brisketCharge'},
+      parts:{ears:[[16,-2,tile('..###### .#bBiiIB## #bBiiIiiiB# .#BiiWWiiB# ..#biWiBB# ...#iBB# ....###')],[-4,0,tile('.....##### ...##iiIIB## ..#iiIWWWiIB# .#iBIWWiiIiB# #bBiWiiWiIB# #biIWiIBiB# .#biIIBbB# ..#biBBb# ...#bBb# ....#B# .....#')]],
+        face:[[1,-3,tile('.....#####...#### .....#iIWW#####iI## ..###iIWWWWIIiIWWW## .#biIIWWWIIWWWWIIWWW# #biIWWIIWWWWIIiWWWiii# .#iIWiiWWiiWiIWiIWii# ..#iiWiWiIiWiiIWiWi# ...#iiBWiIBWiIB#iW# ....#B#iB#iiBB#.#i# .....#.#..#iB#...# ...........##')],[20,10,tile('..#### .#nnnn## #knnn### .##k### ...###')],[5,14,tile('.wWiiWWWwwwwWIw# wWWWiiWwwwwwWWWw# .wwWWWWWWWWWWww# ..#wwWWWWWWwwW# ...#wWwwWwww#W# ....#w##wWw#.## .....#..#w#...# .........#')]],
+        tailAt:[-23,-20],tail:tile('...#### ..#iIIW# .#iWWIWi# #biWIWiB# #bIiiIIB# .#BiIIB## ..##BIB# ....###')}}
   };
-  const palettes={fern:{a:ink,b:'#ab816b',c:'#dcad89',d:'#f8d9a1',e:'#171b28',f:'#372a3c'},
-    otis:{a:ink,b:'#748596',c:'#b4bec2',d:'#e2dccd',e:'#282333',f:'#3c3443'}};
-  function animal(ctx,kind,x,y,o={}){
-    if(!heads[kind])return original.draw(ctx,kind,x,y,o);
-    const light=kind==='fern', scale=(o.scale||1)*2.45, t=o.time||0, pose=o.pose||'idle',phase=o.phase??0;
-    const run=/run|dash|walk|skid/i.test(pose), crouch=/crouch|guard|shield|down|floor/i.test(pose);
-    const raised=/jump|air|recover|up|rise/i.test(pose),attack=!/idle|wait|stand|run|walk|fall|jump|land|guard|shield/i.test(pose);
-    const kick=attack?Math.round(Math.sin(phase*Math.PI)*5):0,step=run?Math.round(Math.sin(t*20)*4):0;
-    const p=palettes[kind], scarf=['#c9df70','#f2918e','#85d8d1','#ffc75f'][o.coat||0]||'#c9df70';
-    ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale((o.face<0?-1:1)*scale,scale);
-    const rect=(c,x,y,w,h)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h);};
-    const box=(x,y,w,h,c)=>{rect(ink,x-1,y-1,w+2,h+2);rect(c,x,y,w,h);};
-    const lift=crouch?4:run?Math.abs(step)>>1:Math.floor(t*2)%2;
-    for(const [side,delta] of [[-1,-step],[1,step]]){
-      const leg=side*(light?4:6),at=leg+delta+(raised?-side*2:0);
-      box(leg-1,-8+lift,3,4,p.b);box(at-1,-5,light?2:4,4,p.c);box(at-1,-2,light?5:6,2,p.d);
-    }
-    ctx.translate(kick>2?1:0,lift);
-    if(light){rect(ink,-12,-13,6,3);rect(p.c,-14,-15,4,2);rect(p.b,-12,-13,5,1);}
-    else{box(-12,-15,5,6,p.b);rect(p.d,-13,-16,4,3);}
-    box(light?-6:-9,light?-17:-16,light?12:18,light?9:10,p.b);
-    rect(p.c,-4,-16,9,7);rect(p.d,1,-12,4,5);
-    const head=heads[kind], hx=light?-3:-9,hy=light?-28:-26;
-    head.forEach((row,j)=>{for(let i=0;i<row.length;i++)if(p[row[i]])rect(p[row[i]],hx+i,hy+j,1,1);});
-    box(-2,-17,9,2,light?scarf:'#d18c86');rect(light?scarf:'#e4aaa1',-6,-17,4,2);
-    box(4+kick,-13-(raised?3:0),light?4:6,3,p.d);
-    ctx.restore();
+  function animal(ctx,kind,x,y,options={}){
+    const skin=skins[kind];
+    if(!skin)return original.draw(ctx,kind,x,y,options);
+    return original.draw(ctx,skin.base,x,y,{...options,skin,pose:skin.poses[options.pose]||options.pose});
   }
   window.DogArt={...original,draw:animal};
   const scenes=new Map();
