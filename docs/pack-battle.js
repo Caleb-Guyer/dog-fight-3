@@ -13,7 +13,7 @@
   function platform(x1,x2,y,thin=true){return {x1,x2,y,thin};}
   function arena(name,length,terrain,marks,sky,far,steel,trim){
     const walls=terrain.filter(p=>!p.thin).flatMap(p=>[{x:p.x1,left:true,top:p.y,bottom:p.y+56},{x:p.x2,left:false,top:p.y,bottom:p.y+56}]);
-    return {name,length,terrain,spawns:marks.map(x=>({x,ground:0})),walls,sky,far,steel,trim};
+    return {name,length,terrain,spawns:marks.map(x=>({x,ground:0})),returnToSpawn:true,walls,sky,far,steel,trim};
   }
   const stages={
     viaduct:arena('Lantern Viaduct',1690,[platform(160,1530,490,false),platform(300,560,386),platform(710,980,318),platform(1130,1390,386)],
@@ -67,10 +67,9 @@
       f.skin=seat.dog;
       if(newKits[f.skin]){f.stats=stats[f.skin];f.kit=newKits[f.skin];}
       f.face=this.layout.spawns[f.index].x < this.stageWidth/2 ? 1 : -1;
-      if(f.stockLift)f.x=f.stockLift.x=this.layout.spawns[f.index].x;
     }
     coatFor(i){return this.seats?.slice(0,i).filter(s=>s.dog===this.seats[i].dog).length || 0;}
-    opponents(f){return this.dogs.filter(r=>r!==f && !r.absent);}
+    opponents(f){return f.absent?[]:this.dogs.filter(r=>r!==f && !r.absent);}
     separateGroundedFighters(){
       for(let i=0;i<this.dogs.length;i++)for(let j=i+1;j<this.dogs.length;j++){
         if(!this.dogs[i].absent && !this.dogs[j].absent)super.separateGroundedFighters(this.dogs[i],this.dogs[j]);

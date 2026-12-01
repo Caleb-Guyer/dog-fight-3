@@ -1422,7 +1422,7 @@ async function testNightMail(page, mobile) {
   assert.equal(await stage.textContent(),'Picnic Table');
   await press('#reset-training');
   assert.equal(await stage.textContent(),'Night Mail');
-  await page.goto(root + '#online');
+  await page.goto(root + '#online/duel');
   await page.selectOption('#online-stage','nightmail');
   assert.equal(await page.locator('#online-stage option:checked').textContent(),'Night Mail');
 

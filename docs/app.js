@@ -5502,16 +5502,7 @@
       room && online.roomRules?roomRuleLabel(online.roomRules):
       room ? (online.timeMinutes?'Time Battle · '+online.timeMinutes+' min':'Room · 3 stocks · 7 min') : 'Quickplay · 3 stocks · 7 min';
     $('online-review').hidden=!(preview && (room || reviewing));
-    if(!$('online-review').hidden){
-      const {p1,p2,stage,rules}=preview, host=online.side===0;
-      const coats=host?[online.coat,online.remoteCoat]:[online.remoteCoat,online.coat];
-      $('room-p1').src=portrait(p1,window.DogFight.coatFor(0,p1,p2,coats));
-      $('room-p2').src=portrait(p2,window.DogFight.coatFor(1,p1,p2,coats));
-      $('room-pair').textContent=fighters[p1].name+' vs. '+fighters[p2].name;
-      $('room-arena').textContent=stageName(stage,rules.stageForm);
-      $('room-terms').textContent=roomRuleLabel(rules);
-      $('room-ready').hidden=host&&!online.dualReady;$('room-ready').disabled=phase==='ready';
-    }
+    window.DogOnline.paintPreview($,online,preview,{portrait,fighters,stageName,roomRuleLabel});
     window.DogOnline.paintLobby($,{room,reviewing,phase,code,busy,onlineDog,coatNames,savedCoat,portrait});
     if(warming){
       if($('warmup-status'))$('warmup-status').textContent=$('online-status').textContent;

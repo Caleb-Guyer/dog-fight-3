@@ -5,6 +5,17 @@ on:
 permissions:
   contents: read
 jobs:
+  public-rooms:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Join a four-player room using the public game and public signaling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/df3" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
+          NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/pack-room.js --public
   live-cup:
     strategy:
       fail-fast: false

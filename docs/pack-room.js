@@ -10,14 +10,16 @@
   class PackRoom {
     constructor(events,person,makePeer=id=>new window.Peer(id,{secure:true})){
       this.events=events;this.person=identity(person);this.makePeer=makePeer;
+      this.ticket=crypto.randomUUID();
       this.peers=new Map();this.seats=[];this.stage='viaduct';this.phase='idle';this.id=0;
     }
     status(s){this.events.status(s);}
-    send(c,msg){if(c?.open)c.send(msg);}
+    send(c,msg){if(c?.open){try{c.send(msg);}catch{c.close();}}}
     broadcast(msg){for(const c of this.peers.values())this.send(c,msg);}
     clearWait(){clearTimeout(this.wait);clearTimeout(this.retryTimer);}
     close(){
       this.phase='idle';this.clearWait();clearTimeout(this.clock);clearTimeout(this.signal);
+      clearInterval(this.monitor);
       const peer=this.peer;this.peer=null;peer?.destroy();
       this.peers.clear();this.seats=[];this.deadline=0;this.code='';this.id=0;this.round=null;
     }
@@ -37,9 +39,15 @@
         else this.fail('Could not reach the host. Check that their room is still open, then join again.');};
       this.wait=setTimeout(retry,12500);
       peer.on('open',()=>{
-        if(!current())return;
+        if(!current() || this.phase!=='connecting')return;
         if(hosting){this.clearWait();this.phase='lobby';this.seats=[{...this.person,id:0,ready:false}];this.publish();}
         else this.dial(peer,retry);
+        this.monitor=setInterval(()=>{
+          const links=hosting?[...this.peers.values()]:[this.link];
+          for(const link of links){if(!link?.open)continue;
+            if(Date.now()-(link.heard||Date.now())>30000){link.close();continue;}
+            this.send(link,['pulse']);}
+        },4000);
       });
       peer.on('connection',c=>{
         if(!current()||!hosting){c.close();return;}
@@ -47,13 +55,20 @@
         c.on('data',m=>{
           if(!current()||!Array.isArray(m))return;
           let id=[...this.peers].find(([,link])=>link===c)?.[0];
+          c.heard=Date.now();
+          if(m[0]==='pulse')return;
           if(id===undefined){
             if(m[0]!=='hello')return;
             const p=identity(m[1]);
+            if(typeof m[2]!=='string'||!/^[a-f\d-]{36}$/i.test(m[2]))return;
+            // A retry from the same tab can replace its own half-open seat.
+            const stale=[...this.peers].find(([,link])=>link!==c && link.ticket===m[2]);
+            if(stale && this.phase==='lobby'){this.peers.delete(stale[0]);this.seats=this.seats.filter(s=>s.id!==stale[0]);stale[1].close();}
             if(!p || this.phase!=='lobby'||this.seats.length>=4){
               this.send(c,['busy',this.phase==='fight'?'Match in progress':'Room full']);return;
             }
             clearTimeout(ttl);id=[1,2,3].find(i=>!this.seats.some(s=>s.id===i));this.peers.set(id,c);
+            c.ticket=m[2];
             this.resetReady();this.seats.push({...p,id,ready:false});this.seats.sort((a,b)=>a.id-b.id);
             this.send(c,['welcome',id]);this.publish();return;
           }
@@ -92,9 +107,10 @@
     dial(peer,retry){
       const c=peer.connect(prefix+this.code,{reliable:true,serialization:'json'});
       this.link=c;
-      c.on('open',()=>{if(this.peer===peer)this.send(c,['hello',this.person]);});
+      c.on('open',()=>{if(this.peer===peer){c.heard=Date.now();this.send(c,['hello',this.person,this.ticket]);}});
       c.on('data',m=>{
         if(this.peer!==peer||!Array.isArray(m))return;
+        c.heard=Date.now();
         switch(m[0]){
           case 'busy':
             if(this.code===quickCodes[this.pool] && this.pool<quickCodes.length-1)this.open('quick','',this.pool+1);

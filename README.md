@@ -1,5 +1,9 @@
 # Dog Fight 3
 
+Choose **Online versus** for a two-to-four-player stock fight. Pick a dog, enter a player name, and create a room, join an invite or choose Quickplay. Once the room has two players, everyone can ready up. The host’s Ready button also starts a ten-second countdown. A fighter or stage change clears readiness. [Play online](https://caleb-guyer.github.io/dog-fight-3/pack.html)
+
+Fern the whippet can feint and lunge. Otis the sheepdog covers the floor with a delayed shockwave. Play either in the new rooms or in **Solo fight → Meet Fern & Otis**. **Adventure → Lantern Shift** follows Fern through two three-stock fights, with a checkpoint between them. [Play Lantern Shift](https://caleb-guyer.github.io/dog-fight-3/pack.html?story)
+
 During the first two frames of a dash attack, aim up and tap **Smash** to slide into your dog's up smash. Tap for the quickest hit, or hold Smash to charge as your dog brakes. In **Training → Footwork practice → Dash into up smash**, hold forward and tap Attack at the mark. The drill pauses during the windup. Try Up + Smash, then retry and let the dash attack finish to compare. Switch sides or turn off the pause to play at match speed. [Try the sliding up smash as Brisket](https://caleb-guyer.github.io/dog-fight-3/#training/dash-up-smash)
 
 In **Local Versus → Pick together**, both dogs share one fighter roster. Use your own controls to move your player marker, change coats, and ready up. On a touchscreen, choose **P1** or **P2**, then tap a portrait. Once both dogs are ready, vote on the arena. After both votes, either player can confirm to start. **Controls & rules** shows each player's bindings. [Pick together](https://caleb-guyer.github.io/dog-fight-3/#local/pick-together)

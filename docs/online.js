@@ -627,7 +627,7 @@
       const start=this.offer;this.send(start);this.beginRound(start);
     }
     beginRound(data) {
-      clearTimeout(this.startTimer);
+      if(this.startTimer){clearTimeout(this.startTimer);this.startTimer=0;}
       const [, round, p1, p2, stage, seed, firstTo, form = 'original', feature, minutes]=data;
       const rules=readRoomRules(data);
       const coats = this.nextLineup()?.map(d=>d.coat) || (this.side === 1 ? [this.remoteCoat,this.coat] : [this.coat,this.remoteCoat]);
@@ -753,6 +753,18 @@
       if (!this.side && this.theirVote) this.hostRound();
     }
   }
+  function paintPreview($,online,preview,{portrait,fighters,stageName,roomRuleLabel}){
+    if(!$('online-review').hidden){
+      const {p1,p2,stage,rules}=preview, host=online.side===0;
+      const coats=host?[online.coat,online.remoteCoat]:[online.remoteCoat,online.coat];
+      $('room-p1').src=portrait(p1,window.DogFight.coatFor(0,p1,p2,coats));
+      $('room-p2').src=portrait(p2,window.DogFight.coatFor(1,p1,p2,coats));
+      $('room-pair').textContent=fighters[p1].name+' vs. '+fighters[p2].name;
+      $('room-arena').textContent=stageName(stage,rules.stageForm);
+      $('room-terms').textContent=roomRuleLabel(rules);
+      $('room-ready').hidden=host&&!online.dualReady;$('room-ready').disabled=phase==='ready';
+    }
+  }
   function paintLobby($,{room,reviewing,phase,code,busy,onlineDog,coatNames,savedCoat,portrait}){
     $('online-connect-title').textContent = reviewing ? 'Match preview' : room ? 'Friend room' : phase === 'search' ? 'Quickplay' : 'Matchmaking';
     $('online-cancel').textContent = room ? 'Close room' : phase === 'search' ? 'Cancel search' : 'Cancel';
@@ -788,5 +800,5 @@
       }
     }
   }
-  window.DogOnline = { paintLobby, fillRoster, OnlineSession, validCode, roomAlphabet, pack, unpack, validInput, heldInput };
+  window.DogOnline = { paintPreview, paintLobby, fillRoster, OnlineSession, validCode, roomAlphabet, pack, unpack, validInput, heldInput };
 })();
