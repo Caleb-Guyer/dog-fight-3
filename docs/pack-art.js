@@ -8,7 +8,7 @@
     if(scenes.has(stage.name))return scenes.get(stage.name);
     const c=document.createElement('canvas');c.width=480;c.height=230;
     const ctx=c.getContext('2d'),r=(col,x,y,w,h)=>{ctx.fillStyle=col;ctx.fillRect(x,y,w,h);};
-    const bridge=stage.name===window.DogPack.stages.viaduct.name;
+    const bridge=stage.name===window.DogPack.stages.viaduct.name,signal=stage.name===window.DogPack.stages.signal.name;
     r(stage.sky,0,0,480,230);r(bridge?'#40516a':'#574056',0,88,480,30);r(bridge?'#69747c':'#885c69',0,118,480,65);
     for(let i=0;i<65;i++)r('#c5b4a0',(i*89+17)%480,(i*i*23+11)%91,1,1);
     r('#eed6a6',347,22,17,17);r('#eed6a6',344,25,23,11);
@@ -23,7 +23,30 @@
     for(let i=0;i<11;i++){let x=i*50;r(stage.far,x,151,48,4);r(stage.far,x+4,155,5,42);
       if(bridge){r('#242b3b',x+16,141,2,10);r('#ffd386',x+15,138,4,4);}
       else{r('#3d3345',x,148,8,50);r('#3d3345',x+10,143,28,5);}}
+    if(signal){
+      r('#f3c577',295,47,25,22);r('#f9d795',291,53,33,11);
+      r('#374652',0,155,480,7);
+      for(const x of [47,169,304,431]){
+        r(ink,x,92,4,64);r('#e6ab69',x-10,96,21,4);r('#e6ab69',x+3,100,12,4);
+        r(ink,x-6,107,12,24);r('#ecc073',x-3,110,6,5);r('#a7d5a0',x-3,120,6,6);
+      }
+      for(let x=0;x<480;x+=23){r('#8f7d6a',x,171,12,3);r('#71685f',x-8,177,19,4);}
+      r('#c2ab89',0,168,480,2);r('#a1917c',0,176,480,2);
+    }
     scenes.set(stage.name,c);return c;
+  }
+  function stageTicket(canvas,stage){
+    if(canvas.dataset.stage===stage.name)return;
+    canvas.dataset.stage=stage.name;
+    const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+    ctx.imageSmoothingEnabled=false;ctx.drawImage(backdrop(stage),0,0,w,h);
+    const z=w/stage.length;
+    for(const platform of stage.terrain){
+      const x=Math.round(platform.x1*z),y=h-12-Math.round((496-platform.y)*z),width=Math.round((platform.x2-platform.x1)*z);
+      ctx.fillStyle=ink;ctx.fillRect(x,y,width,platform.thin?5:15);
+      ctx.fillStyle=stage.trim;ctx.fillRect(x,y,width,2);
+      ctx.fillStyle=stage.steel;ctx.fillRect(x,y+2,width,platform.thin?2:8);
+    }
   }
   function scene(ctx,w,h,world,time,seats,flashes,now){
     const stage=world.layout;
@@ -60,14 +83,15 @@
   }
   function lanternFilm(canvas,act,seconds){
     const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,bridge=act===0;
-    const map=window.DogPack.stages[bridge?'viaduct':'foundry'];
-    ctx.imageSmoothingEnabled=false;ctx.drawImage(backdrop(map),0,0,w,h);
+    const dawn=act===2,map=window.DogPack.stages[bridge?'viaduct':dawn?'signal':'foundry'];
+    const bg=backdrop(map),scale=Math.max(w/bg.width,h/bg.height);
+    ctx.imageSmoothingEnabled=false;ctx.drawImage(bg,(w-bg.width*scale)/2,(h-bg.height*scale)/2,bg.width*scale,bg.height*scale);
     // Only the scenery extends on ultrawide. Both actors stand inside the same safe frame.
     const z=Math.min(w/540,h/340),floor=h*.60,center=w*.5;
     ctx.save();ctx.translate(center,floor);ctx.scale(z,z);
     const r=(c,x,y,ww,hh)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),ww,hh);};
     const reach=Math.ceil(w/z/2);
-    if(bridge){
+    if(bridge||dawn){
       const x=-330+(seconds*32)%760;
       for(let j=0;j<3;j++){
         r('#262938',x-j*89,-41,80,25);r('#655360',x-j*89+3,-39,74,17);
@@ -80,12 +104,19 @@
     }
     r(ink,-reach,0,reach*2,19);r(map.trim,-reach,1,reach*2,4);r(map.steel,-reach,8,reach*2,9);
     const advance=Math.min(1,seconds/2.6),x=-157+advance*77;
-    animal(ctx,'fern',x,0,{pose:advance<1?'run':'idle',time:seconds,scale:1.23,face:1});
+    animal(ctx,dawn?'noodle':'fern',x,0,{pose:advance<1?'run':'idle',time:seconds,scale:1.23,face:1});
     animal(ctx,bridge?'clover':'otis',90,0,{pose:'idle',time:seconds,scale:1.22,face:-1});
+    if(dawn){
+      animal(ctx,'clover',-171,0,{pose:'win',time:seconds,scale:1,face:1});
+      animal(ctx,'fern',174,0,{pose:'idle',time:seconds,scale:1,face:-1});
+      r(ink,-20,-130,8,130);r(map.trim,-16,-131,38,4);
+      const swing=Math.round(Math.sin(seconds*3)*3);
+      r('#8e6045',6+swing,-124,13,6);r('#f1b150',2+swing,-119,21,13);r('#ffe39a',swing,-107,25,4);
+    }
     const lamp=bridge?64:-54;
     r(ink,lamp,-39,12,19);r('#fee497',lamp+2,-35,8,9);r('#fff3c4',lamp+4,-33,4,6);
     r('#a3aaba',lamp+3,-42,6,3);
     ctx.restore();
   }
-  Object.assign(window.DogPack,{scene,lanternFilm});
+  Object.assign(window.DogPack,{scene,lanternFilm,stageTicket});
 })();

@@ -22,3 +22,16 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 .seat-edit,.couch-rules{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:9px 0}.seat-edit{border:1px solid #655a66;padding:4px 9px 8px}.seat-edit legend{color:var(--gold);padding:0 5px}#couch label input,#couch label select{width:100%;min-width:0;margin:2px 0 0}.couch-rules{grid-template-columns:2fr 1fr}#couch-start{width:100%;margin-top:2px}.pad-hint{font-size:.77rem;color:var(--muted);margin-top:6px}
 .couch-game .print{grid-template-columns:minmax(0,1fr) minmax(360px,1fr)}.couch-game #duel{display:none}
 @media(max-width:680px){.couch-game .hero{min-height:135px}.couch-game .opponents{margin:6px 0 0}.couch-game .opponents h2{font-size:1.3rem}#couch-slots canvas{height:40px;width:58px}.seat-edit,.couch-rules{margin:5px 0}}
+
+#roster .roster-card{display:grid;grid-template-columns:minmax(34px,.8fr) minmax(0,1.2fr);align-items:center;justify-items:stretch;gap:5px;padding:4px 6px;border:1px solid #55505f;border-bottom:4px solid #55505f;text-align:left}
+#roster .roster-card[aria-pressed=true]{border-color:#f6c765;border-bottom-color:#ff9265}
+#roster .mug{display:grid;place-items:center;height:54px;overflow:hidden}
+#roster .mug img{image-rendering:pixelated;width:100%;height:100%;object-fit:contain}
+#roster .card-copy{display:grid;gap:2px;min-width:0}
+#roster .card-copy strong{font:clamp(16px,1.7vw,26px)/1 Cabinet,monospace}
+#roster .card-copy small{font-size:clamp(9px,.82vw,12px);line-height:1.1}
+@media(max-width:680px){#roster .roster-card{padding:3px;gap:3px}#roster .mug{height:37px}}
+
+#stage-ticket{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;opacity:.8}
+.hero::before{z-index:1;pointer-events:none;background:linear-gradient(90deg,#211e30c4,transparent 70%),linear-gradient(0deg,#211e30c4,transparent 48%)}
+#hero,.hero .caption{z-index:2}.hero .caption{z-index:3}

@@ -1,6 +1,8 @@
 (() => {
   'use strict';
   const descriptions = {
+    fernSlipstream:'Catch a retreating rival with a fast, flat kick. Its short active window rewards an early read.',
+    otisBroadside:'Start the shoulder swing before you reach a rival. It stays active across your landing approach.',
     fernneutral:'Tag the dog in front of you as you spring backward.',
     fernside:'Drive forward low to catch a missed swing.',
     fernup:'Burst diagonally up. Face the ledge to carry your momentum back onto the stage.',
@@ -60,7 +62,7 @@
     brisketCharge: 'Commit to a long sideways shoulder charge. Brisket needs room to brake afterward.',
     brisketCannon: 'Hold Special to charge, then release to blast upward. A tap gives a shorter launch.',
     brisketBrace: 'Brace just before a strike. Brisket stops the hit and answers with a short counter. Grabs beat the stance.',
-    noodleTug: 'Throw the rope straight ahead and yank a rival toward you.',
+    noodleTug: 'Throw the rope straight ahead and yank a rival toward you. The knot at full extension adds 2% before freshness or staling.',
     noodleSling: 'Hook a rival and pull Noodle toward them. The cast reaches farther than a normal strike.',
     noodleLasso: 'Catch a solid ledge and reel Noodle to it. Without an edge in reach, Noodle hops and lashes overhead.',
     noodleTripLine: 'Drop a rope snare. It stays on the first platform it touches and trips one grounded rival. A new snare replaces the old one.',
