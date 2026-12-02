@@ -17,7 +17,7 @@
       ['Defense','Launch & survival','launch',['throw','juggle','breakaway','survival','last-stock','escape','stock-return','stock-catch']],
       ['Defense','Air dodge','air',['neutral','edge','lastDodge','interrupted','highReturn']],
       ['Recovery','Edgeguarding','edge',['lip','shortCatch','longCatch','tip','deep','corner','inside','light','crossing','cage']],
-      ['Recovery','Ledge recovery','ledge',['training','right','attack-training','cageExit']],
+      ['Recovery','Ledge recovery','ledge',['training','right','attack-training','cageExit','lantern']],
       ['Recovery','Ledge timing','climb',['escape','trap','rise','coverRise','patience']],
       ['Recovery','Ledge roll','roll',['guard','read','scout']],
       ['Recovery','Contested ledge','trump',['take','defend','runoff','escape','foundry']],
@@ -25,6 +25,7 @@
       ['Movement','Free practice','',['reset-training','partner-training']],
     ];
     const practiceAliases = {
+      'ledge-lantern':'blast radar four players recovery basket bridge offstage map lantern viaduct',
       'clock-bell':'four player timed stock match chase protect the lead last ten seconds Sudden Death',
       'poke-fern':'Fern dash attack running Hurdle Kick jump cancel forward aerial Slipstream',
       'poke-otis':'Otis dash attack running shoulder Heel Brake stomp stamp crowd control',
@@ -65,7 +66,7 @@
       'wall-ceiling':'ceiling tech under stage recovery Noodle Pip',
       'wall-spring':'late delayed wall tech jump brace stage spike saved recovery',
     };
-    const practiceTitles = {'clock-bell':'Beat the bell','shield-crossfire':'Cover both sides','poke-fern':'Hurdle Kick into forward air','poke-otis':'Heel Brake on both sides','poke-intercept':'Meet Pip’s rush','edge-crossing':'Guard the crossing','edge-cage':'Hold the cage','ledge-cageExit':'Find the open roof','combo-pairs':'Viaduct double grab','trump-foundry':'Foundry ledge scramble','roll-scout':'Teach the guard your ledge roll','reset-training':'Free training', 'shield-drop':'Punish Brisket’s Belly Drop',
+    const practiceTitles = {'ledge-lantern':'Lantern return','clock-bell':'Beat the bell','shield-crossfire':'Cover both sides','poke-fern':'Hurdle Kick into forward air','poke-otis':'Heel Brake on both sides','poke-intercept':'Meet Pip’s rush','edge-crossing':'Guard the crossing','edge-cage':'Hold the cage','ledge-cageExit':'Find the open roof','combo-pairs':'Viaduct double grab','trump-foundry':'Foundry ledge scramble','roll-scout':'Teach the guard your ledge roll','reset-training':'Free training', 'shield-drop':'Punish Brisket’s Belly Drop',
       'shield-strike':'Parry or roll through a strike', 'shield-grab':'Dodge an incoming grab', 'wall-impact':'Tech a heavy impact'};
     function searchWords(value) {
       return value.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -167,6 +168,7 @@
       if (button.dataset.exercise==='poke-intercept') { location.href='./pack.html?intercept';return; }
       if (button.dataset.exercise==='shield-crossfire') { location.href='./pack.html?crossfire';return; }
       if (button.dataset.exercise==='combo-pairs') { location.href='./pack.html?grabs';return; }
+      if (button.dataset.exercise==='ledge-lantern') { location.href='./pack.html?ledge=lantern';return; }
       if (button.dataset.exercise==='ledge-cageExit') { location.href='./pack.html?ledge=exit';return; }
       if (button.dataset.exercise==='edge-cage') { location.href='./pack.html?ledge=cage';return; }
       if (button.dataset.exercise==='edge-crossing') { location.href='./pack.html?ledge=crossing';return; }

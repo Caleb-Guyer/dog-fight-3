@@ -3019,70 +3019,8 @@
       if (this.radar) this.drawRadar(world, left, top, halfW * 2, halfH * 2);
       if (this.launchTrace) launchKey(ctx, this.launchTrace, this.displayWidth);
     }
-    drawRadar(world, left, top, width, height) {
-      const radar = this.radar;
-      const {blastSideMargin, bottomBlastY} = window.DogFight;
-      const bounds=world.blastBounds(),start=bounds.left,end=bounds.right;
-      const margin = radar.hidden ? 120 : 156;
-      const visible = world.end === null && (world.survivalPractice || world.suddenDeath || world.dogs.some(f => {
-        if (f.absent || f.stocks <= 0 || f.stockLift) return false;
-        const chest = f.y - f.stats.height * .52;
-        return chest < top || chest > top + height || f.x < left || f.x > left + width ||
-          (f.ground < 0 && !f.ledge && (f.tumble?.threat ||
-            Math.min(f.x-start, end-f.x, f.y-bounds.top, bounds.bottom-f.y) < margin));
-      }));
-      if (!visible) { if (!radar.hidden) radar.hidden = true; return; }
-      if (radar.hidden) radar.hidden = false;
-      const ctx = radar.getContext('2d'), w = radar.width, h = radar.height;
-      const scale = Math.min((w - 12) / (world.stageWidth + 2 * blastSideMargin), (h - 12) / (bottomBlastY - topBlastY));
-      const X = x => Math.round(w/2 + (x - world.stageWidth/2) * scale);
-      const Y = y => Math.round(h/2 + (y - (topBlastY + bottomBlastY)/2) * scale);
-      ctx.clearRect(0, 0, w, h);
-      const x1=X(start),x2=X(end),y1=Y(bounds.top),y2=Y(bounds.bottom);
-      ctx.fillStyle = '#262937';
-      ctx.fillRect(x1, y1, x2-x1+1, y2-y1+1);
-      ctx.strokeStyle = '#ed9679';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x1+.5, y1+.5, x2-x1, y2-y1);
-      ctx.save();
-      ctx.beginPath(); ctx.rect(x1, y1, x2-x1+1, y2-y1+1); ctx.clip();
-      for (const p of world.terrain) {
-        ctx.fillStyle = p.thin ? '#b3c6b4' : '#d5c3a0';
-        ctx.fillRect(X(p.x1), Y(p.y), Math.max(1, X(p.x2)-X(p.x1)), p.thin ? 1 : 3);
-      }
-      const preview = world.survivalPractice?.preview;
-      if (preview) {
-        ctx.fillStyle = preview.path.zone ? '#ff987d' : mint;
-        for (const p of preview.points) ctx.fillRect(X(p.x)-1, Y(p.y)-1, 2, 2);
-      }
-      // Draw the moving fighter last if both markers meet at this scale.
-      const active = world.dogs.filter(f => !f.absent && f.stocks > 0 && !f.stockLift);
-      radar.classList.toggle('right-side',active.some(f=>f.x<left));
-      const seats=this.cupMatch || this.onlineSide!=null?fighterLabels(world,this.cupMatch,this.onlineSide):['P1','P2'];
-      const positions = active.map(f => {
-        const nearest=Math.min(f.x-start,end-f.x,f.y-bounds.top,bounds.bottom-f.y);
-        const side=nearest===f.x-start?'left':nearest===end-f.x?'right':nearest===f.y-bounds.top?'top':'bottom';
-        const where = nearest < margin ? 'near the ' + side + ' boundary' : f.ledge ? 'at the ledge' : f.ground >= 0 ? 'onstage' : 'airborne';
-        return seats[f.index] + ' ' + f.stats.name + ' ' + where;
-      });
-      const description = 'Blast radar. ' + positions.join('. ') + '. Square marks '+seats[0]+', diamond marks '+seats[1]+'.';
-      if (radar.getAttribute('aria-label') !== description) radar.setAttribute('aria-label', description);
-      const tracked = active.find(f => f.tumble) || active[0];
-      for (const f of [...active.filter(f => f !== tracked), tracked]) {
-        if (!f) continue;
-        const x = X(f.x), y = Y(f.y)-2;
-        ctx.strokeStyle = teamColor(f);
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(x,y); ctx.lineTo(X(f.x - f.vx * .085), Y(f.y - f.vy * .085)-2); ctx.stroke();
-        ctx.fillStyle = ink; ctx.fillRect(x-4,y-4,9,9);
-        ctx.fillStyle = teamColor(f);
-        if (f.index === 0) ctx.fillRect(x-2,y-2,5,5);
-        else {
-          ctx.beginPath(); ctx.moveTo(x,y-3); ctx.lineTo(x+3,y); ctx.lineTo(x,y+3); ctx.lineTo(x-3,y); ctx.fill();
-        }
-      }
-      ctx.restore();
+    drawRadar(world,left,top,width,height){
+      return drawRadar(this,world,left,top,width,height);
     }
     drawEdgePortrait(ctx, f, x, y, time, world) {
       const [state, phase] = pose(f, world?.end ?? null, f.grip && world?.dogs[f.grip.owner]);
@@ -3161,14 +3099,20 @@
     if (lip) {
       const dx=lip.x-f.x, dy=lip.y-f.y;
       // Keep room for ears above the paws and the platform face below its lip.
-      const scale=Math.min(.52,50/Math.max(1,Math.abs(dx)),(dy>0?11:20)/Math.max(1,Math.abs(dy)));
+      const shelf=marker.shelf, lower=Math.max(0,dy,shelf?shelf.y-f.y:0),higher=Math.max(0,-dy,shelf?f.y-shelf.y:0);
+      const scale=Math.min(.52,50/Math.max(1,Math.abs(dx)),11/Math.max(1,lower),20/Math.max(1,higher));
       feetX=Math.round(feetX-dx*scale/2);
-      feetY=Math.round(36-Math.max(0,dy*scale)*.75);
+      feetY=Math.round(36-lower*scale*.75);
       const x=Math.round(feetX+dx*scale), y=Math.round(feetY+dy*scale);
       const left=lip.inward===1?x:0, right=lip.inward===1?cardWidth:x;
       ctx.fillStyle='#74605a';ctx.fillRect(left,y,right-left,9);
       ctx.fillStyle='#e4bd86';ctx.fillRect(left,y,right-left,3);
       ctx.fillStyle='#9fe4d7';ctx.fillRect(lip.inward===1?x:x-3,y,3,6);
+      if(shelf){
+        const start=Math.round(feetX+(shelf.x1-f.x)*scale),end=Math.round(feetX+(shelf.x2-f.x)*scale);
+        const deckY=Math.round(feetY+(shelf.y-f.y)*scale);
+        ctx.fillStyle='#f3ce81';ctx.fillRect(start,deckY,Math.max(3,end-start),2);
+      }
     }
     ctx.translate(feetX,feetY);
     ctx.scale(.72,.72);
@@ -3277,6 +3221,77 @@
     }
     card.battle=battle;card.hits=hits;card.life=f.stocks;card.round=round;
   }
+  function drawRadar(view, world, left, top, width, height) {
+    const radar = view.radar;
+    const {blastSideMargin, bottomBlastY} = window.DogFight;
+    const bounds=world.blastBounds(),start=bounds.left,end=bounds.right;
+    const margin = radar.hidden ? 120 : 156;
+    const visible = world.end === null && (world.survivalPractice || world.suddenDeath || world.dogs.some(f => {
+      if (f.absent || f.stocks <= 0 || f.stockLift || view.group && f.respawning>0) return false;
+      const chest = f.y - f.stats.height * .52;
+      return chest < top || chest > top + height || f.x < left || f.x > left + width ||
+        (f.ground < 0 && !f.ledge && (f.tumble?.threat ||
+          Math.min(f.x-start, end-f.x, f.y-bounds.top, bounds.bottom-f.y) < margin));
+    }));
+    if (!visible) { if (!radar.hidden) radar.hidden = true; return; }
+    if (radar.hidden) radar.hidden = false;
+    const ctx = radar.getContext('2d'), w = radar.width, h = radar.height;
+    const scale = Math.min((w - 12) / (world.stageWidth + 2 * blastSideMargin), (h - 12) / (bottomBlastY - topBlastY));
+    const X = x => Math.round(w/2 + (x - world.stageWidth/2) * scale);
+    const Y = y => Math.round(h/2 + (y - (topBlastY + bottomBlastY)/2) * scale);
+    ctx.clearRect(0, 0, w, h);
+    const x1=X(start),x2=X(end),y1=Y(bounds.top),y2=Y(bounds.bottom);
+    ctx.fillStyle = '#262937';
+    ctx.fillRect(x1, y1, x2-x1+1, y2-y1+1);
+    ctx.strokeStyle = '#ed9679';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x1+.5, y1+.5, x2-x1, y2-y1);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x1, y1, x2-x1+1, y2-y1+1); ctx.clip();
+    for (const p of world.terrain) {
+      ctx.fillStyle = p.thin ? '#b3c6b4' : '#d5c3a0';
+      ctx.fillRect(X(p.x1), Y(p.y), Math.max(1, X(p.x2)-X(p.x1)), p.thin ? 1 : 3);
+    }
+    const preview = world.survivalPractice?.preview;
+    if (preview) {
+      ctx.fillStyle = preview.path.zone ? '#ff987d' : mint;
+      for (const p of preview.points) ctx.fillRect(X(p.x)-1, Y(p.y)-1, 2, 2);
+    }
+    // Draw the moving fighter last if both markers meet at this scale.
+    const active = world.dogs.filter(f => !f.absent && f.stocks > 0 && !f.stockLift && !(view.group && f.respawning>0));
+    if(!view.group)radar.classList.toggle('right-side',active.some(f=>f.x<left));
+    const seats=view.group?view.group.labels:view.cupMatch || view.onlineSide!=null?fighterLabels(world,view.cupMatch,view.onlineSide):['P1','P2'];
+    const positions = active.map(f => {
+      const nearest=Math.min(f.x-start,end-f.x,f.y-bounds.top,bounds.bottom-f.y);
+      const side=nearest===f.x-start?'left':nearest===end-f.x?'right':nearest===f.y-bounds.top?'top':'bottom';
+      const where = nearest < margin ? 'near the ' + side + ' boundary' : f.ledge ? 'at the ledge' : f.ground >= 0 ? 'onstage' : 'airborne';
+      return seats[f.index] + (view.group?'':' '+f.stats.name) + ' ' + where;
+    });
+    const key=view.group?view.group.key:'Square marks '+seats[0]+', diamond marks '+seats[1]+'.';
+    const description = 'Blast radar. ' + positions.join('. ') + '. '+key;
+    if (radar.getAttribute('aria-label') !== description) radar.setAttribute('aria-label', description);
+    if(view.group){
+      view.group.drawMarkers(ctx,active,X,Y,{left:x1,right:x2,top:y1,bottom:y2},view.group);
+      ctx.restore();return true;
+    }
+    const tracked = active.find(f => f.tumble) || active[0];
+    for (const f of [...active.filter(f => f !== tracked), tracked]) {
+      if (!f) continue;
+      const x = X(f.x), y = Y(f.y)-2;
+      ctx.strokeStyle = teamColor(f);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x,y); ctx.lineTo(X(f.x - f.vx * .085), Y(f.y - f.vy * .085)-2); ctx.stroke();
+      ctx.fillStyle = ink; ctx.fillRect(x-4,y-4,9,9);
+      ctx.fillStyle = teamColor(f);
+      if (f.index === 0) ctx.fillRect(x-2,y-2,5,5);
+      else {
+        ctx.beginPath(); ctx.moveTo(x,y-3); ctx.lineTo(x+3,y); ctx.lineTo(x,y+3); ctx.lineTo(x-3,y); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
   function drawBlastLines(ctx,world,left,top,halfW,halfH) {
     const bounds=world.blastBounds();
     for (const dir of [1,-1]) {
@@ -3309,7 +3324,7 @@
     }
   }
   window.DogFightView = {
-    drawBlastLines,
+    drawBlastLines,drawRadar,
     recoveryInset:{width:cardWidth,height:cardHeight,draw:drawInset},
     hitMeter,
     drawPodium,
