@@ -99,12 +99,14 @@
   }
   const cameras=new WeakMap();
   const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
-  function cameraFrame(world,w,h,now,localSeats=0,bottomInset=0,fixed=false){
-    const above=Math.min(52,h*.13),below=Math.min(h*.38,Math.max(Math.min(85,h*.17),bottomInset)),usableH=h-above-below;
-    if(fixed){
+  function cameraFrame(world,w,h,now,localSeats=0,bottomInset=0,fixed=false,topInset=0,opening=false){
+    const above=Math.min(h*.30,Math.max(Math.min(52,h*.13),topInset)),below=Math.min(h*.38,Math.max(Math.min(85,h*.17),bottomInset)),usableH=h-above-below;
+    if(fixed || opening){
       // Frame the complete stage and leave space below both ledges for a recovery.
       const top=20,bottom=650,z=Math.min(w/world.stageWidth,usableH/(bottom-top));
-      return {x:world.stageWidth/2,y:(top+bottom)/2+(below-above)/(2*z),z};
+      const shot={x:world.stageWidth/2,y:(top+bottom)/2+(below-above)/(2*z),z,now,w,h,holdUntil:now};
+      cameras.set(world,shot);
+      return shot;
     }
     const live=world.dogs.filter(f=>!f.absent),playing=live.filter(f=>!f.stockLift && !f.respawning);
     let c=cameras.get(world);
@@ -240,9 +242,9 @@
     return markers;
   }
 
-  function scene(ctx,w,h,world,time,seats,flashes,now,markedEdge,localSeats,bottomInset,onlineSeat,fixed,topInset=0){
+  function scene(ctx,w,h,world,time,seats,flashes,now,markedEdge,localSeats,bottomInset,onlineSeat,fixed,topInset=0,opening=false){
     const stage=world.layout,alive=world.dogs.filter(f=>!f.absent);
-    const c=cameraFrame(world,w,h,now,localSeats,bottomInset,fixed),z=c.z;
+    const c=cameraFrame(world,w,h,now,localSeats,bottomInset,fixed,topInset,opening),z=c.z;
     ctx.imageSmoothingEnabled=false;
     if(stage)cover(ctx,backdrop(stage),w,h);
     ctx.save();ctx.translate(w/2-c.x*z,h/2-c.y*z);ctx.scale(z,z);
@@ -337,8 +339,8 @@
       if(px<0 || px>w)continue;
       const yours=f.index===onlineSeat && (world.matchFrames<60 || f.stockLift?.ready);
       const tight=tagScale>1 && alive.some(o=>o!==f && Math.abs(o.x-f.x)*z<90 && Math.abs(o.y-o.stats.height-head)*z<25);
-      const name=tight?'P'+number:seat.name || 'P'+number,label=yours?'YOU · '+name:name;
-      const tint=seatColors[number-1];
+      const name=tight?'P'+number:seat.name || 'P'+number,team=world.team(f),label=(yours?'YOU · ':'')+(team?team[0]+' · ':'')+name;
+      const tint=team?window.DogPack.teamColors[team]:seatColors[number-1];
       const width=Math.ceil(ctx.measureText(label).width)+12,half=width*tagScale/2;
       const x=clamp(f.x,c.x-w/(2*z)+half+2/z,c.x+w/(2*z)-half-2/z);
       let y=head-21*tagScale-(f.grip?.target===f.index?22:0);
@@ -390,7 +392,7 @@
     ctx.restore();
     for(const m of groupInsets(world,c,w,h,topInset,h-Math.max(4,bottomInset||0),onlineSeat)){
       const seat=seats[m.f.index],number=(seat.slot??m.f.index)+1;
-      const color=seatColors[number-1],label=m.f.index===onlineSeat?'YOU · P'+number:'P'+number+' '+window.DogPack.roster[seat.dog].name;
+      const team=world.team(m.f),color=team?window.DogPack.teamColors[team]:seatColors[number-1],label=m.f.index===onlineSeat?'YOU · P'+number:'P'+number+' '+window.DogPack.roster[seat.dog].name;
       const {recoveryInset,FightView}=window.DogFightView;
       ctx.save();ctx.translate(Math.round(m.px),Math.round(m.py));ctx.scale(m.scale,m.scale);
       recoveryInset.draw(FightView.prototype,ctx,world,{f:m.f,px:0,py:0},time,label,color,14);
