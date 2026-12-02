@@ -3,7 +3,7 @@
   const {roster,stageIdsForPlayers,cleanName}=window.DogPack;
   const {validCode,roomAlphabet,validInput}=window.DogOnline;
   const prefix='dogfight3-pack-1-', quickCodes=['QUCKAA','QUCKAB','QUCKAC','QUCKAD'];
-  const rulesVersion=11;
+  const rulesVersion=12;
   const duelDraw='random-duel';
   const duelIds=Object.keys(window.DogFight.arenas);
   function validVote(id,pool){
@@ -16,12 +16,12 @@
     const leaders=[...counts.keys()].filter(id=>counts.get(id)===highest);
     return {pool,counts,leaders};
   }
-  function resolveStage(seats,random){
+  function resolveStage(seats,random,previous){
     const {pool,leaders}=ballot(seats);
     const pick=list=>list[Math.floor(random()*list.length)];
-    const winner=leaders.length?pick(leaders):'random';
-    if(winner===duelDraw)return pick(duelIds);
-    return winner==='random'?pick(pool):winner;
+    const winner=leaders.length?pick(leaders):previous||'random';
+    if(winner!=='random' && winner!==duelDraw)return winner;
+    return pick((winner===duelDraw?duelIds:pool).filter(id=>id!==previous));
   }
   const randomCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>roomAlphabet[n%32]).join('');
   function identity(p){
@@ -40,6 +40,7 @@
     resetResult(){
       this.finishes=new Map();this.localFinish=null;this.returnSeat=null;
       this.rematchMask=0;this.pendingRematch=null;
+      this.nextVotes=[null,null,null,null];this.voteRevision=0;this.sendingVote=false;
     }
     close(){
       this.phase='idle';this.clearWait();clearTimeout(this.clock);clearTimeout(this.signal);
@@ -160,13 +161,19 @@
             const mask=m[2];
             if((this.phase!=='fight' && this.phase!=='results') || this.localFinish===null || m[1]!==this.round ||
               !Number.isInteger(mask) || mask<0 || mask>15 || (mask & ~this.playerMask()))break;
+            const votes=m[3],revision=m[4],pool=stageIdsForPlayers(this.seats.length);
+            if(!Array.isArray(votes) || votes.length!==4 || !votes.every((v,i)=>v===null || ((this.playerMask() & (1<<i)) && validVote(v,pool))) ||
+              !Number.isSafeInteger(revision) || revision<this.voteRevision)return;
+            if(revision!==this.voteRevision)this.pendingRematch=null;
+            if(m[5]===this.id)this.sendingVote=false;
+            this.nextVotes=votes;this.voteRevision=revision;
             this.phase='results';this.rematchMask=mask;
             if(this.pendingRematch===!!(mask & (1<<this.id)))this.pendingRematch=null;
             this.events.results?.();break;
           }
           case 'runback':
             if(this.phase==='results' && m[1]===this.round && Number.isInteger(m[2]) &&
-              m[2]>=0 && m[2]<=0xffffffff && m[2]!==this.round)this.begin(this.seats,this.stage,m[2]);
+              m[2]>=0 && m[2]<=0xffffffff && m[2]!==this.round && stageIdsForPlayers(this.seats.length).includes(m[3]))this.begin(this.seats,m[3],m[2]);
             break;
           case 'frame':if(this.phase==='fight' && m[1]===this.round)this.events.input(m[2],m[3],m[4]);break;
         }
@@ -191,13 +198,24 @@
         if(m[0]==='select' && this.finishes.has(id)){
           this.returnSeat=id;this.checkFinish();return;
         }
-        if(m[0]==='rematch' && this.phase==='results' && typeof m[2]==='boolean'){
+        if(m[0]==='next-vote' && this.phase==='results'){
+          if(!validVote(m[2],stageIdsForPlayers(this.seats.length)) || (this.rematchMask & (1<<id)))return;
+          const before=this.nextLeaders();
+          this.nextVotes[id]=m[2];
+          const after=this.nextLeaders();
+          if(after.length!==before.length || after.some(stage=>!before.includes(stage))){
+            this.voteRevision++;this.rematchMask=0;
+          }
+          this.publishResult(id);return;
+        }
+        if(m[0]==='rematch' && this.phase==='results' && typeof m[2]==='boolean' && m[3]===this.voteRevision){
           const bit=1<<id,mask=m[2]?this.rematchMask|bit:this.rematchMask&~bit;
           if(mask===this.rematchMask)return;
           this.rematchMask=mask;
           if(mask===this.playerMask()){
             const draw=crypto.getRandomValues(new Uint32Array(1))[0],seed=draw===this.round?(draw+1)>>>0:draw;
-            this.broadcast(['runback',this.round,seed]);this.begin(this.seats,this.stage,seed);
+            const stage=resolveStage(this.nextBallotSeats(),window.DogFight.seededRandom(seed),this.stage);
+            this.broadcast(['runback',this.round,seed,stage]);this.begin(this.seats,stage,seed);
           }else this.publishResult();
           return;
         }
@@ -247,13 +265,24 @@
       if(new Set(this.finishes.values()).size!==1){this.back('The round results differed. Choose fighters for a fresh match.');return;}
       this.phase='results';this.publishResult();
     }
-    publishResult(){
-      this.broadcast(['results',this.round,this.rematchMask]);
+    nextBallotSeats(){return this.seats.map(s=>({...s,vote:this.nextVotes[s.id]}));}
+    nextLeaders(){
+      const {leaders}=ballot(this.nextBallotSeats());return leaders.length?leaders:[this.stage];
+    }
+    voteNext(id){
+      if(this.phase!=='results' || this.sendingVote || this.pendingRematch!==null ||
+        (this.rematchMask & (1<<this.id)) || !validVote(id,stageIdsForPlayers(this.seats.length)))return;
+      const msg=['next-vote',this.round,id];
+      if(this.host)this.message(this.id,msg);
+      else{this.sendingVote=true;this.send(this.link,msg);this.events.results?.();}
+    }
+    publishResult(ack=null){
+      this.broadcast(['results',this.round,this.rematchMask,[...this.nextVotes],this.voteRevision,ack]);
       this.events.results?.();
     }
     toggleRematch(){
-      if(this.phase!=='results' || this.pendingRematch!==null)return;
-      const choice=!(this.rematchMask & (1<<this.id)),msg=['rematch',this.round,choice];
+      if(this.phase!=='results' || this.pendingRematch!==null || this.sendingVote)return;
+      const choice=!(this.rematchMask & (1<<this.id)),msg=['rematch',this.round,choice,this.voteRevision];
       if(this.host)this.message(this.id,msg);
       else{this.pendingRematch=choice;this.send(this.link,msg);this.events.results?.();}
     }
