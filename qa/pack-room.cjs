@@ -81,7 +81,7 @@ test('a guest retries its lobby invite once when the data channel drops and igno
 test('ballots use the player count, a single vote per seat, and one host draw at start',()=>{
   const {onlineStageIds,resolveStage}=DogPack;
   const two=onlineStageIds(2),four=onlineStageIds(4);
-  assert.equal(two.length,8);assert.deepEqual(four,Object.keys(stages));
+  assert.equal(two.length,9);assert.deepEqual(four,Object.keys(stages));
   const r=new PackRoom({lobby(){},start(){},status(){}},seats[0]);
   r.host=true;r.phase='lobby';r.seats=structuredClone(seats.slice(0,2));
   r.message(1,['vote','canal']);r.message(1,['vote','picnic']);
@@ -122,6 +122,61 @@ test('large stages have safe spawn decks, a real furnace gap, and rollback-safe 
   }
   assert(lowest-highest>110);assert.equal(stages.signal.terrain[1].y,375);
 });
+test('on Saltwind Wharf all six dogs can board, sail to the other pier, and catch a rival on either boat',()=>{
+  const {PackBattle,roster}=DogPack;
+  for(const dog of Object.keys(roster))for(const [from,to] of [[0,1],[1,0],[2,3],[3,2],[0,3]]){
+    for(const phase of [0,105,217,350]){
+      const w=new PackBattle([{dog},{dog:'pip'}],'wharf',341),[f,r]=w.dogs;
+      for(let n=0;n<phase;n++)w.frame([empty,empty]);
+      for(const [who,i] of [[f,from],[r,to]]){
+        const p=w.terrain[i];Object.assign(who,{ground:i,x:(p.x1+p.x2)/2,y:p.y,vx:0,vy:0});
+      }
+      let boarded=false;
+      for(let n=0;n<660 && !r.damage;n++){w.frame([w.cpuSeat(0),empty]);if(f.ground>=2)boarded=true;}
+      assert(f.stocks===3 && r.damage>0,dog+' failed route '+from+' to '+to+' at '+phase);
+      if(from<2 && to<2)assert(boarded);
+    }
+  }
+});
+test('four rollback peers carry riders horizontally and agree on a drop between the boats',()=>{
+  const cast=seats.map(s=>({...s})),reference=new PackBattle(cast,'wharf',421),messages=[];
+  let frame=0,changed=false;
+  const clients=cast.map((_,i)=>new PackRollback(cast,'wharf',421,i,(n,input)=>{
+    for(let j=0;j<4;j++)if(j!==i)messages.push({arrive:n+1+(i+j)%5,j,i,n,input});
+  }));
+  const worlds=[reference,...clients.flatMap(c=>[c.world,c.known])];
+  for(const w of worlds)Object.assign(w.dogs[0],{ground:2,x:680,y:w.terrain[2].y});
+  const deliver=until=>{
+    while(messages.some(m=>m.arrive<=until)){
+      const idx=messages.findIndex(m=>m.arrive<=until),[m]=messages.splice(idx,1);
+      assert(clients[m.j].receive(m.i,m.n,m.input));
+    }
+  };
+  for(frame=0;frame<208;frame++){
+    deliver(frame);
+    const inputs=cast.map((_,i)=>i===0 && frame>=94 && frame<111?{...empty,y:1}:empty);
+    clients.forEach((c,i)=>assert(c.tick(inputs[i])));
+    reference.frame(inputs.map(v=>DogOnline.unpack(DogOnline.pack(v,true))));
+    if(frame===84)assert(reference.dogs[0].ground===2 && reference.dogs[0].x>773);
+    if(frame===113)assert.equal(reference.dogs[0].ground,3);
+    if(clients[1].world.dogs[0].ground!==reference.dogs[0].ground)changed=true;
+  }
+  deliver(Infinity);assert(changed);
+  for(const c of clients){c.confirm();assert.equal(c.confirmed,frame);
+    for(const w of [c.known,c.world]){assert.deepEqual(w.terrain,reference.terrain);assert.deepEqual(w.dogs,reference.dogs);}}
+  assert.deepEqual(stages.wharf.terrain,DogPack.wharfTerrain(0));
+});
+test('mixed rooms remove the wharf from votes and random draws then restore it when all peers support it',()=>{
+  const r=new PackRoom({lobby(){},start(){},status(){}},seats[0]);
+  r.host=true;r.phase='lobby';r.seats=structuredClone(seats);
+  const peers=[1,2,3].map(i=>({open:true,wharf:true,send(){}}));
+  peers.forEach((p,i)=>r.peers.set(i+1,p));r.publish();r.voteStage('wharf');assert.equal(r.seats[0].vote,'wharf');
+  delete peers[1].wharf;r.publish();assert.equal(r.seats[0].vote,null);assert(!r.stagePool().includes('wharf'));
+  r.message(1,['vote','wharf']);assert(!r.seats[1].vote);
+  for(let i=0;i<20;i++)assert.notEqual(DogPack.resolveStage(r.seats,()=>i/20,undefined,r.stagePool()),'wharf');
+  peers[1].wharf=true;r.publish();r.message(1,['vote','wharf']);assert.equal(r.seats[1].vote,'wharf');
+});
+
 test('camera holds a dead zone, eases back after a knockout, and frames recoverable fighters',()=>{
   global.DogArt={draw(){}};require('../docs/pack-art.js');
   const w=new PackBattle(seats,'viaduct',83),frame=t=>({...DogPack.cameraFrame(w,1200,680,t)});

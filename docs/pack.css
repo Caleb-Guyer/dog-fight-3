@@ -179,3 +179,7 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
   #hud b{line-height:1.1}
   #hud strong{grid-column:1/-1;margin-top:2px}
 }
+
+@media(min-width:681px){
+  #stage-cards .stage-grid:has(>[data-vote=wharf]){grid-template-columns:repeat(4,minmax(0,1fr))}
+}

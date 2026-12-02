@@ -3,21 +3,21 @@
   const {roster,stageIdsForPlayers,cleanName,validPartner,validMinutes}=window.DogPack;
   const {validCode,roomAlphabet,validInput}=window.DogOnline;
   const prefix='dogfight3-pack-1-', quickCodes=['QUCKAA','QUCKAB','QUCKAC','QUCKAD'];
-  const rulesVersion=11,scorecardStages='scorecard-stages-1',crowdRules='crowd-hits-1',teamRules='team-stock-1',clockRules='stock-clock-1';
+  const rulesVersion=11,scorecardStages='scorecard-stages-1',crowdRules='crowd-hits-1',teamRules='team-stock-1',clockRules='stock-clock-1',wharfStage='saltwind-wharf-1';
   const duelDraw='random-duel';
   const duelIds=Object.keys(window.DogFight.arenas);
   function validVote(id,pool){
     return id==='random' || pool.includes(id) || (id===duelDraw && pool.includes(duelIds[0]));
   }
-  function ballot(seats){
-    const pool=stageIdsForPlayers(seats.length),counts=new Map();
+  function ballot(seats,pool=stageIdsForPlayers(seats.length)){
+    const counts=new Map();
     for(const {vote} of seats)if(validVote(vote,pool))counts.set(vote,(counts.get(vote)||0)+1);
     const highest=Math.max(0,...counts.values());
     const leaders=[...counts.keys()].filter(id=>counts.get(id)===highest);
     return {pool,counts,leaders};
   }
-  function resolveStage(seats,random,previous){
-    const {pool,leaders}=ballot(seats);
+  function resolveStage(seats,random,previous,pool=stageIdsForPlayers(seats.length)){
+    const {leaders}=ballot(seats,pool);
     const pick=list=>list[Math.floor(random()*list.length)];
     const winner=leaders.length?pick(leaders):previous||'random';
     if(winner!=='random' && winner!==duelDraw)return winner;
@@ -30,7 +30,7 @@
   class PackRoom {
     constructor(events,person,makePeer=id=>new window.Peer(id,{secure:true})){
       this.events=events;this.person=identity(person);this.makePeer=makePeer;
-      this.ticket=crypto.randomUUID();this.resetResult();this.game=0;this.canVoteNext=true;this.crowdHits=false;this.canTeams=false;this.teamPartner=0;this.teamRevision=0;this.canClock=false;this.minutes=7;
+      this.ticket=crypto.randomUUID();this.resetResult();this.game=0;this.canVoteNext=true;this.crowdHits=false;this.canTeams=false;this.canWharf=false;this.teamPartner=0;this.teamRevision=0;this.canClock=false;this.minutes=7;
       this.peers=new Map();this.seats=[];this.stage='viaduct';this.phase='idle';this.id=0;
     }
     status(s){this.events.status(s);}
@@ -46,7 +46,7 @@
       this.phase='idle';this.clearWait();clearTimeout(this.clock);clearTimeout(this.signal);
       clearInterval(this.monitor);
       const peer=this.peer;this.peer=null;peer?.destroy();
-      this.peers.clear();this.resetResult();this.game=0;this.canVoteNext=true;this.crowdHits=false;this.canTeams=false;this.teamPartner=0;this.teamRevision=0;this.canClock=false;this.minutes=7;this.seats=[];this.deadline=0;this.code='';this.id=0;this.round=null;
+      this.peers.clear();this.resetResult();this.game=0;this.canVoteNext=true;this.crowdHits=false;this.canTeams=false;this.canWharf=false;this.teamPartner=0;this.teamRevision=0;this.canClock=false;this.minutes=7;this.seats=[];this.deadline=0;this.code='';this.id=0;this.round=null;
     }
     open(mode,code='',pool=0,attempt=0,quick=mode==='quick'){
       this.close();
@@ -96,7 +96,7 @@
               this.send(c,['busy',this.phase==='fight'?'Match in progress':this.phase==='results'?'Players are choosing a rematch':'Room full']);return;
             }
             clearTimeout(ttl);id=[1,2,3].find(i=>!this.seats.some(s=>s.id===i));this.peers.set(id,c);
-            c.ticket=m[2];c.scorecardStages=m[4]===scorecardStages;c.crowdHits=m[5]===crowdRules;c.teamStock=m[6]===teamRules;c.stockClock=m[7]===clockRules;
+            c.ticket=m[2];c.scorecardStages=m[4]===scorecardStages;c.crowdHits=m[5]===crowdRules;c.teamStock=m[6]===teamRules;c.stockClock=m[7]===clockRules;c.wharf=m[8]===wharfStage;
             this.resetReady();this.seats.push({...p,id,ready:false});this.seats.sort((a,b)=>a.id-b.id);
             this.send(c,['welcome',id,rulesVersion]);this.publish();return;
           }
@@ -135,7 +135,7 @@
     dial(peer,retry){
       const c=peer.connect(prefix+this.code,{reliable:true,serialization:'json'});
       this.link=c;
-      c.on('open',()=>{if(this.peer===peer){c.heard=Date.now();this.send(c,['hello',this.person,this.ticket,rulesVersion,scorecardStages,crowdRules,teamRules,clockRules]);}});
+      c.on('open',()=>{if(this.peer===peer){c.heard=Date.now();this.send(c,['hello',this.person,this.ticket,rulesVersion,scorecardStages,crowdRules,teamRules,clockRules,wharfStage]);}});
       c.on('data',m=>{
         if(this.peer!==peer||!Array.isArray(m))return;
         c.heard=Date.now();
@@ -152,16 +152,16 @@
             }
             this.clearWait();this.id=m[1];this.phase='lobby';break;
           case 'lobby':
-            if(!this.validSeats(m[1])||!stageIdsForPlayers(m[1].length).includes(m[2]))return;
+            if(!this.validSeats(m[1])||!stageIdsForPlayers(m[1].length,m[9]===wharfStage).includes(m[2]))return;
             this.resetResult();this.round=null;this.phase='lobby';this.seats=m[1];this.stage=m[2];this.deadline=m[3]?Date.now()+Math.max(0,Math.min(10000,m[3])):0;
-            this.canVoteNext=m[5]===scorecardStages;
+            this.canWharf=m[9]===wharfStage;this.canVoteNext=m[5]===scorecardStages;
             this.canTeams=this.seats.length===4 && validPartner(m[6]) && Number.isSafeInteger(m[7]) && m[7]>=0;
             this.canClock=validMinutes(m[8]) && Number.isSafeInteger(m[7]) && m[7]>=0;
             this.minutes=this.canClock?m[8]:0;
             this.teamPartner=this.canTeams?m[6]:0;this.teamRevision=this.canTeams || this.canClock?m[7]:0;
             this.events.lobby(this,m[4]);break;
           case 'start':if(this.phase==='lobby' && this.validSeats(m[1]) && m[1].length>=2 &&
-            stageIdsForPlayers(m[1].length).includes(m[2]) && Number.isSafeInteger(m[3])){
+            stageIdsForPlayers(m[1].length,this.canWharf).includes(m[2]) && Number.isSafeInteger(m[3])){
               this.minutes=this.canClock && validMinutes(m[7])?m[7]:0;
               this.teamPartner=this.canTeams && m[1].length===4 && validPartner(m[6])?m[6]:0;
               this.crowdHits=m[5]===crowdRules;this.canVoteNext=m[4]===scorecardStages;this.begin(m[1],m[2],m[3]);
@@ -170,7 +170,7 @@
             const mask=m[2];
             if((this.phase!=='fight' && this.phase!=='results') || this.localFinish===null || m[1]!==this.round ||
               !Number.isInteger(mask) || mask<0 || mask>15 || (mask & ~this.playerMask()))break;
-            const votes=this.canVoteNext?m[3]:this.nextVotes,revision=this.canVoteNext?m[4]:0,pool=stageIdsForPlayers(this.seats.length);
+            const votes=this.canVoteNext?m[3]:this.nextVotes,revision=this.canVoteNext?m[4]:0,pool=this.stagePool();
             if(!Array.isArray(votes) || votes.length!==4 || !votes.every((v,i)=>v===null || ((this.playerMask() & (1<<i)) && validVote(v,pool))) ||
               !Number.isSafeInteger(revision) || revision<this.voteRevision)return;
             if(revision!==this.voteRevision)this.pendingRematch=null;
@@ -183,7 +183,7 @@
           case 'runback':{
             const stage=this.canVoteNext?m[3]:this.stage;
             if(this.phase==='results' && m[1]===this.round && Number.isInteger(m[2]) &&
-              m[2]>=0 && m[2]<=0xffffffff && m[2]!==this.round && stageIdsForPlayers(this.seats.length).includes(stage))this.begin(this.seats,stage,m[2]);
+              m[2]>=0 && m[2]<=0xffffffff && m[2]!==this.round && this.stagePool().includes(stage))this.begin(this.seats,stage,m[2]);
             break;
           }
           case 'frame':if(this.phase==='fight' && m[1]===this.round)this.events.input(m[2],m[3],m[4]);break;
@@ -210,7 +210,7 @@
           this.returnSeat=id;this.checkFinish();return;
         }
         if(m[0]==='next-vote' && this.phase==='results' && this.canVoteNext){
-          if(!validVote(m[2],stageIdsForPlayers(this.seats.length)) || (this.rematchMask & (1<<id)))return;
+          if(!validVote(m[2],this.stagePool()) || (this.rematchMask & (1<<id)))return;
           const before=this.nextLeaders();
           this.nextVotes[id]=m[2];
           const after=this.nextLeaders();
@@ -225,7 +225,7 @@
           this.rematchMask=mask;
           if(mask===this.playerMask()){
             const draw=crypto.getRandomValues(new Uint32Array(1))[0],seed=draw===this.round?(draw+1)>>>0:draw;
-            const stage=resolveStage(this.nextBallotSeats(),window.DogFight.seededRandom(seed),this.stage);
+            const stage=resolveStage(this.nextBallotSeats(),window.DogFight.seededRandom(seed),this.stage,this.stagePool());
             this.broadcast(['runback',this.round,seed,stage]);this.begin(this.seats,stage,seed);
           }else this.publishResult();
           return;
@@ -241,7 +241,7 @@
       if(this.phase!=='lobby')return;
       if(m[0]==='vote'){
         const id=m[1];
-        if(seat.ready || seat.vote===id || !validVote(id,stageIdsForPlayers(this.seats.length)))return;
+        if(seat.ready || seat.vote===id || !validVote(id,this.stagePool()))return;
         seat.vote=id;this.publish();
       }else if(m[0]==='pick' && identity(m[1])){
         const next=identity(m[1]);
@@ -259,6 +259,7 @@
         this.publish();
       }
     }
+    stagePool(){return stageIdsForPlayers(this.seats.length,this.canWharf);}
     playerMask(){return this.seats.reduce((mask,s)=>mask|(1<<s.id),0);}
     reportFinish(end){
       if(this.phase!=='fight' || this.localFinish!==null)return;
@@ -279,11 +280,11 @@
     }
     nextBallotSeats(){return this.seats.map(s=>({...s,vote:this.nextVotes[s.id]}));}
     nextLeaders(){
-      const {leaders}=ballot(this.nextBallotSeats());return leaders.length?leaders:[this.stage];
+      const {leaders}=ballot(this.nextBallotSeats(),this.stagePool());return leaders.length?leaders:[this.stage];
     }
     voteNext(id){
       if(!this.canVoteNext || this.phase!=='results' || this.sendingVote || this.pendingRematch!==null ||
-        (this.rematchMask & (1<<this.id)) || !validVote(id,stageIdsForPlayers(this.seats.length)))return;
+        (this.rematchMask & (1<<this.id)) || !validVote(id,this.stagePool()))return;
       const msg=['next-vote',this.round,id];
       if(this.host)this.message(this.id,msg);
       else{this.sendingVote=true;this.send(this.link,msg);this.events.results?.();}
@@ -306,7 +307,8 @@
     }
     resetReady(){clearTimeout(this.clock);this.deadline=0;for(const s of this.seats)s.ready=false;}
     publish(note=''){
-      const pool=stageIdsForPlayers(this.seats.length);
+      this.canWharf=[...this.peers.values()].every(c=>c.wharf);
+      const pool=this.stagePool();
       for(const s of this.seats)if(!validVote(s.vote,pool))s.vote=null;
       if(!pool.includes(this.stage))this.stage=pool[0];
       const canTeams=this.seats.length===4 && this.peers.size===3 && [...this.peers.values()].every(c=>c.teamStock);
@@ -317,7 +319,7 @@
       if(!canTeams)this.teamPartner=0;
       this.canVoteNext=[...this.peers.values()].every(c=>c.scorecardStages);
       this.broadcast(['lobby',this.seats,this.stage,this.deadline?Math.max(1,this.deadline-Date.now()):0,note,
-        this.canVoteNext?scorecardStages:null,this.canTeams?this.teamPartner:null,this.teamRevision,this.canClock?this.minutes:null]);
+        this.canVoteNext?scorecardStages:null,this.canTeams?this.teamPartner:null,this.teamRevision,this.canClock?this.minutes:null,this.canWharf?wharfStage:null]);
       this.events.lobby(this,note);
     }
     setTeams(partner){
@@ -342,7 +344,7 @@
       if(this.host)this.message(0,msg);else this.send(this.link,msg);}
     start(){if(!this.host||this.phase!=='lobby'||this.seats.length<2||!this.seats[0].ready)return;
       const seed=crypto.getRandomValues(new Uint32Array(1))[0];
-      this.stage=resolveStage(this.seats,window.DogFight.seededRandom(seed));
+      this.stage=resolveStage(this.seats,window.DogFight.seededRandom(seed),undefined,this.stagePool());
       this.crowdHits=[...this.peers.values()].every(c=>c.crowdHits);
       this.broadcast(['start',this.seats,this.stage,seed,this.canVoteNext?scorecardStages:null,this.crowdHits?crowdRules:null,this.teamPartner,this.canClock?this.minutes:null]);this.begin(this.seats,this.stage,seed);}
     begin(seats,stage,seed){

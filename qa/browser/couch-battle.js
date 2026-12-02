@@ -52,7 +52,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     });
     await gallery.asElement().screenshot({path:'pack-three-arenas.png'});await gallery.evaluate(el=>el.remove());
     const cards=p.locator('#stage-ballot [data-vote]');
-    await p.locator('#couch-start').click();assert.equal(await cards.count(),9);
+    await p.locator('#couch-start').click();assert.equal(await cards.count(),10);
     assert.match(await p.locator('#ballot-rule').textContent(),/2 fighters · 3 stocks/);
     await p.keyboard.press('ArrowDown');assert.notEqual(await p.evaluate(()=>document.activeElement.dataset.vote),'random');
     await p.keyboard.press('Escape');assert(await p.locator('#couch-start').evaluate(b=>b===document.activeElement));
@@ -89,7 +89,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     const padDown=(index,button,down)=>p.evaluate(([i,b,v])=>{pads[i].buttons[b]={pressed:v,value:Number(v)};},[index,button,down]);
     async function pulse(index,button){await padDown(index,button,true);await p.waitForTimeout(90);await padDown(index,button,false);await p.waitForTimeout(90);}
     await pulse(1,9);await p.locator('#stage-ballot[open]').waitFor();
-    assert.equal(await cards.count(),4);
+    assert.equal(await cards.count(),5);
     assert.match(await p.locator('#ballot-rule').textContent(),/4 fighters · 1 stock/);
     await pulse(1,13);assert.notEqual(await p.evaluate(()=>document.activeElement.dataset.vote),'random');
     assert(await p.evaluate(()=>getComputedStyle(document.activeElement).outlineStyle==='solid'),'Pad navigation shows focus after using a mouse');
@@ -113,7 +113,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await pulse(1,1);await p.locator('#ring:focus').waitFor();
     await p.waitForFunction(n=>fight.matchFrames>n,pausedFrames);
     const drawn=await p.locator('#stage-title').innerText();
-    assert(['Lantern Viaduct','Lowbell Foundry','Signal Crossing'].includes(drawn));
+    assert(['Lantern Viaduct','Lowbell Foundry','Signal Crossing','Saltwind Wharf'].includes(drawn));
     assert.deepEqual(await p.evaluate(()=>fight.dogs.map(f=>[f.skin,f.stocks])),[['fern',1],['otis',1],['noodle',1],['clover',1]]);
     await p.setViewportSize({width:390,height:844});
     await p.waitForFunction(()=>fight.matchFrames>=24 && !document.querySelector('#call').textContent);
@@ -284,6 +284,12 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.locator('#result[open]').waitFor();
     const standingsCoats=[3,0,1,2];
     for(const [r,coat] of standingsCoats.entries())assert(await p.locator('#standings canvas').nth(r).evaluate(sameCoat,{coat,scale:.48}));
+    await p.locator('#next-stage').click();await p.locator('[data-vote=wharf]').click();
+    await p.waitForFunction(()=>fight.layout?.id==='wharf' && fight.matchFrames>5);
+    assert.equal(await p.locator('#stage-title').innerText(),'Saltwind Wharf');
+    await p.screenshot({path:'pack-wharf-fight.png'});
+    await p.goto(root+'pack.html?solo&stage=wharf');assert.equal(await p.locator('#solo-stage').inputValue(),'wharf');
+    await p.locator('#spar').click();assert.equal(await p.locator('#stage-title').innerText(),'Saltwind Wharf');
     await p.evaluate(()=>localStorage.setItem('dog-fight-3.lantern-shift.v1','2'));
     await p.goto(root+'pack.html?story');
     await p.locator('#take-call').waitFor();
@@ -537,7 +543,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await phone.locator('#couch-start').tap();
     const sheet=phone.locator('#stage-ballot');
     assert(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth && el.getBoundingClientRect().width<=innerWidth));
-    assert.equal(await sheet.locator('[data-vote]').count(),9);
+    assert.equal(await sheet.locator('[data-vote]').count(),10);
     await phone.screenshot({path:'pack-couch-stages-phone.png'});
     await sheet.locator('[data-vote=canal]').tap();
     await phone.waitForFunction(()=>document.querySelector('#stage-title').textContent==='Canal Lock' && !document.querySelector('#touch').hidden);

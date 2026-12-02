@@ -154,7 +154,7 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     for(const p of pages)await p.evaluate(()=>{window.matchSample=null;});
     for(const [i,p] of pages.entries()){
       await p.locator('#stage').click();
-      assert.equal(await p.locator('#stage-ballot [data-vote]').count(),4);
+      assert.equal(await p.locator('#stage-ballot [data-vote]').count(),5);
       assert(await p.locator('[data-vote=signal] .stage-feature').isVisible());
       assert.match(await p.locator('[data-vote=foundry]').innerText(),/furnace gap/i);
       assert(await p.locator('[data-vote=viaduct] small').isHidden());
@@ -263,35 +263,36 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     await pages[3].locator('#rematch').click();await host.getByText('1 of 4 ready to play again',{exact:true}).waitFor();
     await pages[3].locator('#rematch').click();await host.getByText('0 of 4 ready to play again',{exact:true}).waitFor();
     await host.locator('#rematch').click();
-    await pages[3].locator('#next-stage').click();await pages[3].locator('[data-vote=viaduct]').tap();
-    await host.waitForFunction(()=>document.querySelector('#rematch-state').textContent.includes('Lantern Viaduct') &&
+    await pages[3].locator('#next-stage').click();await pages[3].locator('[data-vote=wharf]').tap();
+    await host.waitForFunction(()=>document.querySelector('#rematch-state').textContent.includes('Saltwind Wharf') &&
       document.querySelector('#rematch').getAttribute('aria-pressed')==='false');
     assert(await host.locator('#result[open]').isVisible());
-    await host.locator('#next-stage').click();assert.match(await host.locator('[data-vote=viaduct] small').innerText(),/P4/);
-    await host.locator('[data-vote=viaduct]').click();
+    await host.locator('#next-stage').click();assert.match(await host.locator('[data-vote=wharf] small').innerText(),/P4/);
+    await host.locator('[data-vote=wharf]').click();
     for(const p of pages.slice(0,3))await p.locator('#rematch').click();
     await pages[3].waitForFunction(()=>document.querySelector('#rematch-state').textContent.endsWith('Waiting for Tester 4…'));
     await pages[3].screenshot({path:'pack-rematch-phone.png'});
     await pages[3].locator('#rematch').click();
     await Promise.all(pages.map(p=>p.waitForFunction(()=>matchSample!==firstMatch && matchSample.known.matchFrames>=2)));
     for(const p of pages){
-      assert(await p.locator('#result').isHidden());assert.equal(await p.locator('#stage-title').innerText(),'Lantern Viaduct');
+      assert(await p.locator('#result').isHidden());assert.equal(await p.locator('#stage-title').innerText(),'Saltwind Wharf');
       assert(await p.evaluate(()=>matchSample.known.dogs.every(f=>f.stocks===3 && f.damage===0) &&
         matchSample.known.seats.every((s,i)=>s.name===firstMatch.known.seats[i].name && s.dog===firstMatch.known.seats[i].dog)));
     }
+    for(const p of pages)await p.waitForFunction(()=>matchSample.known.terrain[2].x1>588 && matchSample.known.terrain[3].x1<904);
     const tag=await pages[3].evaluate(()=>window.youTag);
     assert(tag && tag.size>=11.9 && tag.left>=0 && tag.right<=tag.width,'Local fighter tag stays legible in the phone shot');
     await pages[3].screenshot({path:'pack-runback-phone.png'});
-    await Promise.all([host.keyboard.down(keys.right),pages[1].keyboard.down(keys.left)]);
+    await Promise.all([host.keyboard.down(keys.left),pages[1].keyboard.down(keys.right)]);
     try{
       await host.waitForFunction(()=>matchSample.known.dogs[0].run && matchSample.known.dogs[1].run);
       await Promise.all([host,pages[1]].map(p=>p.keyboard.press(keys.attack)));
       await Promise.all(pages.map(p=>p.waitForFunction(()=>window.runbackAttacks?.has('fernHurdle') && runbackAttacks.has('otisHeelBrake'))));
-    }finally{await Promise.all([host.keyboard.up(keys.right),pages[1].keyboard.up(keys.left)]);}
+    }finally{await Promise.all([host.keyboard.up(keys.left),pages[1].keyboard.up(keys.right)]);}
     await pages[2].locator('#fight-menu').click();await pages[2].locator('#exit').click();await host.waitForFunction(()=>!document.querySelector('#select').hidden && document.querySelectorAll('#seats li').length===3);
     await pages[1].locator('#leave').click();await host.waitForFunction(()=>document.querySelectorAll('#seats li').length===2);
     await pages[3].locator('#stage').click();
-    assert.equal(await pages[3].locator('#stage-ballot [data-vote]').count(),10);
+    assert.equal(await pages[3].locator('#stage-ballot [data-vote]').count(),11);
     await pages[3].locator('[data-vote=random-duel]').click();
     await host.waitForFunction(()=>document.querySelector('#vote-summary').textContent.includes('Random duel stage'));
     await host.locator('#stage').click();assert.equal(await host.locator('[data-vote=random-duel] .voter-pins').innerText(),'P2');
@@ -318,7 +319,7 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     assert.deepEqual(await host.locator('#standings tbody tr td:last-child').allTextContents(),['0','3']);
     await host.locator('#rematch').click();
     await pages[3].waitForFunction(()=>document.querySelector('#rematch-state').textContent.includes('Waiting for Tester 4'));
-    await pages[3].locator('#next-stage').click();assert.equal(await pages[3].locator('#stage-ballot [data-vote]').count(),10);
+    await pages[3].locator('#next-stage').click();assert.equal(await pages[3].locator('#stage-ballot [data-vote]').count(),11);
     await pages[3].locator('[data-vote=random-duel]').tap();
     await host.waitForFunction(()=>document.querySelector('#rematch-state').textContent.includes('Random duel stage') &&
       document.querySelector('#rematch').getAttribute('aria-pressed')==='false');

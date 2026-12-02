@@ -21,17 +21,29 @@
       [612,1000,345,1265],'#372d47','#5c4052','#754c48','#ffad68'),
     signal:arena('signal','Signal Crossing','Ride the opposing lifts and contest the narrow signal tower above the short rail deck.',1650,
       [platform(325,1325,496,false),platform(410,686,375),platform(964,1240,375),platform(690,960,258)],
-      [660,990,425,1225],'#36475d','#536d74','#454d5b','#efbb66')
+      [660,990,425,1225],'#36475d','#536d74','#454d5b','#efbb66'),
+    wharf:arena('wharf','Saltwind Wharf','Cross the open channel aboard the high mail boat or the low cargo scow. The boats pass in the middle.',1680,
+      [platform(155,585,480,false),platform(1095,1525,480,false),platform(580,780,430),platform(912,1088,533)],
+      [490,1190,280,1400],'#b9d1b7','#649992','#805948','#ffe2a4')
   };
   const signalTravel=89;
   stages.signal.returnCeilings=stages.signal.terrain.map((p,i)=>i===1 || i===2?p.y-signalTravel:null);
   const duels=Object.fromEntries(Object.entries(window.DogFight.arenas).map(([id,stage])=>[id,{...stage,id}]));
   const stageCatalog={...stages,...duels};
-  const stageIdsForPlayers=count=>Object.keys(count>2?stages:stageCatalog);
+  const stageIdsForPlayers=(count,wharf=true)=>Object.keys(count>2?stages:stageCatalog).filter(id=>wharf || id!=='wharf');
   function signalTerrain(time){
     const shift=signalTravel*Math.sin(time*Math.PI/3.6);
     return stages.signal.terrain.map((p,i)=>i===1 || i===2?{...p,y:p.y+(i===1?shift:-shift)}:p);
   }
+  function wharfTerrain(time){
+    const travel=160*(1-Math.cos(time*Math.PI/3.6));
+    return stages.wharf.terrain.map((p,i)=>{
+      if(i<2)return p;
+      const dx=i===2?travel:-travel;
+      return {...p,x1:p.x1+dx,x2:p.x2+dx};
+    });
+  }
+  const movingTerrain={signal:signalTerrain,wharf:wharfTerrain};
   const teamColors={Red:'#ffa78b',Blue:'#95dbea'};
   const stockMinutes=[0,3,5,7];
   const validMinutes=value=>stockMinutes.includes(value);
@@ -46,7 +58,7 @@
   class PackBattle extends Battle {
     constructor(seats,stage,seed,stocks=3,partner=0,minutes=0){
       if(!stageIdsForPlayers(seats.length).includes(stage))throw new RangeError('Stage unavailable for this player count');
-      const layout=stage==='signal'?{...stages.signal,terrain:signalTerrain(0)}:stages[stage];
+      const layout=movingTerrain[stage]?{...stages[stage],terrain:movingTerrain[stage](0)}:stages[stage];
       super({p1:roster[seats[0].dog].base,p2:roster[seats[1].dog].base,mode:'local',stage:layout?'nightmail':stage,layout,
         minutes:0,lesson:0,fetch:false,itemDrops:false},()=>{},seededRandom(seed));
       this.seats=seats.map(s=>({...s}));
@@ -297,6 +309,46 @@
         else{this.end=-1;this.endReason='draw';}
       }
     }
+    wharfCrossing(f,foe){
+      const brain=this.brains[f.index],source=f.ground,target=foe.ground;
+      if(f.stockLift || f.ledge || f.grip || f.stun || f.tumble || f.dodge || f.shieldBreak || f.attack){
+        brain.wharfLanding=null;return null;
+      }
+      if(f.jumpSquat && brain.wharfLanding){
+        return {...idleInput,x:brain.wharfLanding.dir,jump:true};
+      }
+      if(source>=0)brain.wharfLanding=null;
+      const middle=p=>(p.x1+p.x2)/2;
+      const steer=x=>clamp((x-f.x-f.vx*.09)/38,-1,1);
+      if(source<0){
+        const route=brain.wharfLanding;
+        if(!route || this.time>route.until)return null;
+        const p=this.terrain[route.to],goal=clamp(f.x,p.x1+35,p.x2-35);
+        if(f.y>p.y+45 && f.vy>0){brain.wharfLanding=null;return null;}
+        return {...idleInput,x:steer(goal),jump:f.vy<0};
+      }
+      if(target<0 || target===source || (Math.abs(foe.x-f.x)<100 && Math.abs(foe.y-f.y)<75))return null;
+      let to=target;
+      const from=this.terrain[source],boats=this.terrain.slice(2);
+      if(source<2 && target<2){
+        const lip=source===0?from.x2:from.x1;
+        to=Math.abs(middle(boats[0])-lip)<=Math.abs(middle(boats[1])-lip)?2:3;
+      }
+      const landing=this.terrain[to],dir=Math.sign(middle(landing)-middle(from)) || 1;
+      // A boat can leave jump range before a heavy fighter comes down on it.
+      const arrival=source<2 && to>=2?wharfTerrain(this.time+.65)[to]:landing;
+      const gap=Math.max(0,landing.x1-from.x2,from.x1-landing.x2,arrival.x1-from.x2,from.x1-arrival.x2);
+      const takeoff=source<2?(source===0?from.x2-28:from.x1+28):to<2?(to===0?from.x1+30:from.x2-30):middle(from);
+      if(gap>65 || Math.abs(f.x-takeoff)>19 || f.landingLag || f.prev.jump){
+        return {...idleInput,x:steer(takeoff)};
+      }
+      if(source===2 && to===3 && f.x>landing.x1+24 && f.x<landing.x2-24){
+        brain.wharfLanding={to,until:this.time+1.3};return perchDropInput(f);
+      }
+      // Keep aiming toward the landing through jump squat and takeoff.
+      brain.wharfLanding={to,dir,until:this.time+1.65};
+      return {...idleInput,x:dir,jump:true,tapped:{jump:true}};
+    }
     signalClimb(f,foe){
       const brain=this.brains[f.index],[track,west,east,bridge]=this.terrain;
       if(foe.ground!==3 || f.ground===3 || f.x<track.x1 || f.x>track.x2 || f.y>track.y+6 ||
@@ -441,6 +493,9 @@
         if(this.layout?.id==='foundry' && (f.ground===4 || this.bot.cageExit)){
           const exit=this.cageExitInput(f,pick,active);if(exit)return exit;
         }
+        if(this.layout?.id==='wharf'){
+          const crossing=this.wharfCrossing(f,pick);if(crossing)return crossing;
+        }
         if(this.layout?.id==='signal'){
           const climb=this.signalClimb(f,pick);if(climb)return climb;
         }
@@ -453,11 +508,11 @@
       }finally{this.bot=previous;}
     }
     step(dt,...inputs){
-      const signal=this.layout?.id==='signal';
-      if(signal)this.layout.terrain=signalTerrain(this.time+dt);
+      const move=movingTerrain[this.layout?.id];
+      if(move)this.layout.terrain=move(this.time+dt);
       super.step(dt,...inputs);
       this.heldSeats=0;
-      if(signal)this.layout.terrain=this.terrain;
+      if(move)this.layout.terrain=this.terrain;
     }
     frame(inputs){
       if(this.teamPartner && this.end===null)this.shareStocks(inputs);
@@ -523,5 +578,5 @@
       this.predicted.set(n,row);this.run(this.world,row,n);this.head++;this.confirm();return true;
     }
   }
-  window.DogPack={roster,seatCoat,stockMinutes,validMinutes,teamFor,teamColors,validPartner,stages,stageCatalog,signalTerrain,stageIdsForPlayers,onlineStageIds:stageIdsForPlayers,cleanName,PackBattle,PackRollback,idleInput};
+  window.DogPack={roster,seatCoat,stockMinutes,validMinutes,teamFor,teamColors,validPartner,stages,stageCatalog,signalTerrain,wharfTerrain,stageIdsForPlayers,onlineStageIds:stageIdsForPlayers,cleanName,PackBattle,PackRollback,idleInput};
 })();
