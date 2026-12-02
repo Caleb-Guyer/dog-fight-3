@@ -2985,7 +2985,7 @@
         this.bot.shieldWatch = 0;
         this.bot.rookieNext = 0;
       }
-      if (this.grapple && (this.dogs.length === 2 || f.grip)) this.breakGrapple(false);
+      if (f.grip) this.breakGrapple(false,f.grip);
       const point = this.layout?.spawns[f.index];
       const ground = point ? point.ground : this.geometryStage === 'laundry' && f.index === 1 ? 1 : 0;
       const stocks = f.stocks, previous = f.prev;
@@ -8550,16 +8550,14 @@
       this.finishAirPractice(target.index === 0 ? 'hit' : 'interrupted');
       this.finishRollPractice(target.index === 0 ? 'caught' : 'counter');
     }
-    clearGrapple() {
-      const grip = this.grapple;
+    clearGrapple(grip = this.grapple) {
       const owner = this.dogs[grip.owner],
         target = this.dogs[grip.target];
       this.grapple = owner.grip = target.grip = null;
       return { owner, target };
     }
-    breakGrapple(escaped) {
-      const grip = this.grapple;
-      const { owner, target } = this.clearGrapple();
+    breakGrapple(escaped, grip = this.grapple) {
+      const { owner, target } = this.clearGrapple(grip);
       owner.attack = owner.command = null;
       target.regrabLock = 0.4;
       target.ledgeLock = 0.16;
@@ -8655,8 +8653,7 @@
         this.emit('escapeCue',{f:owner,phase:'atMark'});
       }
     }
-    advanceGrapple(dt) {
-      const grip = this.grapple;
+    advanceGrapple(dt, grip = this.grapple) {
       const owner = this.dogs[grip.owner],
         target = this.dogs[grip.target];
       const grab = grabs[grip.grabId];
@@ -8689,7 +8686,7 @@
       }
       if (grip.phase !== 'throw') {
         grip.remaining -= dt;
-        if (grip.remaining <= 0) return this.breakGrapple(true);
+        if (grip.remaining <= 0) return this.breakGrapple(true,grip);
       }
       if (grip.phase === 'hoist') {
         this.positionCaptive(grip,grip.carry.from,rest,grip.time/owner.kit.shoulderCarry.lift);
@@ -8744,7 +8741,7 @@
       if (t < 0.5) this.positionCaptive(grip, grip.throwFrom || rest, attack.via, t * 2);
       else this.positionCaptive(grip, attack.via, attack.release, t * 2 - 1);
       if (attack.time + 1e-8 < attack.start) return;
-      this.clearGrapple();
+      this.clearGrapple(grip);
       const face = grip.direction === 'back' || attack.reverseLaunch ? -grip.face : grip.face;
       const point = { ...grip.anchor };
       attack.thrown = true;
@@ -9182,7 +9179,7 @@
               drill.closestGap = Math.min(drill.closestGap ?? Infinity, gap);
             }
             if (
-              !this.grapple &&
+              !f.grip && !rival.grip &&
               !protectionTime(rival) &&
               (!rival.dodge || rival.airDodge) &&
               !rival.regrabLock &&
@@ -9317,7 +9314,9 @@
         if (f.attack === attack && (!prev || Math.abs(rival.x - f.x) < Math.abs(prev.rival.x - f.x)))
           nearest.set(f, entry);
       }
-      const ready = [...nearest.values()];
+      this.resolveGrabs([...nearest.values()]);
+    }
+    resolveGrabs(ready) {
       if (ready.length === 2) {
         for (const { f } of ready) {
           f.attack = f.command = null;
@@ -9325,7 +9324,7 @@
           f.regrabLock = 0.28;
           f.vx = -f.face * 155;
         }
-        const [a, b] = this.dogs;
+        const [{f:a},{f:b}] = ready;
         this.emit('grabClash', { f: a, target: b, point: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 39 } });
       } else if (ready.length === 1) {
         const { f, rival, attack } = ready[0];
@@ -9695,7 +9694,7 @@
         if (this.chasePractice) this.chaseHit(target, moveId, previousLocks, downed.locks);
         return true;
       }
-      if (target.grip) this.breakGrapple(false);
+      if (target.grip) this.breakGrapple(false,target.grip);
       // Read the stance at contact. An attack, jump, grab or committed platform drop opens the stance.
       const braced = target.ground >= 0 && target.crouch && !stance && !target.floorAction && !target.dropPrep && !target.stun &&
         !grab && !move?.pull && !move?.bounce && name !== 'snare' && name !== 'rope';
@@ -10369,7 +10368,7 @@
     }
     loseStock(f) {
       if(this.ball?.holder===f.index){this.ball=null;this.nextBall=3.5;}
-      if (f.grip) this.breakGrapple(false);
+      if (f.grip) this.breakGrapple(false,f.grip);
       const points=this.suddenDeath ? null : this.matchCard?.points;
       const hit=this.matchCard?.players[f.index].lastHit;
       const credited=!!hit && this.matchFrames-hit.frame<=600;
@@ -12058,8 +12057,8 @@
               (Math.abs(f.x + f.vx*4/60 - lip) < 33 && f.y < floor.y+78))) return { ...idleInput, x:route.inward };
         brain.wallReturn = null;
       }
-      if (this.grapple) {
-        const grip = this.grapple;
+      const grip = f.grip || (this.dogs.length === 2 && this.grapple);
+      if (grip) {
         brain.jumpIn = null;
         brain.ledgeReturn = null;
         if (brain.pressure) {

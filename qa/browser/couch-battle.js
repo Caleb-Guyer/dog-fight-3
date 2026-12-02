@@ -104,6 +104,17 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     assert.equal(await p.locator('#stage-title').innerText(),'Recover after a bump');
     await p.screenshot({path:'pack-foundry-practice.png'});
     await p.locator('#exit').click();assert(await p.locator('#ledge-start').isVisible());
+    await p.locator('#home').click();await p.locator('#practice-query').fill('double grab');
+    await p.locator('[data-exercise=combo-pairs]').click();await p.locator('[data-dog=pip]').click();
+    await p.locator('#ledge-start').click();await p.waitForFunction(()=>document.querySelector('#call').textContent==='');
+    await p.keyboard.press(keys.grab);
+    await p.waitForFunction(()=>document.querySelector('#ledge-cue').textContent.includes('pummel'));
+    await p.keyboard.press(keys.attack);
+    await p.waitForFunction(()=>document.querySelector('#ledge-cue').textContent.includes('direction'));
+    await p.keyboard.down(keys.up);try{await p.locator('#result[open]').waitFor();}finally{await p.keyboard.up(keys.up);}
+    assert.equal(await p.locator('#winner').innerText(),'Two clean throws');
+    assert.match(await p.locator('#outcome').innerText(),/up throw/);
+    await p.locator('#rematch').click();assert(await p.locator('#result').isHidden());
     assert.deepEqual(errors,[]);
     console.log('Verified six regular fighters and four couch inputs, disconnect/resume, results, rematch and CPU substitution.');
   }finally{await browser.close();}

@@ -71,9 +71,9 @@ test('a guest retries its lobby invite once when the data channel drops and igno
   const r=new PackRoom({status(){},lobby(){}},seats[2],makePeer),ticket=r.ticket;
   try{
     r.open('join','ABC234');peers[0].emit('open');const original=r.link;
-    original.emit('data',['welcome',1,4]);original.emit('close');original.emit('error',new Error('old connection'));
+    original.emit('data',['welcome',1,5]);original.emit('close');original.emit('error',new Error('old connection'));
     assert.equal(r.phase,'connecting');assert.equal(r.code,'ABC234');assert.equal(peers.length,2);assert.equal(r.ticket,ticket);
-    peers[1].emit('open');assert.equal(connects,2);r.link.emit('data',['welcome',1,4]);
+    peers[1].emit('open');assert.equal(connects,2);r.link.emit('data',['welcome',1,5]);
     r.link.emit('data',['lobby',seats,'signal',0]);assert.equal(r.phase,'lobby');assert.equal(r.stage,'signal');
   }finally{r.close();}
 });
@@ -207,4 +207,77 @@ test('all six fighters can take the inside ledge or recover after a real bump fr
   const w=new PackBattle(seats.slice(0,3),'foundry',581,1),d=new DogPack.FoundryPractice(w,'take',0);
   let outcome='';for(let i=0;i<480&&!outcome;i++)outcome=d.step(w,empty);
   assert.equal(outcome,'fall');
+});
+
+function grabPairs(world,marks=[450,500,950,1000]){
+  for(const [i,f] of world.dogs.entries())Object.assign(f,{x:marks[i],face:i%2?-1:1,invuln:0,respawning:0});
+}
+test('disjoint grabs coexist, genuine reciprocal grabs clash at their own position, and a third grab cannot steal a hold',()=>{
+  const cast=Array(4).fill({dog:'pip'});
+  for(const clash of [false,true]){
+    const w=new PackBattle(cast,'viaduct',812);grabPairs(w);const log=[];
+    w.emit=(type,e)=>{if(type==='grabClash')log.push([e.f.index,e.target.index,e.point.x]);};
+    for(let i=0;i<18;i++)w.frame(cast.map((_,n)=>({...empty,grab:i===0&&(n%2===0||clash&&n===3)})));
+    assert.equal(w.dogs[0].grip.target,1);
+    if(clash){assert.deepEqual(log,[[2,3,975]]);assert.equal(w.dogs[2].grip,null);}
+    else{assert.deepEqual(log,[]);assert.equal(w.dogs[2].grip.target,3);assert.notEqual(w.dogs[0].grip,w.dogs[2].grip);}
+  }
+  const w=new PackBattle(cast,'viaduct',812);grabPairs(w);
+  for(let i=0;i<18;i++)w.frame(cast.map((_,n)=>({...empty,grab:i===0&&n===0})));
+  const hold=w.dogs[1].grip;w.dogs[2].x=w.dogs[1].x+32;w.dogs[2].face=-1;
+  for(let i=0;i<12;i++)w.frame(cast.map((_,n)=>({...empty,grab:i===0&&n===2})));
+  assert.equal(w.dogs[1].grip,hold);assert.equal(w.dogs[2].grip,null);
+});
+test('a hit, mash escape or lost stock releases its own pair and the other holder can still throw',()=>{
+  const cast=Array(4).fill({dog:'pip'});
+  for(const end of ['hit','mash','ko'])for(const slot of [0,2]){
+    const w=new PackBattle(cast,'viaduct',812),other=2-slot;grabPairs(w);const release=[];
+    w.emit=(n,e)=>{if(n==='throwRelease')release.push([e.f.index,e.target.index]);};
+    for(let i=0;i<20;i++)w.frame(cast.map((_,n)=>({...empty,grab:i===0&&n%2===0})));
+    const remaining=w.dogs[other].grip;assert(w.dogs[slot].grip&&remaining);
+    if(end==='hit')w.hit(w.dogs[slot],w.dogs[other+1],5,100,0,0,'jab',1,{x:w.dogs[slot].x,y:455});
+    if(end==='ko')w.knockouts([w.dogs[slot+1]]);
+    if(end==='mash'){
+      for(let i=0;i<55&&w.dogs[slot].grip;i++)w.frame(cast.map((_,n)=>n===slot+1?{...empty,x:i%2?1:-1,attack:i%2===0}:empty));
+    }
+    assert.equal(w.dogs[slot].grip,null);assert.equal(w.dogs[slot+1].grip,null);
+    assert.equal(w.dogs[other].grip,remaining);assert.equal(w.grapple,remaining);
+    for(let i=0;i<55;i++)w.frame(cast.map((_,n)=>n===other?{...empty,y:-1}:empty));
+    assert.deepEqual(release,[[other,other+1]]);assert.equal(w.grapple,null);
+  }
+});
+test('the Viaduct exercise supports every dog and throw direction with two live holds',()=>{
+  require('../docs/pack-grab.js');
+  for(const dog of Object.keys(roster))for(const [dir,x,y] of [['forward',1,0],['back',-1,0],['up',0,-1],['down',0,1]]){
+    const cast=[dog,...Object.keys(roster).filter(k=>k!==dog).slice(0,3)].map(dog=>({dog}));
+    const w=new PackBattle(cast,'viaduct',17,1),drill=new DogPack.ViaductGrabs(w);
+    let outcome='';for(let n=0;n<260&&!outcome;n++){
+      const grip=w.dogs[0].grip;
+      outcome=drill.step(w,{...empty,grab:n===0,attack:grip?.phase==='hold'&&!grip.pummelCount,
+        x:grip?.pummelCount?x:0,y:grip?.pummelCount?y:0});
+    }
+    assert.equal(outcome,'clear',dog+' '+dir);
+    assert(drill.paired&&drill.pummelled&&drill.otherReleased);assert.equal(drill.throwSide,dir);
+  }
+});
+test('rollback repairs a predicted pair while preserving the other pair and both throws',()=>{
+  const cast=Array(4).fill({dog:'pip'}),reference=new PackBattle(cast,'viaduct',875),mail=[];
+  const clients=cast.map((_,i)=>new PackRollback(cast,'viaduct',875,i,(n,v)=>{
+    for(let j=0;j<4;j++)if(i!==j)mail.push({at:n+1+(i+j)%5,j,i,n,v});
+  }));
+  for(const w of [reference,...clients.flatMap(c=>[c.known,c.world])])grabPairs(w);
+  let pairs=false;const thrown=[];reference.emit=(n,e)=>{if(n==='throwRelease')thrown.push(e.f.index);};
+  const deliver=m=>assert(clients[m.j].receive(m.i,m.n,m.v));
+  for(let n=0;n<100;n++){
+    mail.filter(m=>m.at===n).forEach(deliver);
+    const inputs=cast.map((_,i)=>({...empty,grab:n===(i===2?1:0)&&i%2===0,attack:n===20&&i===0,
+      y:n>38&&i===0?-1:0,x:n>53&&i===2?1:0,grabX:n>53&&i===2?1:0}));
+    reference.frame(inputs.map(v=>DogOnline.unpack(DogOnline.pack(v,true))));
+    pairs ||= !!(reference.dogs[0].grip&&reference.dogs[2].grip);
+    clients.forEach((c,i)=>assert(c.tick(inputs[i])));
+  }
+  mail.filter(m=>m.at>=100).forEach(deliver);
+  assert(pairs);assert.deepEqual(thrown,[0,2]);
+  for(const c of clients){c.confirm();assert.equal(c.confirmed,100);
+    for(const w of [c.world,c.known]){assert.deepEqual(w.dogs,reference.dogs);assert.equal(w.random.state,reference.random.state);assert.equal(w.grapple,null);}}
 });

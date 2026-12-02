@@ -8,6 +8,22 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
   const browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim(),
     args:['--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
   const errors=[];
+  function observeMatch(){
+    const proto=DogPack.PackRollback.prototype,tick=proto.tick;
+    proto.tick=function(...a){
+      if(window.matchSample!==this && this.count===4){
+        // Give all four isolated clients the same repeatable starting positions.
+        for(const world of [this.world,this.known])for(const [i,f] of world.dogs.entries())
+          Object.assign(f,{x:[565,615,1045,1095][i],face:i%2?-1:1,invuln:0,respawning:0,damage:i%2?80:0});
+        window.pairEvents=[];const emit=this.known.emit;
+        this.known.emit=(type,e)=>{
+          if(['grabCatch','pummelHit','throwRelease'].includes(type))pairEvents.push([type,e.f.index,e.target.index,e.direction||'']);
+          emit(type,e);
+        };
+      }
+      window.matchSample=this;return tick.apply(this,a);
+    };
+  }
   async function client(i,route='pack.html'){
     const context=await browser.newContext({viewport:i===3?{width:390,height:844}:{width:1100,height:700},hasTouch:i===3});
     const p=await context.newPage();p.setDefaultTimeout(12000);
@@ -15,7 +31,7 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     if(!live&&!process.argv.includes('--cloud'))await p.route('**/vendor/peerjs-1.5.5.min.js',async r=>{const res=await r.fetch();await r.fulfill({response:res,body:await res.text()+
       "\nwindow.Peer=class extends Peer {constructor(id,o){super(id,{...o,host:'127.0.0.1',port:9001,path:'/df3',secure:false,config:{iceServers:[]}})}};"});});
     await p.goto(root+route);await p.locator('#roster [data-dog=fern]').waitFor({state:'attached'});
-    await p.evaluate(()=>{const proto=DogPack.PackRollback.prototype,tick=proto.tick;proto.tick=function(...a){window.matchSample=this;return tick.apply(this,a);};});
+    await p.evaluate(observeMatch);
     return p;
   }
   try{
@@ -28,7 +44,7 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
       if(index===2){
         await p.goto(root+'pack.html?room='+code);
         await p.locator('#roster [data-dog=fern]').waitFor();
-        await p.evaluate(()=>{const proto=DogPack.PackRollback.prototype,tick=proto.tick;proto.tick=function(...a){window.matchSample=this;return tick.apply(this,a);};});
+        await p.evaluate(observeMatch);
       }
       else{await p.locator('#code').fill(root+'pack.html?room='+code);await p.locator('#join').click();}
       await p.locator('#address').waitFor();
@@ -51,6 +67,21 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     assert(await host.locator('#arena').isHidden());await host.locator('#ready').click();
     for(const p of pages){await p.waitForFunction(()=>window.matchSample?.confirmed>15);
       assert.equal(await p.locator('#hud div').count(),4);assert.equal(await p.evaluate(()=>matchSample.known.layout.id),'signal');}
+    const keys=await host.evaluate(()=>FightControls.load(null).keyboard[0]);
+    await Promise.all([host,pages[2]].map(p=>p.keyboard.press(keys.grab)));
+    await host.waitForFunction(()=>matchSample.known.dogs[0].grip?.target===1 && matchSample.known.dogs[2].grip?.target===3);
+    await Promise.all([host.keyboard.press(keys.attack),pages[2].keyboard.down(keys.up)]);
+    try{
+      await host.waitForFunction(()=>pairEvents.some(e=>e[0]==='pummelHit'&&e[1]===0));
+      await host.keyboard.down(keys.down);
+      try{await Promise.all(pages.map(p=>p.waitForFunction(()=>pairEvents.filter(e=>e[0]==='throwRelease').length===2)));}
+      finally{await host.keyboard.up(keys.down);}
+    }finally{await pages[2].keyboard.up(keys.up);}
+    for(const p of pages){
+      const throws=await p.evaluate(()=>pairEvents.filter(e=>e[0]==='throwRelease').sort((a,b)=>a[1]-b[1]));
+      assert.deepEqual(throws,[['throwRelease',0,1,'down'],['throwRelease',2,3,'up']]);
+    }
+    await pages[2].waitForFunction(()=>!matchSample.known.dogs[2].attack && matchSample.known.dogs[2].ground>=0);
     await pages[2].keyboard.down('Space');
     try{await Promise.all(pages.map(p=>p.waitForFunction(()=>matchSample.known.dogs[2].ground<0)));}finally{await pages[2].keyboard.up('Space');}
     await host.screenshot({path:'pack-fight.png'});

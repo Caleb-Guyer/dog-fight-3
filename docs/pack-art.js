@@ -131,10 +131,15 @@
       ctx.fillStyle='#a8e6dc';ctx.fillRect(x-3,y-5,6,15);
       ctx.fillRect(left?x:x-17,y-5,17,4);
     }
-    for(const f of alive){
+    const holders=world.grapple?alive.filter(f=>f.grip?.owner===f.index):[];
+    for(const f of alive)if(!holders.includes(f))window.DogFightView.drawFighter(ctx,f,world,time);
+    for(const f of holders){
       window.DogFightView.drawFighter(ctx,f,world,time);
+      window.DogFightView.gripLead(ctx,f,f.grip);
+    }
+    for(const f of alive){
       ctx.font='bold 15px monospace';ctx.textAlign='center';ctx.fillStyle=ink;
-      const name=seats[f.index].name||'P'+(f.index+1),y=f.y-f.stats.height-21;
+      const name=seats[f.index].name||'P'+(f.index+1),y=f.y-f.stats.height-21-(f.grip?.target===f.index?22:0);
       const width=Math.ceil(ctx.measureText(name).width)+12;ctx.fillRect(f.x-width/2,y-14,width,19);
       ctx.fillStyle=['#ffd580','#9ce5ed','#c8eaa2','#f3aebb'][seats[f.index].slot??f.index];ctx.fillText(name,f.x,y);
     }
