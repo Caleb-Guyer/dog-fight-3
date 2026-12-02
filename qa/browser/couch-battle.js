@@ -148,6 +148,11 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     assert.match(await p.locator('#couch-slots [data-slot="2"]').innerText(),/P3 · Red/);
     for(const width of [320,390]){
       await p.setViewportSize({width,height:844});
+      assert(await p.locator('#couch-format').evaluate(el=>{
+        const ctx=document.createElement('canvas').getContext('2d'),s=getComputedStyle(el);
+        ctx.font=s.font;
+        return ctx.measureText(el.selectedOptions[0].textContent).width+parseFloat(s.paddingLeft)+parseFloat(s.paddingRight)+20<=el.clientWidth;
+      }),'Show both partner numbers in the closed format picker at '+width);
       const boxes=await p.locator('#couch-slots button').evaluateAll(cards=>{
         const bounds=el=>el.getBoundingClientRect();
         const names=cards.map(c=>bounds(c.querySelector('strong')));
