@@ -136,6 +136,22 @@ test('camera holds a dead zone, eases back after a knockout, and frames recovera
   assert(w.dogs.slice(0,2).every(f=>Math.abs(f.x-phone.x)*phone.z<195));
 });
 
+test('aerial chases keep a landing in view above the HUD and mass respawns hold the last shot',()=>{
+  global.DogArt={draw(){}};require('../docs/pack-art.js');
+  for(const [width,height] of [[1280,700],[1440,390],[390,844]]){
+    const w=new PackBattle(seats,'foundry',79),[left,right]=w.terrain;
+    const frame=t=>({...DogPack.cameraFrame(w,width,height,t)});
+    for(const [i,f] of w.dogs.entries())Object.assign(f,{x:(i%2?right.x1:left.x2)+(i%2?25:-25),y:100+i*6,ground:-1});
+    const shot=frame(0),pixelY=y=>height/2+(y-shot.y)*shot.z;
+    assert(pixelY(left.y)<height-Math.min(85,height*.17), 'lost the left landing behind the HUD');
+    assert(pixelY(right.y)>0);assert(pixelY(Math.min(...w.dogs.map(f=>f.y-f.stats.height-33)))>=Math.min(48,height*.13)-1);
+    for(const f of w.dogs)Object.assign(f,{stockLift:{},x:1200,y:230});
+    for(let i=1;i<=75;i++){const hold=frame(i*16);assert.deepEqual([hold.x,hold.y,hold.z],[shot.x,shot.y,shot.z]);}
+    w.dogs[0].stockLift=null;w.dogs[0].ground=1;w.dogs[0].y=right.y;
+    const released=frame(1250);assert(Number.isFinite(released.z));assert(Math.abs(w.dogs[0].x-released.x)*released.z<width/2);
+  }
+});
+
 function lineUpAtEdge(w,indices,edge){
   for(const i of indices)Object.assign(w.dogs[i],{x:edge.x+(edge.left?-14:14),y:edge.y+23,
     ground:-1,vy:20,ledgeLock:0,respawning:0,jumps:0,usedDodge:true,usedUp:true});

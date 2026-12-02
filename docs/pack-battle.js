@@ -225,5 +225,5 @@
       this.predicted.set(n,row);this.run(this.world,row);this.head++;this.confirm();return true;
     }
   }
-  window.DogPack={roster,stages,stageCatalog,onlineStageIds,cleanName,PackBattle,PackRollback,idleInput};
+  window.DogPack={roster,stages,stageCatalog,signalTerrain,onlineStageIds,cleanName,PackBattle,PackRollback,idleInput};
 })();

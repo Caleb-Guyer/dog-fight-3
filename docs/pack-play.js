@@ -76,6 +76,11 @@
     if(preview)window.DogPack.stageTicket($('stage-ticket'),preview);
   }
   const ballotDialog=$('stage-ballot');
+  const stageFeatures={
+    viaduct:'Open center · low end perches',foundry:'Split roofs · furnace gap',signal:'Two counter-moving lifts',
+    picnic:'Twin platforms',laundry:'Rooftops · moving basket',bandstand:'Three stacked perches',
+    nightmail:'Single flat roof',canal:'Traveling ferry'
+  };
   function stageCard(id){
     const b=document.createElement('button'),name=document.createElement('strong'),count=document.createElement('small');
     b.type='button';b.dataset.vote=id;
@@ -87,7 +92,12 @@
       window.DogPack.stageTicket(art,stageCatalog[id]);b.append(art);
       name.textContent=stageCatalog[id].name;b.title=stageCatalog[id].description;
     }
-    b.append(name,count);
+    b.append(name);
+    if(stageFeatures[id]){
+      const feature=document.createElement('span');feature.className='stage-feature';
+      feature.textContent=stageFeatures[id];b.append(feature);
+    }
+    b.append(count);
     b.onclick=()=>{room.voteStage(id);ballotDialog.close();};
     return b;
   }
@@ -111,7 +121,9 @@
     for(const b of grid.querySelectorAll('[data-vote]')){
       const id=b.dataset.vote,n=counts.get(id)||0,mine=id===me?.vote;
       b.disabled=!!me?.ready;b.setAttribute('aria-pressed',String(mine));
-      b.lastElementChild.textContent=(mine?'Your vote · ':'')+n+(n===1?' vote':' votes');
+      const count=b.lastElementChild;
+      count.hidden=n===0;
+      count.textContent=n?(mine?'Your vote · ':'')+n+(n===1?' vote':' votes'):'';
     }
   }
   $('stage').onclick=()=>{ballotDialog.showModal();updateBallot();

@@ -20,6 +20,7 @@ async function play(browser,profile){
     await page.goto('http://127.0.0.1:8080/'+(profile==='keyboard'?'':touch?'#local/stock-share':'#local/depot-doubles'));
     if(profile==='keyboard'){await choose('[data-enter-mode=local]');await choose('#switch-mode');await choose('#lobby-more');await choose('#depot-duo');}
     await page.getByRole('heading',{name:'Bell Depot doubles'}).waitFor();
+    await page.locator('[data-do=depot-start]').waitFor();
     if(touch)assert(await page.locator('#rally-options').evaluate(el=>el.open));
     const progress=()=>page.evaluate(()=>DispatchScript.chapters.map(c=>localStorage.getItem(c.saveKey)));
     const prior=await progress();

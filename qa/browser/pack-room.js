@@ -65,6 +65,9 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     for(const [i,p] of pages.entries()){
       await p.locator('#stage').click();
       assert.equal(await p.locator('#stage-ballot [data-vote]').count(),4);
+      assert(await p.locator('[data-vote=signal] .stage-feature').isVisible());
+      assert.match(await p.locator('[data-vote=foundry]').innerText(),/furnace gap/i);
+      assert(await p.locator('[data-vote=viaduct] small').isHidden());
       if(i===3)await p.screenshot({path:'pack-stage-ballot-phone.png'});
       await p.locator('[data-vote='+ (i===1?'random':'signal') +']').click();
     }
