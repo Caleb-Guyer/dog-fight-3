@@ -1,9 +1,9 @@
 (() => {
   'use strict';
-  const {roster,stageIdsForPlayers,cleanName}=window.DogPack;
+  const {roster,stageIdsForPlayers,cleanName,validPartner}=window.DogPack;
   const {validCode,roomAlphabet,validInput}=window.DogOnline;
   const prefix='dogfight3-pack-1-', quickCodes=['QUCKAA','QUCKAB','QUCKAC','QUCKAD'];
-  const rulesVersion=11,scorecardStages='scorecard-stages-1',crowdRules='crowd-hits-1';
+  const rulesVersion=11,scorecardStages='scorecard-stages-1',crowdRules='crowd-hits-1',teamRules='team-stock-1';
   const duelDraw='random-duel';
   const duelIds=Object.keys(window.DogFight.arenas);
   function validVote(id,pool){
@@ -30,7 +30,7 @@
   class PackRoom {
     constructor(events,person,makePeer=id=>new window.Peer(id,{secure:true})){
       this.events=events;this.person=identity(person);this.makePeer=makePeer;
-      this.ticket=crypto.randomUUID();this.resetResult();this.game=0;this.canVoteNext=true;this.crowdHits=false;
+      this.ticket=crypto.randomUUID();this.resetResult();this.game=0;this.canVoteNext=true;this.crowdHits=false;this.canTeams=false;this.teamPartner=0;this.teamRevision=0;
       this.peers=new Map();this.seats=[];this.stage='viaduct';this.phase='idle';this.id=0;
     }
     status(s){this.events.status(s);}
@@ -46,7 +46,7 @@
       this.phase='idle';this.clearWait();clearTimeout(this.clock);clearTimeout(this.signal);
       clearInterval(this.monitor);
       const peer=this.peer;this.peer=null;peer?.destroy();
-      this.peers.clear();this.resetResult();this.game=0;this.canVoteNext=true;this.crowdHits=false;this.seats=[];this.deadline=0;this.code='';this.id=0;this.round=null;
+      this.peers.clear();this.resetResult();this.game=0;this.canVoteNext=true;this.crowdHits=false;this.canTeams=false;this.teamPartner=0;this.teamRevision=0;this.seats=[];this.deadline=0;this.code='';this.id=0;this.round=null;
     }
     open(mode,code='',pool=0,attempt=0,quick=mode==='quick'){
       this.close();
@@ -96,7 +96,7 @@
               this.send(c,['busy',this.phase==='fight'?'Match in progress':this.phase==='results'?'Players are choosing a rematch':'Room full']);return;
             }
             clearTimeout(ttl);id=[1,2,3].find(i=>!this.seats.some(s=>s.id===i));this.peers.set(id,c);
-            c.ticket=m[2];c.scorecardStages=m[4]===scorecardStages;c.crowdHits=m[5]===crowdRules;
+            c.ticket=m[2];c.scorecardStages=m[4]===scorecardStages;c.crowdHits=m[5]===crowdRules;c.teamStock=m[6]===teamRules;
             this.resetReady();this.seats.push({...p,id,ready:false});this.seats.sort((a,b)=>a.id-b.id);
             this.send(c,['welcome',id,rulesVersion]);this.publish();return;
           }
@@ -135,7 +135,7 @@
     dial(peer,retry){
       const c=peer.connect(prefix+this.code,{reliable:true,serialization:'json'});
       this.link=c;
-      c.on('open',()=>{if(this.peer===peer){c.heard=Date.now();this.send(c,['hello',this.person,this.ticket,rulesVersion,scorecardStages,crowdRules]);}});
+      c.on('open',()=>{if(this.peer===peer){c.heard=Date.now();this.send(c,['hello',this.person,this.ticket,rulesVersion,scorecardStages,crowdRules,teamRules]);}});
       c.on('data',m=>{
         if(this.peer!==peer||!Array.isArray(m))return;
         c.heard=Date.now();
@@ -154,9 +154,13 @@
           case 'lobby':
             if(!this.validSeats(m[1])||!stageIdsForPlayers(m[1].length).includes(m[2]))return;
             this.resetResult();this.round=null;this.phase='lobby';this.seats=m[1];this.stage=m[2];this.deadline=m[3]?Date.now()+Math.max(0,Math.min(10000,m[3])):0;
-            this.canVoteNext=m[5]===scorecardStages;this.events.lobby(this,m[4]);break;
+            this.canVoteNext=m[5]===scorecardStages;
+            this.canTeams=this.seats.length===4 && validPartner(m[6]) && Number.isSafeInteger(m[7]) && m[7]>=0;
+            this.teamPartner=this.canTeams?m[6]:0;this.teamRevision=this.canTeams?m[7]:0;
+            this.events.lobby(this,m[4]);break;
           case 'start':if(this.phase==='lobby' && this.validSeats(m[1]) && m[1].length>=2 &&
             stageIdsForPlayers(m[1].length).includes(m[2]) && Number.isSafeInteger(m[3])){
+              this.teamPartner=this.canTeams && m[1].length===4 && validPartner(m[6])?m[6]:0;
               this.crowdHits=m[5]===crowdRules;this.canVoteNext=m[4]===scorecardStages;this.begin(m[1],m[2],m[3]);
             }break;
           case 'results':{
@@ -241,6 +245,7 @@
         if(next.dog===seat.dog&&next.name===seat.name)return;
         Object.assign(seat,next);this.resetReady();this.publish();
       }else if(m[0]==='ready' && this.seats.length>=2 && typeof m[1]==='boolean'){
+        if(m[1] && (this.canTeams || m.length>2) && m[2]!==this.teamRevision)return;
         if(seat.ready===m[1])return;
         seat.ready=m[1];
         if(!seat.ready){clearTimeout(this.clock);this.deadline=0;if(id!==0)this.seats[0].ready=false;}
@@ -301,10 +306,18 @@
       const pool=stageIdsForPlayers(this.seats.length);
       for(const s of this.seats)if(!validVote(s.vote,pool))s.vote=null;
       if(!pool.includes(this.stage))this.stage=pool[0];
+      const canTeams=this.seats.length===4 && this.peers.size===3 && [...this.peers.values()].every(c=>c.teamStock);
+      if(this.canTeams && !canTeams)this.teamRevision++;
+      this.canTeams=canTeams;
+      if(!canTeams)this.teamPartner=0;
       this.canVoteNext=[...this.peers.values()].every(c=>c.scorecardStages);
       this.broadcast(['lobby',this.seats,this.stage,this.deadline?Math.max(1,this.deadline-Date.now()):0,note,
-        this.canVoteNext?scorecardStages:null]);
+        this.canVoteNext?scorecardStages:null,this.canTeams?this.teamPartner:null,this.teamRevision]);
       this.events.lobby(this,note);
+    }
+    setTeams(partner){
+      if(!this.host || this.phase!=='lobby' || !this.canTeams || !validPartner(partner) || partner===this.teamPartner)return;
+      this.teamPartner=partner;this.teamRevision++;this.resetReady();this.publish('Format changed. Ready up to start.');
     }
     pick(p){this.person=identity(p)||this.person;
       if(this.phase==='lobby'){if(this.host)this.message(0,['pick',this.person]);else this.send(this.link,['pick',this.person]);}}
@@ -313,12 +326,13 @@
       if(this.host)this.message(0,['vote',id]);else this.send(this.link,['vote',id]);
     }
     ready(){const seat=this.seats.find(s=>s.id===this.id);if(!seat)return;
-      if(this.host)this.message(0,['ready',!seat.ready]);else this.send(this.link,['ready',!seat.ready]);}
+      const msg=['ready',!seat.ready];if(this.canTeams)msg.push(this.teamRevision);
+      if(this.host)this.message(0,msg);else this.send(this.link,msg);}
     start(){if(!this.host||this.phase!=='lobby'||this.seats.length<2||!this.seats[0].ready)return;
       const seed=crypto.getRandomValues(new Uint32Array(1))[0];
       this.stage=resolveStage(this.seats,window.DogFight.seededRandom(seed));
       this.crowdHits=[...this.peers.values()].every(c=>c.crowdHits);
-      this.broadcast(['start',this.seats,this.stage,seed,this.canVoteNext?scorecardStages:null,this.crowdHits?crowdRules:null]);this.begin(this.seats,this.stage,seed);}
+      this.broadcast(['start',this.seats,this.stage,seed,this.canVoteNext?scorecardStages:null,this.crowdHits?crowdRules:null,this.teamPartner]);this.begin(this.seats,this.stage,seed);}
     begin(seats,stage,seed){
       clearTimeout(this.clock);this.deadline=0;this.game=this.phase==='results'?this.game+1:1;
       this.resetResult();this.seats=seats;this.stage=stage;this.phase='fight';this.round=seed;

@@ -33,7 +33,14 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     };
     const proto=DogPack.PackRollback.prototype,tick=proto.tick;
     proto.tick=function(...a){
-      if(!window.seededPairs && this.count===4){
+      if(this.count===4 && this.world.teamPartner && !this.teamFixture){
+        this.teamFixture=true;
+        for(const w of [this.world,this.known]){
+          const [f,blue,,other]=w.dogs;f.stocks=blue.stocks=other.stocks=1;
+          Object.assign(f,{ground:-1,x:w.blastBounds().right+40,y:365});
+        }
+      }
+      if(!window.seededPairs && this.count===4 && !this.world.teamPartner){
         window.seededPairs=true;
         // Give all four isolated clients the same repeatable starting positions.
         for(const world of [this.world,this.known])for(const [i,f] of world.dogs.entries())
@@ -84,6 +91,32 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     await host.screenshot({path:'pack-select-desktop.png'});await pages[3].screenshot({path:'pack-select-phone.png',fullPage:true});
     await pages[3].locator('#leave').click();await host.waitForFunction(()=>document.querySelectorAll('#seats li').length===3);
     await pages[3].locator('#join').click();await host.waitForFunction(()=>document.querySelectorAll('#seats li').length===4);
+    const format=host.locator('#room-format');
+    await format.selectOption('2');
+    await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelector('#room-format').value==='2' &&
+      document.querySelectorAll('#seats li')[2].innerText.includes('Red'))));
+    assert(await pages[1].locator('#room-format').isDisabled());
+    await host.locator('#ready').click();await pages[1].waitForFunction(()=>document.querySelector('#status').textContent.includes('Fight starts'));
+    await format.selectOption('3');await pages[1].waitForFunction(()=>document.querySelector('#room-format').value==='3' &&
+      !document.querySelector('#seats [data-ready=true]'));await format.selectOption('2');
+    await host.locator('#stage').click();await host.locator('[data-vote=viaduct]').click();
+    for(const p of [...pages.slice(1),host])await p.locator('#ready').click();
+    await Promise.all(pages.map(p=>p.waitForFunction(()=>window.matchSample?.known.teamPartner===2 && matchSample.known.dogs[0].shareArmed)));
+    const teamKeys=await host.evaluate(()=>FightControls.load(null).keyboard[0]);
+    await host.keyboard.down(teamKeys.attack);await host.keyboard.down(teamKeys.special);
+    try{
+      await Promise.all(pages.map(p=>p.waitForFunction(()=>matchSample.known.dogs[0].stocks===1 && matchSample.known.dogs[2].stocks===2)));
+    }finally{await host.keyboard.up(teamKeys.special);await host.keyboard.up(teamKeys.attack);}
+    // Blue fighters run from their own half to the blast line using their regular controls.
+    for(const p of [pages[1],pages[3]])await p.keyboard.down(teamKeys.right);
+    try{
+      await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelector('#result').open &&
+        document.querySelector('#winner').textContent==='Red team wins',null,{timeout:45000})));
+    }finally{for(const p of [pages[1],pages[3]])await p.keyboard.up(teamKeys.right);}
+    for(const p of pages)assert.deepEqual(await p.locator('#standings tbody td:first-child').allTextContents(),['Red','Red','Blue','Blue']);
+    await host.locator('#again').click();await format.selectOption('0');
+    await Promise.all(pages.map(p=>p.waitForFunction(()=>!document.querySelector('#room-format-row').hidden && document.querySelector('#room-format').value==='0')));
+    for(const p of pages)await p.evaluate(()=>{window.matchSample=null;});
     for(const [i,p] of pages.entries()){
       await p.locator('#stage').click();
       assert.equal(await p.locator('#stage-ballot [data-vote]').count(),4);

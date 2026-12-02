@@ -1,21 +1,30 @@
 (() => {
   'use strict';
-  const {roster,cleanName}=window.DogPack;
+  const {roster,cleanName,teamFor,teamColors,validPartner}=window.DogPack;
   const kinds=Object.keys(roster);
   class CouchTable {
     constructor(names=[]){
       this.seats=['keys0','keys1','off','off'].map((source,i)=>({
         source,dog:['pip','brisket','fern','otis'][i],slot:i,name:cleanName(names[i]),ready:false,untouched:true
       }));
-      this.edit=0;this.previous=new Map();
+      this.teamPartner=0;this.edit=0;this.previous=new Map();
     }
     get current(){return this.seats[this.edit];}
     setSource(slot,source){
       if(!['off','cpu','keys0','keys1'].includes(source)&&!/^pad\d+$/.test(source))return;
+      if(source==='off')this.teamPartner=0;
       const seat=this.seats[slot];
       const other=this.seats.find(s=>s!==seat&&s.source===source&&!['off','cpu'].includes(source));
       if(other){other.source=seat.source;other.ready=false;other.untouched=false;}
       Object.assign(seat,{source,ready:false,untouched:false});
+    }
+    setTeams(partner){
+      if(!validPartner(partner))return;
+      this.teamPartner=partner;
+      for(const s of this.seats){
+        if(partner && s.source==='off')s.source='cpu';
+        s.ready=false;
+      }
     }
     choose(dog,seat=this.current){if(Object.hasOwn(roster,dog)){seat.dog=dog;seat.ready=false;seat.untouched=false;}}
     lineup(){
@@ -64,12 +73,13 @@
       b.type='button';b.dataset.slot=seat.slot;c.width=88;c.height=62;p.textContent='P'+(seat.slot+1);
       b.append(p,c,name,role);panel.append(b);
       b.onclick=()=>{table.edit=seat.slot;refresh();};
-      return {b,c,name,role};
+      return {b,p,c,name,role};
     });
     function refresh(){
       const active=table.current,pads=readPads();
       for(const s of table.seats){
-        const {b,c,name,role}=buttons[s.slot],open=s.source==='off';
+        const {b,p,c,name,role}=buttons[s.slot],open=s.source==='off',team=teamFor(table.teamPartner,s.slot);
+        p.textContent='P'+(s.slot+1)+(team?' · '+team:'');p.style.color=team?teamColors[team]:'';
         b.setAttribute('aria-pressed',String(s===active));b.dataset.open=String(open);
         name.textContent=open?'Join':roster[s.dog].name;
         role.textContent=open?'Open seat':s.ready?'Ready':label(s.source);
@@ -80,12 +90,14 @@
       if(!choices.includes(active.source))choices.push(active.source);
       for(const id of choices)source.add(new Option(label(id),id));
       source.value=active.source;
+      el('couch-format').value=String(table.teamPartner);
       el('couch-edit').textContent='P'+(active.slot+1);
       el('couch-tag').value=active.name;el('couch-tag').placeholder='P'+(active.slot+1);
       el('couch-tag').disabled=['cpu','off'].includes(active.source);
       el('couch-start').disabled=!table.canStart(pads);
       select(active.dog);connected=pads.map(p=>p.index).join(',');
     }
+    el('couch-format').onchange=e=>{table.setTeams(Number(e.target.value));refresh();};
     el('couch-source').onchange=e=>{table.setSource(table.edit,e.target.value);refresh();};
     el('couch-tag').onchange=e=>{table.current.name=cleanName(e.target.value);saveName(table.edit,table.current.name);refresh();};
     el('couch-start').onclick=()=>{if(table.canStart(readPads()))launch();};

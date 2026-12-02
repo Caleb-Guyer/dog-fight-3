@@ -32,14 +32,18 @@
     const shift=signalTravel*Math.sin(time*Math.PI/3.6);
     return stages.signal.terrain.map((p,i)=>i===1 || i===2?{...p,y:p.y+(i===1?shift:-shift)}:p);
   }
+  const teamColors={Red:'#ffa78b',Blue:'#95dbea'};
+  const validPartner=n=>Number.isInteger(n) && n>=0 && n<=3;
+  const teamFor=(partner,index)=>partner?(index===0 || index===partner?'Red':'Blue'):null;
   const cleanName = value => typeof value==='string' ? value.normalize('NFKC').replace(/[^\p{L}\p{N} ._-]/gu,'').trim().replace(/\s+/g,' ').slice(0,16) : '';
   class PackBattle extends Battle {
-    constructor(seats,stage,seed,stocks=3){
+    constructor(seats,stage,seed,stocks=3,partner=0){
       if(!stageIdsForPlayers(seats.length).includes(stage))throw new RangeError('Stage unavailable for this player count');
       const layout=stage==='signal'?{...stages.signal,terrain:signalTerrain(0)}:stages[stage];
       super({p1:roster[seats[0].dog].base,p2:roster[seats[1].dog].base,mode:'local',stage:layout?'nightmail':stage,layout,
         minutes:0,lesson:0,fetch:false,itemDrops:false},()=>{},seededRandom(seed));
       this.seats=seats.map(s=>({...s}));
+      this.teamPartner=seats.length===4 && validPartner(partner)?partner:0;
       this.crowdHits=seats.length>=3;
       this.heldSeats=0;
       this.matchCard=null;
@@ -47,6 +51,11 @@
       this.clockFrames=null;
       this.dogs=seats.map((s,i)=>newFighter(roster[s.dog].base,i));
       this.dogs.forEach(f=>{f.stocks=stocks;this.spawn(f,false);});
+      if(this.teamPartner){
+        const marks=[...this.layout.spawns].sort((a,b)=>a.x-b.x);
+        const bySide=[...this.dogs].sort((a,b)=>Number(this.team(a)==='Blue')-Number(this.team(b)==='Blue'));
+        bySide.forEach((f,i)=>{const mark=marks[i];f.x=mark.x;f.ground=mark.ground;f.y=this.terrain[f.ground].y;f.face=i<2?1:-1;});
+      }
       this.brains=this.dogs.map(()=>structuredClone(this.bot));
     }
     spawn(f,ko,lane=f.index){
@@ -59,7 +68,25 @@
       f.face=f.x < this.stageWidth/2 ? 1 : -1;
     }
     coatFor(i){return this.seats?.slice(0,i).filter(s=>s.dog===this.seats[i].dog).length || 0;}
-    opponents(f){return f.absent?[]:this.dogs.filter(r=>r!==f && !r.absent);}
+    team(f){return teamFor(this.teamPartner,f.index);}
+    opponents(f){return f.absent?[]:this.dogs.filter(r=>r!==f && !r.absent && (!this.teamPartner || this.team(r)!==this.team(f)));}
+    donor(f){
+      if(!this.teamPartner || !f.absent || this.end!==null)return null;
+      return this.dogs.find(r=>!r.absent && r.stocks>1 && this.team(r)===this.team(f)) || null;
+    }
+    shareStocks(inputs){
+      for(const f of this.dogs){
+        if(!f.absent)continue;
+        const input=inputs[f.index] || idleInput,attack=input.attack || input.tapped?.attack,special=input.special || input.tapped?.special;
+        if(!attack && !special)f.shareArmed=true;
+        if(!f.shareArmed || !attack || !special)continue;
+        const donor=this.donor(f);if(!donor)continue;
+        const lane=this.returnLanes([f],[f])[f.index];
+        donor.stocks--;f.stocks=1;f.absent=false;f.shareArmed=false;
+        this.spawn(f,true,lane??f.index);
+        this.emit('shareStock',{f,donor});
+      }
+    }
     resolveLedgeClaims(){
       if(this.dogs.length===2 || this.ledgeClaims.length===1)return super.resolveLedgeClaims();
       const contests=new Map(),seen=new Set();
@@ -148,9 +175,8 @@
         if(!(this.heldSeats & ((1<<i)|(1<<j))) && !this.dogs[i].absent && !this.dogs[j].absent)super.separateGroundedFighters(this.dogs[i],this.dogs[j]);
       }
     }
-    returnLanes(out){
+    returnLanes(out,returning=out.filter(f=>f.stocks>1).sort((a,b)=>a.index-b.index)){
       const marks=this.layout?.spawns;
-      const returning=out.filter(f=>f.stocks>1).sort((a,b)=>a.index-b.index);
       if(this.dogs.length<3 || !marks || !returning.length)return [];
       const remaining=this.dogs.filter(f=>!f.absent && !out.includes(f));
       const available=[];
@@ -181,7 +207,7 @@
       return best;
     }
     creditContact(target,owner){
-      if(owner && owner!==target && this.dogs[owner.index]===owner)
+      if(owner && owner!==target && this.dogs[owner.index]===owner && (!this.teamPartner || this.team(owner)!==this.team(target)))
         target.lastContact={by:owner.index,frame:this.matchFrames};
     }
     standings(){
@@ -190,6 +216,10 @@
         if(loss.by===null)rows[loss.seat].selfKOs++;
         else rows[loss.by].kos++;
         if(loss.place)rows[loss.seat].place=loss.place;
+      }
+      if(this.teamPartner && this.end!==null){
+        const winner=this.end>=0?this.team(this.dogs[this.end]):null;
+        for(const row of rows)row.place=!winner || this.team(this.dogs[row.seat])===winner?1:2;
       }
       return rows.sort((a,b)=>a.place-b.place || a.seat-b.seat);
     }
@@ -203,13 +233,14 @@
         if(f.stocks>0)this.spawn(f,true,lanes[f.index]??f.index);
         else{
           if(f.grip)this.breakGrapple(false,f.grip);
+          if(this.teamPartner){f.shareArmed=false;f.outFrame=this.matchFrames;}
           Object.assign(f,{absent:true,contactTime:0,x:-4096,y:0,ground:-1,attack:null,respawning:Infinity,invuln:Infinity});
         }
       }
       this.stockLosses.push(...losses);
       if(losses.length)this.emit('stockReport',{losses});
       const left=this.dogs.filter(f=>!f.absent);
-      if(left.length===1)this.finishMatch(left[0].index,'ko');
+      if(left.length===1 || this.teamPartner && left.length && left.every(f=>this.team(f)===this.team(left[0])))this.finishMatch(left[0].index,'ko');
       if(!left.length){this.end=-1;this.endReason='draw';}
     }
     signalClimb(f,foe){
@@ -292,7 +323,10 @@
     }
     cpuSeat(index){
       const f=this.dogs[index];
-      if(f.absent)return idleInput;
+      if(f.absent){
+        if(f.shareArmed && this.matchFrames-f.outFrame>=60 && this.donor(f))return {...idleInput,attack:true,special:true};
+        return idleInput;
+      }
       const rivals=this.opponents(f);
       const active=rivals.filter(r=>!r.stockLift && !r.respawning);
       const pick=(active.length?active:rivals).reduce((best,r)=>!best || Math.abs(r.x-f.x)+Math.abs(r.y-f.y)*.5 < Math.abs(best.x-f.x)+Math.abs(best.y-f.y)*.5 ? r : best,null);
@@ -318,15 +352,18 @@
       this.heldSeats=0;
       if(signal)this.layout.terrain=this.terrain;
     }
-    frame(inputs){this.step(1/60,inputs[0],inputs.slice(1));}
+    frame(inputs){
+      if(this.teamPartner && this.end===null)this.shareStocks(inputs);
+      this.step(1/60,inputs[0],inputs.slice(1));
+    }
   }
   const {pack,unpack,validInput,heldInput}=window.DogOnline;
   // Every peer advances its own fighter immediately. The second world advances only
   // when every seat's real input for that frame has arrived over the reliable channel.
   class PackRollback {
-    constructor(seats,stage,seed,mine,send,openingFrames=0,crowdHits=true){
-      this.world=new PackBattle(seats,stage,seed);
-      this.known=new PackBattle(seats,stage,seed);
+    constructor(seats,stage,seed,mine,send,openingFrames=0,crowdHits=true,partner=0){
+      this.world=new PackBattle(seats,stage,seed,3,partner);
+      this.known=new PackBattle(seats,stage,seed,3,partner);
       this.world.crowdHits=this.known.crowdHits=seats.length>=3 && crowdHits;
       this.mine=mine;this.send=send;this.count=seats.length;
       this.openingFrames=openingFrames;this.head=0;this.confirmed=0;this.rows=new Map();this.predicted=new Map();
@@ -373,5 +410,5 @@
       this.predicted.set(n,row);this.run(this.world,row,n);this.head++;this.confirm();return true;
     }
   }
-  window.DogPack={roster,stages,stageCatalog,signalTerrain,stageIdsForPlayers,onlineStageIds:stageIdsForPlayers,cleanName,PackBattle,PackRollback,idleInput};
+  window.DogPack={roster,teamFor,teamColors,validPartner,stages,stageCatalog,signalTerrain,stageIdsForPlayers,onlineStageIds:stageIdsForPlayers,cleanName,PackBattle,PackRollback,idleInput};
 })();

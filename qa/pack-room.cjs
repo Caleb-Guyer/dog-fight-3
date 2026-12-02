@@ -1190,3 +1190,110 @@ test('one release parries attacks on the same frame and leaves a later jab free 
     assert.equal(result,'parried');assert.equal(trial.feedback(result)[0],'Double parry');
   }
 });
+
+test('group countdown shows the entire stage and flows into a shot clear of the actual top and bottom HUD',()=>{
+  global.DogArt={draw(){}};require('../docs/pack-art.js');
+  for(const id of Object.keys(stages))for(const [width,height,top,bottom] of [[1280,720,45,71],[844,390,85,95],[390,844,65,110]]){
+    const w=new PackBattle(seats,id,53);
+    const view=(now,opening)=>({...DogPack.cameraFrame(w,width,height,now,0,bottom,false,top,opening)});
+    const start=view(0,true),project=(c,x,y)=>[width/2+(x-c.x)*c.z,height/2+(y-c.y)*c.z];
+    for(const p of w.terrain){
+      assert(project(start,p.x1,p.y)[0]>=0);assert(project(start,p.x2,p.y)[0]<=width);
+      assert(project(start,p.x1,p.y)[1]<=height-bottom);
+    }
+    const first=view(16,false);assert(Math.abs(first.z/start.z-1)<.06);
+    for(let n=2;n<180;n++)view(n*16,false);
+    const shot=view(3000,false);
+    for(const f of w.dogs){assert(project(shot,f.x,f.y-f.stats.height-33)[1]>=top-1);assert(project(shot,f.x,f.y)[1]<=height-bottom+1);}
+  }
+});
+
+test('all team pairings spawn on opposing sides of safe decks and aim at the other side',()=>{
+  for(const stage of Object.keys(stages))for(const partner of [1,2,3]){
+    const w=new PackBattle(seats,stage,74,3,partner);
+    for(const f of w.dogs){
+      const red=f.index===0 || f.index===partner;
+      assert.equal(w.team(f),red?'Red':'Blue');assert.equal(f.face,red?1:-1);
+      assert.equal(f.y,w.terrain[f.ground].y);
+      const rivals=w.opponents(f);assert.equal(rivals.length,2);
+      assert(rivals.every(r=>red?r.x>f.x:r.x<f.x));
+    }
+  }
+  const w=new PackBattle(seats,'viaduct',74,3,1);
+  grabPairs(w,[500,505,700,1170]);let target;
+  w.cpu=(dt,f,r)=>{target=r;return empty;};w.cpuSeat(0);assert.equal(target,w.dogs[2]);
+  assert.equal(new PackBattle(seats.slice(0,3),'signal',3,3,1).teamPartner,0);
+});
+
+test('a jab or standing grab reaches through an ally to the opposing fighter',()=>{
+  const cast=seats.map(()=>({dog:'pip'}));
+  for(const action of ['attack','grab']){
+    const w=new PackBattle(cast,'viaduct',23,3,1);
+    grabPairs(w,[600,620,648,1150]);
+    // Airborne ally overlaps the swing without pushing either grounded fighter away.
+    Object.assign(w.dogs[1],{ground:-1,y:w.dogs[1].y-7});
+    for(let n=0;n<18;n++)w.frame(cast.map((_,i)=>({...empty,[action]:i===0 && n===0})));
+    assert.equal(w.dogs[1].damage,0);assert.equal(w.dogs[1].grip,null);
+    if(action==='grab')assert.equal(w.dogs[0].grip?.target,2);else assert(w.dogs[2].damage>0);
+  }
+});
+
+test('stock sharing requires a fresh chord, transfers exactly one spare stock, and preserves the team finish',()=>{
+  const w=new PackBattle(seats,'foundry',31,3,2),[first,blue,ally,other]=w.dogs,shares=[];
+  const step=v=>w.frame([v,empty,empty,empty]),chord={...empty,attack:true,special:true};
+  w.emit=(type,e)=>{if(type==='shareStock')shares.push([e.f.index,e.donor.index]);};
+  first.stocks=1;w.knockouts([first]);step(chord);assert(first.absent);
+  step(empty);step({...empty,attack:true});assert(first.absent);
+  step(chord);assert(first.stockLift && !first.absent);assert.equal(first.damage,0);assert.equal(ally.stocks,2);
+  step(chord);assert.deepEqual(shares,[[0,2]]);assert.equal(w.stockLosses.length,1);
+  w.knockouts([first]);ally.stocks=1;step(empty);step(chord);assert(first.absent);
+  blue.stocks=other.stocks=1;w.knockouts([blue,other]);assert.equal(w.end,2);
+  assert.deepEqual(w.standings().map(r=>[r.seat,r.place]),[[0,1],[2,1],[1,2],[3,2]]);
+  const draw=new PackBattle(seats,'signal',52,1,1);draw.knockouts(draw.dogs);
+  assert.equal(draw.end,-1);assert(draw.standings().every(r=>r.place===1));
+});
+
+test('a CPU uses a spare team stock and all four rollback clients agree on a late human transfer',()=>{
+  const w=new PackBattle(seats,'viaduct',12,3,2);
+  w.dogs[0].stocks=1;w.knockouts([w.dogs[0]]);
+  for(let i=0;i<65;i++)w.frame([w.cpuSeat(0),empty,empty,empty]);assert.equal(w.dogs[2].stocks,2);assert(!w.dogs[0].absent);
+  const ref=new PackBattle(seats,'signal',13,3,2),mail=[];
+  const clients=seats.map((_,i)=>new PackRollback(seats,'signal',13,i,(frame,v)=>{
+    for(let j=0;j<4;j++)if(i!==j)mail.push({at:frame+1+(i+j)%4,j,i,frame,v});
+  },0,true,2));
+  for(const sim of [ref,...clients.flatMap(c=>[c.world,c.known])]){sim.dogs[0].stocks=1;sim.knockouts([sim.dogs[0]]);}
+  const deliver=m=>assert(clients[m.j].receive(m.i,m.frame,m.v));
+  for(let n=0;n<50;n++){
+    mail.filter(m=>m.at===n).forEach(deliver);
+    const inputs=seats.map((_,i)=>({...empty,attack:i===0&&n===6,special:i===0&&n===6}));
+    ref.frame(inputs.map(v=>DogOnline.unpack(DogOnline.pack(v,true))));
+    clients.forEach((c,i)=>assert(c.tick(inputs[i])));
+  }
+  mail.filter(m=>m.at>=50).forEach(deliver);
+  assert.equal(ref.dogs[2].stocks,2);
+  for(const c of clients){c.confirm();assert.equal(c.confirmed,50);for(const sim of [c.world,c.known]){
+    assert.deepEqual(sim.dogs,ref.dogs);assert.deepEqual(sim.stockLosses,ref.stockLosses);
+  }}
+});
+
+test('only four compatible seats can select teams and changing partners invalidates earlier ready messages',t=>{
+  t.mock.timers.enable({apis:['setTimeout','Date']});
+  const sent=[],starts=[],r=new PackRoom({status(){},lobby(){},start:()=>starts.push(r.teamPartner)},seats[0]);
+  r.host=true;r.phase='lobby';r.seats=structuredClone(seats);
+  for(let i=1;i<4;i++)r.peers.set(i,{open:true,teamStock:true,scorecardStages:true,crowdHits:true,send:m=>sent.push(m)});
+  r.publish();assert(r.canTeams);r.setTeams(1);const prior=r.teamRevision;
+  r.ready();r.message(1,['ready',true,prior]);assert(r.deadline);
+  r.setTeams(3);assert.equal(r.deadline,0);r.message(1,['ready',true,prior]);assert(r.seats.every(s=>!s.ready));
+  for(let i=0;i<4;i++)r.message(i,['ready',true,r.teamRevision]);assert.deepEqual(starts,[3]);
+  assert.equal(sent.filter(m=>m[0]==='start').at(-1)[6],3);r.back();
+  r.peers.get(3).teamStock=false;r.publish();assert.equal(r.canTeams,false);assert.equal(r.teamPartner,0);
+  r.setTeams(2);assert.equal(r.teamPartner,0);r.message(1,['ready',true]);assert(r.seats[1].ready);
+});
+
+test('couch teams fill open seats, preserve human bindings and return to free-for-all when a seat closes',()=>{
+  require('../docs/pack-couch.js');const table=new DogPack.CouchTable(['One','Two']);
+  table.setSource(1,'pad0');table.seats[0].ready=true;table.setTeams(3);
+  assert.deepEqual(table.seats.map(s=>s.source),['keys0','pad0','cpu','cpu']);
+  assert.equal(table.seats[1].name,'Two');assert(table.seats.every(s=>!s.ready));
+  table.setSource(3,'off');assert.equal(table.teamPartner,0);assert.equal(table.lineup().length,3);
+});

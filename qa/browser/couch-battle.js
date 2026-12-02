@@ -143,7 +143,28 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     assert.deepEqual(await p.evaluate(()=>fight.seats),await p.evaluate(()=>firstSeats));
     assert.deepEqual(await p.evaluate(()=>fight.dogs.map(f=>f.stocks)),[1,1,1,1]);
 
+    await p.locator('#couch-pause').click();await p.locator('#back-select').click();
+    await p.locator('#couch-format').selectOption('2');await p.locator('#couch-stocks').selectOption('3');
+    assert.match(await p.locator('#couch-slots [data-slot="2"]').innerText(),/P3 · Red/);
+    await p.setViewportSize({width:390,height:844});await p.screenshot({path:'pack-team-select-phone.png',fullPage:true});
+    await p.locator('#couch-start').click();assert.match(await p.locator('#ballot-rule').textContent(),/borrow/);
+    await p.locator('[data-vote=viaduct]').click();await p.waitForFunction(()=>fight.teamPartner===2 && fight.matchFrames>2);
+    await p.evaluate(()=>{fight.dogs[0].stocks=1;fight.knockouts([fight.dogs[0]]);});
+    await p.waitForFunction(()=>fight.dogs[0].shareArmed && document.querySelector('#hud .return-cue').textContent==='Attack + Special');
+    await p.keyboard.down(layout[0].attack);await p.keyboard.down(layout[0].special);
+    try{await p.waitForFunction(()=>fight.dogs[0].stockLift && fight.dogs[2].stocks===2 &&
+      document.querySelector('#stock-report').textContent.includes('borrowed a stock'));}finally{
+      await p.keyboard.up(layout[0].special);await p.keyboard.up(layout[0].attack);
+    }
+    await p.evaluate(()=>{const rivals=[fight.dogs[1],fight.dogs[3]];rivals.forEach(f=>f.stocks=1);fight.knockouts(rivals);});
+    await p.locator('#result[open]').waitFor();assert.equal(await p.locator('#winner').innerText(),'Red team wins');
+    assert.equal(await p.locator('#standings th').first().innerText(),'Team');
+    assert.deepEqual(await p.locator('#standings tbody td:first-child').allTextContents(),['Red','Red','Blue','Blue']);
+    await p.screenshot({path:'pack-team-score.png'});await p.setViewportSize({width:1280,height:720});
+    await p.locator('#next-stage').click();await p.locator('[data-vote=signal]').click();
+    await p.waitForFunction(()=>fight.layout?.id==='signal' && fight.teamPartner===2 && fight.dogs.every(f=>f.stocks===3) && fight.matchFrames>2);
     await p.locator('#couch-pause').click();await p.locator('#back-select').click();await selectSlot(3);
+    await p.locator('#couch-format').selectOption('0');
     await p.locator('#couch-source').selectOption('cpu');await p.locator('#couch-stocks').selectOption('3');await p.locator('#couch-start').click();await p.locator('[data-vote=foundry]').click();
     await p.waitForFunction(()=>fight.seats[3].source==='cpu'&&fight.matchFrames>10);
     await p.evaluate(()=>fight.knockouts(fight.dogs.slice(0,2)));
