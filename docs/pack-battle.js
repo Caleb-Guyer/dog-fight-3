@@ -23,11 +23,13 @@
       [platform(225,1425,496,false),platform(398,625,375),platform(1025,1252,375)],
       [660,990,425,1225],'#36475d','#536d74','#454d5b','#efbb66')
   };
+  const signalTravel=58;
+  stages.signal.returnCeilings=stages.signal.terrain.map(p=>p.thin?p.y-signalTravel:null);
   const duels=Object.fromEntries(Object.entries(window.DogFight.arenas).map(([id,stage])=>[id,{...stage,id}]));
   const stageCatalog={...stages,...duels};
   const onlineStageIds=count=>Object.keys(count>2?stages:stageCatalog);
   function signalTerrain(time){
-    const shift=58*Math.sin(time*Math.PI/3.6);
+    const shift=signalTravel*Math.sin(time*Math.PI/3.6);
     return stages.signal.terrain.map((p,i)=>i?{...p,y:p.y+(i===1?shift:-shift)}:p);
   }
   const cleanName = value => typeof value==='string' ? value.normalize('NFKC').replace(/[^\p{L}\p{N} ._-]/gu,'').trim().replace(/\s+/g,' ').slice(0,16) : '';
@@ -45,14 +47,14 @@
       this.dogs.forEach(f=>{f.stocks=stocks;this.spawn(f,false);});
       this.brains=this.dogs.map(()=>structuredClone(this.bot));
     }
-    spawn(f,ko){
-      super.spawn(f,ko);
+    spawn(f,ko,lane=f.index){
+      super.spawn(f,ko,undefined,lane);
       f.contactTime=0;
       const seat=this.seats?.[f.index];
       if(!seat)return;
       f.skin=seat.dog;
       if(fighters[f.skin].base){f.stats=fighters[f.skin];f.kit=kits[f.skin];}
-      f.face=(this.layout?.spawns[f.index]?.x ?? f.x) < this.stageWidth/2 ? 1 : -1;
+      f.face=f.x < this.stageWidth/2 ? 1 : -1;
     }
     coatFor(i){return this.seats?.slice(0,i).filter(s=>s.dog===this.seats[i].dog).length || 0;}
     opponents(f){return f.absent?[]:this.dogs.filter(r=>r!==f && !r.absent);}
@@ -144,10 +146,43 @@
         if(!(this.heldSeats & ((1<<i)|(1<<j))) && !this.dogs[i].absent && !this.dogs[j].absent)super.separateGroundedFighters(this.dogs[i],this.dogs[j]);
       }
     }
+    returnLanes(out){
+      const marks=this.layout?.spawns;
+      const returning=out.filter(f=>f.stocks>1).sort((a,b)=>a.index-b.index);
+      if(this.dogs.length<3 || !marks || !returning.length)return [];
+      const remaining=this.dogs.filter(f=>!f.absent && !out.includes(f));
+      const available=[];
+      for(const [lane,mark] of marks.entries()){
+        if(remaining.some(f=>f.stockLift?.x===mark.x))continue;
+        const floor=this.terrain[mark.ground];
+        const clearance=remaining.reduce((space,f)=>Math.min(space,Math.hypot(f.x-mark.x,(f.y-floor.y)*.7)),150);
+        available.push({lane,danger:150-Math.round(clearance)});
+      }
+      // At most four lifts. Assign simultaneous returns together so an earlier seat cannot take a sibling's clear lane.
+      const lanes=[];let best=[],bestDanger=Infinity,bestMoves=Infinity,bestTravel=Infinity;
+      function assign(i,used,danger,moves,travel){
+        if(i===returning.length){
+          if(danger<bestDanger || (danger===bestDanger && (moves<bestMoves || (moves===bestMoves && travel<bestTravel)))){
+            best=lanes.slice();bestDanger=danger;bestMoves=moves;bestTravel=travel;
+          }
+          return;
+        }
+        const seat=returning[i].index;
+        for(const option of available){
+          const lane=option.lane,bit=1<<lane;
+          if(used&bit)continue;
+          lanes[seat]=lane;
+          assign(i+1,used|bit,danger+option.danger,moves+Number(lane!==seat),travel+Math.abs(marks[seat].x-marks[lane].x));
+        }
+      }
+      assign(0,0,0,0,0);
+      return best;
+    }
     knockouts(out){
+      const lanes=this.returnLanes(out);
       for(const f of out){
         this.loseStock(f);
-        if(f.stocks>0)this.spawn(f,true);
+        if(f.stocks>0)this.spawn(f,true,lanes[f.index]??f.index);
         else{
           if(f.grip)this.breakGrapple(false,f.grip);
           Object.assign(f,{absent:true,contactTime:0,x:-4096,y:0,ground:-1,attack:null,respawning:Infinity,invuln:Infinity});
@@ -161,7 +196,8 @@
       const f=this.dogs[index];
       if(f.absent)return idleInput;
       const rivals=this.opponents(f);
-      const pick=rivals.reduce((best,r)=>!best || Math.abs(r.x-f.x)+Math.abs(r.y-f.y)*.5 < Math.abs(best.x-f.x)+Math.abs(best.y-f.y)*.5 ? r : best,null);
+      const active=rivals.filter(r=>!r.stockLift && !r.respawning);
+      const pick=(active.length?active:rivals).reduce((best,r)=>!best || Math.abs(r.x-f.x)+Math.abs(r.y-f.y)*.5 < Math.abs(best.x-f.x)+Math.abs(best.y-f.y)*.5 ? r : best,null);
       if(!pick)return idleInput;
       const previous=this.bot;
       this.bot=this.brains[index];

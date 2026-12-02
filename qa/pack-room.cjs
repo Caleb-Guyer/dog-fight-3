@@ -71,9 +71,9 @@ test('a guest retries its lobby invite once when the data channel drops and igno
   const r=new PackRoom({status(){},lobby(){}},seats[2],makePeer),ticket=r.ticket;
   try{
     r.open('join','ABC234');peers[0].emit('open');const original=r.link;
-    original.emit('data',['welcome',1,6]);original.emit('close');original.emit('error',new Error('old connection'));
+    original.emit('data',['welcome',1,7]);original.emit('close');original.emit('error',new Error('old connection'));
     assert.equal(r.phase,'connecting');assert.equal(r.code,'ABC234');assert.equal(peers.length,2);assert.equal(r.ticket,ticket);
-    peers[1].emit('open');assert.equal(connects,2);r.link.emit('data',['welcome',1,6]);
+    peers[1].emit('open');assert.equal(connects,2);r.link.emit('data',['welcome',1,7]);
     r.link.emit('data',['lobby',seats,'signal',0]);assert.equal(r.phase,'lobby');assert.equal(r.stage,'signal');
   }finally{r.close();}
 });
@@ -452,4 +452,88 @@ test('Guard the crossing registers an airborne hit, a missed landing, and a fres
     assert.equal(result,defend?'clear':'landed',[dog,roof,drill.frames]);assert(drill.airborne);
     if(defend)assert(w.dogs[1].damage>0);
   }
+});
+
+test('a clear home lane is kept and a camped home lane changes on every large stage',()=>{
+  for(const id of Object.keys(stages))for(const count of [3,4])for(let seat=0;seat<count;seat++){
+    const w=new PackBattle(seats.slice(0,count),id,39),f=w.dogs[seat],marks=w.layout.spawns;
+    w.knockouts([f]);assert.equal(f.stockLift.x,marks[seat].x);
+    const rival=w.opponents(f)[0],otherLane=rival.index;
+    Object.assign(rival,{x:marks[seat].x,y:w.terrain[marks[seat].ground].y,ground:marks[seat].ground});
+    const seed=w.random.state;
+    w.knockouts([f]);assert.notEqual(f.stockLift.x,marks[seat].x);
+    const clear=w.opponents(f).every(r=>Math.abs(r.x-f.stockLift.x)>=150);
+    assert(clear,[id,count,seat,otherLane]);assert.equal(f.face,Math.sign(w.stageWidth/2-f.x));
+    assert.equal(w.random.state,seed);assert.equal(f.stocks,1);
+  }
+  const w=new PackBattle(seats.slice(0,2),'foundry',15),[f,camp]=w.dogs;
+  camp.x=f.x;w.knockouts([f]);assert.equal(f.stockLift.x,w.layout.spawns[0].x);
+});
+test('simultaneous losses keep clear lanes distinct regardless of order and respect a lift already in use',()=>{
+  function play(order){
+    const w=new PackBattle(seats,'viaduct',7),[a,b,c,d]=w.dogs;
+    c.x=a.x;w.knockouts([a]);const reserved=a.stockLift.x;
+    assert.notEqual(reserved,w.layout.spawns[0].x);
+    d.x=w.layout.spawns[1].x;w.knockouts(order.map(i=>w.dogs[i]));
+    assert.equal(a.stockLift.x,reserved);const places=[a,b,c].map(f=>f.stockLift.x);assert.equal(new Set(places).size,3);
+    return places;
+  }
+  assert.deepEqual(play([1,2]),play([2,1]));
+  const w=new PackBattle(seats,'foundry',83);w.knockouts([...w.dogs].reverse());
+  assert.deepEqual(w.dogs.map(f=>f.stockLift.x),w.layout.spawns.map(m=>m.x));
+});
+test('the mail lift stays clear of the full Signal elevator cycle while a returning dog waits',()=>{
+  for(const i of [2,3])for(const start of [0,1.8,3.6,5.4]){
+    const w=new PackBattle(seats,'signal',39),f=w.dogs[i];w.time=start;w.frame(seats.map(()=>empty));w.knockouts([f]);
+    assert.equal(f.stockLift.landing,0);
+    for(let n=0;n<143;n++){
+      const deck=w.terrain.find(p=>p.thin && p.x1<f.x && f.x<p.x2);
+      assert(deck);assert(deck.y-f.y>=78-1e-8);w.frame(seats.map(()=>empty));
+    }
+    assert(f.stockLift.ready);w.frame(seats.map(()=>empty));assert(!f.stockLift);assert(f.stockGuard>0);
+  }
+});
+test('a CPU chooses an active rival over a mail lift and still has a target when everyone is returning',()=>{
+  const w=new PackBattle(seats,'viaduct',3),[a,b,c,d]=w.dogs;
+  w.knockouts([a]);Object.assign(b,{x:a.x+5,y:a.y});Object.assign(c,{x:b.x+120,y:b.y});d.x=b.x+275;
+  let target;const cpu=w.cpu;w.cpu=function(dt,f,foe){target=foe;return cpu.call(this,dt,f,foe);};
+  w.cpuSeat(1);assert.equal(target,c);
+  w.knockouts([c,d]);w.cpuSeat(1);assert(target.stockLift);
+});
+test('returning players can find their own ready lift without moving another client’s camera',()=>{
+  global.DogArt={draw(){}};require('../docs/pack-art.js');
+  function run(mask){
+    const w=new PackBattle(seats,'viaduct',72),p=w.dogs[0];
+    for(const [i,r] of w.dogs.slice(1).entries())r.x=1290+i*30;
+    w.knockouts([p]);const frame=t=>({...DogPack.cameraFrame(w,1000,600,t,mask)});
+    const first=frame(0);for(let n=1;n<=24;n++)w.frame(seats.map(()=>empty));assert(p.stockLift.ready);
+    const next=frame(17);assert(Math.abs(next.x-first.x)<55);
+    let shot;for(let n=2;n<58;n++)shot=frame(n*16.67);
+    for(const r of w.dogs.slice(1))assert(Math.abs(r.x-shot.x)*shot.z<500);
+    return Math.abs(p.x-shot.x)*shot.z;
+  }
+  assert(run(1)<480);assert(run(2)>500);
+});
+test('four rollback clients agree on two return lanes, early jump, late drop, and expired protection',()=>{
+  const baseline=new PackBattle(seats,'signal',514),mail=[];
+  const clients=seats.map((_,i)=>new PackRollback(seats,'signal',514,i,(frame,v)=>{
+    for(let j=0;j<4;j++)if(i!==j)mail.push({at:frame+1+(i+j)%4,j,i,frame,v});
+  }));
+  for(const w of [baseline,...clients.flatMap(c=>[c.world,c.known])]){
+    const [a,b,c]=w.dogs;c.x=a.x;
+    for(const f of [a,b])Object.assign(f,{y:1000,ground:-1});
+  }
+  const deliver=m=>assert(clients[m.j].receive(m.i,m.frame,m.v));
+  const releases=[];baseline.emit=(type,e)=>{if(type==='stockLeave')releases.push([e.f.index,e.option,e.frames]);};
+  for(let frame=0;frame<187;frame++){
+    mail.filter(m=>m.at===frame).forEach(deliver);
+    const inputs=seats.map((_,i)=>({...empty,jump:i===0 && frame===22,y:i===1 && frame===82?1:0}));
+    baseline.frame(inputs.map(v=>DogOnline.unpack(DogOnline.pack(v,true))));
+    if(frame===2)assert(baseline.dogs[0].stockLift.x!==baseline.dogs[1].stockLift.x);
+    clients.forEach((c,i)=>assert(c.tick(inputs[i])));
+  }
+  mail.filter(m=>m.at>=187).forEach(deliver);
+  assert.deepEqual(releases.map(e=>e.slice(0,2)),[[0,'jump'],[1,'drop']]);assert(releases[0][2]>releases[1][2]);
+  assert.equal(baseline.dogs[0].stockGuard,0);assert.equal(baseline.dogs[1].stockGuard,0);
+  for(const c of clients){c.confirm();assert.equal(c.confirmed,187);assert.deepEqual(c.world.dogs,baseline.dogs);assert.deepEqual(c.known.dogs,baseline.dogs);}
 });

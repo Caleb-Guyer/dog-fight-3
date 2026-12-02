@@ -98,6 +98,19 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     await pages[2].keyboard.down('Space');
     try{await Promise.all(pages.map(p=>p.waitForFunction(()=>matchSample.known.dogs[2].ground<0)));}finally{await pages[2].keyboard.up('Space');}
     await host.screenshot({path:'pack-fight.png'});
+    // Keep holding the same direction through a real KO. A fresh Jump chooses the exit.
+    await host.keyboard.down(keys.left);
+    try{
+      await Promise.all(pages.map((p,i)=>p.waitForFunction(label=>
+        document.querySelector('#hud .return-cue').textContent===label,i===0?'Move / jump':'On lift')));
+      const xs=await Promise.all(pages.map(p=>p.evaluate(()=>matchSample.known.dogs[0].stockLift.x)));
+      assert(xs.every(x=>x===xs[0]));await pages[3].screenshot({path:'pack-return-phone.png'});
+    }finally{await host.keyboard.up(keys.left);}
+    await host.keyboard.press(keys.jump);
+    await Promise.all(pages.map(p=>p.waitForFunction(()=>matchSample.known.dogs[0].stocks===2 &&
+      document.querySelector('#hud .return-cue').textContent==='Protected')));
+    await Promise.all(pages.map(p=>p.waitForFunction(()=>matchSample.known.dogs[0].stockGuard===0 &&
+      document.querySelector('#hud .return-cue').hidden)));
     await pages[2].locator('#exit').click();await host.waitForFunction(()=>!document.querySelector('#select').hidden && document.querySelectorAll('#seats li').length===3);
     await pages[1].locator('#leave').click();await host.waitForFunction(()=>document.querySelectorAll('#seats li').length===2);
     await pages[3].locator('#stage').click();

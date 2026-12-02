@@ -60,8 +60,14 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     assert.match(await p.locator('#winner').textContent(),/Player 4 wins/);
     await p.locator('#rematch').click();await p.waitForFunction(()=>fight.dogs.every(f=>f.stocks===1));
     await p.locator('#couch-pause').click();await p.locator('#back-select').click();await selectSlot(3);
-    await p.locator('#couch-source').selectOption('cpu');await p.locator('#couch-start').click();
+    await p.locator('#couch-source').selectOption('cpu');await p.locator('#couch-stocks').selectOption('3');await p.locator('#couch-start').click();
     await p.waitForFunction(()=>fight.seats[3].source==='cpu'&&fight.matchFrames>10);
+    await p.evaluate(()=>fight.knockouts(fight.dogs.slice(0,2)));
+    await p.waitForFunction(()=>[...document.querySelectorAll('#hud .return-cue')].slice(0,2).every(el=>el.textContent==='Move / jump'));
+    assert(await p.evaluate(()=>fight.dogs[0].stockLift.x!==fight.dogs[1].stockLift.x));
+    await p.keyboard.press(layout[1].jump);await p.waitForFunction(()=>document.querySelectorAll('#hud .return-cue')[1].textContent==='Protected');
+    assert(await p.evaluate(()=>!!fight.dogs[0].stockLift));
+    await p.keyboard.press(layout[0].down);await p.waitForFunction(()=>document.querySelector('#hud .return-cue').textContent==='Protected');
     await p.evaluate(()=>localStorage.setItem('dog-fight-3.lantern-shift.v1','2'));
     await p.goto(root+'pack.html?story');
     await p.locator('#take-call').waitFor();

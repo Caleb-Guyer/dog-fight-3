@@ -95,11 +95,12 @@
   }
   const cameras=new WeakMap();
   const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
-  function cameraFrame(world,w,h,now){
+  function cameraFrame(world,w,h,now,localSeats=0){
     const live=world.dogs.filter(f=>!f.absent),playing=live.filter(f=>!f.stockLift && !f.respawning);
     let c=cameras.get(world);
-    if(!playing.length && c?.w===w && c.h===h){c.now=now;return c;}
-    const tracked=playing.length?playing:live;
+    const ready=live.filter(f=>(localSeats&(1<<f.index)) && f.stockLift?.ready);
+    if(!playing.length && !ready.length && c?.w===w && c.h===h){c.now=now;return c;}
+    const tracked=playing.length?playing:ready.length?ready:live;
     const floor=world.terrain.filter(p=>!p.thin),left=Math.min(...floor.map(p=>p.x1)),right=Math.max(...floor.map(p=>p.x2));
     const xs=tracked.map(f=>clamp(f.x,left-225,right+225));
     const heads=tracked.map(f=>clamp(f.y-f.stats.height-33,-150,635)),feet=tracked.map(f=>clamp(f.y,-95,740));
@@ -118,8 +119,14 @@
     const minX=xs.length?Math.min(...xs):left,maxX=xs.length?Math.max(...xs):right;
     const minY=heads.length?Math.min(...heads):270,maxY=feet.length?Math.max(...feet):500;
     const above=Math.min(52,h*.13),below=Math.min(85,h*.17),usableH=h-above-below;
-    const desired=Math.min(w/Math.max(tracked.length>2?765:600,maxX-minX+230),usableH/Math.max(300,maxY-minY+110));
-    const aimX=(minX+maxX)/2,aimY=(minY+maxY)/2+(below-above)/(2*desired);
+    let viewLeft=minX,viewRight=maxX,viewTop=minY,viewBottom=maxY;
+    // Ease toward a local player's ready lift. The hard screen limits still protect the ongoing fight.
+    for(const f of ready){
+      viewLeft=Math.min(viewLeft,f.x);viewRight=Math.max(viewRight,f.x);
+      viewTop=Math.min(viewTop,f.y-f.stats.height-33);viewBottom=Math.max(viewBottom,f.y+30);
+    }
+    const desired=Math.min(w/Math.max(tracked.length>2?765:600,viewRight-viewLeft+230),usableH/Math.max(300,viewBottom-viewTop+110));
+    const aimX=(viewLeft+viewRight)/2,aimY=(viewTop+viewBottom)/2+(below-above)/(2*desired);
     if(!c || c.w!==w || c.h!==h)c={x:aimX,y:aimY,z:desired,now,w,h};
     const dt=clamp((now-c.now)/1000,0,.1),smooth=rate=>1-Math.exp(-dt*rate);
     const chase=(pos,aim,slack)=>pos+(aim-pos-clamp(aim-pos,-slack,slack))*smooth(6);
@@ -127,15 +134,17 @@
     c.z+=(desired-c.z)*smooth(desired<c.z?10:2.1);
     // Keep the action inside the frame during a sprint or launch, even while easing back in.
     const fit=Math.min(w/Math.max(maxX-minX+80,1),usableH/Math.max(maxY-minY+24,1));
-    c.z=Math.min(c.z,fit);
-    const halfW=w/(2*c.z),halfH=h/(2*c.z);
-    c.x=clamp(c.x,maxX+40-halfW,minX-40+halfW);
-    c.y=clamp(c.y,maxY+below/c.z-halfH,minY-above/c.z+halfH);
+    if(playing.length){
+      c.z=Math.min(c.z,fit);
+      const halfW=w/(2*c.z),halfH=h/(2*c.z);
+      c.x=clamp(c.x,maxX+40-halfW,minX-40+halfW);
+      c.y=clamp(c.y,maxY+below/c.z-halfH,minY-above/c.z+halfH);
+    }
     c.now=now;cameras.set(world,c);return c;
   }
-  function scene(ctx,w,h,world,time,seats,flashes,now,markedEdge){
+  function scene(ctx,w,h,world,time,seats,flashes,now,markedEdge,localSeats){
     const stage=world.layout,alive=world.dogs.filter(f=>!f.absent);
-    const c=cameraFrame(world,w,h,now),z=c.z;
+    const c=cameraFrame(world,w,h,now,localSeats),z=c.z;
     ctx.imageSmoothingEnabled=false;
     if(stage)cover(ctx,backdrop(stage),w,h);
     ctx.save();ctx.translate(w/2-c.x*z,h/2-c.y*z);ctx.scale(z,z);
