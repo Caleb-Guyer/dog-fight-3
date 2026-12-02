@@ -220,7 +220,7 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     await host.locator('#next-stage').click();
     await pages[3].locator('#again').click();
     for(const p of [host,pages[3]]){
-      assert(await p.locator('#stage-ballot').isHidden());
+      await p.locator('#stage-ballot').waitFor({state:'hidden'});
       await p.locator('#stage').waitFor();assert.equal(await p.locator('#address').innerText(),code);
       assert.equal(await p.locator('#seats li[data-ready=true]').count(),0);
       assert.match(await p.locator('#status').innerText(),/Tester 4 returned to fighter select/);
