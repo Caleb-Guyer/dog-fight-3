@@ -277,11 +277,11 @@
   // Every peer advances its own fighter immediately. The second world advances only
   // when every seat's real input for that frame has arrived over the reliable channel.
   class PackRollback {
-    constructor(seats,stage,seed,mine,send){
+    constructor(seats,stage,seed,mine,send,openingFrames=0){
       this.world=new PackBattle(seats,stage,seed);
       this.known=new PackBattle(seats,stage,seed);
       this.mine=mine;this.send=send;this.count=seats.length;
-      this.head=0;this.confirmed=0;this.rows=new Map();this.predicted=new Map();
+      this.openingFrames=openingFrames;this.head=0;this.confirmed=0;this.rows=new Map();this.predicted=new Map();
       this.held=seats.map(()=>pack({}));
     }
     receive(seat,frame,value){
@@ -289,9 +289,12 @@
         frame>this.confirmed+48||!validInput(value,true))return false;
       const row=this.rows.get(frame)||Array(this.count).fill(null);
       if(row[seat])return false;
-      row[seat]=value.slice();this.rows.set(frame,row);return true;
+      row[seat]=frame<this.openingFrames?pack(idleInput):value.slice();this.rows.set(frame,row);return true;
     }
-    run(world,row){world.frame(row.map(unpack));}
+    get waiting(){
+      return this.head-this.confirmed>=8 || (this.head===this.openingFrames && this.confirmed<this.openingFrames);
+    }
+    run(world,row,n){if(n>=this.openingFrames)world.frame(row.map(unpack));}
     predictions(n,last){
       return this.held.map((_,i)=>this.rows.get(n)?.[i] || heldInput(last[i]));
     }
@@ -302,24 +305,24 @@
         if(!row?.every(Boolean))break;
         const guess=this.predicted.get(this.confirmed);
         if(!correct)correct=row.some((v,i)=>v.some((x,j)=>guess[i][j]!==x));
-        this.run(this.known,row);this.held=row.map(heldInput);
+        this.run(this.known,row,this.confirmed);this.held=row.map(heldInput);
         this.rows.delete(this.confirmed);this.predicted.delete(this.confirmed++);
       }
       if(correct){
         this.world.copyFightFrom(this.known);
         let last=this.held;
         for(let n=this.confirmed;n<this.head;n++){
-          last=this.predictions(n,last);this.predicted.set(n,last);this.run(this.world,last);
+          last=this.predictions(n,last);this.predicted.set(n,last);this.run(this.world,last,n);
         }
       }
     }
     tick(input){
       this.confirm();
-      if(this.head-this.confirmed>=8 || this.known.end!==null)return false;
-      const n=this.head, value=pack(input,true);
+      if(this.waiting || this.known.end!==null)return false;
+      const n=this.head, value=pack(n<this.openingFrames?idleInput:input,true);
       this.receive(this.mine,n,value);this.send(n,value);
       const row=this.predictions(n,this.predicted.get(n-1)||this.held);
-      this.predicted.set(n,row);this.run(this.world,row);this.head++;this.confirm();return true;
+      this.predicted.set(n,row);this.run(this.world,row,n);this.head++;this.confirm();return true;
     }
   }
   window.DogPack={roster,stages,stageCatalog,signalTerrain,onlineStageIds,cleanName,PackBattle,PackRollback,idleInput};
