@@ -80,22 +80,7 @@ dialog:is([data-view='finish-stock-film'],[data-view='finish-rematch']) { width:
 #film-defense select { max-width:100%; font:inherit; }
 #film-defense label { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
 #film-time { font-variant-numeric:tabular-nums; }
-#dialog:has(.cup-result) { width:min(650px,calc(100% - 24px)); }
-.cup-result .winner { align-items:center; gap:clamp(14px,3vw,24px); margin:4px 0 20px; }
-.cup-result .winner h3 { font:clamp(22px,4vw,36px)/1 var(--pixel); margin:0; }
-.cup-result .winner .victory-shot { width:clamp(94px,22vw,152px); }
-.cup-next-bout { min-width:0; }
-.cup-next-bout + .cup-advance { justify-content:flex-end; }
-.cup-advance { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
-.cup-advance .primary { flex:1 1 155px; min-height:46px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.cup-advance .primary::after { content:''; width:8px; height:8px; border:solid currentColor; border-width:3px 3px 0 0; transform:rotate(45deg); margin-right:4px; }
-.cup-advance .utility { min-height:44px; padding:6px 4px; border:0; background:transparent; box-shadow:none; text-decoration:underline; text-underline-offset:3px; }
-@media(max-height:480px) and (orientation:landscape) {
-  .cup-result:has(.cup-next-bout) { display:grid; grid-template-columns:1fr 1.2fr; align-items:center; gap:6px 12px; }
-  .cup-result:has(.cup-next-bout) .winner { margin:0; }
-  .cup-result .cup-advance { grid-column:1/-1; }
-}
-body:has(#dialog[open] :is(.cup-result,.school-result)) :is(#match .match-top,#hud,#dispatch-hud,#dispatch-orders,#countdown,.topbar,.touch-pad) { visibility:hidden; }
+body:has(#dialog[open] .school-result) :is(#match .match-top,#hud,#dispatch-hud,#dispatch-orders,#countdown,.topbar,.touch-pad) { visibility:hidden; }
 .school-result .winner { align-items:center; }
 .school-result .winner .victory-shot { width:clamp(92px,23vw,146px); }
 .school-result .winner h3 { margin:0; font:clamp(23px,4vw,36px)/1 var(--pixel); }

@@ -1010,7 +1010,7 @@
     if(dialogType==='rumble')window.PadFeedback?.stop();
     if((kind.startsWith('finish-') || ['match-card','record-card','records','result','online-result','ko-replays'].includes(kind)) && !$('replay-sheet')){
       const link=document.createElement('link');
-      link.id='replay-sheet';link.rel='stylesheet';link.href='./replays.css?v=cup-ticket-3';
+      link.id='replay-sheet';link.rel='stylesheet';link.href='./replays.css?v=cup-results-1';
       link.onerror=()=>link.remove();document.head.append(link);
     }
     movePreview=null;
@@ -4231,7 +4231,7 @@
       versusStylesheet=new Promise((resolve,reject)=>{
         const link=document.createElement('link');
         link.rel='stylesheet';
-        link.href='./versus-select.css?v=shared-roster-1';
+        link.href='./versus-select.css?v=cup-results-1';
         link.onload=()=>{versusStyled=true;resolve();};
         link.onerror=()=>{
           link.remove();versusStylesheet=null;
