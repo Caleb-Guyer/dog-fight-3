@@ -56,7 +56,9 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 .stage-grid button:focus-visible,#close-ballot:focus-visible{outline:3px solid #9ce5ed;outline-offset:1px}
 .stage-grid button:disabled{opacity:.85}
 .stage-grid canvas{width:100%;aspect-ratio:16/7;height:auto;image-rendering:pixelated}
-.stage-grid strong,.stage-grid small{padding:0 3px}
+.stage-grid strong,.stage-grid small,.stage-feature{padding:0 3px}
+.stage-feature{font:.74rem/1.25 ui-monospace,monospace;color:#e2d9c6}
+.stage-grid small:not([hidden]){color:#ffdf9a}
 .stage-grid strong{font:clamp(14px,2vw,19px)/1.05 Cabinet,monospace}
 .stage-grid small{font:.75rem/1.2 monospace;color:#e2d9c6}
 .stage-grid:has(.shuffle-mark){display:block}

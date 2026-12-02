@@ -23,6 +23,26 @@
     for(let i=0;i<11;i++){let x=i*50;r(stage.far,x,151,48,4);r(stage.far,x+4,155,5,42);
       if(bridge){r('#242b3b',x+16,141,2,10);r('#ffd386',x+15,138,4,4);}
       else{r('#3d3345',x,148,8,50);r('#3d3345',x+10,143,28,5);}}
+    if(bridge){
+      // An older stone viaduct crosses the water behind the playable bridge.
+      r('#263c50',0,174,480,56);
+      for(let i=-1;i<7;i++){
+        const x=i*83+12;
+        r('#384b57',x,137,83,7);r('#9c927b',x,137,83,2);
+        r('#384b57',x+1,143,11,38);
+        for(let j=0;j<4;j++){r('#384b57',x+12+j*5,144,5,16-j*4);r('#384b57',x+79-j*5,144,5,16-j*4);}
+        r('#a98b61',x+5,181,3,7);r('#647479',x+15,193+(i%3)*4,17,1);
+      }
+    }else if(!signal){
+      // Sloped charging towers and paired smokestacks break up the furnace skyline.
+      for(const [x,top] of [[53,70],[311,58]]){
+        r('#493a50',x,top,10,72);r('#48364b',x+17,top+12,7,63);
+        r('#ae7969',x-1,top,12,4);r('#ae7969',x+16,top+12,9,3);
+        r('#604352',x-15,top+55,58,32);
+        for(let i=0;i<6;i++)r('#604352',x-21+i*7,top+60-i*4,7,11+i*4);
+        for(let i=0;i<3;i++)r('#efa36d',x-8+12*i,top+66,5,10);
+      }
+    }
     if(signal){
       r('#f3c577',295,47,25,22);r('#f9d795',291,53,33,11);
       r('#374652',0,155,480,7);
@@ -52,37 +72,65 @@
     }
     cover(ctx,backdrop(stage),w,h);
     const z=w/stage.length;
-    for(const platform of stage.terrain){
-      const x=Math.round(platform.x1*z),y=h-12-Math.round((496-platform.y)*z),width=Math.round((platform.x2-platform.x1)*z);
-      ctx.fillStyle=ink;ctx.fillRect(x,y,width,platform.thin?5:15);
-      ctx.fillStyle=stage.trim;ctx.fillRect(x,y,width,2);
-      ctx.fillStyle=stage.steel;ctx.fillRect(x,y+2,width,platform.thin?2:8);
+    const terrain=stage.id==='signal'?window.DogPack.signalTerrain(1.8):stage.terrain;
+    const deck=Math.round(h*.74),rise=h/455;
+    for(const platform of terrain){
+      const x=Math.round(platform.x1*z),y=deck-Math.round((496-platform.y)*rise);
+      const width=Math.round((platform.x2-platform.x1)*z),thick=Math.max(4,Math.round(h*.055));
+      if(!platform.thin){
+        ctx.fillStyle=ink;
+        if(stage.id==='foundry'){
+          ctx.fillRect(x,y,width,h-y);ctx.fillStyle='#e99662';
+          for(let j=x+8;j<x+width-7;j+=15)ctx.fillRect(j,y+thick*2,7,thick);
+        }else{
+          for(let j=x+6;j<x+width-5;j+=Math.round(w*.1))ctx.fillRect(j,y,thick,h-y);
+        }
+      }else if(stage.id==='signal'){
+        ctx.fillStyle=ink;ctx.fillRect(x+width/2-2,y,4,deck-y);
+      }
+      ctx.fillStyle=ink;ctx.fillRect(x-1,y-1,width+2,platform.thin?thick:thick*2);
+      ctx.fillStyle=stage.trim;ctx.fillRect(x,y,width,Math.max(2,Math.round(h*.016)));
+      ctx.fillStyle=stage.steel;ctx.fillRect(x,y+2,width,platform.thin?2:thick);
     }
   }
   const cameras=new WeakMap();
   const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
   function cameraFrame(world,w,h,now){
     const live=world.dogs.filter(f=>!f.absent),playing=live.filter(f=>!f.stockLift && !f.respawning);
+    let c=cameras.get(world);
+    if(!playing.length && c?.w===w && c.h===h){c.now=now;return c;}
     const tracked=playing.length?playing:live;
     const floor=world.terrain.filter(p=>!p.thin),left=Math.min(...floor.map(p=>p.x1)),right=Math.max(...floor.map(p=>p.x2));
     const xs=tracked.map(f=>clamp(f.x,left-225,right+225));
     const heads=tracked.map(f=>clamp(f.y-f.stats.height-33,-150,635)),feet=tracked.map(f=>clamp(f.y,-95,740));
+    // Keep a landing visible during a group juggle, including the two sides of a gap.
+    if(playing.length && playing.every(f=>f.ground<0) && floor.length){
+      for(const f of playing){
+        let nearest=floor[0],distance=Infinity;
+        for(const p of floor){
+          const dx=Math.abs(f.x-clamp(f.x,p.x1,p.x2));
+          if(dx<distance){nearest=p;distance=dx;}
+        }
+        xs.push(clamp(f.x,nearest.x1+35,nearest.x2-35));
+        feet.push(nearest.y+20);heads.push(nearest.y-24);
+      }
+    }
     const minX=xs.length?Math.min(...xs):left,maxX=xs.length?Math.max(...xs):right;
     const minY=heads.length?Math.min(...heads):270,maxY=feet.length?Math.max(...feet):500;
-    const aimX=(minX+maxX)/2,aimY=(minY+maxY)/2-10;
-    const desired=Math.min(w/Math.max(tracked.length>2?765:600,maxX-minX+230),h/Math.max(365,maxY-minY+190));
-    let c=cameras.get(world);
+    const above=Math.min(52,h*.13),below=Math.min(85,h*.17),usableH=h-above-below;
+    const desired=Math.min(w/Math.max(tracked.length>2?765:600,maxX-minX+230),usableH/Math.max(300,maxY-minY+110));
+    const aimX=(minX+maxX)/2,aimY=(minY+maxY)/2+(below-above)/(2*desired);
     if(!c || c.w!==w || c.h!==h)c={x:aimX,y:aimY,z:desired,now,w,h};
     const dt=clamp((now-c.now)/1000,0,.1),smooth=rate=>1-Math.exp(-dt*rate);
     const chase=(pos,aim,slack)=>pos+(aim-pos-clamp(aim-pos,-slack,slack))*smooth(6);
     c.x=chase(c.x,aimX,22);c.y=chase(c.y,aimY,15);
     c.z+=(desired-c.z)*smooth(desired<c.z?10:2.1);
     // Keep the action inside the frame during a sprint or launch, even while easing back in.
-    const fit=Math.min(w/Math.max(maxX-minX+80,1),h/Math.max(maxY-minY+95,1));
+    const fit=Math.min(w/Math.max(maxX-minX+80,1),usableH/Math.max(maxY-minY+24,1));
     c.z=Math.min(c.z,fit);
     const halfW=w/(2*c.z),halfH=h/(2*c.z);
     c.x=clamp(c.x,maxX+40-halfW,minX-40+halfW);
-    c.y=clamp(c.y,maxY+40-halfH,minY-55+halfH);
+    c.y=clamp(c.y,maxY+below/c.z-halfH,minY-above/c.z+halfH);
     c.now=now;cameras.set(world,c);return c;
   }
   function scene(ctx,w,h,world,time,seats,flashes,now,markedEdge){

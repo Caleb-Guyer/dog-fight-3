@@ -44,5 +44,35 @@
       return '';
     }
   }
+  class ViaductRescue {
+    constructor(world){
+      this.frames=0;this.beat=null;this.outcome='';
+      for(const [i,f] of world.dogs.entries())Object.assign(f,{x:[565,790,840][i],face:i===2?-1:1,invuln:0,respawning:0});
+      const holder=world.dogs[1];
+      for(let n=0;n<48 && holder.grip?.phase!=='hold';n++)
+        world.frame([idleInput,{...idleInput,grab:n===0},idleInput]);
+      const emit=world.emit;
+      world.emit=(event,e)=>{
+        if(event==='pummelHit' && e.f.index===1)this.beat=this.frames;
+        if(event==='throwRelease' && e.f.index===1)this.outcome='thrown';
+        if(!this.outcome && event==='hit' && e.owner.index===0 && e.f.index===1 && this.wasHeld && !holder.grip)this.outcome='clear';
+        emit(event,e);
+      };
+    }
+    get cue(){return 'Hit Brisket before he throws';}
+    step(world,input){
+      this.frames++;
+      const holder=world.dogs[1],grip=holder.grip;
+      this.wasHeld=grip?.target===2;
+      let action=idleInput;
+      if(grip?.phase==='hold'){
+        if(this.beat===null)action={...idleInput,attack:true};
+        else if(this.frames-this.beat>=32)action={...idleInput,y:-1};
+      }
+      world.frame([input,action,idleInput]);
+      return this.outcome || (!holder.grip?'loose':'');
+    }
+  }
+  window.DogPack.ViaductRescue=ViaductRescue;
   window.DogPack.ViaductGrabs=ViaductGrabs;
 })();

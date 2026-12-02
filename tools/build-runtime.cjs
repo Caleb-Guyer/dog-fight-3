@@ -42,6 +42,12 @@ async function build() {
       await fs.writeFile(file, code);
     }
   }
+  // Keep the first menu interactive during download without adding a blocking script request.
+  const bootstrap = await fs.readFile(path.join(__dirname, 'home-bootstrap.js'), 'utf8');
+  const inline = await minify(bootstrap);
+  const marker = /<script id="home-bootstrap">[\s\S]*?<\/script>/g;
+  if (Array.from(index.matchAll(marker)).length !== 1) throw Error('Expected one inline home bootstrap');
+  index = index.replace(marker, () => '<script id="home-bootstrap">' + inline.code + '</script>');
   if (index !== original) {
     if (checkOnly) throw Error('Rebuild the script versions in index.html');
     await fs.writeFile(indexPath, index);
