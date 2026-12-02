@@ -265,6 +265,20 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.locator('#result[open]').waitFor();
     assert.equal(await p.locator('#winner').innerText(),'Shield counter');await p.screenshot({path:'pack-cage-counter.png'});
     await p.locator('#again').click();
+    await p.locator('#home').click();await p.locator('#practice-query').fill('Find the open roof');
+    await p.locator('[data-exercise=ledge-cageExit]').click();await p.locator('[data-dog=otis]').click();
+    assert.equal(await p.locator('#roof-label').textContent(),'Guarded roof');
+    await p.locator('#ledge-roof').selectOption('0');await p.locator('#ledge-start').click();
+    for(const [i,key] of [keys.left,keys.right,keys.left].entries()){
+      await p.waitForFunction(()=>document.querySelector('#ledge-cue').textContent==='Jump toward the open roof');
+      if(i===1)await p.screenshot({path:'pack-foundry-open-roof.png'});
+      await p.keyboard.down(key);await p.keyboard.down(keys.jump);
+      try{await p.locator('#result[open]').waitFor();}finally{await p.keyboard.up(keys.jump);await p.keyboard.up(key);}
+      assert.equal(await p.locator('#winner').textContent(),i===0?'Brisket covered that roof':'Back in the fight');
+      if(i>0)assert.equal(await p.locator('#rematch').textContent(),'Swap roofs');
+      if(i<2)await p.locator('#rematch').click();
+    }
+    await p.locator('#again').click();
     await p.locator('#home').click();await p.locator('#practice-query').fill('Cover both sides');
     await p.locator('[data-exercise=shield-crossfire]').click();await p.locator('[data-dog=noodle]').click();
     await p.locator('#ledge-start').click();await p.locator('#result[open]').waitFor();

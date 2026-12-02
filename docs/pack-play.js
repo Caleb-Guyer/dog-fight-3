@@ -347,10 +347,13 @@
     if(grabs){
       role.replaceChildren(new Option('Double grab','pairs'),new Option('Break up a grab','rescue'));
       role.value=query.get('grabs')==='rescue'?'rescue':'pairs';
-    }else if(['crossing','cage'].includes(query.get('ledge')))role.value=query.get('ledge');
-    const brief=()=>$('ledge-brief').textContent=ledge?window.DogPack.ledgePracticeRoles[role.value].brief:
+    }else if(['crossing','cage','exit'].includes(query.get('ledge')))role.value=query.get('ledge');
+    const brief=()=>{
+      $('roof-label').textContent=role.value==='exit'?'Guarded roof':'Starting roof';
+      $('ledge-brief').textContent=ledge?window.DogPack.ledgePracticeRoles[role.value].brief:
       role.value==='rescue'?'Brisket has your partner. Run in during his pummel and hit him before he can throw.':
       'Grab the dog beside you. Tap Attack for a pummel, then choose a direction to throw. The far pair starts with you.';
+    };
     $('ledge-role').onchange=brief;brief();$('ledge-start').onclick=startDrill;
   }
   if(intercept){
@@ -396,6 +399,9 @@
     }else if(grabs){
       start([person(),{dog:others[0],name:'Your rival'},{dog:others[1],name:'Partner'},{dog:others[2],name:'Their rival'}],'viaduct',581,0,false);
       exercise=new window.DogPack.ViaductGrabs(world);
+    }else if($('ledge-role').value==='exit'){
+      start([person(),{dog:'brisket',name:'Brisket'}],'foundry',581,0,false);
+      exercise=new window.DogPack.FoundryExit(world,Number($('ledge-roof').value));
     }else if($('ledge-role').value==='cage'){
       start([person(),{dog:'brisket',name:'Brisket'}],'foundry',581,0,false);
       exercise=new window.DogPack.FoundryCage(world,Number($('ledge-roof').value));
@@ -412,7 +418,7 @@
   function endDrill(outcome){
     ended=true;
     $('result-stage').textContent=$('stage-title').textContent;
-    if(crossfire || intercept || rush || exercise.role==='cage'){
+    if(crossfire || intercept || rush || exercise.role==='cage' || exercise.role==='exit'){
       const [title,note]=exercise.feedback(outcome);
       $('winner').textContent=title;$('outcome').textContent=note;
     }else if(exercise instanceof window.DogPack.ViaductRescue){
@@ -433,6 +439,10 @@
         'After the bump, use your air jump to cross the gap.':exercise.caught?'Try a ledge jump or roll past the guard.':'Steer toward the marked lip as you fall.';
     }
     $('again').disabled=false;$('again').textContent='Change drill';$('rematch').hidden=false;$('rematch').textContent='Try again';
+    if(exercise.role==='exit' && outcome==='clear'){
+      $('ledge-roof').value=String(1-exercise.guarded);
+      $('rematch').textContent='Swap roofs';
+    }
     if(intercept && outcome==='clear'){
       $('ledge-role').value=exercise.inside?'tip':'inside';$('ledge-role').onchange();
       $('rematch').textContent=exercise.inside?'Try full reach':'Try close range';

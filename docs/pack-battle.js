@@ -262,6 +262,33 @@
       const jump=air?f.vy<0:Math.abs(delta)<16 && ready && !f.prev.jump;
       return {...idleInput,x:steer,jump,tapped:jump && !air?{jump:true}:{}};
     }
+    cageExitInput(f,foe,rivals){
+      const brain=this.brains[f.index];
+      let route=brain.cageExit;
+      if(f.ledge || f.grip || f.stun || f.tumble || f.stockLift || f.attack || f.dodge || f.airDodge ||
+          f.wallAction || f.floorAction || f.shield || (f.ground>=0 && f.ground!==4) ||
+          (route && this.time>route.until)){
+        if(route)brain.cageExit=null;
+        return null;
+      }
+      if(!route){
+        if(f.ground!==4 || f.landingLag || f.jumpSquat || (foe.ground!==0 && foe.ground!==1))return null;
+        const [left,right]=this.terrain;
+        // Measure opposing cover at the two inside lips when the dog is free to jump.
+        const cover=(lip,y)=>rivals.reduce((score,r)=>score+
+          (Math.abs(r.y-y)<80 && r.ground!==4?Math.max(0,120-Math.abs(r.x-lip)):0),0);
+        const leftCover=cover(left.x2,left.y),rightCover=cover(right.x1,right.y);
+        let roof=foe.ground;
+        if(leftCover!==rightCover)roof=rightCover<leftCover?1:0;
+        route=brain.cageExit={roof,until:this.time+1.5};
+        brain.roofLanding=brain.lowerLanding=null;
+      }
+      const dir=route.roof===0?-1:1;
+      const floor=this.terrain[route.roof],lip=dir<0?floor.x2:floor.x1;
+      const jump=f.ground===4 || f.vy<0;
+      const retry=f.ground<0 && (f.x-lip)*dir<0 && f.y>floor.y+22 && f.vy>30 && f.jumps>0;
+      return {...idleInput,x:dir,jump:jump||retry,tapped:retry || f.ground===4 && !f.jumpSquat?{jump:true}:{}};
+    }
     lowerLandingInput(f,foe){
       const brain=this.bot;
       let route=brain.lowerLanding;
@@ -331,6 +358,9 @@
       const active=rivals.filter(r=>!r.stockLift && !r.respawning);
       const pick=(active.length?active:rivals).reduce((best,r)=>!best || Math.abs(r.x-f.x)+Math.abs(r.y-f.y)*.5 < Math.abs(best.x-f.x)+Math.abs(best.y-f.y)*.5 ? r : best,null);
       if(!pick)return idleInput;
+      if(this.layout?.id==='foundry' && (f.ground===4 || this.brains[index].cageExit)){
+        const exit=this.cageExitInput(f,pick,active);if(exit)return exit;
+      }
       if(this.layout?.id==='signal'){
         const climb=this.signalClimb(f,pick);if(climb)return climb;
       }

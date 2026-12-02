@@ -10,7 +10,7 @@ In **Meet Pip’s rush**, play as Noodle. Tap toward Pip and Attack as he approa
 
 In three- and four-dog fights, an impact holds the fighters in contact for a few frames. Other dogs keep moving, lifts keep travelling, and a disc can hit someone while its thrower runs ahead. Try **Break up a grab** at Lantern Viaduct. Brisket is holding Noodle. Run in during the pummel and land a hit before the throw. [Play Viaduct rescue](https://caleb-guyer.github.io/dog-fight-3/pack.html?grabs=rescue)
 
-On Lowbell Foundry, CPUs jump between the uneven roofs and finish a recovery before chasing back across the gap. In **Guard the crossing**, pick a roof and intercept Pip before his paws touch down. [Guard the crossing](https://caleb-guyer.github.io/dog-fight-3/pack.html?ledge=crossing)
+On Lowbell Foundry, CPUs jump between the uneven roofs and finish a recovery before chasing back across the gap. From the inspection cage, CPUs look for the less guarded roof before taking off. Practice the same return with any dog in [Find the open roof](https://caleb-guyer.github.io/dog-fight-3/pack.html?ledge=exit). In **Guard the crossing**, pick a roof and intercept Pip before his paws touch down. [Guard the crossing](https://caleb-guyer.github.io/dog-fight-3/pack.html?ledge=crossing)
 
 A crowded ledge admits one fighter per frame in three- and four-player battles. When dogs arrive together, every contender has the same chance at that edge. Only the catcher gets their jumps and air dodge back. In Training, open **Find a drill** and search for **Foundry ledge scramble**. Choose either furnace roof and try taking the occupied ledge or getting back after a bump. [Play the Foundry drill](https://caleb-guyer.github.io/dog-fight-3/pack.html?ledge)
 

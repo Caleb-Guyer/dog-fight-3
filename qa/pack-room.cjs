@@ -1297,3 +1297,77 @@ test('couch teams fill open seats, preserve human bindings and return to free-fo
   assert.equal(table.seats[1].name,'Two');assert(table.seats.every(s=>!s.ready));
   table.setSource(3,'off');assert.equal(table.teamPartner,0);assert.equal(table.lineup().length,3);
 });
+
+function startOnFoundryCage(w,index=0){
+  const f=w.dogs[index],cage=w.terrain[4];
+  Object.assign(f,{ground:4,x:(cage.x1+cage.x2)/2,y:cage.y,face:-1});
+}
+function standAtFoundryLip(w,seat,roof,gap){
+  const dir=roof?1:-1,p=w.terrain[roof],f=w.dogs[seat];
+  Object.assign(f,{ground:roof,x:(roof?p.x1:p.x2)+dir*gap,y:p.y,face:-dir});
+}
+test('all six CPUs leave the cage by the open roof in singles, free-for-all and doubles',()=>{
+  for(const dog of Object.keys(roster))for(const guarded of [0,1])for(const count of [2,3,4]){
+    const cast=[dog,'brisket','fern','clover'].slice(0,count).map(dog=>({dog}));
+    const w=new PackBattle(cast,'foundry',81,3,count===4?1:0),f=w.dogs[0];
+    startOnFoundryCage(w);
+    for(const r of w.dogs.slice(1))standAtFoundryLip(w,r.index,guarded,55);
+    if(count===4)standAtFoundryLip(w,1,1-guarded,0); // A teammate standing on the escape lip is safe.
+    let landed=null;
+    for(let n=0;n<130 && landed===null;n++){
+      const cmd=w.cpuSeat(0);if(n===0)assert.equal(w.brains[0].cageExit.roof,1-guarded);
+      w.frame(cast.map((_,i)=>i===0?cmd:empty));
+      if(f.ground===0 || f.ground===1)landed=f.ground;
+    }
+    assert.equal(landed,1-guarded,[dog,guarded,count]);assert.equal(f.stocks,3);
+  }
+});
+test('a clear cage exit follows the rival, a crowded lip loses to light cover, and a nearby cage fight takes priority',()=>{
+  const w=new PackBattle(seats,'foundry',42,3),f=w.dogs[0];
+  for(const roof of [0,1]){
+    startOnFoundryCage(w);
+    for(const r of w.dogs.slice(1))standAtFoundryLip(w,r.index,roof,180+35*r.index);
+    w.cpuSeat(0);assert.equal(w.brains[0].cageExit.roof,roof);w.brains[0].cageExit=null;
+    standAtFoundryLip(w,1,roof,25);standAtFoundryLip(w,2,roof,57);standAtFoundryLip(w,3,1-roof,42);
+    w.cpuSeat(0);assert.equal(w.brains[0].cageExit.roof,1-roof);
+    Object.assign(f,{stun:.25,ground:-1});w.cpuSeat(0);assert.equal(w.brains[0].cageExit,null);f.stun=0;
+  }
+  startOnFoundryCage(w);startOnFoundryCage(w,2);w.dogs[2].x+=21;
+  w.cpuSeat(0);assert.equal(w.brains[0].cageExit,null);
+});
+test('the cage route survives a mid-jump save and late steering reproduces the same landing on all four peers',()=>{
+  const ref=new PackBattle(seats,'foundry',228,3,2),copy=new PackBattle(seats,'foundry',7,3,2),mail=[];
+  const clients=seats.map((_,i)=>new PackRollback(seats,'foundry',228,i,(n,v)=>{
+    for(let j=0;j<4;j++)if(i!==j)mail.push({at:n+1+(i+j)%4,j,i,n,v});
+  },0,true,2));
+  for(const w of [ref,...clients.flatMap(c=>[c.known,c.world])]){
+    startOnFoundryCage(w);standAtFoundryLip(w,1,0,32);standAtFoundryLip(w,2,1,4);standAtFoundryLip(w,3,1,220);
+  }
+  const deliver=m=>assert(clients[m.j].receive(m.i,m.n,m.v));let saved=false,landed=false;
+  for(let n=0;n<100;n++){
+    mail.filter(m=>m.at===n).forEach(deliver);
+    const local=ref.cpuSeat(0),inputs=[local,empty,empty,empty],actual=inputs.map(v=>DogOnline.unpack(DogOnline.pack(v,true)));
+    if(saved){assert.deepEqual(copy.cpuSeat(0),local);copy.frame(actual);}
+    ref.frame(actual);clients.forEach((c,i)=>assert(c.tick(inputs[i])));
+    if(saved){assert.deepEqual(copy.dogs,ref.dogs);assert.deepEqual(copy.brains,ref.brains);}
+    else if(ref.dogs[0].ground<0 && ref.brains[0].cageExit){copy.copyFightFrom(ref);saved=true;}
+    landed ||= ref.dogs[0].ground===1;
+  }
+  assert(saved && landed);mail.filter(m=>m.at>=100).forEach(deliver);
+  for(const c of clients){c.confirm();assert.equal(c.confirmed,100);for(const w of [c.known,c.world])assert.deepEqual(w.dogs,ref.dogs);}
+});
+test('each dog can land on the cage and escape either guard, and taking the covered roof earns a different result',()=>{
+  require('../docs/pack-ledge.js');
+  for(const dog of Object.keys(roster))for(const guard of [0,1])for(const choice of ['open','guard','wait']){
+    const w=new PackBattle([{dog},{dog:'brisket'}],'foundry',581,1),drill=new DogPack.FoundryExit(w,guard);
+    let result='',jumpFrame=null;
+    while(!result && drill.frames<=360){
+      if(drill.onCage)jumpFrame??=drill.frames+3;
+      const ready=choice!=='wait' && jumpFrame!==null && drill.frames>=jumpFrame;
+      result=drill.step(w,ready?{...empty,x:(guard?1:-1)*(choice==='open'?-1:1),jump:true}:empty);
+    }
+    assert(drill.onCage);
+    if(choice==='open'){assert.equal(result,'clear');assert.equal(w.dogs[0].ground,1-guard);assert.match(drill.feedback(result)[1],guard?/left/:/right/);}
+    else if(choice==='guard')assert(['caught','covered'].includes(result),result);else assert.equal(result,'timeout');
+  }
+});

@@ -2,6 +2,7 @@
   'use strict';
   const {idleInput}=window.DogFight;
   const roles={
+    exit:{title:'Find the open roof',brief:'Land on the inspection cage. Look for Brisket, then jump and steer toward the other roof.'},
     cage:{title:'Hold the cage',brief:'Brisket will run off the roof toward you. Aim Up and tap Attack as he drops, or shield the hit and counter before he takes the cage.'},
     crossing:{title:'Guard the crossing',brief:'Pip is coming from the opposite roof. Hit him after takeoff and before he lands on yours.'},
     take:{title:'Take the ledge',brief:'Drift to the occupied inside edge, then climb onto that roof.'},
@@ -70,6 +71,42 @@
       return this.frames>=360?'timeout':'';
     }
   }
+  class FoundryExit {
+    constructor(world,guarded){
+      this.role='exit';this.guarded=guarded;this.frames=0;this.onCage=false;this.hit=false;
+      const [player,guard]=world.dogs,cage=world.terrain[4],roof=world.terrain[guarded],dir=guarded?1:-1;
+      Object.assign(player,{ground:-1,x:(cage.x1+cage.x2)/2,y:cage.y-35,vy:120,jumps:0,coyote:0,face:dir});
+      Object.assign(guard,{ground:guarded,x:(guarded?roof.x1:roof.x2)+dir*60,y:roof.y,face:-dir});
+      const emit=world.emit;
+      world.emit=(type,event)=>{
+        if(type==='hit' && event.owner===guard && event.f===player)this.hit=true;
+        emit(type,event);
+      };
+    }
+    get cue(){return this.onCage?'Jump toward the open roof':'Land on the cage';}
+    step(world,input){
+      const [player,guard]=world.dogs,roof=world.terrain[this.guarded];
+      const close=this.onCage && player.ground!==4 && Math.abs(player.x-guard.x)<100 && player.y<roof.y+55;
+      const guardInput=close && !guard.attack?{...idleInput,y:1,attack:true,tapped:{attack:true}}:idleInput;
+      world.frame([input,guardInput]);this.frames++;
+      if(player.absent)return 'fall';
+      if(this.hit)return 'caught';
+      if(player.ground===4)this.onCage=true;
+      if(player.ground===0 || player.ground===1){
+        if(!this.onCage)return 'skipped';
+        return player.ground===this.guarded?'covered':'clear';
+      }
+      return this.frames>=360?'timeout':'';
+    }
+    feedback(result){
+      const open=this.guarded?'left':'right';
+      if(result==='clear')return ['Back in the fight','You landed on the cage and took the open '+open+' roof.'];
+      if(result==='caught' || result==='covered')return ['Brisket covered that roof','Jump from the cage toward the '+open+' roof.'];
+      if(result==='skipped')return ['Missed the cage','Land on the small platform first to get your jumps back.'];
+      return [result==='fall'?'Missed the landing':'Try the exit again',this.onCage?
+        'Hold Jump and steer toward the '+open+' roof.':'Let your dog fall onto the inspection cage.'];
+    }
+  }
   class FoundryCage {
     constructor(world,roof){
       this.role='cage';this.frames=0;this.landedAt=null;this.blocked=false;this.result='';
@@ -114,5 +151,5 @@
       return [this.blocked?'Counter missed':'Brisket landed',this.blocked?'Release Shield after contact and attack during his landing.':'Cover the air above the cage or shield just before contact.'];
     }
   }
-  Object.assign(window.DogPack,{FoundryPractice,FoundryCrossing,FoundryCage,ledgePracticeRoles:roles});
+  Object.assign(window.DogPack,{FoundryPractice,FoundryCrossing,FoundryCage,FoundryExit,ledgePracticeRoles:roles});
 })();

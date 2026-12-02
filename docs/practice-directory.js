@@ -16,7 +16,7 @@
       ['Defense','Launch & survival','launch',['throw','juggle','breakaway','survival','last-stock','escape','stock-return','stock-catch']],
       ['Defense','Air dodge','air',['neutral','edge','lastDodge','interrupted','highReturn']],
       ['Recovery','Edgeguarding','edge',['lip','shortCatch','longCatch','tip','deep','corner','inside','light','crossing','cage']],
-      ['Recovery','Ledge recovery','ledge',['training','right','attack-training']],
+      ['Recovery','Ledge recovery','ledge',['training','right','attack-training','cageExit']],
       ['Recovery','Ledge timing','climb',['escape','trap','rise','coverRise','patience']],
       ['Recovery','Ledge roll','roll',['guard','read','scout']],
       ['Recovery','Contested ledge','trump',['take','defend','runoff','escape','foundry']],
@@ -31,6 +31,7 @@
       'combo-pairs':'multiplayer four dogs pummel throw grabs pairs',
       'trump-foundry':'group multiplayer crowded ledge recovery bump three dogs furnace',
       'edge-crossing':'furnace roofs gap anti-air aerial landing',
+      'ledge-cageExit':'Lowbell Foundry inspection cage open roof double jump return guard recovery shaft',
       'edge-cage':'Foundry inspection cage falling aerial anti-air up tilt block shield counter landing',
       'combo-tapes':'recording share saved mixup defend attack sequence',
       'combo-compare':'compare defenses escape reply opening gap jab counterattack jump hitstun',
@@ -62,7 +63,7 @@
       'wall-ceiling':'ceiling tech under stage recovery Noodle Pip',
       'wall-spring':'late delayed wall tech jump brace stage spike saved recovery',
     };
-    const practiceTitles = {'shield-crossfire':'Cover both sides','poke-fern':'Hurdle Kick into forward air','poke-otis':'Heel Brake on both sides','poke-intercept':'Meet Pip’s rush','edge-crossing':'Guard the crossing','edge-cage':'Hold the cage','combo-pairs':'Viaduct double grab','trump-foundry':'Foundry ledge scramble','roll-scout':'Teach the guard your ledge roll','reset-training':'Free training', 'shield-drop':'Punish Brisket’s Belly Drop',
+    const practiceTitles = {'shield-crossfire':'Cover both sides','poke-fern':'Hurdle Kick into forward air','poke-otis':'Heel Brake on both sides','poke-intercept':'Meet Pip’s rush','edge-crossing':'Guard the crossing','edge-cage':'Hold the cage','ledge-cageExit':'Find the open roof','combo-pairs':'Viaduct double grab','trump-foundry':'Foundry ledge scramble','roll-scout':'Teach the guard your ledge roll','reset-training':'Free training', 'shield-drop':'Punish Brisket’s Belly Drop',
       'shield-strike':'Parry or roll through a strike', 'shield-grab':'Dodge an incoming grab', 'wall-impact':'Tech a heavy impact'};
     function searchWords(value) {
       return value.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -163,6 +164,7 @@
       if (button.dataset.exercise==='poke-intercept') { location.href='./pack.html?intercept';return; }
       if (button.dataset.exercise==='shield-crossfire') { location.href='./pack.html?crossfire';return; }
       if (button.dataset.exercise==='combo-pairs') { location.href='./pack.html?grabs';return; }
+      if (button.dataset.exercise==='ledge-cageExit') { location.href='./pack.html?ledge=exit';return; }
       if (button.dataset.exercise==='edge-cage') { location.href='./pack.html?ledge=cage';return; }
       if (button.dataset.exercise==='edge-crossing') { location.href='./pack.html?ledge=crossing';return; }
       if (button.dataset.exercise==='trump-foundry') { location.href='./pack.html?ledge';return; }
