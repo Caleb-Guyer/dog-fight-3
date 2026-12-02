@@ -113,8 +113,8 @@
     }
   }
   $('stage').onclick=()=>{ballotDialog.showModal();updateBallot();
-    const first=ballotDialog.querySelector('[aria-pressed="true"]:enabled, [data-vote]:enabled');
-    (ballotDialog.querySelector('[aria-pressed="true"]:enabled')||first||$('close-ballot')).focus();};
+    const selected=ballotDialog.querySelector('[aria-pressed="true"]:enabled');
+    (selected||ballotDialog.querySelector('[data-vote]:enabled')||$('close-ballot')).focus();};
   $('close-ballot').onclick=()=>ballotDialog.close();
   ballotDialog.addEventListener('keydown',e=>{
     const active=document.activeElement;if(!active?.dataset.vote||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;

@@ -43,7 +43,8 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 
 .stage-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:11px 0}
 #vote-summary{font-size:.85em;color:#e4d9bf}
-#stage-ballot{width:min(780px,94vw);max-height:89dvh;box-sizing:border-box;overflow:auto;background:#292839;color:#fff2d0;border:3px solid #e6b95a;padding:clamp(13px,2.5vw,24px)}
+#stage-ballot{width:min(780px,94vw);max-width:94vw;max-height:89dvh;box-sizing:border-box;overflow:auto;background:#292839;color:#fff2d0;border:3px solid #e6b95a;padding:clamp(13px,2.5vw,24px)}
+#stage-ballot button{margin-top:0}
 #stage-ballot::backdrop{background:#151321db}
 .ballot-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #stage-ballot h2,#stage-ballot h3{margin:0;font-family:Cabinet,monospace}
