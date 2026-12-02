@@ -2,6 +2,7 @@
   'use strict';
   const {idleInput}=window.DogFight;
   const roles={
+    cage:{title:'Hold the cage',brief:'Brisket will run off the roof toward you. Aim Up and tap Attack as he drops, or shield the hit and counter before he takes the cage.'},
     crossing:{title:'Guard the crossing',brief:'Pip is coming from the opposite roof. Hit him after takeoff and before he lands on yours.'},
     take:{title:'Take the ledge',brief:'Drift to the occupied inside edge, then climb onto that roof.'},
     escape:{title:'Recover after a bump',brief:'Another dog takes your ledge. Jump or use your recovery to land on either roof.'}
@@ -69,5 +70,49 @@
       return this.frames>=360?'timeout':'';
     }
   }
-  Object.assign(window.DogPack,{FoundryPractice,FoundryCrossing,ledgePracticeRoles:roles});
+  class FoundryCage {
+    constructor(world,roof){
+      this.role='cage';this.frames=0;this.landedAt=null;this.blocked=false;this.result='';
+      this.cue='Watch the '+(roof?'right':'left')+' roof';
+      const [player,attacker]=world.dogs,cage=world.terrain[4],deck=world.terrain[roof],dir=roof?-1:1;
+      Object.assign(player,{x:(cage.x1+cage.x2)/2,y:cage.y,ground:4,face:-dir});
+      Object.assign(attacker,{x:(roof?deck.x1:deck.x2)-dir*140,y:deck.y,ground:roof,face:dir});
+      const emit=world.emit;
+      world.emit=(type,e)=>{
+        emit(type,e);
+        if(this.result)return;
+        if(type==='land' && e.f===attacker && attacker.ground===4)this.landedAt??=this.frames;
+        if(e.f===player && (type==='block' || type==='parry') && e.owner===attacker){
+          this.blocked=true;this.cue='Counter before Brisket recovers';
+        }
+        if(type!=='hit')return;
+        if(e.owner===attacker && e.f===player)this.result='hit';
+        if(e.owner===player && e.f===attacker){
+          if(this.blocked)this.result='counter';
+          else if(attacker.ground<0 && this.landedAt===null)this.result='intercept';
+          else this.result=attacker.ground===4?'landed':'early';
+        }
+      };
+    }
+    step(world,input){
+      this.frames++;
+      const [player,attacker]=world.dogs;
+      world.frame([input,world.cpuSeat(1)]);
+      if(this.result)return this.result;
+      if(player.absent || player.y>world.terrain[4].y+45)return 'fell';
+      if(!this.blocked && attacker.ground<0)this.cue='Brisket is dropping';
+      if(attacker.ground===4)this.landedAt??=this.frames;
+      if(this.landedAt!==null && !this.blocked)return 'landed';
+      return (this.landedAt!==null && this.frames-this.landedAt>40) || this.frames>=300?'late':'';
+    }
+    feedback(result){
+      if(result==='intercept')return ['Drop intercepted','You hit Brisket before he landed on the cage.'];
+      if(result==='counter')return ['Shield counter','You blocked the drop and hit Brisket during his landing.'];
+      if(result==='hit')return ['Brisket got through','Watch his feet leave the roof. Aim Up and tap Attack, or shield as he falls.'];
+      if(result==='fell')return ['Missed the cage','Hold your position on the cage while Brisket approaches.'];
+      if(result==='early')return ['Wait for the drop','Let Brisket step off the roof before your hit connects.'];
+      return [this.blocked?'Counter missed':'Brisket landed',this.blocked?'Release Shield after contact and attack during his landing.':'Cover the air above the cage or shield just before contact.'];
+    }
+  }
+  Object.assign(window.DogPack,{FoundryPractice,FoundryCrossing,FoundryCage,ledgePracticeRoles:roles});
 })();

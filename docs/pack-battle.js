@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const {Battle, fighters, kits, specials, moves, newFighter, seededRandom, idleInput} = window.DogFight;
+  const {Battle, fighters, kits, specials, moves, newFighter, seededRandom, idleInput, clamp, perchDropInput} = window.DogFight;
   const roster=Object.fromEntries(Object.entries(fighters).map(([id,d])=>[id,{
     base:d.base||id,name:d.name,breed:d.breed,style:d.style,tip:d.tip,color:d.color
   }]));
@@ -230,6 +230,48 @@
       const jump=air?f.vy<0:Math.abs(delta)<16 && ready && !f.prev.jump;
       return {...idleInput,x:steer,jump,tapped:jump && !air?{jump:true}:{}};
     }
+    lowerLandingInput(f,foe){
+      const brain=this.bot;
+      let route=brain.lowerLanding;
+      const source=this.terrain[f.ground],destination=this.terrain[foe.ground];
+      if(f.grip || f.ledge || f.tumble || f.stun || f.dodge || f.airDodge || f.floorAction ||
+          f.stockLift || f.stockGuard || f.shieldBreak || f.command || f.jumpSquat || f.smashCharge ||
+          f.shield || f.charge>=0 || (route && (f.y>this.terrain[route.to].y+12 || this.time>route.until))){
+        brain.lowerLanding=null;return null;
+      }
+      if(source && route && (f.ground!==route.from || foe.ground!==route.to || route.target!==foe.index)){
+        brain.lowerLanding=null;route=null;
+      }
+      if(!route){
+        if(!source || !destination || f.attack || f.landingLag || foe.stockLift || foe.stockGuard ||
+            destination.y-source.y<38 || destination.y-source.y>290)return null;
+        const overlap=Math.min(source.x2,destination.x2)-Math.max(source.x1,destination.x1);
+        const drop=source.thin && overlap>=44;
+        // Only walk off solid ground for a nearby, lower shelf that can actually catch this dog.
+        if(!drop && (source.thin || !destination.thin || overlap>0 || overlap< -65))return null;
+        route=brain.lowerLanding={from:f.ground,to:foe.ground,target:foe.index,drop,until:this.time+3};
+      }
+      const landing=this.terrain[route.to],from=this.terrain[route.from];
+      const rivalThere=foe.index===route.target && foe.ground===route.to;
+      const aim=rivalThere?foe.x:(landing.x1+landing.x2)/2;
+      const margin=Math.min(30,(landing.x2-landing.x1)/3);
+      const goal=clamp(aim,landing.x1+margin,landing.x2-margin);
+      if(source && route.drop){
+        const lane=clamp(goal,from.x1+15,from.x2-15);
+        if(Math.abs(f.x-lane)<22 && Math.abs(f.vx)<100){
+          return perchDropInput(f);
+        }
+        return {...idleInput,x:clamp((lane-f.x-f.vx*.10)/35,-1,1)};
+      }
+      const steer=clamp((goal-f.x-f.vx*(source ? .035 : .095))/35,-1,1);
+      // Tilt down enough to release the roof lip, then land on the shelf below it.
+      const y=!source && !route.drop ? .64 : 0;
+      if(!source && rivalThere){
+        const attack=this.cpuDownAir(f,foe,landing,true);
+        if(attack)return {...attack,x:steer,y};
+      }
+      return {...idleInput,x:steer,y};
+    }
     ropeApproach(f,r,input){
       if(f.ground<0 || f.ground!==r.ground || f.attack || f.stun || f.grip || f.shield || f.command ||
         f.smashCharge || f.jumpSquat || f.floorAction || f.landingLag || f.dodge || f.stockLift ||
@@ -260,6 +302,10 @@
       const previous=this.bot;
       this.bot=this.brains[index];
       try{
+        if(this.layout){
+          const lower=this.lowerLandingInput(f,pick);
+          if(lower)return lower;
+        }
         const input=this.cpu(1/60,f,pick);
         return f.kind==='noodle'?this.ropeApproach(f,pick,input):input;
       }finally{this.bot=previous;}

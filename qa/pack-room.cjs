@@ -895,3 +895,78 @@ test('each CPU can board either Signal lift and reach a rival on the cabin in a 
     assert.equal(f.ground,3,[dog,lane]);assert.equal(f.stocks,3);
   }
 });
+
+function setLowerRival(w,slot,target,from,to,dir){
+  const upper=w.terrain[from],lower=w.terrain[to],f=w.dogs[slot],r=w.dogs[target];
+  Object.assign(f,{x:(dir>0?upper.x2:upper.x1)-dir*140,y:upper.y,ground:from,face:dir});
+  Object.assign(r,{x:(lower.x1+lower.x2)/2,y:lower.y,ground:to,face:-dir});
+}
+
+test('every CPU contests a lower cage, basket and signal track with real movement and contact',()=>{
+  for(const [stage,from,to,dir] of [['foundry',0,4,1],['foundry',1,4,-1],['foundry',2,4,1],
+      ['viaduct',0,1,-1],['viaduct',0,2,1],['signal',3,0,-1],['signal',1,0,-1],['signal',2,0,1]]){
+    for(const dog of Object.keys(roster))for(const seed of [7,43,91]){
+      const line=[{dog},{dog:'brisket'}],w=new PackBattle(line,stage,seed),[f,foe]=w.dogs;
+      setLowerRival(w,0,1,from,to,dir);
+      let left=false;const events=[];
+      w.emit=(name,e)=>{if(e.f===f && name==='platformDrop')events.push(name);};
+      for(let n=0;n<150 && foe.damage===0;n++){
+        w.frame([w.cpuSeat(0),empty]);left||=f.ground<0;assert.equal(f.stocks,3);
+      }
+      assert(left && foe.damage>0,[stage,from,to,dog,seed]);
+      if(from===3 && stage==='signal')assert(events.includes('platformDrop'));
+    }
+  }
+});
+
+test('a lower route releases a contested roof and commits to safe ground if the airborne target leaves',()=>{
+  const w=new PackBattle(seats,'foundry',34),[a,b,c,d]=w.dogs;
+  a.x=250;b.x=1350;setLowerRival(w,2,3,0,4,1);
+  assert(w.cpuSeat(2));assert.equal(w.brains[2].lowerLanding.target,3);
+  a.x=c.x-30;w.cpuSeat(2);assert.equal(w.brains[2].lowerLanding,null);
+  a.x=250;
+  for(let i=0;i<100 && c.ground>=0;i++)w.frame([empty,empty,w.cpuSeat(2),empty]);
+  assert.equal(c.ground,-1);Object.assign(d,{ground:1,x:1250,y:w.terrain[1].y});
+  let landed=false;
+  for(let i=0;i<90&&!landed;i++){w.frame([empty,empty,w.cpuSeat(2),empty]);landed=c.ground===4;}
+  assert(landed);assert.equal(c.stocks,3);
+});
+
+test('Hold the cage grades the hit, the block and punish, and an unanswered fall for each dog from each roof',()=>{
+  require('../docs/pack-ledge.js');
+  for(const dog of Object.keys(roster))for(const roof of [0,1])for(const plan of ['intercept','counter','hit']){
+    const w=new PackBattle([{dog},{dog:'brisket'}],'foundry',581,1),d=new DogPack.FoundryCage(w,roof);
+    let result='',blockedAt=null;
+    for(let n=0;n<140&&!result;n++){
+      if(d.blocked && blockedAt===null)blockedAt=n;
+      let input=empty;
+      if(plan==='intercept' && n>=29 && n<35)input={...empty,y:-1,attack:n===32,tapped:n===32?{attack:true}:{}};
+      if(plan==='counter' && blockedAt===null && w.dogs[1].attack)input={...empty,shield:true};
+      if(plan==='counter' && n===blockedAt+16 && blockedAt!==null)input={...empty,attack:true,quickAttack:true,tapped:{attack:true}};
+      result=d.step(w,input);
+    }
+    assert.equal(result,plan,[dog,roof,plan]);assert.equal(d.blocked,plan==='counter');
+    if(plan!=='hit')assert.equal(w.dogs[0].damage,0);
+  }
+});
+
+test('four delayed peers agree on a drop attack and platform landing when the third seat pursues the cage',()=>{
+  const cast=['fern','clover','brisket','noodle'].map(dog=>({dog})),base=new PackBattle(cast,'foundry',143),mail=[];
+  const clients=cast.map((_,i)=>new PackRollback(cast,'foundry',143,i,(frame,v)=>{
+    for(let j=0;j<4;j++)if(j!==i)mail.push({at:frame+1+(j+frame)%4,j,i,frame,v});
+  }));
+  for(const w of [base,...clients.flatMap(c=>[c.world,c.known])]){
+    w.dogs[0].x=250;w.dogs[1].x=1350;setLowerRival(w,2,3,1,4,-1);
+  }
+  let landed=false,hit=false;const moves=[];
+  base.emit=(name,e)=>{if(name==='hit' && e.owner===base.dogs[2] && e.f===base.dogs[3])moves.push(e.moveId);};
+  for(let n=0;n<100;n++){
+    for(const m of mail.filter(m=>m.at===n))clients[m.j].receive(m.i,m.frame,m.v);
+    const inputs=[empty,empty,hit?empty:base.cpuSeat(2),empty];
+    base.frame(inputs.map(v=>DogOnline.unpack(DogOnline.pack(v,true))));hit||=base.dogs[3].damage>0;landed||=base.dogs[2].ground===4;
+    clients.forEach((c,i)=>assert(c.tick(inputs[i])));
+  }
+  assert(hit && landed);assert(moves.includes('brisketDrop'));
+  for(const m of mail.filter(m=>m.at>=100))clients[m.j].receive(m.i,m.frame,m.v);
+  for(const c of clients){c.confirm();assert.equal(c.confirmed,100);assert.deepEqual(c.known.dogs,base.dogs);assert.deepEqual(c.world.dogs,base.dogs);}
+});

@@ -162,6 +162,34 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     assert.equal(await p.locator('#stage-title').innerText(),'Recover after a bump');
     await p.screenshot({path:'pack-foundry-practice.png'});
     await p.locator('#exit').click();assert(await p.locator('#ledge-start').isVisible());
+    await p.locator('#home').click();await p.locator('#practice-query').fill('Hold the cage');
+    await p.locator('[data-exercise=edge-cage]').click();assert.equal(await p.locator('#ledge-role').inputValue(),'cage');
+    await p.locator('[data-dog=pip]').click();
+    await p.evaluate(()=>{
+      const proto=DogPack.FoundryCage.prototype,step=proto.step;
+      proto.step=function(w,i){
+        window.cageTrial=this;const result=step.call(this,w,i);
+        if(this.blocked)this.testBlockFrame??=this.frames;
+        window.cageRoofAttack=!!w.dogs[1].attack;return result;
+      };
+    });
+    await p.locator('#ledge-start').click();await p.locator('#result[open]').waitFor();
+    assert.equal(await p.locator('#winner').innerText(),'Brisket got through');
+    await p.locator('#rematch').click();await p.keyboard.down(keys.up);
+    try{
+      await p.waitForFunction(()=>cageTrial.frames>=28 && cageTrial.frames<40);
+      await p.keyboard.press(keys.attack);
+      await p.locator('#result[open]').waitFor();
+    }finally{await p.keyboard.up(keys.up);}
+    assert.equal(await p.locator('#winner').innerText(),'Drop intercepted');
+    await p.locator('#again').click();await p.locator('#ledge-roof').selectOption('1');
+    await p.locator('#ledge-start').click();
+    await p.waitForFunction(()=>cageRoofAttack && !cageTrial.result);await p.keyboard.down(keys.shield);
+    try{await p.waitForFunction(()=>cageTrial.blocked);}finally{await p.keyboard.up(keys.shield);}
+    await p.waitForFunction(()=>cageTrial.frames>=cageTrial.testBlockFrame+14);await p.keyboard.press(keys.attack);
+    await p.locator('#result[open]').waitFor();
+    assert.equal(await p.locator('#winner').innerText(),'Shield counter');await p.screenshot({path:'pack-cage-counter.png'});
+    await p.locator('#again').click();
     await p.locator('#home').click();await p.locator('#practice-query').fill('double grab');
     await p.locator('[data-exercise=combo-pairs]').click();await p.locator('[data-dog=pip]').click();
     await p.locator('#ledge-start').click();await p.waitForFunction(()=>document.querySelector('#call').textContent==='');
