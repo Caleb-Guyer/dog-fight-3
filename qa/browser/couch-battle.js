@@ -143,10 +143,12 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.locator('[data-exercise=trump-foundry]').click();
     await p.locator('#ledge-setup').waitFor();await p.locator('[data-dog=pip]').click();
     await p.locator('#ledge-start').click();
-    await p.locator('#result[open]').waitFor();
+    const keys=await p.evaluate(()=>FightControls.load(null).keyboard[0]);
+    await p.waitForFunction(()=>document.querySelector('#ledge-cue').textContent.includes('cage toward the marked ledge'));
+    await p.keyboard.down(keys.down);
+    try{await p.locator('#result[open]').waitFor();}finally{await p.keyboard.up(keys.down);}
     assert.equal(await p.locator('#winner').innerText(),'Missed the roof');
     await p.locator('#rematch').click();
-    const keys=await p.evaluate(()=>FightControls.load(null).keyboard[0]);
     await p.keyboard.down(keys.left);
     try{
       await p.waitForFunction(()=>document.querySelector('#ledge-cue').textContent.includes('past the guard'));
