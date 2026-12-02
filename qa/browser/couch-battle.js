@@ -52,7 +52,18 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.keyboard.press('Escape');assert(await p.locator('#couch-start').evaluate(b=>b===document.activeElement));
     await p.locator('#couch-start').click();await p.locator('[data-vote=laundry]').click();
     await p.waitForFunction(()=>!document.querySelector('#arena').hidden && document.querySelector('#stage-title').textContent==='Laundry Line');
-    await p.locator('#couch-pause').click();await p.locator('#back-select').click();
+    await p.keyboard.press('Escape');await p.locator('#resume:focus').waitFor();
+    assert.equal(await p.locator('#break-title').innerText(),'Paused');
+    assert(await p.locator('#fight-camera').isDisabled());
+    await p.keyboard.press('ArrowDown');await p.keyboard.press('Enter');
+    assert.equal(await p.locator('#sound').getAttribute('aria-pressed'),'false');
+    await p.keyboard.press('Escape');await p.locator('#ring:focus').waitFor();
+    await p.emulateMedia({reducedMotion:'no-preference'});
+    await p.locator('#fight-menu').click();await p.locator('#fight-camera:enabled').click();
+    assert.equal(await p.locator('#fight-camera').innerText(),'Camera · Wide');
+    await p.locator('#exit').click();await p.locator('#couch-source:focus').waitFor();
+    assert.equal(await p.locator('#camera-mode').getAttribute('aria-pressed'),'true');
+    await p.locator('#camera-mode').click();await p.emulateMedia({reducedMotion:'reduce'});
     const selectSlot=i=>p.locator('#couch-slots [data-slot="'+i+'"]').click();
     for(const [i,dog] of ['fern','otis','noodle','clover'].entries()){
       await selectSlot(i);
@@ -87,6 +98,13 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.waitForFunction(()=>window.fight?.dogs.length===4 && fight.matchFrames>=5);
     assert(await p.evaluate(()=>!fight.dogs[3].prev.attack && !fight.dogs[3].prev.jump));
     await padDown(1,0,false);
+    await pulse(1,9);await p.locator('#resume:focus').waitFor();
+    const pausedFrames=await p.evaluate(()=>fight.matchFrames);
+    await pulse(1,13);await p.locator('#sound:focus').waitFor();
+    await pulse(1,0);assert.equal(await p.locator('#sound').getAttribute('aria-pressed'),'true');
+    assert.equal(await p.evaluate(()=>fight.matchFrames),pausedFrames);
+    await pulse(1,1);await p.locator('#ring:focus').waitFor();
+    await p.waitForFunction(n=>fight.matchFrames>n,pausedFrames);
     const drawn=await p.locator('#stage-title').innerText();
     assert(['Lantern Viaduct','Lowbell Foundry','Signal Crossing'].includes(drawn));
     assert.deepEqual(await p.evaluate(()=>fight.dogs.map(f=>[f.skin,f.stocks])),[['fern',1],['otis',1],['noodle',1],['clover',1]]);
@@ -149,7 +167,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     assert.deepEqual(await p.evaluate(()=>fight.seats),await p.evaluate(()=>firstSeats));
     assert.deepEqual(await p.evaluate(()=>fight.dogs.map(f=>f.stocks)),[1,1,1,1]);
 
-    await p.locator('#couch-pause').click();await p.locator('#back-select').click();
+    await p.locator('#fight-menu').click();await p.locator('#exit').click();
     await p.locator('#couch-format').selectOption('2');await p.locator('#couch-stocks').selectOption('3');
     assert.equal(await p.locator('#couch-clock').inputValue(),'7');await p.locator('#couch-clock').selectOption('5');
     assert.match(await p.locator('#couch-slots [data-slot="2"]').innerText(),/P3 · Red/);
@@ -190,7 +208,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.screenshot({path:'pack-team-score.png'});await p.setViewportSize({width:1280,height:720});
     await p.locator('#next-stage').click();await p.locator('[data-vote=signal]').click();
     await p.waitForFunction(()=>fight.layout?.id==='signal' && fight.teamPartner===2 && fight.dogs.every(f=>f.stocks===3) && fight.matchFrames>2);
-    await p.locator('#couch-pause').click();
+    await p.locator('#fight-menu').click();
     const pausedClock=await p.evaluate(()=>fight.clockFrames);await p.waitForTimeout(180);assert.equal(await p.evaluate(()=>fight.clockFrames),pausedClock);
     await p.locator('#resume').click();
     await p.evaluate(()=>{[1,3,1,1].forEach((s,i)=>fight.dogs[i].stocks=s);fight.clockFrames=2;});
@@ -257,11 +275,18 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.locator('#ledge-role').selectOption('chase');
     await p.locator('#ledge-start').click();
     await p.waitForFunction(()=>document.querySelector('#match-clock').textContent==='0:09');
+    await p.keyboard.press('Escape');await p.locator('#retry-drill').waitFor();
+    const frozenTime=await p.locator('#match-clock').innerText();
+    await p.waitForTimeout(1100);assert.equal(await p.locator('#match-clock').innerText(),frozenTime);
+    await p.locator('#retry-drill').click();await p.waitForFunction(()=>document.querySelector('#match-clock').textContent==='0:10');
+    await p.keyboard.press('Escape');const countdown=await p.locator('#call').innerText();
+    await p.waitForTimeout(500);assert.equal(await p.locator('#call').innerText(),countdown);
+    await p.keyboard.press('Escape');
     assert.deepEqual(await p.locator('#hud .stock-count').allInnerTexts(),['1♥','2♥','1♥','1♥']);
     await p.locator('#result[open]').waitFor({timeout:22000});assert.match(await p.locator('#outcome').innerText(),/Time expired/);
     assert.equal(await p.locator('#standings tbody tr').count(),4);await p.locator('#rematch').click();
     await p.waitForFunction(()=>document.querySelector('#match-clock').textContent==='0:10');
-    await p.locator('#exit').click();await p.locator('#ledge-role').selectOption('hold');await p.locator('#ledge-start').click();
+    await p.locator('#fight-menu').click();await p.locator('#exit').click();await p.locator('#ledge-role').selectOption('hold');await p.locator('#ledge-start').click();
     await p.waitForFunction(()=>document.querySelector('#match-clock').textContent==='0:09');
     assert.deepEqual(await p.locator('#hud .stock-count').allInnerTexts(),['2♥','1♥','1♥','1♥']);
     await p.screenshot({path:'pack-beat-the-bell.png'});
@@ -288,7 +313,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.locator('#ledge-start').click();await p.locator('#ledge-cue').waitFor();
     assert.equal(await p.locator('#stage-title').innerText(),'Recover after a bump');
     await p.screenshot({path:'pack-foundry-practice.png'});
-    await p.locator('#exit').click();assert(await p.locator('#ledge-start').isVisible());
+    await p.locator('#fight-menu').click();await p.locator('#exit').click();assert(await p.locator('#ledge-start').isVisible());
     await p.locator('#home').click();await p.locator('#practice-query').fill('Hold the cage');
     await p.locator('[data-exercise=edge-cage]').click();assert.equal(await p.locator('#ledge-role').inputValue(),'cage');
     await p.locator('[data-dog=pip]').click();
@@ -366,7 +391,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     assert.equal(await p.locator('#winner').innerText(),'Two clean throws');
     assert.match(await p.locator('#outcome').innerText(),/up throw/);
     await p.locator('#rematch').click();assert(await p.locator('#result').isHidden());
-    await p.locator('#exit').click();await p.locator('#ledge-role').selectOption('rescue');
+    await p.locator('#fight-menu').click();await p.locator('#exit').click();await p.locator('#ledge-role').selectOption('rescue');
     await p.locator('#ledge-start').click();await p.locator('#result[open]').waitFor();
     assert.equal(await p.locator('#winner').innerText(),'Throw got through');
     await p.evaluate(()=>{
@@ -466,7 +491,22 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await phone.screenshot({path:'pack-couch-stages-phone.png'});
     await sheet.locator('[data-vote=canal]').tap();
     await phone.waitForFunction(()=>document.querySelector('#stage-title').textContent==='Canal Lock' && !document.querySelector('#touch').hidden);
-    await phone.locator('#exit').tap();assert.equal(await phone.locator('#couch-slots [data-slot="1"] span').textContent(),'CPU');
+    for(const size of [{width:320,height:700},{width:390,height:844},{width:844,height:390}]){
+      await phone.setViewportSize(size);
+      await phone.waitForFunction(()=>document.querySelector('#match-clock').textContent.length>0);
+      const geometry=await phone.evaluate(()=>{
+        const rect=id=>document.getElementById(id).getBoundingClientRect(),b=rect('fight-menu'),clock=rect('match-clock'),title=rect('stage-title');
+        return {height:rect('fight-top').height,target:b.width>=44 && b.height>=44,
+          clean:title.width>0 && title.right<=clock.left && clock.right<=b.left && b.right<=innerWidth,
+          actions:document.querySelectorAll('#fight-top button').length};
+      });
+      assert(geometry.height<=52 && geometry.target && geometry.clean && geometry.actions===1,JSON.stringify(geometry));
+      await phone.locator('#fight-menu').tap();await phone.locator('#resume:focus').waitFor();
+      assert(await phone.locator('#break').evaluate(el=>el.scrollWidth<=el.clientWidth && el.scrollHeight<=el.clientHeight));
+      if(size.width===390)await phone.screenshot({path:'pack-pause-phone.png'});
+      await phone.locator('#resume').tap();await phone.locator('#ring:focus').waitFor();
+    }
+    await phone.locator('#fight-menu').tap();await phone.locator('#exit').tap();assert.equal(await phone.locator('#couch-slots [data-slot="1"] span').textContent(),'CPU');
     await phone.close();
     assert.deepEqual(errors,[]);
     console.log('Verified six regular fighters and four couch inputs, disconnect/resume, results, rematch and CPU substitution.');

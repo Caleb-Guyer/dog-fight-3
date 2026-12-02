@@ -52,6 +52,10 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
           emit(type,e);
         };
       }
+      if(document.querySelector('#break').open && this===window.matchSample){
+        window.menuTicks=(window.menuTicks || 0)+1;
+        if(a[0].x || a[0].attack || a[0].jump)window.menuInputLeak=true;
+      }
       window.matchSample=this;return tick.apply(this,a);
     };
   }
@@ -112,12 +116,24 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     try{
       await Promise.all(pages.map(p=>p.waitForFunction(()=>matchSample.known.dogs[0].stocks===1 && matchSample.known.dogs[2].stocks===2)));
     }finally{await host.keyboard.up(teamKeys.special);await host.keyboard.up(teamKeys.attack);}
+    await host.keyboard.press('Escape');await host.locator('#resume:focus').waitFor();
+    assert.equal(await host.locator('#break-note').innerText(),'The fight continues online.');
+    assert.equal(await host.locator('#exit').innerText(),'Leave room');
+    const confirmed=await host.evaluate(()=>matchSample.confirmed);
+    await host.keyboard.down(teamKeys.right);await host.keyboard.down(teamKeys.attack);
+    try{
+      await Promise.all(pages.map(p=>p.waitForFunction(n=>matchSample.confirmed>n+12,confirmed)));
+      assert(await host.evaluate(()=>menuTicks>0 && !window.menuInputLeak));
+    }finally{await host.keyboard.up(teamKeys.right);await host.keyboard.up(teamKeys.attack);}
+    await host.keyboard.press('Escape');await host.locator('#ring:focus').waitFor();
+    await host.locator('#fight-menu').click();
     // Blue fighters run from their own half to the blast line using their regular controls.
     for(const p of [pages[1],pages[3]])await p.keyboard.down(teamKeys.right);
     try{
       await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelector('#result').open &&
         document.querySelector('#winner').textContent==='Red team wins',null,{timeout:45000})));
     }finally{for(const p of [pages[1],pages[3]])await p.keyboard.up(teamKeys.right);}
+    assert(await host.locator('#break').isHidden());assert.equal(await host.locator('#fight-menu').getAttribute('aria-expanded'),'false');
     for(const p of pages)assert.deepEqual(await p.locator('#standings tbody td:first-child').allTextContents(),['Red','Red','Blue','Blue']);
     for(const p of pages)await p.evaluate(()=>{window.clockRunback=true;});
     for(const p of pages)await p.locator('#rematch:enabled').click();
@@ -268,7 +284,7 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
       await Promise.all([host,pages[1]].map(p=>p.keyboard.press(keys.attack)));
       await Promise.all(pages.map(p=>p.waitForFunction(()=>window.runbackAttacks?.has('fernHurdle') && runbackAttacks.has('otisHeelBrake'))));
     }finally{await Promise.all([host.keyboard.up(keys.right),pages[1].keyboard.up(keys.left)]);}
-    await pages[2].locator('#exit').click();await host.waitForFunction(()=>!document.querySelector('#select').hidden && document.querySelectorAll('#seats li').length===3);
+    await pages[2].locator('#fight-menu').click();await pages[2].locator('#exit').click();await host.waitForFunction(()=>!document.querySelector('#select').hidden && document.querySelectorAll('#seats li').length===3);
     await pages[1].locator('#leave').click();await host.waitForFunction(()=>document.querySelectorAll('#seats li').length===2);
     await pages[3].locator('#stage').click();
     assert.equal(await pages[3].locator('#stage-ballot [data-vote]').count(),10);
@@ -305,7 +321,7 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     }
     const p=pages[2];await p.goto(root+'pack.html?story');await p.locator('#take-call').click();
     await p.locator('#film[open]').waitFor();await p.screenshot({path:'pack-story.png'});await p.locator('#roll').click();
-    await p.waitForFunction(()=>document.querySelector('#hud').textContent.includes('Clover'));await p.keyboard.press('j');await p.locator('#exit').click();
+    await p.waitForFunction(()=>document.querySelector('#hud').textContent.includes('Clover'));await p.keyboard.press('j');await p.locator('#fight-menu').click();await p.locator('#exit').click();
     await p.goto(root+'pack.html?solo');await p.locator('[data-dog=otis]').click();await p.locator('#rival').selectOption('fern');await p.locator('#spar').click();
     assert.match(await p.locator('#hud').innerText(),/Tester 3 · Otis/);
     if(!live && !process.argv.includes('--cloud')){

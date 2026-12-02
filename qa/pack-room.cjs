@@ -793,6 +793,20 @@ test('a held stage confirmation is released separately from every fighter action
   }
 });
 
+test('resuming masks held controller inputs separately and accepts new buttons immediately',()=>{
+  const f=new PackBattle(seats,'viaduct',1).dogs[0],reader=new PackInput(),options=packPreferences(null)[0];
+  const pad={index:1,id:'Resume pad',axes:[.8,0,-.9,0],buttons:Array.from({length:17},()=>({value:0,pressed:false}))};
+  const button=(i,v)=>pad.buttons[i]={value:v,pressed:v===1},map={...padMap,attack:1,jump:0,shield:4,shieldAlt:5};
+  const sample=()=>reader.read(f,pad,null,map,options);
+  button(1,1);button(4,.35);reader.suppressHeld(pad);button(0,1);
+  let input=sample();assert(input.jump);assert(!input.attack && !input.shield && !input.aimStick);assert.equal(input.x,0);
+  button(1,0);pad.axes[0]=0;sample();button(1,1);pad.axes[0]=-.7;
+  input=sample();assert(input.attack && input.x<-.6 && !input.aimStick && !input.shield);
+  button(4,0);pad.axes[2]=0;sample();button(4,.35);pad.axes[2]=.9;
+  input=sample();assert(input.shield && input.aimStick);
+  reader.suppressHeld(pad);pad.id='Replacement pad';assert(sample().attack);
+});
+
 test('four rollback clients agree on Fern’s clean launch and Otis’s second beat after delayed inputs',()=>{
   const cast=['fern','pip','otis','clover'].map(dog=>({dog})),mail=[],reference=new PackBattle(cast,'viaduct',493);
   const clients=cast.map((_,i)=>new PackRollback(cast,'viaduct',493,i,(n,v)=>{

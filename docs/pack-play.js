@@ -35,12 +35,12 @@
   let world=null,net=null,mine=0,seats=[],roundStage='',intro=0,last=0,debt=0,ended=false;
   const ctx=$('ring').getContext('2d'),flashes=[];
   // Read overlays when their size changes. Camera calculations otherwise stay independent of DOM layout.
-  let arenaBottom=0,arenaTop=0,radarView;
+  let arenaBottom=0,arenaTop=0,radarView,redrawPause=false;
   const watchOverlay=new ResizeObserver(()=>{
     if(!$('arena').hidden){
       const top=($('touch').hidden?$('hud'):$('touch')).getBoundingClientRect().top;
       arenaBottom=Math.max(0,innerHeight-top+6);
-      arenaTop=$('fight-top').getBoundingClientRect().bottom+4;
+      arenaTop=$('fight-top').getBoundingClientRect().bottom+4;redrawPause=true;
     }
   });
   for(const id of ['arena','hud','touch','fight-top'])watchOverlay.observe($(id));
@@ -97,12 +97,15 @@
   let wideCamera=config?.fixedCamera===true;
   function syncCameraButton(){
     const wide=wideCamera || motion.matches;
-    cameraButton.textContent='Camera · '+(wide?'Wide':'Follow');
-    cameraButton.setAttribute('aria-pressed',String(wide));
-    cameraButton.disabled=motion.matches;
-    cameraButton.title=motion.matches?'Wide camera for reduced motion':'Keep the whole stage in view';
+    for(const button of [cameraButton,$('fight-camera')]){
+      button.textContent='Camera · '+(wide?'Wide':'Follow');
+      button.setAttribute('aria-pressed',String(wide));
+      button.disabled=motion.matches;
+      button.title=motion.matches?'Wide camera for reduced motion':'Keep the whole stage in view';
+    }
+    redrawPause=true;
   }
-  cameraButton.onclick=()=>{
+  cameraButton.onclick=$('fight-camera').onclick=()=>{
     wideCamera=!wideCamera;
     let latest;
     try{latest=JSON.parse(read('dog-fight-3.config'));}catch{}
@@ -112,13 +115,19 @@
   motion.addEventListener('change',syncCameraButton);syncCameraButton();
   const preferences=window.DogPack.packPreferences(config),readPads=window.FightControls.readPads;
   const table=couch?new window.DogPack.CouchTable([0,1,2,3].map(i=>read('dog-fight-3.tag.'+i))):null;
-  let couchPanel,paused=false,menuHeld=new Set();
+  const fightMenu=$('break'),menuButton=$('fight-menu');
+  let couchPanel,menuHeld=new Set(),missingSeat=null;
   const keyboards=[new window.DogPack.PackKeys(),new window.DogPack.PackKeys()];
   let inputsBySeat=[],couchOpening=[],stallInput=null;
-  function resetInputs(){
+  function resetInputs(maskHeld=false){
     for(const keyboard of keyboards)keyboard.clear();
-    const pads=couch?readPads():[];
-    inputsBySeat=seats.map(s=>new window.DogPack.PackInput(!!pads.find(p=>s.source==='pad'+p.index)?.buttons[0]?.pressed));
+    const pads=readPads();
+    inputsBySeat=seats.map((s,i)=>{
+      const pad=couch?pads.find(p=>s.source==='pad'+p.index):i===mine?pads[0]:null;
+      const reader=new window.DogPack.PackInput(!!pad?.buttons[0]?.pressed);
+      if(maskHeld)reader.suppressHeld(pad);
+      return reader;
+    });
     couchOpening=[];stallInput=null;
   }
   const tints=['#ffd580','#9ce5ed','#c8eaa2','#f3aebb'];
@@ -280,7 +289,7 @@
     else if(couch&&!world)$('couch-start').focus();
   });
   function showSelect(){
-    exercise=null;$('ledge-cue').hidden=true;paused=false;if($('break').open)$('break').close();
+    exercise=null;$('ledge-cue').hidden=true;closeFightMenu();
     if($('result').open){
       if(ballotDialog.open)ballotDialog.close();$('result').close();
     }
@@ -557,9 +566,12 @@
     radarView.radar.hidden=true;
     $('stock-report').hidden=true;reportUntil=0;$('standings').hidden=true;
     flashes.length=0;(net?net.known:world).emit=impact;
-    resetInputs();$('select').hidden=true;$('arena').hidden=false;
+    closeFightMenu();resetInputs(true);$('select').hidden=true;$('arena').hidden=false;
     menuHeld=new Set(readPads().filter(p=>p.buttons[9]?.pressed).map(p=>p.index));
-    $('couch-pause').hidden=!couch;paused=false;
+    menuButton.textContent=network?'Menu':'Pause';menuButton.classList.toggle('online',network);
+    menuButton.title=(network?'Fight menu':'Pause fight')+' (Esc / Start)';
+    $('exit').textContent=network?'Leave room':practice||bell?'Change drill':story?'Back to dispatch':'Fighter select';
+    $('retry-drill').hidden=!practice&&!bell;
     $('touch').hidden=(couch&&!seats.some(s=>s.source==='keys0'))||!matchMedia('(pointer:coarse)').matches;
     $('stage-title').textContent=stageCatalog[stage].name;$('call').textContent='3';$('hud').replaceChildren();
     for(const [i,s] of seats.entries()){const tile=document.createElement('div'),name=document.createElement('b'),score=document.createElement('strong');
@@ -569,7 +581,7 @@
       if(localSeats&(1<<i))cue.setAttribute('aria-live','polite');
       const team=world.team(world.dogs[i]);
       name.textContent=(team?team[0]+' · ':'')+fighterLabel(s,i);if(team)name.title=team+' team · '+fighterLabel(s,i);tile.style.setProperty('--tint',team?teamColors[team]:tints[s.slot??i]);tile.append(name,cue,score);$('hud').append(tile);}
-    document.activeElement?.blur();
+    $('ring').focus({preventScroll:true});
   }
   function showStandings(battle){
     const table=$('standings'),body=table.tBodies[0],rows=battle.standings();
@@ -626,6 +638,7 @@
     if(net)room.reportFinish(end);
   }
   function presentResult(focus){
+    closeFightMenu();
     $('group-radar').hidden=true;
     scorePads.clear();
     for(const pad of readPads())scorePads.set(pad.index,menuState(pad));
@@ -650,29 +663,64 @@
     if(voting && !ballotDialog.open && !button.disabled && document.activeElement===$('winner'))button.focus();
   }
   $('rematch').onclick=()=>{if(net){room.toggleRematch();return;}$('result').close();if(practice)startDrill();else if(bell)startBell();else if(story)storyRound();else if(couch)launchCouch(roundStage);};
-  function pause(){
-    if(!couch||!world||ended)return;
-    paused=true;debt=0;resetInputs();
-    if(!$('break').open)$('break').showModal();
-    const lost=table.missing(seats,readPads());
-    $('break-title').textContent=lost?'Controller disconnected':'Paused';
-    $('break-note').textContent=lost?'Reconnect the controller for '+lost.name+', or change seats in fighter select.':'';
+  function setMenuNotice(lost){
+    missingSeat=lost || null;
+    $('break-title').textContent=lost?'Controller disconnected':net?'Fight menu':'Paused';
+    $('break-note').textContent=lost?'Reconnect the controller for '+lost.name+', or change seats in fighter select.':net?'The fight continues online.':'';
     $('resume').disabled=!!lost;
   }
-  function resume(){if(!paused||table.missing(seats,readPads()))return;paused=false;debt=0;last=performance.now();$('break').close();}
-  $('couch-pause').onclick=pause;$('resume').onclick=resume;$('back-select').onclick=showSelect;
-  $('break').oncancel=e=>{e.preventDefault();resume();};
+  function openFightMenu(lost){
+    if(!world || ended || fightMenu.open)return;
+    setMenuNotice(lost);
+    if(!net){debt=0;redrawPause=true;}
+    resetInputs();scorePads.clear();
+    for(const p of readPads())scorePads.set(p.index,menuState(p));
+    menuButton.setAttribute('aria-expanded','true');fightMenu.showModal();
+    (lost?$('break-title'):$('resume')).focus();
+  }
+  function closeFightMenu(){
+    if(fightMenu.open)fightMenu.close();
+    menuButton.setAttribute('aria-expanded','false');missingSeat=null;
+  }
+  function resume(){
+    if(!fightMenu.open || table?.missing(seats,readPads()))return;
+    closeFightMenu();resetInputs(true);
+    if(!net){debt=0;last=performance.now();}
+    $('ring').focus({preventScroll:true});
+  }
+  function moveMenuFocus(dir){
+    const buttons=[...fightMenu.querySelectorAll('button')].filter(b=>!b.hidden&&!b.disabled);
+    const i=buttons.indexOf(document.activeElement);
+    buttons[i<0?(dir>0?0:buttons.length-1):(i+dir+buttons.length)%buttons.length]?.focus();
+  }
+  menuButton.onclick=()=>openFightMenu(table?.missing(seats,readPads()));
+  $('resume').onclick=resume;
+  $('retry-drill').onclick=()=>{if(bell)startBell();else if(practice)startDrill();};
+  fightMenu.oncancel=e=>{e.preventDefault();resume();};
   $('result').oncancel=e=>e.preventDefault();
   $('again').onclick=()=>{if(net)room.fighterSelect();else showSelect();};
-  $('exit').onclick=()=>{if(net){room.close();$('status').textContent='You left the room.';}showSelect();};
+  $('exit').onclick=()=>{
+    if(net){room.close();$('status').textContent='You left the room.';}
+    showSelect();
+    const pad=readPads()[0];
+    if(pad){const state=menuState(pad);padMask=state.bits;stick=state.dir;}
+    if(couch)table.syncPads(readPads());
+    $(couch?'couch-source':practice||bell?'ledge-start':story?'take-call':solo?'spar':'quick').focus();
+  };
   const keyMaps=layout.keyboard.map(row=>Object.fromEntries(Object.entries(row).map(([a,k])=>[k,a])));
   addEventListener('keydown',e=>{
     if(!world||ended)return;
-    if(couch&&e.code==='Escape'){e.preventDefault();if(!e.repeat){if(paused)resume();else pause();}return;}
-    if(paused)return;
+    if(e.code==='Escape'){
+      e.preventDefault();if(!e.repeat){if(fightMenu.open)resume();else openFightMenu(table?.missing(seats,readPads()));}return;
+    }
+    if(fightMenu.open){
+      if(e.code==='ArrowDown'||e.code==='ArrowUp'){e.preventDefault();moveMenuFocus(e.code==='ArrowDown'?1:-1);}
+      return;
+    }
+    if(document.activeElement===menuButton && (e.code==='Enter' || e.code==='Space'))return;
     for(const [i,map] of keyMaps.entries()){
       if(!map[e.code] || (couch?!seats.some(s=>s.source==='keys'+i):i!==0))continue;
-      e.preventDefault();keyboards[i].press(map[e.code]);
+      e.preventDefault();if(!e.repeat)keyboards[i].press(map[e.code]);
     }
   });
   addEventListener('keyup',e=>{keyMaps.forEach((map,i)=>keyboards[i].held.delete(map[e.code]));});
@@ -706,8 +754,15 @@
   }
   function menuPad(p){
     const state=menuState(p),{bits,dir,horizontal}=state;
-    const previous=ended?(scorePads.get(p.index)||state):{bits:padMask,dir:stick};
-    if(ended)scorePads.set(p.index,state);else{padMask=bits;stick=dir;}
+    const modal=ended || fightMenu.open;
+    const previous=modal?(scorePads.get(p.index)||state):{bits:padMask,dir:stick};
+    if(modal)scorePads.set(p.index,state);else{padMask=bits;stick=dir;}
+    if(fightMenu.open){
+      if(dir && dir!==previous.dir)moveMenuFocus(dir);
+      if((bits&2)&&!(previous.bits&2))resume();
+      else if((bits&1)&&!(previous.bits&1))document.activeElement?.click();
+      return;
+    }
     const buttons=[...(ballotDialog.open?ballotDialog:ended?$('result'):$('select')).querySelectorAll('a,button,input,select')].filter(b=>!b.disabled&&b.getClientRects().length);
     if(ballotDialog.open && dir && dir!==previous.dir){
       moveStageFocus(horizontal?(dir>0?'ArrowRight':'ArrowLeft'):(dir>0?'ArrowDown':'ArrowUp'));
@@ -724,13 +779,24 @@
   }
   function loop(now){
     const pads=readPads(),pad=pads[0];
-    if(couch && world && !ended){
+    if(world && !ended){
       const startDown=new Set(pads.filter(p=>p.buttons[9]?.pressed).map(p=>p.index));
       const press=[...startDown].some(i=>!menuHeld.has(i));menuHeld=startDown;
-      if(table.missing(seats,pads))pause();
-      else if(press){if(paused)resume();else pause();}
-      else if(paused)$('resume').disabled=false;
-      if(paused){last=now;requestAnimationFrame(loop);return;}
+      const lost=table?.missing(seats,pads) || null;
+      if(lost && !fightMenu.open)openFightMenu(lost);
+      else if(fightMenu.open && lost!==missingSeat){
+        setMenuNotice(lost);
+        (lost?$('break-title'):$('resume')).focus();
+      }else if(press){if(fightMenu.open)resume();else openFightMenu();}
+      if(fightMenu.open){
+        for(const p of pads){if(!fightMenu.open)break;menuPad(p);}
+        if(!world){last=now;requestAnimationFrame(loop);return;}
+        if(fightMenu.open && !net){
+          last=now;debt=0;
+          if(!redrawPause){requestAnimationFrame(loop);return;}
+          redrawPause=false;
+        }
+      }
     }
     if($('film').open){
       const c=$('reel'),z=Math.min(1,1000/innerWidth);
@@ -760,7 +826,7 @@
         intro--;const label=intro?String(Math.ceil(intro/24)):couch?'Go!':'';
         if($('call').textContent!==label)$('call').textContent=label;continue;}
       if(net){
-        const local=input(pad);
+        const local=fightMenu.open?window.DogFight.idleInput:input(pad);
         if(net.waiting)net.confirm();
         stallInput??=new window.FightControls.OpeningInput();
         if(net.head<net.openingFrames){

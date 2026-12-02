@@ -32,12 +32,21 @@
     }
     canStart(pads){const active=this.lineup();return active.length>=2&&active.some(s=>s.source!=='cpu')&&!this.missing(active,pads);}
     missing(active,pads){return active.find(s=>s.source.startsWith('pad')&&!pads.some(p=>'pad'+p.index===s.source));}
+    samplePad(pad){
+      const held=pad.buttons.map(b=>!!b?.pressed);
+      const x=Math.abs(pad.axes[0]||0)>.65?Math.sign(pad.axes[0]):0;
+      const y=Math.abs(pad.axes[1]||0)>.65?Math.sign(pad.axes[1]):0;
+      return {held,x,y};
+    }
+    syncPads(pads){
+      this.previous.clear();
+      for(const pad of pads)this.previous.set(pad.index,this.samplePad(pad));
+    }
     poll(pads,onChange,onStart,onStage){
       for(const pad of pads){
-        const held=pad.buttons.map(b=>!!b?.pressed),old=this.previous.get(pad.index)||{};
-        const x=Math.abs(pad.axes[0]||0)>.65?Math.sign(pad.axes[0]):0;
-        const y=Math.abs(pad.axes[1]||0)>.65?Math.sign(pad.axes[1]):0;
-        this.previous.set(pad.index,{held,x,y});
+        const old=this.previous.get(pad.index)||{},state=this.samplePad(pad);
+        const {held,x,y}=state;
+        this.previous.set(pad.index,state);
         const press=i=>held[i]&&!old.held?.[i];
         const dx=press(15)?1:press(14)?-1:x!==old.x?x:0;
         const dy=press(13)?1:press(12)?-1:y!==old.y?y:0;
