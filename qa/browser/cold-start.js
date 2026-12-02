@@ -39,6 +39,10 @@ async function sample(browser,url,build){
         return result;
       };
       const scripts=performance.getEntriesByType('resource').filter(r=>new URL(r.name).pathname.endsWith('.js'));
+      if(candidate){
+        const css=performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname).filter(path=>path.endsWith('.css'));
+        if(css.length!==1 || !css[0].endsWith('/game.css'))throw Error('Expected one startup stylesheet: '+css.join(', '));
+      }
       if(candidate && performance.getEntriesByType('resource').some(r=>new URL(r.name).pathname.endsWith('/fight-fx.png')))
         throw Error('Fight effects downloaded while the player was still on the first menu');
       if(candidate && scripts.some(r=>/\/(score|lesson-guide)\.js$/.test(new URL(r.name).pathname)))throw Error('Optional music and input coaching loaded before first input');

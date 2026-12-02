@@ -24,6 +24,10 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
       const observing=window.matchSample?.known===this && this.dogs[0].contactTime>0 && far;
       const result=frame.call(this,inputs);
       if(window.matchSample?.known===this && this.dogs[2]?.attack?.moveId==='noodleLoopLift')window.sawTilt=true;
+      if(this===window.matchSample?.known && this!==window.firstMatch?.known && window.firstMatch){
+        const seen=window.runbackAttacks??=new Set();
+        for(const f of this.dogs)if(f.attack?.dashAttack)seen.add(f.attack.moveId);
+      }
       if(observing && far.elapsed>elapsed)window.independentHold=true;
       return result;
     };
@@ -173,6 +177,12 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     const tag=await pages[3].evaluate(()=>window.youTag);
     assert(tag && tag.size>=11.9 && tag.left>=0 && tag.right<=tag.width,'Local fighter tag stays legible in the phone shot');
     await pages[3].screenshot({path:'pack-runback-phone.png'});
+    await Promise.all([host.keyboard.down(keys.right),pages[1].keyboard.down(keys.left)]);
+    try{
+      await host.waitForFunction(()=>matchSample.known.dogs[0].run && matchSample.known.dogs[1].run);
+      await Promise.all([host,pages[1]].map(p=>p.keyboard.press(keys.attack)));
+      await Promise.all(pages.map(p=>p.waitForFunction(()=>window.runbackAttacks?.has('fernHurdle') && runbackAttacks.has('otisHeelBrake'))));
+    }finally{await Promise.all([host.keyboard.up(keys.right),pages[1].keyboard.up(keys.left)]);}
     await pages[2].locator('#exit').click();await host.waitForFunction(()=>!document.querySelector('#select').hidden && document.querySelectorAll('#seats li').length===3);
     await pages[1].locator('#leave').click();await host.waitForFunction(()=>document.querySelectorAll('#seats li').length===2);
     await pages[3].locator('#stage').click();
