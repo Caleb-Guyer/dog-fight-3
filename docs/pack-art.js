@@ -101,15 +101,27 @@
       for(const dx of [15,w-25]){r('#324b4e',dx,-13,10,13);r('#68776b',dx-3,-16,16,5);}
       return;
     }
-    const mail=index===2;
+    const mail=index===2,water=mail?57:42;
+    const wake=Math.sin(time*Math.PI/3.6)*(mail?1:-1),stern=wake>0?7:w-7;
+    r('#467378',18,water+2,w-36,3);r('#96b6a9',22,water+5,w-44,2);
+    for(let i=0;i<3;i++){
+      const offset=Math.round((9+i*9)*wake);
+      r('#bed0b9',stern-offset-5,water+1+i*3,10+i*3,2);
+    }
     r('#374a4b',1,0,w-2,14);r('#ffdd96',0,0,w,4);
     if(mail){
       r('#d8bd94',9,8,w-18,27);r('#f5e0ad',14,10,w-28,8);
       for(let dx=22;dx<w-22;dx+=25){
         r('#746a5f',dx,16,16,12);r('#496c6e',dx+2,17,12,9);r('#a8cbc1',dx+4,18,4,5);
       }
-      r('#9b594b',5,35,w-10,12);r('#d88a63',11,38,w-22,4);
-      r('#66494b',16,47,w-32,6);r('#48464b',25,53,w-50,4);
+      // Raised bows and stepped sides give the ferry a waterline below the walkable roof.
+      for(let i=0;i<5;i++){
+        const inset=i*3;r('#704b45',inset,28+i*5,w-inset*2,6);
+        r('#ac624b',inset+3,29+i*5,w-inset*2-6,3);
+      }
+      r('#efba7d',3,29,w-6,3);r('#51474a',20,53,w-40,4);
+      r('#735950',w-38,-16,9,16);r('#9d614f',w-40,-16,13,4);r('#edc8a0',w-38,-9,9,3);
+      r('#676258',10,-14,2,14);r('#cf7855',12,-14,13,4);r('#d99064',12,-10,8,3);
       // A turning paddle wheel sits below the cream passenger windows.
       const mx=Math.floor(w*.58);
       r('#423f43',mx-18,31,36,22);r('#874f45',mx-14,27,28,30);r('#d78a5e',mx-11,32,22,20);
@@ -119,10 +131,16 @@
       }
       r('#ead095',mx-3,39,6,6);
     }else{
-      r('#4b6662',6,9,w-12,26);r('#739087',11,12,w-22,6);
-      for(let dx=16;dx<w-16;dx+=22){r('#354e51',dx,13,3,17);r('#adb298',dx+5,22,3,3);}
-      r('#344e54',14,34,w-28,8);r('#c48d66',19,35,w-38,3);
-      for(const dx of [20,w-39]){r('#444549',dx,13,15,14);r('#7d8980',dx+4,16,7,7);}
+      for(let i=0;i<4;i++){
+        r('#3e5b59',i*4,10+i*8,w-i*8,8);
+        r(i<2?'#64877e':'#466865',i*4+3,12+i*8,w-i*8-6,4);
+      }
+      for(let dx=36;dx<w-34;dx+=26){
+        r('#625349',dx,6,24,17);r('#a8825b',dx+2,7,20,13);
+        r('#cbab79',dx+3,8,18,2);r('#745e4f',dx+7,7,2,13);r('#745e4f',dx+16,7,2,13);
+      }
+      r('#dbad7d',10,28,w-20,3);r('#344e54',16,39,w-32,3);
+      for(const dx of [16,w-30]){r('#354246',dx,15,14,13);r('#789087',dx+4,18,6,6);}
     }
   }
   function stageTicket(canvas,stage,time){

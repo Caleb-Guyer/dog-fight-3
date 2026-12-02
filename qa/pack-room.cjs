@@ -166,6 +166,30 @@ test('four rollback peers carry riders horizontally and agree on a drop between 
     for(const w of [c.known,c.world]){assert.deepEqual(w.terrain,reference.terrain);assert.deepEqual(w.dogs,reference.dogs);}}
   assert.deepEqual(stages.wharf.terrain,DogPack.wharfTerrain(0));
 });
+test('the follow camera keeps both ferry decks in play through a midchannel transfer',()=>{
+  global.DogArt={draw(){}};require('../docs/pack-art.js');
+  for(const [width,height,top,bottom] of [[390,844,49,155],[844,390,58,92],[1280,720,59,70]]){
+    const w=new PackBattle(seats,'wharf',12);let previous;
+    w.dogs.forEach((f,i)=>{
+      const ground=i%2+2,p=w.terrain[ground];
+      Object.assign(f,{ground,x:(p.x1+p.x2)/2+(i<2?-32:32),y:p.y});
+    });
+    for(let n=0;n<448;n++){
+      w.frame(w.dogs.map((_,i)=>!i && n>=94 && n<=108?{...empty,y:1}:empty));
+      const c=DogPack.cameraFrame(w,width,height,n*1000/60,1,bottom,false,top);
+      for(const f of w.dogs){
+        const x=width/2+(f.x-c.x)*c.z,feet=height/2+(f.y-c.y)*c.z;
+        assert(x>=0 && x<=width && feet<=height-bottom && feet-f.stats.height*c.z>=top);
+      }
+      if(previous){
+        assert(Math.hypot(previous.x-c.x,previous.y-c.y)*c.z<2);
+        assert(Math.abs(1-previous.z/c.z)<.01);
+      }
+      previous={...c};
+    }
+  }
+});
+
 test('mixed rooms remove the wharf from votes and random draws then restore it when all peers support it',()=>{
   const r=new PackRoom({lobby(){},start(){},status(){}},seats[0]);
   r.host=true;r.phase='lobby';r.seats=structuredClone(seats);
