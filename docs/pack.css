@@ -17,6 +17,9 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 
 #couch-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 #couch-slots button{display:grid;position:relative;min-width:0;justify-items:center;gap:0;padding:5px 2px;background:#272536;color:var(--paper);border:1px solid #655a66;border-top:4px solid var(--seat)}
+#couch-slots button{grid-template-columns:minmax(0,1fr)}
+#couch-slots button small{justify-self:center;margin:0;white-space:nowrap;font-size:clamp(10px,2.8vw,12px)}
+#couch-slots button strong{font-size:clamp(12px,3.45vw,17px)}
 #couch-slots button:nth-child(1){--seat:#ffd580}#couch-slots button:nth-child(2){--seat:#9ce5ed}#couch-slots button:nth-child(3){--seat:#c8eaa2}#couch-slots button:nth-child(4){--seat:#f3aebb}
 #couch-slots small{justify-self:start;margin-left:4px;font-weight:bold;color:var(--seat)}#couch-slots canvas{width:100%;max-width:78px;image-rendering:pixelated}#couch-slots strong{font:1.2rem Cabinet}#couch-slots span{font-size:.72rem;color:#dbd4c2}#couch-slots [aria-pressed=true]{outline:2px solid var(--seat);outline-offset:-2px}#couch-slots [data-open=true] canvas{height:30px}
 .seat-edit,.couch-rules{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:9px 0}.seat-edit{border:1px solid #655a66;padding:4px 9px 8px}.seat-edit legend{color:var(--gold);padding:0 5px}#couch label input,#couch label select{width:100%;min-width:0;margin:2px 0 0}.couch-rules{grid-template-columns:minmax(64px,1fr) minmax(0,2fr);align-items:end}#couch-start{width:100%;min-height:40px}.pad-hint{font-size:.77rem;color:var(--muted);margin-top:6px}

@@ -146,7 +146,20 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.locator('#couch-pause').click();await p.locator('#back-select').click();
     await p.locator('#couch-format').selectOption('2');await p.locator('#couch-stocks').selectOption('3');
     assert.match(await p.locator('#couch-slots [data-slot="2"]').innerText(),/P3 · Red/);
-    await p.setViewportSize({width:390,height:844});await p.screenshot({path:'pack-team-select-phone.png',fullPage:true});
+    for(const width of [320,390]){
+      await p.setViewportSize({width,height:844});
+      const aligned=await p.locator('#couch-slots button').evaluateAll(cards=>{
+        const bounds=el=>el.getBoundingClientRect();
+        const names=cards.map(c=>bounds(c.querySelector('strong')));
+        return cards.every((c,i)=>{
+          const r=bounds(c),label=bounds(c.querySelector('small')),name=names[i];
+          return label.left>=r.left && label.right<=r.right && name.left>=r.left && name.right<=r.right &&
+            Math.abs(names[0].top-name.top)<1;
+        });
+      });
+      assert(aligned,'Team labels and fighter names must fit their own phone seat at '+width);
+    }
+    await p.screenshot({path:'pack-team-select-phone.png',fullPage:true});
     await p.locator('#couch-start').click();assert.match(await p.locator('#ballot-rule').textContent(),/borrow/);
     await p.locator('[data-vote=viaduct]').click();await p.waitForFunction(()=>fight.teamPartner===2 && fight.matchFrames>2);
     await p.evaluate(()=>{fight.dogs[0].stocks=1;fight.knockouts([fight.dogs[0]]);});
