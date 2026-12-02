@@ -132,5 +132,15 @@
       return ['Try the double block','Stay in the middle and hold Shield as Brisket jumps.'];
     }
   }
-  Object.assign(window.DogPack,{RopeIntercept,RunningAttackDrill,CrossfireDrill});
+  function setBellFinish(world,hold){
+    world.clockFrames=600;
+    const leader=world.dogs[hold?0:1];
+    leader.stocks=2;leader.damage=135;
+    if(!hold){
+      // Start the chase near the right lantern, with the other pair closing from across the span.
+      const [deck]=world.terrain,marks=[deck.x2-300,deck.x2-110,deck.x1+190,deck.x1+520];
+      world.dogs.forEach((dog,i)=>{dog.x=marks[i];dog.face=i===1?-1:1;});
+    }
+  }
+  Object.assign(window.DogPack,{RopeIntercept,RunningAttackDrill,CrossfireDrill,setBellFinish});
 })();

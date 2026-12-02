@@ -6,6 +6,7 @@
       ['Movement','Footwork','footwork', footworkPatterns],
       ['Movement','Wavedash','wave',['back','platform']],
       ['Movement','Platforms','platform',['below','top','hold','ferry','shield-drop','layers']],
+      ['Attack','Match clock','clock',['bell']],
       ['Attack','Ground spacing','poke',['intercept','fern','otis']],
       ['Attack','Combo practice','combo',['example','confirm','throwChase','late','compare','record','defend','mix','tapes','flurry','escapeFlurry','pairs']],
       ['Attack','Aerial spacing','spacing',['approach','retreat','landing','airPower','fastfall','sweet','cancel','footstool','footstoolTech','reverse','wavebounce']],
@@ -24,6 +25,7 @@
       ['Movement','Free practice','',['reset-training','partner-training']],
     ];
     const practiceAliases = {
+      'clock-bell':'four player timed stock match chase protect the lead last ten seconds Sudden Death',
       'poke-fern':'Fern dash attack running Hurdle Kick jump cancel forward aerial Slipstream',
       'poke-otis':'Otis dash attack running shoulder Heel Brake stomp stamp crowd control',
       'poke-intercept':'Noodle Knot Poke Ankle Tap grounded spacing attack rush jab tilt',
@@ -63,7 +65,7 @@
       'wall-ceiling':'ceiling tech under stage recovery Noodle Pip',
       'wall-spring':'late delayed wall tech jump brace stage spike saved recovery',
     };
-    const practiceTitles = {'shield-crossfire':'Cover both sides','poke-fern':'Hurdle Kick into forward air','poke-otis':'Heel Brake on both sides','poke-intercept':'Meet Pip’s rush','edge-crossing':'Guard the crossing','edge-cage':'Hold the cage','ledge-cageExit':'Find the open roof','combo-pairs':'Viaduct double grab','trump-foundry':'Foundry ledge scramble','roll-scout':'Teach the guard your ledge roll','reset-training':'Free training', 'shield-drop':'Punish Brisket’s Belly Drop',
+    const practiceTitles = {'clock-bell':'Beat the bell','shield-crossfire':'Cover both sides','poke-fern':'Hurdle Kick into forward air','poke-otis':'Heel Brake on both sides','poke-intercept':'Meet Pip’s rush','edge-crossing':'Guard the crossing','edge-cage':'Hold the cage','ledge-cageExit':'Find the open roof','combo-pairs':'Viaduct double grab','trump-foundry':'Foundry ledge scramble','roll-scout':'Teach the guard your ledge roll','reset-training':'Free training', 'shield-drop':'Punish Brisket’s Belly Drop',
       'shield-strike':'Parry or roll through a strike', 'shield-grab':'Dodge an incoming grab', 'wall-impact':'Tech a heavy impact'};
     function searchWords(value) {
       return value.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -161,6 +163,7 @@
       const button = e.target.closest('button');
       if (!button) return;
       if(['poke-fern','poke-otis'].includes(button.dataset.exercise)){location.href='./pack.html?rush='+button.dataset.exercise.slice(5);return;}
+      if (button.dataset.exercise==='clock-bell') { location.href='./pack.html?bell';return; }
       if (button.dataset.exercise==='poke-intercept') { location.href='./pack.html?intercept';return; }
       if (button.dataset.exercise==='shield-crossfire') { location.href='./pack.html?crossfire';return; }
       if (button.dataset.exercise==='combo-pairs') { location.href='./pack.html?grabs';return; }

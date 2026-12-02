@@ -12062,11 +12062,14 @@
       }
       return input;
     }
-    clockPositionInput(f,foe,floor){
+    clockPositionInput(f,foe,floor,lead){
+      if(lead===undefined){
+        const points=this.matchCard?.points;
+        lead=points?points[1]-points[0]:f.stocks-foe.stocks;
+      }
       if(!floor || floor.thin || f.attack || f.command || f.shield || f.stun || f.grip || f.charge>=0 ||
         f.jumpSquat || f.floorAction || f.landingLag || this.projectiles.length || this.ball || foe.stockLift ||
         protectionTime(foe) || foe.attack?.projectile)return null;
-      const points=this.matchCard?.points, lead=points?points[1]-points[0]:f.stocks-foe.stocks;
       if(!lead)return null;
       const gap=foe.x-f.x,dir=Math.sign(gap);
       // Inside striking distance, the usual guard, grab and punish decisions take over.

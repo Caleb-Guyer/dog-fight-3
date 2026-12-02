@@ -231,6 +231,26 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.locator('#result[open]').waitFor();await p.locator('#again').click();
     await p.reload();await p.locator('#act').waitFor();assert.equal(await p.locator('#act').textContent(),'Shift complete');
     await p.goto(root+'index.html#training/practice');
+    await p.locator('#practice-query').fill('Beat the bell');await p.locator('[data-exercise=clock-bell]').click();
+    await p.locator('[data-dog=pip]').click();await p.locator('#ledge-role').focus();
+    const changeRole=async button=>{
+      await p.evaluate(b=>Object.assign(window.pads[0].buttons[b],{value:1,pressed:true}),button);
+      await p.waitForFunction(()=>document.querySelector('#ledge-role').value==='hold');
+      await p.evaluate(b=>Object.assign(window.pads[0].buttons[b],{value:0,pressed:false}),button);
+    };
+    await changeRole(15);assert.match(await p.locator('#ledge-brief').innerText(),/You have two stocks/);
+    await p.locator('#ledge-role').selectOption('chase');
+    await p.locator('#ledge-start').click();
+    await p.waitForFunction(()=>document.querySelector('#match-clock').textContent==='0:09');
+    assert.deepEqual(await p.locator('#hud .stock-count').allInnerTexts(),['1♥','2♥','1♥','1♥']);
+    await p.locator('#result[open]').waitFor({timeout:22000});assert.match(await p.locator('#outcome').innerText(),/Time expired/);
+    assert.equal(await p.locator('#standings tbody tr').count(),4);await p.locator('#rematch').click();
+    await p.waitForFunction(()=>document.querySelector('#match-clock').textContent==='0:10');
+    await p.locator('#exit').click();await p.locator('#ledge-role').selectOption('hold');await p.locator('#ledge-start').click();
+    await p.waitForFunction(()=>document.querySelector('#match-clock').textContent==='0:09');
+    assert.deepEqual(await p.locator('#hud .stock-count').allInnerTexts(),['2♥','1♥','1♥','1♥']);
+    await p.screenshot({path:'pack-beat-the-bell.png'});
+    await p.goto(root+'index.html#training/practice');
     await p.locator('#practice-query').fill('Foundry');
     await p.locator('[data-exercise=trump-foundry]').click();
     await p.locator('#ledge-setup').waitFor();await p.locator('[data-dog=pip]').click();

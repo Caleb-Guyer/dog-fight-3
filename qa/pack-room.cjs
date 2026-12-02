@@ -1462,3 +1462,78 @@ test('a room clock change clears stale ready votes for two through four seats an
     r.setMinutes(5);assert.equal(r.minutes,3);r.peers.get(1).stockClock=true;r.publish();assert(r.canClock);assert.equal(sent.at(-1)[8],3);
   }
 });
+
+test('in the last ten seconds the dog chases the stock leader, answers a nearby rival, and holds a safe roof when ahead',()=>{
+  const w=new PackBattle(seats,'viaduct',37,1,0,3),[f,near,leader,other]=w.dogs;
+  [f.x,near.x,leader.x,other.x]=[650,420,1080,1390];
+  leader.stocks=2;
+  const base=w.cpu.bind(w);let opponent;
+  w.cpu=(dt,d,r)=>{opponent=r;return base(dt,d,r);};
+  w.clockFrames=601;w.cpuSeat(0);assert.equal(opponent,near);assert(!w.brains[0].chasedLead);
+  w.clockFrames=600;assert.equal(w.cpuSeat(0).x,1);assert(w.brains[0].chasedLead);
+  near.x=f.x-45;w.cpuSeat(0);assert.equal(opponent,near);
+  near.x=420;leader.stockGuard=.4;w.cpuSeat(0);assert.equal(opponent,near);
+  leader.stockGuard=0;near.stocks=3;assert.equal(w.cpuSeat(0).x,-1);
+  const roof=new PackBattle(seats,'foundry',73,1,0,3),dog=roof.dogs[0];
+  roof.clockFrames=580;dog.stocks=2;
+  const floor=roof.terrain[0];dog.ground=0;dog.x=floor.x1+40;dog.y=floor.y;
+  for(const r of roof.dogs.slice(1)){r.ground=1;r.y=roof.terrain[1].y;r.x=1220;}
+  for(let i=0;i<230;i++){
+    roof.frame([roof.cpuSeat(0),empty,empty,empty]);
+    assert.equal(dog.ground,0);assert(dog.x<floor.x2-25);
+  }
+  assert(roof.brains[0].heldCenter && dog.x>floor.x2-135);
+});
+test('doubles choose the vulnerable opponent by team stocks and change plans after a KO',()=>{
+  const w=new PackBattle(seats,'viaduct',19,1,2,3),[f,near,mate,hurt]=w.dogs;
+  [f.x,near.x,mate.x,hurt.x]=[800,545,1000,1100];w.clockFrames=500;
+  near.stocks=3;hurt.damage=148;mate.stocks=1;
+  assert.equal(w.teamStockLead(f),-2);assert.equal(w.cpuSeat(0).x,1);
+  hurt.damage=0;assert.equal(w.cpuSeat(0).x,-1);
+  mate.stocks=4;assert.equal(w.teamStockLead(f),1);w.cpuSeat(0);assert(w.brains[0].heldCenter);
+  w.knockouts([mate]);assert.equal(w.teamStockLead(f),0);
+  w.brains[0].heldCenter=false;w.brains[0].chasedLead=false;w.cpuSeat(0);
+  assert(!w.brains[0].heldCenter && !w.brains[0].chasedLead);
+});
+test('Beat the bell plays a full regulation finish or earns overtime with a player KO',()=>{
+  require('../docs/pack-spacing.js');
+  const cast=['pip','brisket','clover','noodle'].map(dog=>({dog}));
+  for(const task of ['idle','chase','hold']){
+    const w=new PackBattle(cast,'viaduct',581,1,0,3);
+    DogPack.setBellFinish(w,task==='hold');
+    let overtime=false;
+    for(let n=0;n<4500 && w.end===null;n++){
+      const human=task==='idle'?empty:task==='hold'?{...empty,x:n<14?1:0,shield:n>=14 && n%105<87}:
+        {...empty,x:n<4?1:0,smash:n>=4 && (n-4)%70<28,smashX:1};
+      w.frame([human,...w.dogs.slice(1).map(f=>w.cpuSeat(f.index))]);
+      if(w.suddenDeath)overtime=true;
+    }
+    assert.notEqual(w.end,null);
+    if(task==='chase'){
+      assert(w.stockLosses.some(l=>l.seat===1 && l.by===0 && l.frame<600));assert(overtime);
+    }else{assert.equal(w.end,task==='hold'?0:1);assert.equal(w.endReason,'time');}
+  }
+});
+test('four rollback peers reproduce a CPU chase and agree on the time winner',()=>{
+  const mail=[],ref=new PackBattle(seats,'viaduct',64,1,0,3);
+  const peers=seats.map((_,i)=>new PackRollback(seats,'viaduct',64,i,(n,v)=>{
+    for(let j=0;j<4;j++)if(j!==i)mail.push({at:n+1+(i+j)%4,i,j,n,v});
+  },0,true,0,3));
+  for(const w of [ref,...peers.flatMap(c=>[c.known,c.world])]){
+    w.clockFrames=35;
+    w.dogs.forEach((f,i)=>{f.x=[440,185,1220,1410][i];f.stocks=i===2?2:1;});
+  }
+  const deliver=m=>assert(peers[m.j].receive(m.i,m.n,m.v));
+  for(let n=0;n<35;n++){
+    mail.filter(m=>m.at===n).forEach(deliver);
+    const local=ref.cpuSeat(0);assert.equal(local.x,1);
+    const inputs=[local,empty,empty,empty];
+    ref.frame(inputs.map(v=>DogOnline.unpack(DogOnline.pack(v,true))));
+    peers.forEach((peer,i)=>assert(peer.tick(inputs[i])));
+  }
+  mail.filter(m=>m.at>=35).forEach(deliver);assert.equal(ref.end,2);
+  for(const peer of peers){
+    peer.confirm();assert.equal(peer.confirmed,35);
+    for(const w of [peer.world,peer.known]){assert.deepEqual(w.dogs,ref.dogs);assert.equal(w.endReason,'time');assert.equal(w.end,2);}
+  }
+});
