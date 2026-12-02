@@ -189,8 +189,9 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     assert.equal(await pages[3].locator('#stage-ballot [data-vote]').count(),10);
     await pages[3].locator('[data-vote=random-duel]').click();
     await host.waitForFunction(()=>document.querySelector('#vote-summary').textContent.includes('Random duel stage'));
-    await host.locator('#stage').click();assert.equal(await host.locator('[data-vote=random-duel] .voter-pins').innerText(),'2');
+    await host.locator('#stage').click();assert.equal(await host.locator('[data-vote=random-duel] .voter-pins').innerText(),'P2');
     await host.keyboard.press('Escape');await pages[3].locator('#stage').click();
+    assert.equal(await pages[3].locator('[data-vote=random-duel] .voter-pins').innerText(),'You');
     await pages[3].screenshot({path:'pack-duel-ballot-phone.png'});
     await pages[3].locator('[data-vote=canal]').click();
     await host.waitForFunction(()=>document.querySelector('#vote-summary').textContent.includes('Canal Lock'));
