@@ -147,7 +147,7 @@
     }
     c.now=now;cameras.set(world,c);return c;
   }
-  function scene(ctx,w,h,world,time,seats,flashes,now,markedEdge,localSeats,bottomInset){
+  function scene(ctx,w,h,world,time,seats,flashes,now,markedEdge,localSeats,bottomInset,onlineSeat){
     const stage=world.layout,alive=world.dogs.filter(f=>!f.absent);
     const c=cameraFrame(world,w,h,now,localSeats,bottomInset),z=c.z;
     ctx.imageSmoothingEnabled=false;
@@ -211,8 +211,12 @@
     for(const f of alive){
       ctx.font='bold 15px monospace';ctx.textAlign='center';ctx.fillStyle=ink;
       const name=seats[f.index].name||'P'+(f.index+1),y=f.y-f.stats.height-21-(f.grip?.target===f.index?22:0);
-      const width=Math.ceil(ctx.measureText(name).width)+12;ctx.fillRect(f.x-width/2,y-14,width,19);
-      ctx.fillStyle=['#ffd580','#9ce5ed','#c8eaa2','#f3aebb'][seats[f.index].slot??f.index];ctx.fillText(name,f.x,y);
+      const yours=f.index===onlineSeat && (world.matchFrames<60 || f.stockLift?.ready);
+      const tint=['#ffd580','#9ce5ed','#c8eaa2','#f3aebb'][seats[f.index].slot??f.index];
+      const label=yours?'YOU · '+name:name,width=Math.ceil(ctx.measureText(label).width)+12;
+      ctx.fillStyle=yours?tint:ink;ctx.fillRect(f.x-width/2,y-14,width,19);
+      if(yours){ctx.fillRect(f.x-5,y+5,10,3);ctx.fillRect(f.x-2,y+8,4,3);}
+      ctx.fillStyle=yours?ink:tint;ctx.fillText(label,f.x,y);
     }
     for(const d of world.projectiles)window.DogFightView.drawItem(ctx,d);
     for(const hit of flashes){

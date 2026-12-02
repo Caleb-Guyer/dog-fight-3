@@ -110,3 +110,7 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
   #stage-cards[data-large-only=true] canvas{grid-column:1;grid-row:1 / span 3;align-self:center}
   #stage-cards[data-large-only=true] button:not([data-vote=random])>*:not(canvas){grid-column:2}
 }
+
+#rematch-state{margin-top:12px;color:#564839;font-size:.86rem}
+#result #rematch:not([hidden]) + #again{font:600 .88rem/1.1 ui-monospace,monospace;background:transparent;color:var(--ink);border:2px solid #8a795d}
+#result #rematch[aria-pressed=true]{background:#dfd4b9}

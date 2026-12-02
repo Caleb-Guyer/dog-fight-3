@@ -71,9 +71,9 @@ test('a guest retries its lobby invite once when the data channel drops and igno
   const r=new PackRoom({status(){},lobby(){}},seats[2],makePeer),ticket=r.ticket;
   try{
     r.open('join','ABC234');peers[0].emit('open');const original=r.link;
-    original.emit('data',['welcome',1,8]);original.emit('close');original.emit('error',new Error('old connection'));
+    original.emit('data',['welcome',1,9]);original.emit('close');original.emit('error',new Error('old connection'));
     assert.equal(r.phase,'connecting');assert.equal(r.code,'ABC234');assert.equal(peers.length,2);assert.equal(r.ticket,ticket);
-    peers[1].emit('open');assert.equal(connects,2);r.link.emit('data',['welcome',1,8]);
+    peers[1].emit('open');assert.equal(connects,2);r.link.emit('data',['welcome',1,9]);
     r.link.emit('data',['lobby',seats,'signal',0]);assert.equal(r.phase,'lobby');assert.equal(r.stage,'signal');
   }finally{r.close();}
 });
@@ -682,4 +682,78 @@ test('Noodle’s CPU intercepts a closing rival on either side and yields to shi
     r.vx=-face*310;r.ground=1;assert.equal(w.ropeApproach(f,r,ordinary),ordinary);
     r.ground=0;r.x=f.x+face*64;r.stun=0;assert(w.ropeApproach(f,r,ordinary).quickAttack);
   }
+});
+
+function resultRoom(ids=[0,1,2,3]){
+  const starts=[],lobbies=[],sent=[],inputs=[];
+  const r=new PackRoom({start:(...args)=>starts.push(args),lobby:(_,note)=>lobbies.push(note),
+    input:(...args)=>{inputs.push(args);return true;},status(){}},seats[0]);
+  r.host=true;r.phase='lobby';r.broadcast=m=>sent.push(structuredClone(m));
+  const lineup=ids.map(id=>({...seats[id],vote:'random'}));r.begin(lineup,'foundry',19);
+  return {r,starts,lobbies,sent,inputs};
+}
+test('the same stage runs back only after all connected seats confirm the finish and choose rematch',t=>{
+  t.mock.timers.enable({apis:['setTimeout','Date']});
+  for(const ids of [[0,3],[0,1,3],[0,1,2,3]]){
+    const {r,starts,sent,inputs}=resultRoom(ids);
+    const guest=ids.at(-1);r.message(guest,['finish',19,1]);r.message(guest,['rematch',19,true]);
+    r.message(guest,['frame',19,12,DogOnline.pack({x:1},true)]);assert.equal(inputs.length,1);
+    r.reportFinish(1);for(const id of ids.slice(1,-1))r.message(id,['finish',19,1]);
+    assert.equal(r.phase,'results');assert.equal(r.rematchMask,0);
+    for(const id of ids.slice(0,-1))r.message(id,['rematch',19,true]);
+    const before=sent.length;r.message(0,['rematch',19,true]);assert.equal(sent.length,before);
+    r.toggleRematch();assert(!(r.rematchMask&1));r.message(guest,['rematch',19,true]);
+    r.message(0,['rematch',19,'yes']);r.message(0,['rematch',17,true]);
+    t.mock.timers.tick(15000);assert.equal(starts.length,1);
+    r.toggleRematch();assert.equal(starts.length,2);
+    const [old,next]=starts;assert.deepEqual(next[0],old[0]);assert.equal(next[1],'foundry');assert.notEqual(next[2],old[2]);
+    assert.equal(r.game,2);assert.equal(r.localFinish,null);assert.equal(r.rematchMask,0);
+    r.message(guest,['select',19]);r.message(guest,['rematch',19,true]);r.message(guest,['frame',19,1,DogOnline.pack({})]);
+    assert.equal(starts.length,2);assert.equal(inputs.length,1);assert.equal(r.phase,'fight');
+  }
+});
+test('a guest can take the same room back to fighter select even when its result arrives ahead of the host',()=>{
+  for(const early of [true,false]){
+    const {r,starts,lobbies}=resultRoom([0,2,3]);
+    r.message(2,['select',19]);assert.equal(r.phase,'fight');
+    r.message(3,['finish',19,-1]);r.message(2,['finish',19,-1]);
+    if(!early){r.reportFinish(-1);r.message(0,['rematch',19,true]);r.message(2,['rematch',19,true]);}
+    r.message(3,['select',19]);if(early){assert.equal(r.phase,'fight');r.reportFinish(-1);}
+    assert.equal(starts.length,1);assert.equal(r.phase,'lobby');assert.equal(r.round,null);
+    assert.match(lobbies.at(-1),/Dog 3 returned/);assert.deepEqual(r.seats.map(s=>s.id),[0,2,3]);
+    assert(r.seats.every(s=>!s.ready && s.vote===null));assert.equal(r.rematchMask,0);
+    r.message(2,['rematch',19,true]);assert.equal(starts.length,1);
+  }
+  const {r,lobbies}=resultRoom([0,3]);r.reportFinish(0);r.message(3,['finish',19,1]);
+  assert.equal(r.phase,'lobby');assert.match(lobbies[0],/results differed/);
+});
+test('the guest accepts votes and a new seed only for its own confirmed round and roster',()=>{
+  const {EventEmitter}=require('node:events');const c=new EventEmitter(),sent=[],starts=[];
+  c.open=true;c.send=m=>sent.push(m);
+  const peer={connect:()=>c},r=new PackRoom({status(){},lobby(){},start:(...args)=>starts.push(args),results(){}},seats[3]);
+  r.peer=peer;r.id=3;r.host=false;r.phase='lobby';r.dial(peer,()=>{});
+  const list=[seats[0],seats[3]];
+  c.emit('data',['start',list,'canal',43]);assert.equal(r.stage,'canal');assert.equal(r.seats.length,2);
+  c.emit('data',['results',43,1]);assert.equal(r.phase,'fight');r.reportFinish(0);
+  assert.deepEqual(sent.at(-1),['finish',43,0]);c.emit('data',['results',43,2]);assert.equal(r.phase,'fight');
+  c.emit('data',['results',43,0]);r.toggleRematch();assert.deepEqual(sent.at(-1),['rematch',43,true]);
+  c.emit('data',['results',43,1]);assert.equal(r.pendingRematch,true);c.emit('data',['results',43,8]);assert.equal(r.pendingRematch,null);
+  r.toggleRematch();assert.deepEqual(sent.at(-1),['rematch',43,false]);
+  c.emit('data',['runback',44,45]);assert.equal(starts.length,1);
+  c.emit('data',['results',43,0]);r.toggleRematch();c.emit('data',['runback',43,45]);assert.equal(starts.length,2);
+  assert.equal(starts[1][3],1);assert.equal(starts[1][1],'canal');assert.equal(r.game,2);
+  c.emit('data',['results',43,9]);c.emit('data',['runback',43,45]);assert.equal(r.phase,'fight');assert.equal(starts.length,2);
+});
+test('a delayed peer holds every dog at spawn until the opening is confirmed and early attacks do not carry over',()=>{
+  const keys={...empty,attack:true,x:1,quickAttack:true,tapped:{attack:true}};
+  const cast=seats.slice(0,2),sent=[],c=new PackRollback(cast,'viaduct',713,0,(n,v)=>sent.push(v),8);
+  const start=c.world.dogs.map(f=>[f.x,f.y]);
+  for(let n=0;n<8;n++)assert(c.tick(keys));
+  assert(c.waiting);assert(!c.tick(keys));assert.equal(c.world.matchFrames,0);
+  assert.deepEqual(c.world.dogs.map(f=>[f.x,f.y]),start);assert(sent.every(v=>v.every(x=>x===0)));
+  for(let n=0;n<7;n++)c.receive(1,n,DogOnline.pack(keys,true));c.confirm();assert(c.waiting);
+  assert(!c.tick(empty));c.receive(1,7,DogOnline.pack({},true));c.confirm();assert(!c.waiting);
+  assert(c.tick(empty));c.receive(1,8,DogOnline.pack({},true));c.confirm();
+  assert.equal(c.known.matchFrames,1);assert(c.known.dogs.every(f=>!f.attack && f.damage===0));
+  assert.deepEqual(c.world.dogs,c.known.dogs);
 });

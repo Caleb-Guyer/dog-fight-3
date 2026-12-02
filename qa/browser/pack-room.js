@@ -20,7 +20,8 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     };
     const proto=DogPack.PackRollback.prototype,tick=proto.tick;
     proto.tick=function(...a){
-      if(window.matchSample!==this && this.count===4){
+      if(!window.seededPairs && this.count===4){
+        window.seededPairs=true;
         // Give all four isolated clients the same repeatable starting positions.
         for(const world of [this.world,this.known])for(const [i,f] of world.dogs.entries())
           Object.assign(f,{x:[565,615,1045,1095][i],face:i%2?-1:1,invuln:0,respawning:0,damage:i%2?80:0});
@@ -81,7 +82,7 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     await host.locator('#ready').click();
     for(const p of pages.slice(1))await p.locator('#ready').click();
     assert(await host.locator('#arena').isHidden());await host.locator('#ready').click();
-    for(const p of pages){await p.waitForFunction(()=>window.matchSample?.confirmed>15);
+    for(const p of pages){await p.waitForFunction(()=>window.matchSample?.known.matchFrames>15);
       assert.equal(await p.locator('#hud div').count(),4);assert.equal(await p.evaluate(()=>matchSample.known.layout.id),'signal');}
     const keys=await host.evaluate(()=>FightControls.load(null).keyboard[0]);
     await Promise.all([host,pages[2]].map(p=>p.keyboard.press(keys.grab)));
@@ -130,6 +131,26 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     await pages[2].waitForFunction(()=>matchSample.known.dogs[2].ground>=0 && !matchSample.known.dogs[2].attack);
     await pages[2].keyboard.press(keys.aimUp);
     await Promise.all(pages.map(p=>p.waitForFunction(()=>window.sawTilt)));
+    // Finish the four-player fight with ordinary movement, then vote from the actual scorecards.
+    const runners=pages.slice(1);
+    for(const p of pages)await p.evaluate(()=>{window.firstMatch=matchSample;});
+    await Promise.all(runners.map(p=>p.keyboard.down(keys.right)));
+    try{await Promise.all(pages.map(p=>p.locator('#result[open] #rematch:enabled').waitFor({timeout:55000})));}
+    finally{await Promise.all(runners.map(p=>p.keyboard.up(keys.right)));}
+    const boards=await Promise.all(pages.map(p=>p.locator('#standings tbody').innerText().then(text=>text.replace('You · ',''))));assert(boards.every(b=>b===boards[0]));
+    await pages[3].locator('#rematch').click();await host.getByText('1 of 4 ready to play again',{exact:true}).waitFor();
+    await pages[3].locator('#rematch').click();await host.getByText('0 of 4 ready to play again',{exact:true}).waitFor();
+    for(const p of pages.slice(0,3))await p.locator('#rematch').click();
+    await pages[3].waitForFunction(()=>document.querySelector('#rematch-state').textContent==='Waiting for Tester 4…');
+    await pages[3].screenshot({path:'pack-rematch-phone.png'});
+    await pages[3].locator('#rematch').click();
+    await Promise.all(pages.map(p=>p.waitForFunction(()=>matchSample!==firstMatch && matchSample.known.matchFrames>=2)));
+    for(const p of pages){
+      assert(await p.locator('#result').isHidden());assert.equal(await p.locator('#stage-title').innerText(),'Signal Crossing');
+      assert(await p.evaluate(()=>matchSample.known.dogs.every(f=>f.stocks===3 && f.damage===0) &&
+        matchSample.known.seats.every((s,i)=>s.name===firstMatch.known.seats[i].name && s.dog===firstMatch.known.seats[i].dog)));
+    }
+    await pages[3].screenshot({path:'pack-runback-phone.png'});
     await pages[2].locator('#exit').click();await host.waitForFunction(()=>!document.querySelector('#select').hidden && document.querySelectorAll('#seats li').length===3);
     await pages[1].locator('#leave').click();await host.waitForFunction(()=>document.querySelectorAll('#seats li').length===2);
     await pages[3].locator('#stage').click();
@@ -142,11 +163,17 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     await host.keyboard.down(keys.left);
     try{await Promise.all([host,pages[3]].map(p=>p.locator('#result[open] #standings').waitFor({timeout:65000})));}
     finally{await host.keyboard.up(keys.left);}
-    const results=await Promise.all([host,pages[3]].map(p=>p.locator('#standings tbody').innerText()));
+    const results=await Promise.all([host,pages[3]].map(p=>p.locator('#standings tbody').innerText().then(text=>text.replace('You · ',''))));
     assert.equal(results[0],results[1]);assert.match(results[0],/Tester 4/);
     assert.deepEqual(await host.locator('#standings tbody tr td:last-child').allTextContents(),['0','3']);
-    await host.locator('#again').click();
-    await pages[3].locator('#stage').waitFor();
+    await host.locator('#rematch').click();
+    await pages[3].waitForFunction(()=>document.querySelector('#rematch-state').textContent.includes('Waiting for Tester 4'));
+    await pages[3].locator('#again').click();
+    for(const p of [host,pages[3]]){
+      await p.locator('#stage').waitFor();assert.equal(await p.locator('#address').innerText(),code);
+      assert.equal(await p.locator('#seats li[data-ready=true]').count(),0);
+      assert.match(await p.locator('#status').innerText(),/Tester 4 returned to fighter select/);
+    }
     const p=pages[2];await p.goto(root+'pack.html?story');await p.locator('#take-call').click();
     await p.locator('#film[open]').waitFor();await p.screenshot({path:'pack-story.png'});await p.locator('#roll').click();
     await p.waitForFunction(()=>document.querySelector('#hud').textContent.includes('Clover'));await p.keyboard.press('j');await p.locator('#exit').click();

@@ -3,7 +3,7 @@
   const {roster,onlineStageIds,cleanName}=window.DogPack;
   const {validCode,roomAlphabet,validInput}=window.DogOnline;
   const prefix='dogfight3-pack-1-', quickCodes=['QUCKAA','QUCKAB','QUCKAC','QUCKAD'];
-  const rulesVersion=8;
+  const rulesVersion=9;
   function ballot(seats){
     const pool=onlineStageIds(seats.length),counts=new Map();
     for(const {vote} of seats)if(vote==='random'||pool.includes(vote))counts.set(vote,(counts.get(vote)||0)+1);
@@ -24,18 +24,22 @@
   class PackRoom {
     constructor(events,person,makePeer=id=>new window.Peer(id,{secure:true})){
       this.events=events;this.person=identity(person);this.makePeer=makePeer;
-      this.ticket=crypto.randomUUID();
+      this.ticket=crypto.randomUUID();this.resetResult();this.game=0;
       this.peers=new Map();this.seats=[];this.stage='viaduct';this.phase='idle';this.id=0;
     }
     status(s){this.events.status(s);}
     send(c,msg){if(c?.open){try{c.send(msg);}catch{c.close();}}}
     broadcast(msg){for(const c of this.peers.values())this.send(c,msg);}
     clearWait(){clearTimeout(this.wait);clearTimeout(this.retryTimer);}
+    resetResult(){
+      this.finishes=new Map();this.localFinish=null;this.returnSeat=null;
+      this.rematchMask=0;this.pendingRematch=null;
+    }
     close(){
       this.phase='idle';this.clearWait();clearTimeout(this.clock);clearTimeout(this.signal);
       clearInterval(this.monitor);
       const peer=this.peer;this.peer=null;peer?.destroy();
-      this.peers.clear();this.seats=[];this.deadline=0;this.code='';this.id=0;this.round=null;
+      this.peers.clear();this.resetResult();this.game=0;this.seats=[];this.deadline=0;this.code='';this.id=0;this.round=null;
     }
     open(mode,code='',pool=0,attempt=0,quick=mode==='quick'){
       this.close();
@@ -82,7 +86,7 @@
             const stale=[...this.peers].find(([,link])=>link!==c && link.ticket===m[2]);
             if(stale && this.phase==='lobby'){this.peers.delete(stale[0]);this.seats=this.seats.filter(s=>s.id!==stale[0]);stale[1].close();}
             if(!p || this.phase!=='lobby'||this.seats.length>=4){
-              this.send(c,['busy',this.phase==='fight'?'Match in progress':'Room full']);return;
+              this.send(c,['busy',this.phase==='fight'?'Match in progress':this.phase==='results'?'Players are choosing a rematch':'Room full']);return;
             }
             clearTimeout(ttl);id=[1,2,3].find(i=>!this.seats.some(s=>s.id===i));this.peers.set(id,c);
             c.ticket=m[2];
@@ -94,7 +98,7 @@
         const gone=()=>{clearTimeout(ttl);if(!current())return;
           const id=[...this.peers].find(([,link])=>link===c)?.[0];if(id===undefined)return;
           this.peers.delete(id);this.seats=this.seats.filter(s=>s.id!==id);
-          if(this.phase==='fight')this.back('A player left the fight. The room is still open.');
+          if(this.phase==='fight' || this.phase==='results')this.back('A player left. The room is still open.');
           else{this.resetReady();this.publish();}
         };
         c.on('close',gone);c.on('error',gone);
@@ -142,10 +146,22 @@
             this.clearWait();this.id=m[1];this.phase='lobby';break;
           case 'lobby':
             if(!this.validSeats(m[1])||!onlineStageIds(m[1].length).includes(m[2]))return;
-            this.phase='lobby';this.seats=m[1];this.stage=m[2];this.deadline=m[3]?Date.now()+Math.max(0,Math.min(10000,m[3])):0;
+            this.resetResult();this.round=null;this.phase='lobby';this.seats=m[1];this.stage=m[2];this.deadline=m[3]?Date.now()+Math.max(0,Math.min(10000,m[3])):0;
             this.events.lobby(this,m[4]);break;
           case 'start':if(this.phase==='lobby' && this.validSeats(m[1]) && m[1].length>=2 &&
             onlineStageIds(m[1].length).includes(m[2]) && Number.isSafeInteger(m[3]))this.begin(m[1],m[2],m[3]);break;
+          case 'results':{
+            const mask=m[2];
+            if((this.phase!=='fight' && this.phase!=='results') || this.localFinish===null || m[1]!==this.round ||
+              !Number.isInteger(mask) || mask<0 || mask>15 || (mask & ~this.playerMask()))break;
+            this.phase='results';this.rematchMask=mask;
+            if(this.pendingRematch===!!(mask & (1<<this.id)))this.pendingRematch=null;
+            this.events.results?.();break;
+          }
+          case 'runback':
+            if(this.phase==='results' && m[1]===this.round && Number.isInteger(m[2]) &&
+              m[2]>=0 && m[2]<=0xffffffff && m[2]!==this.round)this.begin(this.seats,this.stage,m[2]);
+            break;
           case 'frame':if(this.phase==='fight' && m[1]===this.round)this.events.input(m[2],m[3],m[4]);break;
         }
       });
@@ -159,6 +175,27 @@
     message(id,m){
       const seat=this.seats.find(s=>s.id===id);
       if(!seat)return;
+      if(m[1]===this.round && (this.phase==='fight' || this.phase==='results')){
+        if(m[0]==='finish' && this.phase==='fight'){
+          if(!this.finishes.has(id) && Number.isInteger(m[2]) && m[2]>=-1 && m[2]<this.seats.length){
+            this.finishes.set(id,m[2]);this.checkFinish();
+          }
+          return;
+        }
+        if(m[0]==='select' && this.finishes.has(id)){
+          this.returnSeat=id;this.checkFinish();return;
+        }
+        if(m[0]==='rematch' && this.phase==='results' && typeof m[2]==='boolean'){
+          const bit=1<<id,mask=m[2]?this.rematchMask|bit:this.rematchMask&~bit;
+          if(mask===this.rematchMask)return;
+          this.rematchMask=mask;
+          if(mask===this.playerMask()){
+            const draw=crypto.getRandomValues(new Uint32Array(1))[0],seed=draw===this.round?(draw+1)>>>0:draw;
+            this.broadcast(['runback',this.round,seed]);this.begin(this.seats,this.stage,seed);
+          }else this.publishResult();
+          return;
+        }
+      }
       if(this.phase==='fight'){
         if(m[0]!=='frame'||m[1]!==this.round||!Number.isSafeInteger(m[2])||!validInput(m[3],true))return;
         const index=this.seats.indexOf(seat);
@@ -186,6 +223,39 @@
         this.publish();
       }
     }
+    playerMask(){return this.seats.reduce((mask,s)=>mask|(1<<s.id),0);}
+    reportFinish(end){
+      if(this.phase!=='fight' || this.localFinish!==null)return;
+      this.localFinish=end;
+      const msg=['finish',this.round,end];
+      if(this.host)this.message(this.id,msg);else this.send(this.link,msg);
+    }
+    checkFinish(){
+      // A guest can reach the confirmed KO before the host receives its last input packet.
+      if(!this.finishes.has(0))return;
+      if(this.returnSeat!==null){
+        const index=this.seats.findIndex(s=>s.id===this.returnSeat);
+        this.back((this.seats[index].name || 'P'+(index+1))+' returned to fighter select.');return;
+      }
+      if(this.finishes.size!==this.seats.length)return;
+      if(new Set(this.finishes.values()).size!==1){this.back('The round results differed. Choose fighters for a fresh match.');return;}
+      this.phase='results';this.publishResult();
+    }
+    publishResult(){
+      this.broadcast(['results',this.round,this.rematchMask]);
+      this.events.results?.();
+    }
+    toggleRematch(){
+      if(this.phase!=='results' || this.pendingRematch!==null)return;
+      const choice=!(this.rematchMask & (1<<this.id)),msg=['rematch',this.round,choice];
+      if(this.host)this.message(this.id,msg);
+      else{this.pendingRematch=choice;this.send(this.link,msg);this.events.results?.();}
+    }
+    fighterSelect(){
+      if(this.localFinish===null || (this.phase!=='fight' && this.phase!=='results'))return;
+      const msg=['select',this.round];
+      if(this.host)this.message(this.id,msg);else this.send(this.link,msg);
+    }
     resetReady(){clearTimeout(this.clock);this.deadline=0;for(const s of this.seats)s.ready=false;}
     publish(note=''){
       const pool=onlineStageIds(this.seats.length);
@@ -207,12 +277,13 @@
       this.stage=resolveStage(this.seats,window.DogFight.seededRandom(seed));
       this.broadcast(['start',this.seats,this.stage,seed]);this.begin(this.seats,this.stage,seed);}
     begin(seats,stage,seed){
-      clearTimeout(this.clock);this.deadline=0;this.phase='fight';this.round=seed;
+      clearTimeout(this.clock);this.deadline=0;this.game=this.phase==='results'?this.game+1:1;
+      this.resetResult();this.seats=seats;this.stage=stage;this.phase='fight';this.round=seed;
       this.events.start(seats,stage,seed,seats.findIndex(s=>s.id===this.id));
     }
     frame(n,v){if(this.phase!=='fight')return;
       if(this.host)this.broadcast(['frame',this.round,0,n,v]);else this.send(this.link,['frame',this.round,n,v]);}
-    back(note=''){if(!this.host)return;this.phase='lobby';this.round=null;for(const s of this.seats)s.vote=null;this.resetReady();this.publish(note);}
+    back(note=''){if(!this.host)return;this.resetResult();this.phase='lobby';this.round=null;for(const s of this.seats)s.vote=null;this.resetReady();this.publish(note);}
   }
   Object.assign(window.DogPack,{PackRoom,ballot,resolveStage});
 })();
