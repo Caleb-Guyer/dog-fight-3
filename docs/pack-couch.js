@@ -23,14 +23,22 @@
     }
     canStart(pads){const active=this.lineup();return active.length>=2&&active.some(s=>s.source!=='cpu')&&!this.missing(active,pads);}
     missing(active,pads){return active.find(s=>s.source.startsWith('pad')&&!pads.some(p=>'pad'+p.index===s.source));}
-    poll(pads,onChange,onStart){
+    poll(pads,onChange,onStart,onStage){
       for(const pad of pads){
         const held=pad.buttons.map(b=>!!b?.pressed),old=this.previous.get(pad.index)||{};
         const x=Math.abs(pad.axes[0]||0)>.65?Math.sign(pad.axes[0]):0;
         const y=Math.abs(pad.axes[1]||0)>.65?Math.sign(pad.axes[1]):0;
         this.previous.set(pad.index,{held,x,y});
         const press=i=>held[i]&&!old.held?.[i];
+        const dx=press(15)?1:press(14)?-1:x!==old.x?x:0;
+        const dy=press(13)?1:press(12)?-1:y!==old.y?y:0;
         let seat=this.seats.find(s=>s.source==='pad'+pad.index);
+        if(onStage){
+          if(!seat)continue;
+          const action=press(1)?'back':press(0)?'choose':dx>0?'ArrowRight':dx<0?'ArrowLeft':dy>0?'ArrowDown':dy<0?'ArrowUp':'';
+          if(action)onStage(action);
+          continue;
+        }
         if(!seat && (press(9)||press(0))){
           seat=this.seats.find(s=>s.untouched&&s.source.startsWith('keys'))||this.seats.find(s=>s.source==='off')||this.seats.find(s=>s.source==='cpu');
           if(seat){this.setSource(seat.slot,'pad'+pad.index);this.edit=seat.slot;onChange();}
@@ -41,8 +49,6 @@
         if(press(1)){seat.ready=false;this.edit=seat.slot;onChange();continue;}
         if(press(0)){seat.ready=true;this.edit=seat.slot;onChange();continue;}
         if(seat.ready)continue;
-        const dx=(press(15)?1:press(14)?-1:x!==old.x?x:0);
-        const dy=(press(13)?1:press(12)?-1:y!==old.y?y:0);
         if(dx||dy){this.choose(kinds[(kinds.indexOf(seat.dog)+(dx||dy*3)+kinds.length)%kinds.length],seat);this.edit=seat.slot;onChange();}
       }
       for(const i of this.previous.keys())if(!pads.some(p=>p.index===i))this.previous.delete(i);
@@ -83,7 +89,7 @@
     el('couch-source').onchange=e=>{table.setSource(table.edit,e.target.value);refresh();};
     el('couch-tag').onchange=e=>{table.current.name=cleanName(e.target.value);saveName(table.edit,table.current.name);refresh();};
     el('couch-start').onclick=()=>{if(table.canStart(readPads()))launch();};
-    return {refresh,poll(pads){if(connected!==pads.map(p=>p.index).join(','))refresh();table.poll(pads,refresh,launch);}};
+    return {refresh,poll(pads,onStage){if(connected!==pads.map(p=>p.index).join(','))refresh();table.poll(pads,refresh,launch,onStage);}};
   }
   Object.assign(window.DogPack,{CouchTable,mountCouch:mount});
 })();

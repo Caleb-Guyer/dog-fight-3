@@ -75,3 +75,15 @@ test('Fern and Otis have distinct forward airs in the duel engine and on every c
     }
   }
 });
+
+test('stage select consumes joined pad edges without changing a fighter or adding an unjoined pad',()=>{
+  const t=new CouchTable(),pads=[0,1].map(index=>({index,axes:[0,0],buttons:Array.from({length:17},()=>({pressed:false}))}));
+  t.setSource(1,'pad1');const before=t.lineup(),actions=[];
+  const poll=()=>t.poll(pads,()=>assert.fail('unexpected roster edit'),()=>assert.fail('unexpected stage skip'),a=>actions.push(a));
+  pads[0].buttons[0].pressed=true;pads[1].buttons[13].pressed=true;poll();poll();
+  pads[1].buttons[13].pressed=false;pads[1].axes[0]=1;poll();poll();
+  pads[1].axes[0]=0;pads[1].buttons[1].pressed=true;poll();
+  pads[1].buttons[1].pressed=false;pads[1].buttons[0].pressed=true;poll();poll();
+  assert.deepEqual(actions,['ArrowDown','ArrowRight','back','choose']);assert.deepEqual(t.lineup(),before);
+  t.poll(pads,()=>assert.fail('held confirmation escaped into fighter select'),()=>assert.fail());
+});

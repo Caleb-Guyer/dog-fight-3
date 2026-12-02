@@ -776,3 +776,14 @@ test('wide camera holds the same composition through launches, stock returns and
     }
   }
 });
+
+test('a held stage confirmation is released separately from every fighter action mapped to A',()=>{
+  const w=new PackBattle(seats,'viaduct',1),f=w.dogs[0],options=packPreferences(null)[0];
+  for(const action of ['attack','jump','special','grab','shield','smash']){
+    const reader=new PackInput(true),map={...padMap,[action]:0};
+    const pad={index:1,id:'Test',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({value:0,pressed:false}))};
+    const sample=(down)=>{pad.buttons[0]={value:Number(down),pressed:down};return reader.read(f,pad,null,map,options);};
+    assert.equal(sample(true)[action],false,action);assert.equal(sample(true)[action],false,action);
+    sample(false);assert.equal(sample(true)[action],true,action);
+  }
+});

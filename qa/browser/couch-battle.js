@@ -28,6 +28,14 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await playDuel('[data-do=cup-start]','fern');
     await p.goto(root);await p.locator('[data-enter-mode=local]').click();await p.locator('#couch-start').waitFor();
     assert.equal(await p.locator('#roster [data-dog]').count(),6);
+    const cards=p.locator('#stage-ballot [data-vote]');
+    await p.locator('#couch-start').click();assert.equal(await cards.count(),9);
+    assert.match(await p.locator('#ballot-rule').textContent(),/2 fighters · 3 stocks/);
+    await p.keyboard.press('ArrowDown');assert.notEqual(await p.evaluate(()=>document.activeElement.dataset.vote),'random');
+    await p.keyboard.press('Escape');assert(await p.locator('#couch-start').evaluate(b=>b===document.activeElement));
+    await p.locator('#couch-start').click();await p.locator('[data-vote=laundry]').click();
+    await p.waitForFunction(()=>!document.querySelector('#arena').hidden && document.querySelector('#stage-title').textContent==='Laundry Line');
+    await p.locator('#couch-pause').click();await p.locator('#back-select').click();
     const selectSlot=i=>p.locator('#couch-slots [data-slot="'+i+'"]').click();
     for(const [i,dog] of ['fern','otis','noodle','clover'].entries()){
       await selectSlot(i);
@@ -42,12 +50,27 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
       })),'Fighter names fit at '+width+' pixels');
     }
     await p.screenshot({path:'pack-couch-select.png'});
-    await p.locator('#couch-stocks').selectOption('1');await p.locator('#couch-stage').selectOption('foundry');
+    await p.locator('#couch-stocks').selectOption('1');
+    const padDown=(index,button,down)=>p.evaluate(([i,b,v])=>{pads[i].buttons[b]={pressed:v,value:Number(v)};},[index,button,down]);
+    async function pulse(index,button){await padDown(index,button,true);await p.waitForTimeout(90);await padDown(index,button,false);await p.waitForTimeout(90);}
+    await pulse(1,9);await p.locator('#stage-ballot[open]').waitFor();
+    assert.equal(await cards.count(),4);
+    assert.match(await p.locator('#ballot-rule').textContent(),/4 fighters · 1 stock/);
+    await pulse(1,13);assert.notEqual(await p.evaluate(()=>document.activeElement.dataset.vote),'random');
+    await pulse(1,1);await p.locator('#stage-ballot').waitFor({state:'hidden'});
+    assert.equal(await p.locator('#couch-slots [aria-pressed=true] strong').textContent(),'Clover');
     await p.evaluate(()=>{
       const proto=DogPack.PackBattle.prototype,frame=proto.frame;
       proto.frame=function(inputs){window.fight=this;window.lastInputs=inputs.map(v=>v.x);return frame.call(this,inputs);};
     });
-    await p.locator('#couch-start').click();await p.waitForFunction(()=>window.fight?.dogs.length===4);
+    await pulse(1,9);await p.locator('[data-vote=random]:focus').waitFor();
+    await p.screenshot({path:'pack-couch-stages.png'});
+    await padDown(1,0,true);
+    await p.waitForFunction(()=>window.fight?.dogs.length===4 && fight.matchFrames>=5);
+    assert(await p.evaluate(()=>!fight.dogs[3].prev.attack && !fight.dogs[3].prev.jump));
+    await padDown(1,0,false);
+    const drawn=await p.locator('#stage-title').innerText();
+    assert(['Lantern Viaduct','Lowbell Foundry','Signal Crossing'].includes(drawn));
     assert.deepEqual(await p.evaluate(()=>fight.dogs.map(f=>[f.skin,f.stocks])),[['fern',1],['otis',1],['noodle',1],['clover',1]]);
     const layout=await p.evaluate(()=>FightControls.load(null).keyboard);
     await p.keyboard.down(layout[0].right);await p.keyboard.down(layout[1].left);
@@ -67,9 +90,9 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
       await p.screenshot({path:'pack-standings-'+width+'.png'});
     }
     await p.locator('#rematch').click();await p.waitForFunction(()=>fight.dogs.every(f=>f.stocks===1));
-    assert(await p.locator('#standings').isHidden());
+    assert(await p.locator('#standings').isHidden());assert.equal(await p.locator('#stage-title').innerText(),drawn);
     await p.locator('#couch-pause').click();await p.locator('#back-select').click();await selectSlot(3);
-    await p.locator('#couch-source').selectOption('cpu');await p.locator('#couch-stocks').selectOption('3');await p.locator('#couch-start').click();
+    await p.locator('#couch-source').selectOption('cpu');await p.locator('#couch-stocks').selectOption('3');await p.locator('#couch-start').click();await p.locator('[data-vote=foundry]').click();
     await p.waitForFunction(()=>fight.seats[3].source==='cpu'&&fight.matchFrames>10);
     await p.evaluate(()=>fight.knockouts(fight.dogs.slice(0,2)));
     await p.waitForFunction(()=>[...document.querySelectorAll('#hud .return-cue')].slice(0,2).every(el=>el.textContent==='Move / jump'));
@@ -173,6 +196,21 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.clock.runFor(700);assert.equal(await p.locator('#winner').innerText(),'At full reach');
     await p.locator('#rematch').click();await waitCue('Center your direction');await p.keyboard.press(keys.attack);
     await p.clock.runFor(700);assert.equal(await p.locator('#winner').innerText(),'Clean jab');
+    // Compare early and buffered inputs from two keyboards at the same opening bell.
+    await p.goto(root+'pack.html?local');
+    await p.clock.install({time:new Date('2030-01-03Z')});await p.clock.pauseAt(new Date('2030-01-03T00:00:05Z'));
+    await p.evaluate(()=>{
+      const frame=DogPack.PackBattle.prototype.frame;
+      DogPack.PackBattle.prototype.frame=function(inputs){
+        window.firstInputs??=structuredClone(inputs);
+        return frame.call(this,inputs);
+      };
+    });
+    await p.locator('#couch-start').click();await p.locator('[data-vote=picnic]').click();
+    await p.clock.runFor(250);await p.keyboard.down(layout[0].attack);await p.clock.runFor(32);await p.keyboard.up(layout[0].attack);
+    await p.clock.runFor(865);await p.keyboard.down(layout[1].jump);await p.clock.runFor(32);await p.keyboard.up(layout[1].jump);
+    await p.clock.runFor(180);
+    assert(await p.evaluate(()=>!firstInputs[0].attack && !firstInputs[0].tapped.attack && firstInputs[1].tapped.jump));
     assert.deepEqual(errors,[]);
     console.log('Verified six regular fighters and four couch inputs, disconnect/resume, results, rematch and CPU substitution.');
   }finally{await browser.close();}

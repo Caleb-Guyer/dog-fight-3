@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fighter select · Dog Fight 3</title><link rel="icon" href="./assets/favicon.png"><link rel="stylesheet" href="./pack.css?v=f9c133077070a6a3">
+<title>Fighter select · Dog Fight 3</title><link rel="icon" href="./assets/favicon.png"><link rel="stylesheet" href="./pack.css?v=a64a2215737dd0cb">
 <script defer src="./runtime/controls.js?v=d68ebb9fa8be70be"></script><script defer src="./runtime/fighters-art.js?v=9272c1d7f88067a2"></script><script defer src="./runtime/engine.js?v=ea33976ce8d917da"></script>
 <script defer src="./runtime/arena-art.js?v=4344ead9d1678257"></script><script defer src="./runtime/render.js?v=b412c8bd04b08c88"></script><script defer src="./vendor/peerjs-1.5.5.min.js"></script><script defer src="./online.js?v=ab84269954e47fa3"></script>
-<script defer src="./pack-battle.js?v=41f30e9f69c9cc4d"></script><script defer src="./pack-grab.js?v=a037a014f8d1fa65"></script><script defer src="./pack-ledge.js?v=75bb1157b8270134"></script><script defer src="./pack-art.js?v=655a2bcedd188f11"></script><script defer src="./pack-room.js?v=fefe7a307eb948f7"></script><script defer src="./pack-couch.js?v=da174f2ac67839ab"></script><script defer src="./pack-spacing.js?v=989eb6282bc90e3a"></script><script defer src="./pack-input.js?v=0d2021f116bdd665"></script><script defer src="./pack-play.js?v=1c4b1eb18fc9ed00"></script></head>
+<script defer src="./pack-battle.js?v=d4efbb9d6a740dad"></script><script defer src="./pack-grab.js?v=a037a014f8d1fa65"></script><script defer src="./pack-ledge.js?v=75bb1157b8270134"></script><script defer src="./pack-art.js?v=655a2bcedd188f11"></script><script defer src="./pack-room.js?v=3b97261187587de6"></script><script defer src="./pack-couch.js?v=14b2674299fd854e"></script><script defer src="./pack-spacing.js?v=989eb6282bc90e3a"></script><script defer src="./pack-input.js?v=e4acdbf1f7ed8130"></script><script defer src="./pack-play.js?v=7211a9be63e6c461"></script></head>
 <body><main id="select">
 <header><a id="home" href="./index.html">‹ Main menu</a><img src="./assets/wordmark.png" alt="Dog Fight 3"></header>
 <div class="bill"><div><p id="mode">Online versus</p><h1 id="heading">Fighter select</h1></div><label class="tag">Player name <input id="tag" maxlength="16" autocomplete="off" placeholder="Player 1"></label></div>
@@ -17,8 +17,8 @@
 <button class="gold" id="ready">Ready</button><button class="quiet" id="leave">Leave room</button></div>
 <section id="couch" hidden><div id="couch-slots" aria-label="Fighter seats"></div>
 <fieldset class="seat-edit"><legend id="couch-edit">P1</legend><label>Controls <select id="couch-source"></select></label><label>Player name <input id="couch-tag" maxlength="16" autocomplete="off"></label></fieldset>
-<div class="couch-rules"><label>Stage <select id="couch-stage"></select></label><label>Stocks <select id="couch-stocks"><option>1</option><option>2</option><option selected>3</option><option>5</option></select></label></div>
-<button id="couch-start" class="gold">Start battle</button><p class="pad-hint">Press Start on a controller to join. Use the D-pad to pick your dog.</p></section>
+<div class="couch-rules"><label>Stocks <select id="couch-stocks"><option>1</option><option>2</option><option selected>3</option><option>5</option></select></label><button id="couch-start" class="gold" aria-haspopup="dialog">Choose stage</button></div>
+<p class="pad-hint">Start to join · D-pad to pick a dog · Start again for stages</p></section>
 <section id="ledge-setup" hidden><label>Exercise <select id="ledge-role"><option value="take">Take the ledge</option><option value="escape">Recover after a bump</option><option value="crossing">Guard the crossing</option></select></label>
 <label>Starting roof <select id="ledge-roof"><option value="0">Left furnace</option><option value="1">Right furnace</option></select></label>
 <p id="ledge-brief"></p><button class="gold" id="ledge-start">Start drill</button></section>

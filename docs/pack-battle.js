@@ -27,7 +27,7 @@
   stages.signal.returnCeilings=stages.signal.terrain.map((p,i)=>i===1 || i===2?p.y-signalTravel:null);
   const duels=Object.fromEntries(Object.entries(window.DogFight.arenas).map(([id,stage])=>[id,{...stage,id}]));
   const stageCatalog={...stages,...duels};
-  const onlineStageIds=count=>Object.keys(count>2?stages:stageCatalog);
+  const stageIdsForPlayers=count=>Object.keys(count>2?stages:stageCatalog);
   function signalTerrain(time){
     const shift=signalTravel*Math.sin(time*Math.PI/3.6);
     return stages.signal.terrain.map((p,i)=>i===1 || i===2?{...p,y:p.y+(i===1?shift:-shift)}:p);
@@ -35,7 +35,7 @@
   const cleanName = value => typeof value==='string' ? value.normalize('NFKC').replace(/[^\p{L}\p{N} ._-]/gu,'').trim().replace(/\s+/g,' ').slice(0,16) : '';
   class PackBattle extends Battle {
     constructor(seats,stage,seed,stocks=3){
-      if(!onlineStageIds(seats.length).includes(stage))throw new RangeError('Stage unavailable for this player count');
+      if(!stageIdsForPlayers(seats.length).includes(stage))throw new RangeError('Stage unavailable for this player count');
       const layout=stage==='signal'?{...stages.signal,terrain:signalTerrain(0)}:stages[stage];
       super({p1:roster[seats[0].dog].base,p2:roster[seats[1].dog].base,mode:'local',stage:layout?'nightmail':stage,layout,
         minutes:0,lesson:0,fetch:false,itemDrops:false},()=>{},seededRandom(seed));
@@ -325,5 +325,5 @@
       this.predicted.set(n,row);this.run(this.world,row,n);this.head++;this.confirm();return true;
     }
   }
-  window.DogPack={roster,stages,stageCatalog,signalTerrain,onlineStageIds,cleanName,PackBattle,PackRollback,idleInput};
+  window.DogPack={roster,stages,stageCatalog,signalTerrain,stageIdsForPlayers,onlineStageIds:stageIdsForPlayers,cleanName,PackBattle,PackRollback,idleInput};
 })();
