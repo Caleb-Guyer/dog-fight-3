@@ -38,6 +38,11 @@
   const validPartner=n=>Number.isInteger(n) && n>=0 && n<=3;
   const teamFor=(partner,index)=>partner?(index===0 || index===partner?'Red':'Blue'):null;
   const cleanName = value => typeof value==='string' ? value.normalize('NFKC').replace(/[^\p{L}\p{N} ._-]/gu,'').trim().replace(/\s+/g,' ').slice(0,16) : '';
+  function seatCoat(seats,index,dog=seats[index]?.dog){
+    let coat=0;
+    for(let i=0;i<index;i++)if(seats[i].source!=='off' && seats[i].dog===dog)coat++;
+    return coat;
+  }
   class PackBattle extends Battle {
     constructor(seats,stage,seed,stocks=3,partner=0,minutes=0){
       if(!stageIdsForPlayers(seats.length).includes(stage))throw new RangeError('Stage unavailable for this player count');
@@ -45,6 +50,7 @@
       super({p1:roster[seats[0].dog].base,p2:roster[seats[1].dog].base,mode:'local',stage:layout?'nightmail':stage,layout,
         minutes:0,lesson:0,fetch:false,itemDrops:false},()=>{},seededRandom(seed));
       this.seats=seats.map(s=>({...s}));
+      this.packCoats=this.seats.map((_,i)=>seatCoat(this.seats,i));
       this.teamPartner=seats.length===4 && validPartner(partner)?partner:0;
       this.crowdHits=seats.length>=3;
       this.heldSeats=0;
@@ -77,7 +83,7 @@
       if(fighters[f.skin].base){f.stats=fighters[f.skin];f.kit=kits[f.skin];}
       f.face=f.x < this.stageWidth/2 ? 1 : -1;
     }
-    coatFor(i){return this.seats?.slice(0,i).filter(s=>s.dog===this.seats[i].dog).length || 0;}
+    coatFor(i){return this.packCoats?.[i] || 0;}
     team(f){return teamFor(this.teamPartner,f.index);}
     opponents(f){return f.absent?[]:this.dogs.filter(r=>r!==f && !r.absent && (!this.teamPartner || this.team(r)!==this.team(f)));}
     donor(f){
@@ -517,5 +523,5 @@
       this.predicted.set(n,row);this.run(this.world,row,n);this.head++;this.confirm();return true;
     }
   }
-  window.DogPack={roster,stockMinutes,validMinutes,teamFor,teamColors,validPartner,stages,stageCatalog,signalTerrain,stageIdsForPlayers,onlineStageIds:stageIdsForPlayers,cleanName,PackBattle,PackRollback,idleInput};
+  window.DogPack={roster,seatCoat,stockMinutes,validMinutes,teamFor,teamColors,validPartner,stages,stageCatalog,signalTerrain,stageIdsForPlayers,onlineStageIds:stageIdsForPlayers,cleanName,PackBattle,PackRollback,idleInput};
 })();

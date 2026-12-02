@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const {roster,cleanName,teamFor,teamColors,validPartner}=window.DogPack;
+  const {roster,seatCoat,cleanName,teamFor,teamColors,validPartner}=window.DogPack;
   const kinds=Object.keys(roster);
   class CouchTable {
     constructor(names=[]){
@@ -93,7 +93,7 @@
         b.setAttribute('aria-pressed',String(s===active));b.dataset.open=String(open);
         name.textContent=open?'Join':roster[s.dog].name;
         role.textContent=open?'Open seat':s.ready?'Ready':label(s.source);
-        c.style.visibility=open?'hidden':'visible';if(!open)thumb(c,s.dog,.77);
+        c.style.visibility=open?'hidden':'visible';if(!open)thumb(c,s.dog,.77,seatCoat(table.seats,s.slot));
       }
       const source=el('couch-source');source.replaceChildren();
       const choices=['keys0','keys1',...pads.map(p=>'pad'+p.index),'cpu','off'];
