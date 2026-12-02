@@ -58,7 +58,13 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     const pages=await Promise.all([0,1,2,3].map(i=>client(i)));
     for(const [i,p] of pages.entries()){await p.locator('#tag').fill('Tester '+(i+1));
       await p.locator('[data-dog='+['fern','otis','noodle','clover'][i]+']').click();}
-    const host=pages[0];await host.locator('#create').click();await host.locator('#address').waitFor();
+    const host=pages[0],camera=host.locator('#camera-mode');
+    await camera.click();assert.equal(await camera.getAttribute('aria-pressed'),'true');
+    assert(await host.evaluate(()=>JSON.parse(localStorage.getItem('dog-fight-3.config')).fixedCamera));
+    await pages[1].emulateMedia({reducedMotion:'reduce'});
+    await pages[1].waitForFunction(()=>document.querySelector('#camera-mode').disabled);
+    assert.match(await pages[1].locator('#camera-mode').textContent(),/Wide/);
+    await host.locator('#create').click();await host.locator('#address').waitFor();
     const code=await host.locator('#address').innerText();assert.match(code,/^[A-Z2-9]{6}$/);
     for(const [index,p] of pages.slice(1).entries()){
       if(index===2){
@@ -80,6 +86,11 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
       assert(await p.locator('[data-vote=signal] .stage-feature').isVisible());
       assert.match(await p.locator('[data-vote=foundry]').innerText(),/furnace gap/i);
       assert(await p.locator('[data-vote=viaduct] small').isHidden());
+      if(i<=1){
+        const tile=p.locator('[data-vote=signal] canvas'),before=await tile.evaluate(c=>c.toDataURL());
+        if(!i)await p.waitForFunction(old=>document.querySelector('[data-vote=signal] canvas').toDataURL()!==old,before);
+        else{await p.waitForTimeout(350);assert.equal(await tile.evaluate(c=>c.toDataURL()),before);}
+      }
       if(i===3)await p.screenshot({path:'pack-stage-ballot-phone.png'});
       await p.locator('[data-vote='+ (i===1?'random':'signal') +']').click();
       await p.waitForFunction(()=>document.querySelector('#stage').textContent.includes('Your vote'));

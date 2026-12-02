@@ -59,20 +59,20 @@
     const z=Math.max(w/bg.width,h/bg.height);
     ctx.drawImage(bg,(w-bg.width*z)/2,(h-bg.height*z)/2,bg.width*z,bg.height*z);
   }
-  function stageTicket(canvas,stage){
-    if(canvas.dataset.stage===stage.name)return;
+  function stageTicket(canvas,stage,time){
+    if(time===undefined && canvas.dataset.stage===stage.name)return;
     canvas.dataset.stage=stage.name;
     const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
     ctx.imageSmoothingEnabled=false;
     if(!stage.length){
       const z=Math.min(w/1120,h/550),left=600-w/z/2,top=285-h/z/2;
       ctx.save();ctx.scale(z,z);ctx.translate(-left,-top);
-      window.ArenaArt.draw(ctx,stage.id,0,{left,top,right:left+w/z,bottom:top+h/z},'original',window.DogFight.platforms(stage.id,0));
+      window.ArenaArt.draw(ctx,stage.id,time??0,{left,top,right:left+w/z,bottom:top+h/z},'original',window.DogFight.platforms(stage.id,time??0));
       ctx.restore();return;
     }
     cover(ctx,backdrop(stage),w,h);
     const z=w/stage.length;
-    const terrain=stage.id==='signal'?window.DogPack.signalTerrain(1.8):stage.terrain;
+    const terrain=stage.id==='signal'?window.DogPack.signalTerrain(time??1.8):stage.terrain;
     const deck=Math.round(h*.74),rise=h/455;
     for(const platform of terrain){
       const x=Math.round(platform.x1*z),y=deck-Math.round((496-platform.y)*rise);
@@ -95,7 +95,13 @@
   }
   const cameras=new WeakMap();
   const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
-  function cameraFrame(world,w,h,now,localSeats=0,bottomInset=0){
+  function cameraFrame(world,w,h,now,localSeats=0,bottomInset=0,fixed=false){
+    const above=Math.min(52,h*.13),below=Math.min(h*.38,Math.max(Math.min(85,h*.17),bottomInset)),usableH=h-above-below;
+    if(fixed){
+      // Frame the complete stage and leave space below both ledges for a recovery.
+      const top=20,bottom=650,z=Math.min(w/world.stageWidth,usableH/(bottom-top));
+      return {x:world.stageWidth/2,y:(top+bottom)/2+(below-above)/(2*z),z};
+    }
     const live=world.dogs.filter(f=>!f.absent),playing=live.filter(f=>!f.stockLift && !f.respawning);
     let c=cameras.get(world);
     const ready=live.filter(f=>(localSeats&(1<<f.index)) && f.stockLift?.ready);
@@ -120,7 +126,6 @@
     }
     const minX=xs.length?Math.min(...xs):left,maxX=xs.length?Math.max(...xs):right;
     const minY=heads.length?Math.min(...heads):270,maxY=feet.length?Math.max(...feet):500;
-    const above=Math.min(52,h*.13),below=Math.min(h*.38,Math.max(Math.min(85,h*.17),bottomInset)),usableH=h-above-below;
     let viewLeft=minX,viewRight=maxX,viewTop=minY,viewBottom=maxY;
     // Ease toward a local player's ready lift. The hard screen limits still protect the ongoing fight.
     for(const f of ready){
@@ -147,9 +152,9 @@
     }
     c.now=now;cameras.set(world,c);return c;
   }
-  function scene(ctx,w,h,world,time,seats,flashes,now,markedEdge,localSeats,bottomInset,onlineSeat){
+  function scene(ctx,w,h,world,time,seats,flashes,now,markedEdge,localSeats,bottomInset,onlineSeat,fixed){
     const stage=world.layout,alive=world.dogs.filter(f=>!f.absent);
-    const c=cameraFrame(world,w,h,now,localSeats,bottomInset),z=c.z;
+    const c=cameraFrame(world,w,h,now,localSeats,bottomInset,fixed),z=c.z;
     ctx.imageSmoothingEnabled=false;
     if(stage)cover(ctx,backdrop(stage),w,h);
     ctx.save();ctx.translate(w/2-c.x*z,h/2-c.y*z);ctx.scale(z,z);
@@ -259,8 +264,9 @@
     ctx.restore();
     for(const f of alive){
       const px=w/2+(f.x-c.x)*z,py=h/2+(f.y-f.stats.height/2-c.y)*z;
-      if(px>=0&&px<=w&&py>=0&&py<=h)continue;
-      const x=clamp(px,26,w-26),y=clamp(py,55,h-58);
+      const bottom=h-Math.min(h*.38,Math.max(40,bottomInset||0));
+      if(px>=0&&px<=w&&py>=0&&py<=bottom)continue;
+      const x=clamp(px,26,w-26),y=clamp(py,55,bottom-18);
       ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(py-y,px-x));
       ctx.fillStyle=ink;ctx.fillRect(-10,-10,20,20);
       ctx.fillStyle=['#ffd580','#9ce5ed','#c8eaa2','#f3aebb'][seats[f.index].slot??f.index];

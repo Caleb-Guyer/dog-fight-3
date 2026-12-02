@@ -757,3 +757,22 @@ test('a delayed peer holds every dog at spawn until the opening is confirmed and
   assert.equal(c.known.matchFrames,1);assert(c.known.dogs.every(f=>!f.attack && f.damage===0));
   assert.deepEqual(c.world.dogs,c.known.dogs);
 });
+
+test('wide camera holds the same composition through launches, stock returns and moving platforms',()=>{
+  global.DogArt={draw(){}};require('../docs/pack-art.js');
+  for(const stage of DogPack.onlineStageIds(2))for(const [width,height,inset] of [[390,844,210],[1100,700,72],[844,390,110]]){
+    const w=new PackBattle(stages[stage]?seats:seats.slice(0,2),stage,14);
+    const shot=()=>DogPack.cameraFrame(w,width,height,0,1,inset,true),first=shot();
+    for(let i=0;i<24;i++){
+      w.frame(w.dogs.map(()=>empty));
+      for(const platform of w.terrain){
+        assert(width/2+(platform.x1-first.x)*first.z>=0);
+        assert(width/2+(platform.x2-first.x)*first.z<=width);
+        assert(height/2+(platform.y-first.y)*first.z<height-inset);
+      }
+      if(i===1)Object.assign(w.dogs[0],{x:50,y:590,ground:-1,vx:-420});
+      if(i===12)w.knockouts([w.dogs[0]]);
+      assert.deepEqual(shot(),first);
+    }
+  }
+});
