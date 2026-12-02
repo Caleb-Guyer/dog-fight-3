@@ -247,7 +247,15 @@ async function lastStockPractice(browser,device='keyboard',entry=root+'#arcade/l
     assert.equal(await action('cup-start').textContent(),'Your opponent · Round 1 Pip Start run');
     if(pad){for(let i=0;i<3;i++)await press(14);}
     else await confirm(page.locator('[data-cup-dog=pip]'));
-    if(device==='keyboard' && !offline)await page.route('**/fighter-entrances.js*',r=>r.abort());
+    let releaseReplayStyles;
+    if(device==='keyboard' && !offline){
+      await page.route('**/fighter-entrances.js*',r=>r.abort());
+      const resultChecked=new Promise(resolve=>{releaseReplayStyles=resolve;});
+      await page.route('**/replays.css*',async route=>{
+        await resultChecked;
+        await route.continue();
+      },{times:1});
+    }
     await page.evaluate(()=>{
       const view=DogFightView.FightView.prototype,draw=view.draw;
       const print=CanvasRenderingContext2D.prototype.fillText;
@@ -285,6 +293,7 @@ async function lastStockPractice(browser,device='keyboard',entry=root+'#arcade/l
     await hold('left',6500);
     await page.getByRole('heading',{name:'Round 1 lost'}).waitFor();
     await checkResult('Your opponent · Round 1 Rematch Noodle');
+    releaseReplayStyles?.();
     assert.equal(await page.locator('.cup-result .winner p').innerText(),'Fell at 125% with an air jump left.');
     if(touch){await page.setViewportSize(landscape);await page.clock.runFor(64);await checkResult('Your opponent · Round 1 Rematch Noodle');}
     if(pad)await press(15);
@@ -317,6 +326,7 @@ async function lastStockPractice(browser,device='keyboard',entry=root+'#arcade/l
     await confirm(action('cup-next'));await page.locator('#dialog').waitFor({state:'hidden'});
     await page.clock.runFor(11000);
     await checkResult('Your opponent · Round 1 Rematch Noodle');
+    releaseReplayStyles?.();
     assert.equal(await page.locator('.cup-result .winner p').innerText(),'Fell below the stage at 132% after Knot Poke.');
     if(pad)await press(15);
     await confirm(action('cup-sheet'));

@@ -225,6 +225,22 @@ dialog[data-view='tournament'] { width:min(790px,calc(100% - 16px)); }
 .cup-bout-name strong { display:block; text-transform:none; font:clamp(25px,3.6vw,48px)/1 var(--pixel); }
 .cup-intent { display:inline-flex; align-items:center; gap:8px; font:clamp(14px,1.6vw,22px)/1 var(--pixel); }
 .cup-intent::after { content:''; flex:none; width:7px; height:7px; border:solid currentColor; border-width:3px 3px 0 0; transform:rotate(45deg); }
+#dialog:has(.cup-result) { width:min(650px,calc(100% - 24px)); }
+.cup-result .winner { align-items:center; gap:clamp(14px,3vw,24px); margin:4px 0 20px; }
+.cup-result .winner h3 { font:clamp(22px,4vw,36px)/1 var(--pixel); margin:0; }
+.cup-result .winner .victory-shot { width:clamp(94px,22vw,152px); }
+.cup-next-bout { min-width:0; }
+.cup-next-bout + .cup-advance { justify-content:flex-end; }
+.cup-advance { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.cup-advance .primary { flex:1 1 155px; min-height:46px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.cup-advance .primary::after { content:''; width:8px; height:8px; border:solid currentColor; border-width:3px 3px 0 0; transform:rotate(45deg); margin-right:4px; }
+.cup-advance .utility { min-height:44px; padding:6px 4px; border:0; background:transparent; box-shadow:none; text-decoration:underline; text-underline-offset:3px; }
+@media(max-height:480px) and (orientation:landscape) {
+  .cup-result:has(.cup-next-bout) { display:grid; grid-template-columns:1fr 1.2fr; align-items:center; gap:6px 12px; }
+  .cup-result:has(.cup-next-bout) .winner { margin:0; }
+  .cup-result .cup-advance { grid-column:1/-1; }
+}
+body:has(#dialog[open] .cup-result) :is(#match .match-top,#hud,#dispatch-hud,#dispatch-orders,#countdown,.topbar,.touch-pad) { visibility:hidden; }
 .cup-stops { list-style: none; padding: 0; margin: 10px 0; border-top: 2px solid var(--ink); }
 .cup-stops li { display: grid; grid-template-columns: 2ch 1fr auto; gap: 8px; align-items: center; padding: 5px; border-bottom: 1px solid #b9ac8c; }
 .cup-stops li[aria-current] { background: #e3cd9c; }
