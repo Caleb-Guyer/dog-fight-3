@@ -85,6 +85,10 @@
         }else{
           for(let j=x+6;j<x+width-5;j+=Math.round(w*.1))ctx.fillRect(j,y,thick,h-y);
         }
+      }else if(stage.id==='viaduct' || stage.id==='foundry' && platform===terrain[4]){
+        ctx.fillStyle=stage.id==='viaduct'?'#c09b6c':'#97796a';
+        const anchor=stage.id==='viaduct'?deck-5:deck-Math.round((496-terrain[2].y)*rise);
+        for(const chain of [x+1,x+width-2])ctx.fillRect(chain,anchor,1,y-anchor);
       }else if(stage.id==='signal' && platform!==terrain[3]){
         ctx.fillStyle=ink;ctx.fillRect(x+width/2-2,y,4,deck-y);
       }
@@ -106,22 +110,40 @@
     let c=cameras.get(world);
     const ready=live.filter(f=>(localSeats&(1<<f.index)) && f.stockLift?.ready);
     if(!playing.length && !ready.length && c?.w===w && c.h===h){c.now=now;return c;}
-    const tracked=playing.length?playing:ready.length?ready:live;
+    // Only give up the shot when an airborne fighter is still in hitstun and about to cross a blast line.
+    // A fighter who can steer back, and the final two fighters, stay in frame.
+    let action=playing;
+    if(playing.length>=3){
+      const bounds=world.blastBounds();
+      const contest=playing.filter(f=>{
+        if(f.ground>=0 || !f.tumble || f.tumble.pending || f.stun<=0)return true;
+        const horizon=Math.min(.24,f.stun);
+        return !(f.x<0 && f.vx<0 && f.x+f.vx*horizon<bounds.left ||
+          f.x>world.stageWidth && f.vx>0 && f.x+f.vx*horizon>bounds.right ||
+          f.y<20 && f.vy<0 && f.y+f.vy*horizon<bounds.top ||
+          f.y>650 && f.vy>0 && f.y+f.vy*horizon>bounds.bottom);
+      });
+      if(contest.length>=2)action=contest;
+    }
+    const tracked=action.length?action:ready.length?ready:live;
     const floor=world.terrain.filter(p=>!p.thin),left=Math.min(...floor.map(p=>p.x1)),right=Math.max(...floor.map(p=>p.x2));
     const xs=tracked.map(f=>clamp(f.x,left-225,right+225));
     const heads=tracked.map(f=>clamp(f.y-f.stats.height-33,-150,635)),feet=tracked.map(f=>clamp(f.y,-95,740));
     // Compose around the landing. A short hop stays within the shot already reserved above the deck.
     let lead=0;
     if(playing.length && floor.length){
-      for(const f of playing){
+      for(const f of action){
         let nearest=floor[0],distance=Infinity;
         for(const p of floor){
           const dx=Math.abs(f.x-clamp(f.x,p.x1,p.x2));
           if(dx<distance){nearest=p;distance=dx;}
         }
+        // Keep a tower duel or a fight in the catch cage composed around its own landing.
+        const support=world.terrain[f.ground] || world.terrain.find(p=>p.thin && f.x>=p.x1 && f.x<=p.x2 && p.y>=f.y && p.y-f.y<145);
+        if(support)nearest=support;
         xs.push(clamp(f.x,nearest.x1+35,nearest.x2-35));
         feet.push(nearest.y+20);heads.push(nearest.y-220);
-        lead+=clamp(f.vx*.16,-75,75)/playing.length;
+        lead+=clamp(f.vx*.16,-75,75)/action.length;
       }
     }
     const minX=xs.length?Math.min(...xs):left,maxX=xs.length?Math.max(...xs):right;
@@ -132,7 +154,7 @@
       viewLeft=Math.min(viewLeft,f.x);viewRight=Math.max(viewRight,f.x);
       viewTop=Math.min(viewTop,f.y-f.stats.height-33);viewBottom=Math.max(viewBottom,f.y+30);
     }
-    const desired=Math.min(w/Math.max(tracked.length>2?765:600,viewRight-viewLeft+230),usableH/Math.max(300,viewBottom-viewTop+110));
+    const desired=Math.min(w/Math.max(tracked.length>2?635:600,viewRight-viewLeft+230),usableH/Math.max(300,viewBottom-viewTop+110));
     const aimX=(viewLeft+viewRight)/2+lead,aimY=(viewTop+viewBottom)/2+(below-above)/(2*desired);
     if(!c || c.w!==w || c.h!==h)c={x:aimX,y:aimY,z:desired,now,w,h,holdUntil:now};
     const dt=clamp((now-c.now)/1000,0,.1),smooth=rate=>1-Math.exp(-dt*rate);
@@ -163,14 +185,41 @@
     }else if(stage.id==='signal'){
       for(const p of world.terrain.slice(1,3)){
         const x=(p.x1+p.x2)/2;
-        ctx.fillStyle=ink;ctx.fillRect(x-6,291,12,205);
-        ctx.fillStyle='#9c9274';ctx.fillRect(x-2,300,3,190);
-        ctx.fillStyle=stage.trim;ctx.fillRect(x-19,285,38,7);
+        ctx.fillStyle=ink;ctx.fillRect(x-6,266,12,230);
+        ctx.fillStyle='#9c9274';ctx.fillRect(x-2,273,3,217);
+        ctx.fillStyle=stage.trim;ctx.fillRect(x-19,260,38,7);
         ctx.fillStyle='#344554';ctx.fillRect(x-12,p.y+10,24,17);
       }
     }
+    if(stage?.id==='viaduct'){
+      const deck=world.terrain[0];
+      for(const [index,lamp] of world.terrain.slice(1).entries()){
+        const side=index?1:-1,lip=side>0?deck.x2:deck.x1,outer=side>0?lamp.x2:lamp.x1;
+        const armY=deck.y-49;
+        ctx.fillStyle=ink;ctx.fillRect(lip-3,armY,6,48);ctx.fillRect(Math.min(lip,outer),armY,Math.abs(lip-outer),5);
+        for(const x of [lamp.x1+4,lamp.x2-5]){
+          ctx.fillStyle='#786b5d';ctx.fillRect(x,armY+5,2,lamp.y-armY-5);
+        }
+        const center=(lamp.x1+lamp.x2)/2;
+        ctx.fillStyle=ink;ctx.fillRect(center-11,lamp.y+9,22,21);
+        ctx.fillStyle='#ffbf61';ctx.fillRect(center-7,lamp.y+13,14,12);
+        ctx.fillStyle='#ffecaa';ctx.fillRect(center-3,lamp.y+15,6,7);
+      }
+    }else if(stage?.id==='foundry'){
+      const cage=world.terrain[4];
+      for(const x of [cage.x1+4,cage.x2-5]){
+        ctx.fillStyle='#7b615e';ctx.fillRect(x,world.terrain[2].y+14,3,cage.y-world.terrain[2].y-14);
+      }
+      ctx.fillStyle='#cc915d';ctx.fillRect(cage.x1,cage.y-24,24,3);ctx.fillRect(cage.x2-24,cage.y-24,24,3);
+      for(const x of [cage.x1,cage.x1+20,cage.x2-24,cage.x2-4])ctx.fillRect(x,cage.y-21,4,21);
+    }
     if(stage?.id==='signal'){
       const bridge=world.terrain[3];
+      const cabin=(bridge.x1+bridge.x2)/2-32;
+      ctx.fillStyle='#344752';ctx.fillRect(cabin,bridge.y-61,64,61);
+      ctx.fillStyle='#263340';ctx.fillRect(cabin-6,bridge.y-66,76,7);
+      ctx.fillStyle='#bfaa7a';ctx.fillRect(cabin+5,bridge.y-54,54,21);
+      ctx.fillStyle='#445361';ctx.fillRect(cabin+30,bridge.y-54,4,21);
       for(const x of [bridge.x1+17,bridge.x2-23]){
         ctx.fillStyle='#384950';ctx.fillRect(x,bridge.y+12,8,world.terrain[0].y-bridge.y-12);
         ctx.fillStyle='#697578';ctx.fillRect(x+2,bridge.y+12,2,world.terrain[0].y-bridge.y-12);

@@ -19,6 +19,7 @@
       Object.assign(guard,{x:this.edge.x+inward*80,y:p.y,ground:roof,face:-inward});
     }
     get cue(){
+      if(this.onCage)return this.role==='escape'?'Jump from the cage to either roof':'Jump from the cage toward the marked ledge';
       if(this.role==='escape')return 'Land on either roof';
       return this.caught?'Get up past the guard':'Drift to the marked ledge';
     }
@@ -32,6 +33,7 @@
       this.frames++;
       if(player.ledge?.index===this.roof && player.ledge.left===this.edge.left)this.caught=true;
       if(player.stocks<1 || player.absent)return 'fall';
+      this.onCage=player.ground===4;
       const landed=world.terrain[player.ground];
       if(landed && !landed.thin && !player.floorAction && !player.stun && !player.tumble &&
           (this.role==='escape' || (this.caught && player.ground===this.roof)))return 'clear';

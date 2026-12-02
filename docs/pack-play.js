@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $=id=>document.getElementById(id);
-  const {roster,stages,stageCatalog,ballot,cleanName,PackRoom,PackBattle,PackRollback,scene}=window.DogPack;
+  const {roster,stages,stageCatalog,ballot,duelDraw,cleanName,PackRoom,PackBattle,PackRollback,scene}=window.DogPack;
   const query=new URLSearchParams(location.search), story=query.has('story'), couch=query.has('local'), ledge=query.has('ledge')&&!story&&!couch, grabs=query.has('grabs')&&!story&&!couch&&!ledge;
   const intercept=query.has('intercept') && !story && !couch && !ledge && !grabs;
   const rush=query.has('rush') && !story && !couch && !ledge && !grabs && !intercept;
@@ -130,16 +130,17 @@
   }
   const ballotDialog=$('stage-ballot');
   const stageFeatures={
-    viaduct:'One flat span · long dash lanes',foundry:'Furnace gap · west loading bay',signal:'Ride the lifts to the high bridge',
+    viaduct:'Long span · lantern baskets',foundry:'Furnace gap · lower catch platform',signal:'Signal tower · counterweight lifts',
     picnic:'Twin platforms',laundry:'Rooftops · moving basket',bandstand:'Three stacked perches',
     nightmail:'Single flat roof',canal:'Traveling ferry'
   };
+  const stageName=id=>id==='random'?'Random stage':id===duelDraw?'Random duel stage':stageCatalog[id]?.name;
   function stageCard(id){
     const b=document.createElement('button'),name=document.createElement('strong'),count=document.createElement('small');
     b.type='button';b.dataset.vote=id;
-    if(id==='random'){
+    if(id==='random' || id===duelDraw){
       const icon=document.createElement('span');icon.className='shuffle-mark';icon.textContent='?';icon.setAttribute('aria-hidden','true');b.append(icon);
-      name.textContent='Random stage';
+      name.textContent=stageName(id);
     }else{
       const art=document.createElement('canvas');art.width=256;art.height=112;art.setAttribute('aria-hidden','true');
       if(id==='signal' || stageCatalog[id].movingPlatform!=null)art.dataset.motionPreview=id;
@@ -160,9 +161,9 @@
   }
   function updateBallot(){
     const me=room.seats.find(s=>s.id===room.id),{pool,counts,leaders}=ballot(room.seats);
-    const title=id=>id==='random'?'Random stage':stageCatalog[id]?.name;
-    $('stage').textContent=me?.ready?'View stage votes':me?.vote?'Your vote · '+title(me.vote):'Vote for a stage';
-    $('vote-summary').textContent=leaders.length>1?'Tied · '+leaders.map(title).join(' / '):leaders.length?'Leading · '+title(leaders[0]):'Random draw unless someone votes';
+    const voted=[...counts.values()].reduce((sum,n)=>sum+n,0);
+    $('stage').textContent=me?.ready?'View stage votes':me?.vote?'Your vote · '+stageName(me.vote):'Vote for a stage';
+    $('vote-summary').textContent=voted+'/'+room.seats.length+' voted · '+(leaders.length>1?'Tied · '+leaders.map(stageName).join(' / '):leaders.length?'Leading · '+stageName(leaders[0]):'Random draw');
     if(ballotDialog.open)renderStageCards(pool,me?.vote,counts,me?.ready);
   }
   function renderStageCards(pool,selection,counts=new Map(),locked=false){
@@ -170,10 +171,11 @@
     if(grid.dataset.pool!==key){
       const previous=document.activeElement?.dataset.vote;
       grid.replaceChildren();grid.dataset.pool=key;grid.dataset.largeOnly=String(pool.every(id=>stages[id]));
-      for(const [label,ids] of [['',['random']],['Duel stages',pool.filter(id=>!stages[id])],['Large stages',pool.filter(id=>stages[id])]]){
+      const draws=!couch && pool.some(id=>!stages[id])?['random',duelDraw]:['random'];
+      for(const [label,ids] of [['',draws],['Duel stages',pool.filter(id=>!stages[id])],['Large stages',pool.filter(id=>stages[id])]]){
         if(!ids.length)continue;
         if(label && grid.dataset.largeOnly!=='true'){const header=document.createElement('h3');header.textContent=label;grid.append(header);}
-        const row=document.createElement('div');row.className='stage-grid';row.append(...ids.map(stageCard));grid.append(row);
+        const row=document.createElement('div');row.className=label?'stage-grid':'stage-grid draws';row.append(...ids.map(stageCard));grid.append(row);
       }
       if(previous)(grid.querySelector('[data-vote="'+previous+'"]')||$('close-ballot')).focus();
     }
@@ -183,7 +185,16 @@
       const count=b.lastElementChild;
       count.hidden=n===0;
       count.textContent=n?(mine?'Your vote · ':'')+n+(n===1?' vote':' votes'):'';
-      if(n)count.title=room.seats.filter(s=>s.vote===id).map(s=>tagFor(s,room.seats.indexOf(s))).join(', ');
+      if(n){
+        const voters=room.seats.filter(s=>s.vote===id);
+        count.title=voters.map(s=>tagFor(s,room.seats.indexOf(s))).join(', ');
+        const pins=document.createElement('span');pins.className='voter-pins';pins.setAttribute('aria-hidden','true');
+        for(const voter of voters){
+          const seat=room.seats.indexOf(voter),pin=document.createElement('i');
+          pin.style.setProperty('--pin',tints[seat]);pin.textContent=String(seat+1);pins.append(pin);
+        }
+        count.append(pins);
+      }
       else count.removeAttribute('title');
     }
   }
@@ -548,7 +559,10 @@
     const bits=(p.buttons[0]?.pressed?1:0)|(p.buttons[1]?.pressed?2:0),dx=p.axes[0]||0,dy=p.axes[1]||0;
     const dir=p.buttons[15]?.pressed||dx>.6?1:p.buttons[14]?.pressed||dx<-.6?-1:p.buttons[13]?.pressed||dy>.6?1:p.buttons[12]?.pressed||dy<-.6?-1:0;
     const buttons=[...(ballotDialog.open?ballotDialog:ended?$('result'):$('select')).querySelectorAll('a,button,input,select')].filter(b=>!b.disabled&&b.getClientRects().length);
-    if(dir && dir!==stick && buttons.length)buttons[(buttons.indexOf(document.activeElement)+dir+buttons.length)%buttons.length].focus();
+    if(ballotDialog.open && dir && dir!==stick){
+      const horizontal=p.buttons[15]?.pressed||p.buttons[14]?.pressed||Math.abs(dx)>.6;
+      moveStageFocus(horizontal?(dir>0?'ArrowRight':'ArrowLeft'):(dir>0?'ArrowDown':'ArrowUp'));
+    }else if(dir && dir!==stick && buttons.length)buttons[(buttons.indexOf(document.activeElement)+dir+buttons.length)%buttons.length].focus();
     if((bits&1)&&!(padMask&1))document.activeElement?.click();
     if((bits&2)&&!(padMask&2)&&!world){if(ballotDialog.open)ballotDialog.close();else if(room.phase!=='idle')$('leave').click();else $('home').click();}
     padMask=bits;stick=dir;

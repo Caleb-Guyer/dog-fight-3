@@ -71,9 +71,9 @@ test('a guest retries its lobby invite once when the data channel drops and igno
   const r=new PackRoom({status(){},lobby(){}},seats[2],makePeer),ticket=r.ticket;
   try{
     r.open('join','ABC234');peers[0].emit('open');const original=r.link;
-    original.emit('data',['welcome',1,10]);original.emit('close');original.emit('error',new Error('old connection'));
+    original.emit('data',['welcome',1,11]);original.emit('close');original.emit('error',new Error('old connection'));
     assert.equal(r.phase,'connecting');assert.equal(r.code,'ABC234');assert.equal(peers.length,2);assert.equal(r.ticket,ticket);
-    peers[1].emit('open');assert.equal(connects,2);r.link.emit('data',['welcome',1,10]);
+    peers[1].emit('open');assert.equal(connects,2);r.link.emit('data',['welcome',1,11]);
     r.link.emit('data',['lobby',seats,'signal',0]);assert.equal(r.phase,'lobby');assert.equal(r.stage,'signal');
   }finally{r.close();}
 });
@@ -220,7 +220,10 @@ test('all six fighters can take the inside ledge or recover after a real bump fr
     assert.equal(outcome,'clear',[dog,role,roof,d.frames].join(' '));
     if(role==='take')assert(d.caught&&events.includes('ledgeTrump'));
   }
-  const w=new PackBattle(seats.slice(0,3),'foundry',581,1),d=new DogPack.FoundryPractice(w,'take',0);
+  const saved=new PackBattle(seats.slice(0,3),'foundry',581,1),cage=new DogPack.FoundryPractice(saved,'take',0);
+  for(let i=0;i<120&&!cage.onCage;i++)assert.equal(cage.step(saved,empty),'');
+  assert(cage.onCage);assert.match(cage.cue,/cage toward the marked ledge/);
+  const w=new PackBattle(seats.slice(0,3),'foundry',581,1),d=new DogPack.FoundryPractice(w,'take',1);
   let outcome='';for(let i=0;i<480&&!outcome;i++)outcome=d.step(w,empty);
   assert.equal(outcome,'fall');
 });
@@ -539,7 +542,9 @@ test('four rollback clients agree on two return lanes, early jump, late drop, an
 });
 
 test('flat dash lanes, a split furnace and a reachable upper signal crossing support different routes',()=>{
-  assert.equal(stages.viaduct.terrain.length,1);
+  const [span,westBasket,eastBasket]=stages.viaduct.terrain;
+  assert(stages.viaduct.terrain.filter(p=>!p.thin).length===1 && span.x2-span.x1>1200);
+  assert(westBasket.x2<span.x1 && eastBasket.x1>span.x2 && westBasket.y>span.y && eastBasket.y>span.y);
   const [west,east,grate,bay]=stages.foundry.terrain;
   assert(west.x2<east.x1 && grate.x1<west.x2 && grate.x2>east.x1);
   assert(bay.thin && bay.x2<west.x2 && bay.y<west.y);
@@ -821,5 +826,67 @@ test('running attack lessons grade actual contacts and reject a missed follow-up
       swung||=attack;jumped||=hop;aired||=air;
     }
     assert.equal(outcome,follow?'clear':kind==='fern'?'late':'miss');
+  }
+});
+
+test('duel-only random draws all five duel maps and clears stale votes when a third player arrives',()=>{
+  const r=new PackRoom({lobby(){},status(){}},seats[0]);r.host=true;r.phase='lobby';r.seats=structuredClone(seats.slice(0,2));
+  r.voteStage('random-duel');r.message(1,['vote','random-duel']);
+  const ids=Object.keys(DogFight.arenas);
+  assert.deepEqual(ids.map((_,i)=>DogPack.resolveStage(r.seats,()=>(i+.5)/ids.length)),ids);
+  r.seats.push({...seats[2]});r.publish();
+  assert(r.seats.every(s=>s.vote===null));r.voteStage('random-duel');assert.equal(r.seats[0].vote,null);
+});
+
+test('players and CPUs can fight their way back from either lantern basket and either side of the catch cage',()=>{
+  for(const [stage,start,end,dir] of [['foundry',4,0,-1],['foundry',4,1,1],['viaduct',1,0,1],['viaduct',2,0,-1]]){
+    for(const dog of Object.keys(roster))for(const cpu of [false,true]){
+      const w=new PackBattle([{dog},{dog:'brisket'}],stage,178),[f,rival]=w.dogs,p=w.terrain[start],q=w.terrain[end];
+      Object.assign(f,{x:(p.x1+p.x2)/2,y:p.y-13,ground:-1,vy:180,face:dir});
+      Object.assign(rival,{x:dir===1?q.x1+180:q.x2-180,y:q.y,ground:end});
+      for(let n=0;n<15 && f.ground<0;n++)w.frame([empty,empty]);
+      assert.equal(f.ground,start);
+      for(let n=0;n<150 && f.ground!==end;n++){
+        w.frame([cpu?w.cpuSeat(0):{...empty,x:dir,jump:n<15 || n>=20 && n<33},empty]);
+        assert.equal(f.stocks,3);
+      }
+      assert.equal(f.ground,end,[stage,dog,start,dir,cpu]);
+    }
+  }
+});
+
+test('the group camera holds the remaining fight through an imminent launch and picks up a playable recovery',()=>{
+  global.DogArt={draw(){}};require('../docs/pack-art.js');
+  for(const [width,height] of [[1200,680],[390,844],[1440,390]])for(const side of [-1,1]){
+    const w=new PackBattle(seats,'viaduct',23),out=w.dogs[3],center=side>0?570:1040;
+    for(const f of w.dogs)f.x=center+f.index*12;
+    const frame=t=>({...DogPack.cameraFrame(w,width,height,t)});
+    const initial=frame(0);
+    Object.assign(out,{x:side>0?w.stageWidth+12:-12,y:420,vx:side*970,ground:-1,stun:.4,tumble:{pending:false}});
+    let shot;for(let i=1;i<=32;i++)shot=frame(i*16);
+    assert(Math.abs(shot.x-initial.x)<32);assert(shot.z>=initial.z*.98);
+    Object.assign(out,{vx:-side*220,stun:0,y:512});
+    shot=frame(544);assert(Math.abs(out.x-shot.x)*shot.z<width*.5);
+    assert(w.dogs.every(f=>Math.abs(f.x-shot.x)*shot.z<width*.5));
+    if((Math.abs(out.x-center)+80)*initial.z>width)assert(shot.z<initial.z);
+  }
+});
+
+test('a fight on the signal cabin is framed around the cabin and its landing',()=>{
+  global.DogArt={draw(){}};require('../docs/pack-art.js');
+  const w=new PackBattle(seats,'signal',38),bridge=w.terrain[3],frame=t=>({...DogPack.cameraFrame(w,1280,680,t)});
+  for(const [i,f] of w.dogs.entries())Object.assign(f,{x:bridge.x1+32*i,y:w.terrain[0].y,ground:0});
+  const base=frame(0);for(const f of w.dogs)Object.assign(f,{y:bridge.y,ground:3});
+  let shot;for(let i=1;i<140;i++)shot=frame(i*16);
+  assert(base.y-shot.y>170);assert(shot.z>=base.z*.95);
+  assert(340+(bridge.y-shot.y)*shot.z<600);
+});
+
+test('each CPU can board either Signal lift and reach a rival on the cabin in a full lift cycle plus approach',()=>{
+  for(const dog of Object.keys(roster))for(const lane of [425,1225]){
+    const w=new PackBattle([{dog},{dog:'pip'}],'signal',83),[f,rival]=w.dogs,bridge=w.terrain[3];
+    f.x=lane;Object.assign(rival,{x:(bridge.x1+bridge.x2)/2,ground:3,y:bridge.y});
+    for(let i=0;i<610 && f.ground!==3;i++)w.frame([w.cpuSeat(0),empty]);
+    assert.equal(f.ground,3,[dog,lane]);assert.equal(f.stocks,3);
   }
 });

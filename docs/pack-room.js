@@ -3,10 +3,15 @@
   const {roster,stageIdsForPlayers,cleanName}=window.DogPack;
   const {validCode,roomAlphabet,validInput}=window.DogOnline;
   const prefix='dogfight3-pack-1-', quickCodes=['QUCKAA','QUCKAB','QUCKAC','QUCKAD'];
-  const rulesVersion=10;
+  const rulesVersion=11;
+  const duelDraw='random-duel';
+  const duelIds=Object.keys(window.DogFight.arenas);
+  function validVote(id,pool){
+    return id==='random' || pool.includes(id) || (id===duelDraw && pool.includes(duelIds[0]));
+  }
   function ballot(seats){
     const pool=stageIdsForPlayers(seats.length),counts=new Map();
-    for(const {vote} of seats)if(vote==='random'||pool.includes(vote))counts.set(vote,(counts.get(vote)||0)+1);
+    for(const {vote} of seats)if(validVote(vote,pool))counts.set(vote,(counts.get(vote)||0)+1);
     const highest=Math.max(0,...counts.values());
     const leaders=[...counts.keys()].filter(id=>counts.get(id)===highest);
     return {pool,counts,leaders};
@@ -15,6 +20,7 @@
     const {pool,leaders}=ballot(seats);
     const pick=list=>list[Math.floor(random()*list.length)];
     const winner=leaders.length?pick(leaders):'random';
+    if(winner===duelDraw)return pick(duelIds);
     return winner==='random'?pick(pool):winner;
   }
   const randomCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>roomAlphabet[n%32]).join('');
@@ -206,7 +212,7 @@
       if(this.phase!=='lobby')return;
       if(m[0]==='vote'){
         const id=m[1];
-        if(seat.ready || seat.vote===id || !(id==='random'||stageIdsForPlayers(this.seats.length).includes(id)))return;
+        if(seat.ready || seat.vote===id || !validVote(id,stageIdsForPlayers(this.seats.length)))return;
         seat.vote=id;this.publish();
       }else if(m[0]==='pick' && identity(m[1])){
         const next=identity(m[1]);
@@ -259,7 +265,7 @@
     resetReady(){clearTimeout(this.clock);this.deadline=0;for(const s of this.seats)s.ready=false;}
     publish(note=''){
       const pool=stageIdsForPlayers(this.seats.length);
-      for(const s of this.seats)if(s.vote!=='random'&&!pool.includes(s.vote))s.vote=null;
+      for(const s of this.seats)if(!validVote(s.vote,pool))s.vote=null;
       if(!pool.includes(this.stage))this.stage=pool[0];
       this.broadcast(['lobby',this.seats,this.stage,this.deadline?Math.max(1,this.deadline-Date.now()):0,note]);
       this.events.lobby(this,note);
@@ -285,5 +291,5 @@
       if(this.host)this.broadcast(['frame',this.round,0,n,v]);else this.send(this.link,['frame',this.round,n,v]);}
     back(note=''){if(!this.host)return;this.resetResult();this.phase='lobby';this.round=null;for(const s of this.seats)s.vote=null;this.resetReady();this.publish(note);}
   }
-  Object.assign(window.DogPack,{PackRoom,ballot,resolveStage});
+  Object.assign(window.DogPack,{PackRoom,ballot,resolveStage,duelDraw});
 })();

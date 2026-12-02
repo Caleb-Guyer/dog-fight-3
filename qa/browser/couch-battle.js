@@ -28,6 +28,23 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await playDuel('[data-do=cup-start]','fern');
     await p.goto(root);await p.locator('[data-enter-mode=local]').click();await p.locator('#couch-start').waitFor();
     assert.equal(await p.locator('#roster [data-dog]').count(),6);
+    const gallery=await p.evaluateHandle(()=>{
+      const board=document.createElement('div');
+      board.style.cssText='position:fixed;inset:0 auto auto 0;z-index:200;background:#211e32;color:#fff0ca;font:15px monospace;padding:6px';
+      for(const stage of Object.values(DogPack.stages)){
+        const caption=document.createElement('div');caption.textContent=stage.name;board.append(caption);
+        const canvas=document.createElement('canvas');canvas.width=650;canvas.height=185;canvas.style.display='block';board.append(canvas);
+        const cast=['fern','otis','noodle','clover'].map(dog=>({dog,name:DogPack.roster[dog].name}));
+        const w=new DogPack.PackBattle(cast,stage.id,42);
+        if(stage.id==='foundry' || stage.id==='signal'){
+          const f=w.dogs[3],slot=stage.id==='foundry'?4:3,deck=w.terrain[slot];
+          Object.assign(f,{ground:slot,x:(deck.x1+deck.x2)/2,y:deck.y});
+        }
+        DogPack.scene(canvas.getContext('2d'),650,185,w,w.time,cast,[],0,null,0,0,null,true);
+      }
+      document.body.append(board);return board;
+    });
+    await gallery.asElement().screenshot({path:'pack-three-arenas.png'});await gallery.evaluate(el=>el.remove());
     const cards=p.locator('#stage-ballot [data-vote]');
     await p.locator('#couch-start').click();assert.equal(await cards.count(),9);
     assert.match(await p.locator('#ballot-rule').textContent(),/2 fighters · 3 stocks/);
