@@ -26,6 +26,34 @@
         r('#a98b61',x+5,181,3,7);r('#647479',x+15,193+(i%3)*4,17,1);
         r('#242b3b',x+6,126,2,11);r('#ffd386',x+5,123,4,4);
       }
+    }else if(stage.id==='wharf'){
+      r('#c6d5bd',0,0,480,230);r('#e2dbb5',0,44,480,30);r('#f1d9ad',0,74,480,34);
+      for(const [x,y] of [[52,23],[173,37],[316,17],[422,43]]){
+        r('#f7e8c7',x,y,43,3);r('#f7e8c7',x+8,y-3,23,3);r('#e9d5b2',x-7,y+3,66,2);
+      }
+      r('#71a3a1',0,108,480,122);r('#559396',0,136,480,94);r('#417f88',0,180,480,50);
+      // A striped harbor light and stepped headland stay legible through the portrait crop.
+      for(let x=0;x<480;x+=4){
+        const coast=99+Math.round(8*Math.sin(x/44)+5*Math.sin(x/17));
+        r('#93aaa0',x,coast,4,117-coast);
+      }
+      for(let i=0;i<11;i++){
+        r('#647f79',254+i*7,108+i,59-i*3,8);
+        r('#849487',252+i*7,107+i,43-i*2,2);
+      }
+      r('#627a76',244,84,25,27);r('#a65f4e',241,82,31,4);r('#bf785d',246,78,18,4);
+      r('#ede2bd',257,49,9,49);r('#e5d5ae',255,75,13,25);
+      r('#b66b54',257,58,9,8);r('#ac6652',255,80,13,8);r('#566e6a',254,46,15,4);
+      r('#425f62',256,38,11,9);r('#ffd898',258,39,7,6);r('#566666',261,39,1,6);
+      r('#905946',254,36,15,3);r('#b7684d',257,33,9,3);r('#556965',261,30,1,4);
+      for(const [x,y,n] of [[44,113,12],[175,123,9],[344,116,14],[226,137,8]]){
+        r('#587e80',x,y,n+4,2);r('#a3866b',x+n-2,y-n-2,1,n+2);
+        for(let j=0;j<n;j+=2)r('#e2d4aa',x+n-j-2,y-n+j,Math.max(1,j),2);
+      }
+      for(let i=0;i<89;i++)r(i%4?'#78a6a1':'#acc4ae',(i*79)%477,124+(i*i*7+i*19)%105,3+i%17,1);
+      for(const [x,y] of [[212,44],[225,50],[300,47],[74,70]]){
+        r('#738780',x,y,3,1);r('#738780',x+3,y+1,2,1);r('#738780',x+5,y,3,1);
+      }
     }else if(signal){
       // Dawn over the marsh. The railway is the only hard horizontal line in the foreground.
       r('#546e83',0,0,480,230);r('#859392',0,63,480,32);r('#c9ab86',0,95,480,31);
@@ -59,6 +87,62 @@
     const z=Math.max(w/bg.width,h/bg.height);
     ctx.drawImage(bg,(w-bg.width*z)/2,(h-bg.height*z)/2,bg.width*z,bg.height*z);
   }
+  function wharfDeck(ctx,p,index,time){
+    const x=p.x1,y=p.y,w=p.x2-x;
+    const r=(color,dx,dy,width,height)=>{ctx.fillStyle=color;ctx.fillRect(x+dx,y+dy,width,height);};
+    if(index<2){
+      for(let dx=16;dx<w-16;dx+=83){
+        r('#3c494c',dx,14,13,192);r('#826f5a',dx+3,22,6,167);
+        for(let j=0;j<8;j++)r('#5b5750',dx+10+j*7,21+j*6,11,8);
+        r('#445453',dx-3,64,19,5);
+      }
+      r('#473f44',0,0,w,24);r('#ffe2a4',0,0,w,5);r('#aa7857',0,6,w,9);
+      for(let dx=14;dx<w-5;dx+=36){r('#97674f',dx,2,2,11);r('#ddaa78',dx-5,17,4,3);}
+      for(const dx of [15,w-25]){r('#324b4e',dx,-13,10,13);r('#68776b',dx-3,-16,16,5);}
+      return;
+    }
+    const mail=index===2,water=mail?57:42;
+    const wake=Math.sin(time*Math.PI/3.6)*(mail?1:-1),stern=wake>0?7:w-7;
+    r('#467378',18,water+2,w-36,3);r('#96b6a9',22,water+5,w-44,2);
+    for(let i=0;i<3;i++){
+      const offset=Math.round((9+i*9)*wake);
+      r('#bed0b9',stern-offset-5,water+1+i*3,10+i*3,2);
+    }
+    r('#374a4b',1,0,w-2,14);r('#ffdd96',0,0,w,4);
+    if(mail){
+      r('#d8bd94',9,8,w-18,27);r('#f5e0ad',14,10,w-28,8);
+      for(let dx=22;dx<w-22;dx+=25){
+        r('#746a5f',dx,16,16,12);r('#496c6e',dx+2,17,12,9);r('#a8cbc1',dx+4,18,4,5);
+      }
+      // Raised bows and stepped sides give the ferry a waterline below the walkable roof.
+      for(let i=0;i<5;i++){
+        const inset=i*3;r('#704b45',inset,28+i*5,w-inset*2,6);
+        r('#ac624b',inset+3,29+i*5,w-inset*2-6,3);
+      }
+      r('#efba7d',3,29,w-6,3);r('#51474a',20,53,w-40,4);
+      r('#735950',w-38,-16,9,16);r('#9d614f',w-40,-16,13,4);r('#edc8a0',w-38,-9,9,3);
+      r('#676258',10,-14,2,14);r('#cf7855',12,-14,13,4);r('#d99064',12,-10,8,3);
+      // A turning paddle wheel sits below the cream passenger windows.
+      const mx=Math.floor(w*.58);
+      r('#423f43',mx-18,31,36,22);r('#874f45',mx-14,27,28,30);r('#d78a5e',mx-11,32,22,20);
+      for(let i=0;i<6;i++){
+        const a=time*2+i*Math.PI/3;
+        r('#70483f',mx+Math.round(Math.cos(a)*10)-2,40+Math.round(Math.sin(a)*9),4,5);
+      }
+      r('#ead095',mx-3,39,6,6);
+    }else{
+      for(let i=0;i<4;i++){
+        r('#3e5b59',i*4,10+i*8,w-i*8,8);
+        r(i<2?'#64877e':'#466865',i*4+3,12+i*8,w-i*8-6,4);
+      }
+      for(let dx=36;dx<w-34;dx+=26){
+        r('#625349',dx,6,24,17);r('#a8825b',dx+2,7,20,13);
+        r('#cbab79',dx+3,8,18,2);r('#745e4f',dx+7,7,2,13);r('#745e4f',dx+16,7,2,13);
+      }
+      r('#dbad7d',10,28,w-20,3);r('#344e54',16,39,w-32,3);
+      for(const dx of [16,w-30]){r('#354246',dx,15,14,13);r('#789087',dx+4,18,6,6);}
+    }
+  }
   function stageTicket(canvas,stage,time){
     if(time===undefined && canvas.dataset.stage===stage.name)return;
     canvas.dataset.stage=stage.name;
@@ -72,6 +156,11 @@
     }
     cover(ctx,backdrop(stage),w,h);
     const z=w/stage.length;
+    if(stage.id==='wharf'){
+      const terrain=window.DogPack.wharfTerrain(time??1.1);
+      ctx.save();ctx.translate(0,h*.72-480*z);ctx.scale(z,z);
+      terrain.forEach((p,i)=>wharfDeck(ctx,p,i,time??1.1));ctx.restore();return;
+    }
     const terrain=stage.id==='signal'?window.DogPack.signalTerrain(time??1.8):stage.terrain;
     const deck=Math.round(h*.74),rise=h/455;
     for(const platform of terrain){
@@ -456,6 +545,7 @@
       for(let x=bridge.x1;x<bridge.x2;x+=29)ctx.fillRect(x,bridge.y-24,3,24);
     }
     if(stage)for(const [i,p] of world.terrain.entries()){
+      if(stage.id==='wharf'){wharfDeck(ctx,p,i,time);continue;}
       const width=p.x2-p.x1,depth=p.thin?14:48;
       ctx.fillStyle=ink;ctx.fillRect(p.x1-3,p.y,width+6,depth+5);ctx.fillStyle=stage.steel;ctx.fillRect(p.x1,p.y+4,width,depth-5);
       ctx.fillStyle=stage.trim;ctx.fillRect(p.x1,p.y,width,4);

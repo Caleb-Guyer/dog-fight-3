@@ -165,7 +165,7 @@
   function stagePreview(){
     const lastCouchStage=couch && window.DogPack.stageIdsForPlayers(table.lineup().length).includes(roundStage)?roundStage:'viaduct';
     const id=grabs||intercept||rush||crossfire||bell||lantern?'viaduct':ledge?'foundry':story?currentAct().stage:couch?lastCouchStage:solo?$('solo-stage').value:room.stage;
-    const lobby=room.phase==='lobby',leaders=lobby?ballot(room.seats).leaders:[];
+    const lobby=room.phase==='lobby',leaders=lobby?ballot(room.seats,room.stagePool()).leaders:[];
     const preview=stageCatalog[lobby?(leaders.length===1?leaders[0]:null):id];
     const ticket=$('stage-ticket');ticket.hidden=!preview;
     if(preview)window.DogPack.stageTicket(ticket,preview);
@@ -173,7 +173,7 @@
   const ballotDialog=$('stage-ballot');
   const stageFeatures={
     viaduct:'Long span · lantern baskets',foundry:'Furnace gap · lower catch platform',signal:'Signal tower · counterweight lifts',
-    picnic:'Twin platforms',laundry:'Rooftops · moving basket',bandstand:'Three stacked perches',
+    wharf:'Open channel · two passing boats',picnic:'Twin platforms',laundry:'Rooftops · moving basket',bandstand:'Three stacked perches',
     nightmail:'Single flat roof',canal:'Traveling ferry'
   };
   const stageName=id=>id==='random'?'Random stage':id===duelDraw?'Random duel stage':stageCatalog[id]?.name;
@@ -185,7 +185,7 @@
       name.textContent=stageName(id);
     }else{
       const art=document.createElement('canvas');art.width=256;art.height=112;art.setAttribute('aria-hidden','true');
-      if(id==='signal' || stageCatalog[id].movingPlatform!=null)art.dataset.motionPreview=id;
+      if(id==='wharf' || id==='signal' || stageCatalog[id].movingPlatform!=null)art.dataset.motionPreview=id;
       window.DogPack.stageTicket(art,stageCatalog[id]);b.append(art);
       name.textContent=stageCatalog[id].name;b.title=stageCatalog[id].description;
     }
@@ -202,7 +202,7 @@
     return b;
   }
   function updateBallot(){
-    const me=room.seats.find(s=>s.id===room.id),{pool,counts,leaders}=ballot(room.seats);
+    const me=room.seats.find(s=>s.id===room.id),{pool,counts,leaders}=ballot(room.seats,room.stagePool());
     const voted=[...counts.values()].reduce((sum,n)=>sum+n,0);
     $('stage').textContent=me?.ready?'View stage votes':me?.vote?'Your vote · '+stageName(me.vote):'Vote for a stage';
     $('vote-summary').textContent=voted+'/'+room.seats.length+' voted · '+(leaders.length>1?'Tied · '+leaders.map(stageName).join(' / '):leaders.length?'Leading · '+stageName(leaders[0]):'Random draw');
@@ -367,6 +367,7 @@
     $('roster').append(b);$('rival').add(new Option(d.name,id));
   }
   for(const [id,s] of Object.entries(stages))$('solo-stage').add(new Option(s.name,id));
+  if(solo && stages[query.get('stage')])$('solo-stage').value=query.get('stage');
   if(solo){
     $('mode').textContent=story?'Side story · The Last Dispatch':'Solo fight';
     $('heading').textContent=story?'Lantern shift':'Fighter select';
@@ -669,7 +670,7 @@
     if(!ended || !net)return;
     const voting=room.phase==='results',button=$('rematch'),note=$('rematch-state');
     const mine=!!(room.rematchMask & (1<<room.id)),chosen=room.pendingRematch ?? mine;
-    const voters=room.nextBallotSeats(),{pool,counts,leaders}=ballot(voters);
+    const voters=room.nextBallotSeats(),{pool,counts,leaders}=ballot(voters,room.stagePool());
     button.disabled=!voting || room.sendingVote;button.setAttribute('aria-busy',String(room.pendingRematch!==null || room.sendingVote));
     button.textContent=leaders.length?(chosen?'Cancel ready':'Ready'):(chosen?'Cancel rematch':'Rematch');button.setAttribute('aria-pressed',String(chosen));
     const waiting=seats.filter(s=>!(room.rematchMask & (1<<s.id)));
