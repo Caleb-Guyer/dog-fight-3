@@ -111,6 +111,17 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
       document.querySelector('#hud .return-cue').textContent==='Protected')));
     await Promise.all(pages.map(p=>p.waitForFunction(()=>matchSample.known.dogs[0].stockGuard===0 &&
       document.querySelector('#hud .return-cue').hidden)));
+    for(const width of [320,390]){
+      const phone=pages[3];await phone.setViewportSize({width,height:844});
+      const fits=await phone.locator('#hud>div').evaluateAll(tiles=>tiles.every(tile=>{
+        const el=tile.querySelector('strong'),[damage,stock]=el.children,prior=[damage.textContent,stock.textContent];
+        damage.textContent='999%';stock.textContent='5♥';
+        const a=damage.getBoundingClientRect(),b=stock.getBoundingClientRect(),r=tile.getBoundingClientRect();
+        damage.textContent=prior[0];stock.textContent=prior[1];
+        return a.left>=r.left && a.right<=b.left && b.right<=r.right+.5 && b.top<a.bottom;
+      }));
+      assert(fits,'Four stock counters fit at '+width+' pixels');
+    }
     await pages[2].locator('#exit').click();await host.waitForFunction(()=>!document.querySelector('#select').hidden && document.querySelectorAll('#seats li').length===3);
     await pages[1].locator('#leave').click();await host.waitForFunction(()=>document.querySelectorAll('#seats li').length===2);
     await pages[3].locator('#stage').click();

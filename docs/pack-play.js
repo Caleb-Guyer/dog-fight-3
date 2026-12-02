@@ -303,6 +303,8 @@
     $('touch').hidden=(couch&&!seats.some(s=>s.source==='keys0'))||!matchMedia('(pointer:coarse)').matches;
     $('stage-title').textContent=stageCatalog[stage].name;$('call').textContent=network?'': 'Ready?';$('hud').replaceChildren();
     for(const [i,s] of seats.entries()){const tile=document.createElement('div'),name=document.createElement('b'),score=document.createElement('strong');
+      const damage=document.createElement('span'),stock=document.createElement('span');
+      stock.className='stock-count';score.append(damage,stock);
       const cue=document.createElement('small');cue.className='return-cue';cue.hidden=true;
       if(localSeats&(1<<i))cue.setAttribute('aria-live','polite');
       name.textContent=tagFor(s,i)+' · '+roster[s.dog].name;tile.style.setProperty('--tint',tints[s.slot??i]);tile.append(name,cue,score);$('hud').append(tile);}
@@ -414,9 +416,13 @@
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     while(flashes.length && now-flashes[0].at>145)flashes.shift();
     scene(ctx,w,h,world,world.time,seats,flashes,now,exercise?.edge,localSeats);
-    world.dogs.forEach((f,i)=>{const score=f.absent?'OUT':Math.round(f.damage)+'% · '+f.stocks+'♥';
+    world.dogs.forEach((f,i)=>{
       const tile=$('hud').children[i],el=tile.lastChild;
-      if(el.textContent!==score)el.textContent=score;
+      const damage=f.absent?'OUT':Math.round(f.damage)+'%',stock=f.absent?'':f.stocks+'♥';
+      if(el.firstChild.textContent!==damage)el.firstChild.textContent=damage;
+      if(el.lastChild.textContent!==stock){
+        el.lastChild.textContent=stock;el.lastChild.setAttribute('aria-label',f.stocks===1?'1 stock':f.stocks+' stocks');
+      }
       const cue=el.previousElementSibling;
       const status=f.absent?'':f.stockLift?f.stockLift.ready?(localSeats&(1<<i)?'Move / jump':'On lift'):'Returning':f.stockGuard>0?'Protected':'';
       if(cue.textContent!==status){cue.textContent=status;cue.hidden=!status;}
