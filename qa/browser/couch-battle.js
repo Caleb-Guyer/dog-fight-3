@@ -175,6 +175,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     });
     await p.locator('#ledge-start').click();await p.locator('#result[open]').waitFor();
     assert.equal(await p.locator('#winner').innerText(),'Brisket got through');
+    assert.equal(await p.locator('#hud b').nth(1).innerText(),'Brisket');
     await p.locator('#rematch').click();await p.keyboard.down(keys.up);
     try{
       await p.waitForFunction(()=>cageTrial.frames>=28 && cageTrial.frames<40);

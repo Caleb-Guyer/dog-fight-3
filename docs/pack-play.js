@@ -109,6 +109,10 @@
   }
   const tints=['#ffd580','#9ce5ed','#c8eaa2','#f3aebb'];
   const tagFor=(s,i)=>s.name||'P'+(i+1);
+  function fighterLabel(seat,index){
+    const tag=tagFor(seat,index),name=roster[seat.dog].name;
+    return tag===name?name:tag+' · '+name;
+  }
   function thumb(canvas,kind,scale,time=0){
     const c=canvas.getContext('2d');c.clearRect(0,0,canvas.width,canvas.height);c.imageSmoothingEnabled=false;
     window.DogArt.draw(c,kind,canvas.width*.5,canvas.height*.93,{scale,face:1,time,pose:'idle'});
@@ -249,7 +253,7 @@
         const li=document.createElement('li'),label=document.createElement('span'),state=document.createElement('small'),mug=document.createElement('canvas');
         mug.width=64;mug.height=48;mug.setAttribute('aria-hidden','true');thumb(mug,s.dog,.57);
         li.style.setProperty('--tint',tints[i]);li.dataset.ready=String(s.ready);
-        label.textContent=tagFor(s,i)+' · '+roster[s.dog].name;state.textContent=(s.id===room.id?'You · ':'')+(s.ready?'Ready':s.id===0?'Host':'Picking');
+        label.textContent=fighterLabel(s,i);state.textContent=(s.id===room.id?'You · ':'')+(s.ready?'Ready':s.id===0?'Host':'Picking');
         li.append(mug,label,state);$('seats').append(li);
       }
       $('address').textContent=room.code;updateBallot();
@@ -458,7 +462,7 @@
       stock.className='stock-count';score.append(damage,stock);
       const cue=document.createElement('small');cue.className='return-cue';cue.hidden=true;
       if(localSeats&(1<<i))cue.setAttribute('aria-live','polite');
-      name.textContent=tagFor(s,i)+' · '+roster[s.dog].name;tile.style.setProperty('--tint',tints[s.slot??i]);tile.append(name,cue,score);$('hud').append(tile);}
+      name.textContent=fighterLabel(s,i);tile.style.setProperty('--tint',tints[s.slot??i]);tile.append(name,cue,score);$('hud').append(tile);}
     document.activeElement?.blur();
   }
   function showStandings(battle){
@@ -471,7 +475,11 @@
       const fighter=row.insertCell(),portrait=document.createElement('canvas'),label=document.createElement('span');
       portrait.width=50;portrait.height=40;portrait.setAttribute('aria-hidden','true');thumb(portrait,s.dog,.48);
       label.textContent=tagFor(s,seat);
-      const name=document.createElement('small');name.textContent=(net && seat===mine?'You · ':'')+roster[s.dog].name;label.append(name);
+      const dog=roster[s.dog].name,yours=net && seat===mine;
+      if(dog!==tagFor(s,seat) || yours){
+        const name=document.createElement('small');
+        name.textContent=dog===tagFor(s,seat)?'You':(yours?'You · ':'')+dog;label.append(name);
+      }
       const entry=document.createElement('div');entry.append(portrait,label);fighter.append(entry);
       row.insertCell().textContent=kos;row.insertCell().textContent=selfKOs;row.dataset.first=String(place===1);
     }
