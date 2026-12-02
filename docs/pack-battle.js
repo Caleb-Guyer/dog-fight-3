@@ -54,6 +54,28 @@
     }
     coatFor(i){return this.seats?.slice(0,i).filter(s=>s.dog===this.seats[i].dog).length || 0;}
     opponents(f){return f.absent?[]:this.dogs.filter(r=>r!==f && !r.absent);}
+    resolveLedgeClaims(){
+      if(this.dogs.length===2 || this.ledgeClaims.length===1)return super.resolveLedgeClaims();
+      const contests=new Map(),seen=new Set();
+      for(const {f,edge} of this.ledgeClaims){
+        if(seen.has(f))continue;
+        seen.add(f);
+        const key=edge.index*2+Number(edge.left);
+        if(!contests.has(key))contests.set(key,{edge,dogs:[]});
+        contests.get(key).dogs.push(f);
+      }
+      this.ledgeClaims.length=0;
+      for(const {edge,dogs} of contests.values()){
+        const winner=dogs.length===1?dogs[0]:dogs[Math.floor(this.random()*dogs.length)];
+        this.hangLedge(winner,edge);
+        for(const other of dogs){
+          if(other===winner)continue;
+          // Only a real catch restores jumps and air dodges. A missed tether lets go of its anchor.
+          other.ledgeLock=Math.max(other.ledgeLock,10/60);
+          if(other.attack?.lip || other.attack?.anchor)other.attack=null;
+        }
+      }
+    }
     separateGroundedFighters(){
       for(let i=0;i<this.dogs.length;i++)for(let j=i+1;j<this.dogs.length;j++){
         if(!this.dogs[i].absent && !this.dogs[j].absent)super.separateGroundedFighters(this.dogs[i],this.dogs[j]);
