@@ -97,6 +97,18 @@
       ctx.fillStyle=stage.steel;ctx.fillRect(x,y+2,width,platform.thin?2:thick);
     }
   }
+  function lowerShelf(f,terrain){
+    if(f.ground>=0 || f.ledge)return null;
+    let deck=null,nearest=Infinity;
+    for(const p of terrain){
+      if(p.thin)continue;
+      const dx=Math.max(p.x1-f.x,f.x-p.x2,0);
+      if(!dx)return null;
+      if(dx<nearest){deck=p;nearest=dx;}
+    }
+    return deck && terrain.find(p=>p.thin && p.y>deck.y+8 && f.y>=p.y-170 && f.y<=p.y+100 &&
+      Math.max(p.x1-f.x,f.x-p.x2,0)<=Math.min(145,nearest)) || null;
+  }
   const cameras=new WeakMap();
   const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
   function cameraFrame(world,w,h,now,localSeats=0,bottomInset=0,fixed=false,topInset=0,opening=false){
@@ -142,7 +154,7 @@
           if(dx<distance){nearest=p;distance=dx;}
         }
         // Keep a tower duel or a fight in the catch cage composed around its own landing.
-        const support=world.terrain[f.ground] || world.terrain.find(p=>p.thin && f.x>=p.x1 && f.x<=p.x2 && p.y>=f.y && p.y-f.y<145);
+        const support=world.terrain[f.ground] || lowerShelf(f,world.terrain) || world.terrain.find(p=>p.thin && f.x>=p.x1 && f.x<=p.x2 && p.y>=f.y && p.y-f.y<145);
         if(support)nearest=support;
         xs.push(clamp(f.x,nearest.x1+35,nearest.x2-35));
         feet.push(nearest.y+20);heads.push(nearest.y-220);
@@ -242,7 +254,67 @@
     return markers;
   }
 
-  function scene(ctx,w,h,world,time,seats,flashes,now,markedEdge,localSeats,bottomInset,onlineSeat,fixed,topInset=0,opening=false){
+  const seatDigits=['010110010010111','110001010100111','110001010001110','101101111001001'];
+  function radarMarkers(ctx,active,X,Y,bounds,group){
+    const dots=[];
+    // Reserve the true location for the local online dog. Nudge nearby numbers apart
+    // and connect them to their actual coordinates so a corner scramble still reads.
+    const ordered=active.slice().sort((a,b)=>Number(b.index===group.mine)-Number(a.index===group.mine));
+    for(const f of ordered){
+      const x=X(f.x),y=Y(f.y)-2;
+      const cx=clamp(x,bounds.left+5,bounds.right-5),cy=clamp(y,bounds.top+6,bounds.bottom-6);
+      let dot;
+      for(const [dx,dy] of [[0,0],[10,0],[-10,0],[0,-11],[0,11],[10,-11],[-10,-11],[10,11],[-10,11],[20,0],[-20,0]]){
+        const px=clamp(cx+dx,bounds.left+5,bounds.right-5),py=clamp(cy+dy,bounds.top+6,bounds.bottom-6);
+        if(dots.every(d=>Math.abs(d.px-px)>=10 || Math.abs(d.py-py)>=11)){dot={px,py};break;}
+      }
+      dot??={px:cx,py:cy};
+      dots.push({...dot,f,x,y});
+      ctx.strokeStyle=group.colors[f.index];ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(X(f.x-f.vx*.085),Y(f.y-f.vy*.085)-2);ctx.lineTo(x,y);ctx.stroke();
+      if(dot.px!==x || dot.py!==y){
+        ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(dot.px,dot.py);ctx.stroke();
+      }
+    }
+    for(const {px,py,f} of dots){
+      ctx.fillStyle=f.index===group.mine?'#fff4cd':ink;ctx.fillRect(px-4,py-5,9,11);
+      ctx.fillStyle=group.colors[f.index];ctx.fillRect(px-3,py-4,7,9);
+      ctx.fillStyle=ink;
+      const digit=seatDigits[group.numbers[f.index]-1];
+      for(let i=0;i<15;i++)if(digit[i]==='1')ctx.fillRect(px-1+i%3,py-2+Math.floor(i/3),1,1);
+    }
+  }
+  function radarSpot(world,c,w,h,top,bottom,markers,previous){
+    const gap=6,width=Math.floor(Math.min(160,w*.31,(bottom-top-2*gap)*.75));
+    if(width<68)return null;
+    const height=Math.round(width*88/160),left=gap,right=w-gap-width,middle=(w-width)/2,upper=top+gap,lower=bottom-gap-height;
+    const obstacles=markers.map(m=>({x:m.px-45*m.scale,y:m.py-31*m.scale,w:90*m.scale,h:62*m.scale}));
+    for(const f of world.dogs){
+      if(f.absent || f.stocks<=0 || markers.some(m=>m.f===f))continue;
+      const x=w/2+(f.x-c.x)*c.z,y=h/2+(f.y-c.y)*c.z;
+      const half=Math.max(26,f.stats.width*c.z),height=f.stats.height*c.z+24;
+      obstacles.push({x:x-half,y:y-height,w:2*half,h:height+5});
+    }
+    const locations=[[right,upper],[left,upper],[right,lower],[left,lower],[middle,upper],[middle,lower]];
+    const clear=([x,y])=>obstacles.every(r=>x+width+gap<=r.x || x>=r.x+r.w+gap || y+height+gap<=r.y || y>=r.y+r.h+gap);
+    const slot=locations[previous] && clear(locations[previous])?previous:locations.findIndex(clear);
+    if(slot<0)return null;
+    return {x:locations[slot][0],y:locations[slot][1],width,height,slot};
+  }
+  function showGroupRadar(view,world,c,w,h,top,bottom,markers){
+    const left=c.x-w/(2*c.z),upper=c.y+(top-h/2)/c.z;
+    if(!window.DogFightView.drawRadar(view,world,left,upper,w/c.z,(bottom-top)/c.z))return;
+    const spot=radarSpot(world,c,w,h,top,bottom,markers,view.slot);
+    if(!spot){view.radar.hidden=true;return;}
+    const last=view.placement;
+    if(!last || last.x!==spot.x || last.y!==spot.y || last.width!==spot.width || last.w!==w || last.h!==h){
+      const style=view.radar.style;
+      style.left=(100*spot.x/w)+'%';style.top=(100*spot.y/h)+'%';style.width=(100*spot.width/w)+'%';
+      view.placement={...spot,w,h};
+    }
+    view.slot=spot.slot;
+  }
+  function scene(ctx,w,h,world,time,seats,flashes,now,markedEdge,localSeats,bottomInset,onlineSeat,fixed,topInset=0,opening=false,radarView){
     const stage=world.layout,alive=world.dogs.filter(f=>!f.absent);
     const c=cameraFrame(world,w,h,now,localSeats,bottomInset,fixed,topInset,opening),z=c.z;
     ctx.imageSmoothingEnabled=false;
@@ -394,12 +466,14 @@
       for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.fillRect(Math.round(hit.x+Math.cos(a)*r)-3,Math.round(hit.y+Math.sin(a)*r)-3,6,6);}
     }
     ctx.restore();
-    for(const m of groupInsets(world,c,w,h,topInset,h-Math.max(4,bottomInset||0),onlineSeat)){
+    const bottom=h-Math.max(4,bottomInset||0),markers=groupInsets(world,c,w,h,topInset,bottom,onlineSeat);
+    if(radarView)showGroupRadar(radarView,world,c,w,h,topInset,bottom,markers);
+    for(const m of markers){
       const seat=seats[m.f.index],number=(seat.slot??m.f.index)+1;
       const team=world.team(m.f),color=team?window.DogPack.teamColors[team]:seatColors[number-1],label=m.f.index===onlineSeat?'YOU · P'+number:'P'+number+' '+window.DogPack.roster[seat.dog].name;
       const {recoveryInset,FightView}=window.DogFightView;
       ctx.save();ctx.translate(Math.round(m.px),Math.round(m.py));ctx.scale(m.scale,m.scale);
-      recoveryInset.draw(FightView.prototype,ctx,world,{f:m.f,px:0,py:0},time,label,color,14);
+      recoveryInset.draw(FightView.prototype,ctx,world,{f:m.f,px:0,py:0,shelf:lowerShelf(m.f,world.terrain)},time,label,color,14);
       // Point back at the dog even when two portraits have to separate along one edge.
       const dx=m.x-m.px,dy=m.y-m.py;
       const rim=Math.min(recoveryInset.width/(2*Math.abs(dx)),recoveryInset.height/(2*Math.abs(dy)));
@@ -445,5 +519,5 @@
     r('#a3aaba',lamp+3,-42,6,3);
     ctx.restore();
   }
-  Object.assign(window.DogPack,{scene,lanternFilm,stageTicket,cameraFrame,groupInsets});
+  Object.assign(window.DogPack,{scene,lanternFilm,stageTicket,cameraFrame,groupInsets,radarMarkers,radarSpot});
 })();

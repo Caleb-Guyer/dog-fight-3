@@ -178,6 +178,15 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     await pages[2].keyboard.down('Space');
     try{await Promise.all(pages.map(p=>p.waitForFunction(()=>matchSample.known.dogs[2].ground<0)));}finally{await pages[2].keyboard.up('Space');}
     await host.screenshot({path:'pack-fight.png'});
+    await Promise.all(pages.map(p=>p.evaluate(()=>{
+      const radar=document.querySelector('#group-radar');
+      const watch=new MutationObserver(()=>{
+        if(!radar.hidden && /near the (left|bottom) boundary/.test(radar.getAttribute('aria-label'))){
+          window.roomRadarLabel=radar.getAttribute('aria-label');watch.disconnect();
+        }
+      });
+      watch.observe(radar,{attributes:true});
+    })));
     // Keep holding the same direction through a real KO. A fresh Jump chooses the exit.
     await host.keyboard.down(keys.left);
     try{
@@ -186,6 +195,10 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
       const xs=await Promise.all(pages.map(p=>p.evaluate(()=>matchSample.known.dogs[0].stockLift.x)));
       assert(xs.every(x=>x===xs[0]));await pages[3].screenshot({path:'pack-return-phone.png'});
     }finally{await host.keyboard.up(keys.left);}
+    for(const [i,p] of pages.entries()){
+      const label=await p.evaluate(()=>window.roomRadarLabel);
+      assert(label && label.includes('You, P'+(i+1)+' Tester '+(i+1)) && label.includes('The bright outline marks you.'),label);
+    }
     await host.keyboard.press(keys.jump);
     await Promise.all(pages.map(p=>p.waitForFunction(()=>matchSample.known.dogs[0].stocks===2 &&
       document.querySelector('#hud .return-cue').textContent==='Protected')));

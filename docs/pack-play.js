@@ -3,6 +3,7 @@
   const $=id=>document.getElementById(id);
   const {roster,stages,stageCatalog,stockMinutes,teamFor,teamColors,ballot,duelDraw,cleanName,PackRoom,PackBattle,PackRollback,scene}=window.DogPack;
   const query=new URLSearchParams(location.search), story=query.has('story'), couch=query.has('local'), ledge=query.has('ledge')&&!story&&!couch, grabs=query.has('grabs')&&!story&&!couch&&!ledge;
+  const lantern=ledge && query.get('ledge')==='lantern';
   const intercept=query.has('intercept') && !story && !couch && !ledge && !grabs;
   const rush=query.has('rush') && !story && !couch && !ledge && !grabs && !intercept;
   const crossfire=query.has('crossfire') && !story && !couch && !ledge && !grabs && !intercept && !rush;
@@ -34,7 +35,7 @@
   let world=null,net=null,mine=0,seats=[],roundStage='',intro=0,last=0,debt=0,ended=false;
   const ctx=$('ring').getContext('2d'),flashes=[];
   // Read overlays when their size changes. Camera calculations otherwise stay independent of DOM layout.
-  let arenaBottom=0,arenaTop=0;
+  let arenaBottom=0,arenaTop=0,radarView;
   const watchOverlay=new ResizeObserver(()=>{
     if(!$('arena').hidden){
       const top=($('touch').hidden?$('hud'):$('touch')).getBoundingClientRect().top;
@@ -139,7 +140,7 @@
   }
   function stagePreview(){
     const lastCouchStage=couch && window.DogPack.stageIdsForPlayers(table.lineup().length).includes(roundStage)?roundStage:'viaduct';
-    const id=grabs||intercept||rush||crossfire||bell?'viaduct':ledge?'foundry':story?currentAct().stage:couch?lastCouchStage:solo?$('solo-stage').value:room.stage;
+    const id=grabs||intercept||rush||crossfire||bell||lantern?'viaduct':ledge?'foundry':story?currentAct().stage:couch?lastCouchStage:solo?$('solo-stage').value:room.stage;
     const lobby=room.phase==='lobby',leaders=lobby?ballot(room.seats).leaders:[];
     const preview=stageCatalog[lobby?(leaders.length===1?leaders[0]:null):id];
     const ticket=$('stage-ticket');ticket.hidden=!preview;
@@ -289,7 +290,7 @@
     $('entry').hidden=solo||lobby||busy;$('room').hidden=solo||!lobby;
     $('couch').hidden=!couch;$('ledge-setup').hidden=!practice&&!bell;$('offline').hidden=!solo||story||couch||practice||bell;$('story').hidden=!story;$('cancel').hidden=!busy;
     $('choose').hidden=story||intercept||rush;$('duel').hidden=solo||lobby||busy;
-    $('room-title').textContent=story?'After the Night Mail':couch?'Choose a seat':bell?'Beat the bell':crossfire?'Cover both sides':rush?'Running attacks':intercept?'Meet the rush':ledge?'Foundry ledge scramble':grabs?'Viaduct grab practice':solo?'Exhibition':lobby?'Fight room':'Matchmaking';
+    $('room-title').textContent=story?'After the Night Mail':couch?'Choose a seat':bell?'Beat the bell':crossfire?'Cover both sides':rush?'Running attacks':intercept?'Meet the rush':lantern?'Lantern return':ledge?'Foundry ledge scramble':grabs?'Viaduct grab practice':solo?'Exhibition':lobby?'Fight room':'Matchmaking';
     $('seats').replaceChildren();
     if(!lobby && ballotDialog.open)ballotDialog.close();
     if(lobby){
@@ -366,17 +367,21 @@
     $('ledge-brief').textContent='Hold Shield as Brisket jumps. Block Air Ram and Pip’s jab together, or release just before they hit to parry both.';
     $('ledge-start').onclick=startDrill;
   }else if(practice && !intercept && !rush){
-    $('mode').textContent=grabs?'Training · Lantern Viaduct':'Training · Lowbell Foundry';$('heading').textContent='Choose your dog';
+    $('mode').textContent=grabs||lantern?'Training · Lantern Viaduct':'Training · Lowbell Foundry';$('heading').textContent='Choose your dog';
     $('home').href='./index.html#training/practice';$('home').textContent='‹ Find a drill';$('switch-mode').hidden=true;
     const role=$('ledge-role');
     $('ledge-roof').closest('label').hidden=grabs;
-    if(grabs){
+    if(lantern){
+      role.parentElement.hidden=true;
+      $('ledge-roof').replaceChildren(new Option('Left lantern','0'),new Option('Right lantern','1'));
+      $('ledge-roof').value=query.get('side')==='right'?'1':'0';
+    }else if(grabs){
       role.replaceChildren(new Option('Double grab','pairs'),new Option('Break up a grab','rescue'));
       role.value=query.get('grabs')==='rescue'?'rescue':'pairs';
     }else if(['crossing','cage','exit'].includes(query.get('ledge')))role.value=query.get('ledge');
     const brief=()=>{
-      $('roof-label').textContent=role.value==='exit'?'Guarded roof':'Starting roof';
-      $('ledge-brief').textContent=ledge?window.DogPack.ledgePracticeRoles[role.value].brief:
+      $('roof-label').textContent=lantern?'Starting side':role.value==='exit'?'Guarded roof':'Starting roof';
+      $('ledge-brief').textContent=lantern?'You are marker 1 on the radar. Land on the hanging basket, then jump back to the bridge.':ledge?window.DogPack.ledgePracticeRoles[role.value].brief:
       role.value==='rescue'?'Brisket has your partner. Run in during his pummel and hit him before he can throw.':
       'Grab the dog beside you. Tap Attack for a pummel, then choose a direction to throw. The far pair starts with you.';
     };
@@ -416,7 +421,10 @@
   function startDrill(){
     const others=Object.keys(roster).filter(id=>id!==dog);
     const rescue=grabs && $('ledge-role').value==='rescue';
-    if(crossfire){
+    if(lantern){
+      start([person(),...others.slice(0,3).map(id=>({dog:id,name:roster[id].name}))],'viaduct',93,0,false);
+      exercise=new window.DogPack.LanternReturn(world,$('ledge-roof').value==='1');
+    }else if(crossfire){
       start([person(),{dog:'brisket',name:'Brisket'},{dog:'pip',name:'Pip'}],'viaduct',581,0,false);
       exercise=new window.DogPack.CrossfireDrill(world);
     }else if(rush){
@@ -445,12 +453,12 @@
       exercise=new window.DogPack.FoundryPractice(world,$('ledge-role').value,Number($('ledge-roof').value));
     }
     $('ledge-cue').textContent=exercise.cue;$('ledge-cue').hidden=false;
-    $('stage-title').textContent=crossfire?'Cover both sides':rush?(dog==='fern'?'Hurdle Kick':'Heel Brake'):intercept?'Meet the rush':rescue?'Viaduct rescue':grabs?'Viaduct double grab':window.DogPack.ledgePracticeRoles[exercise.role].title;
+    $('stage-title').textContent=lantern?'Lantern return':crossfire?'Cover both sides':rush?(dog==='fern'?'Hurdle Kick':'Heel Brake'):intercept?'Meet the rush':rescue?'Viaduct rescue':grabs?'Viaduct double grab':window.DogPack.ledgePracticeRoles[exercise.role].title;
   }
   function endDrill(outcome){
     ended=true;
     $('result-stage').textContent=$('stage-title').textContent;
-    if(crossfire || intercept || rush || exercise.role==='cage' || exercise.role==='exit'){
+    if(typeof exercise.feedback==='function'){
       const [title,note]=exercise.feedback(outcome);
       $('winner').textContent=title;$('outcome').textContent=note;
     }else if(exercise instanceof window.DogPack.ViaductRescue){
@@ -471,6 +479,9 @@
         'After the bump, use your air jump to cross the gap.':exercise.caught?'Try a ledge jump or roll past the guard.':'Steer toward the marked lip as you fall.';
     }
     $('again').disabled=false;$('again').textContent='Change drill';$('rematch').hidden=false;$('rematch').textContent='Try again';
+    if(lantern && outcome==='basket'){
+      $('ledge-roof').value=exercise.right?'0':'1';$('rematch').textContent='Try the other side';
+    }
     if(exercise.role==='exit' && outcome==='clear'){
       $('ledge-roof').value=String(1-exercise.guarded);
       $('rematch').textContent='Swap roofs';
@@ -535,6 +546,15 @@
     localSeats=couch?seats.reduce((mask,s,i)=>s.source==='cpu'?mask:mask|(1<<i),0):1<<mine;
     net=network?new PackRollback(seats,stage,seed,mine,(n,v)=>room.frame(n,v),openingFrames,room.crowdHits,room.teamPartner,room.canClock?room.minutes:0):null;
     world=net?net.world:new PackBattle(seats,stage,seed,couch?Number($('couch-stocks').value):practice||bell?1:3,couch?table.teamPartner:0,couch?Number($('couch-clock').value):bell?3:0);intro=network?0:openingFrames;ended=false;debt=0;last=performance.now();
+    const numbers=seats.map((s,i)=>(s.slot??i)+1);
+    const labels=seats.map((s,i)=>{
+      const number='P'+numbers[i],name=s.name && s.name!==number?fighterLabel(s,i):roster[s.dog].name;
+      return (network && i===mine?'You, ':'')+number+' '+name;
+    });
+    const colors=world.dogs.map((f,i)=>teamColors[world.team(f)] || tints[numbers[i]-1]);
+    radarView={radar:$('group-radar'),group:{numbers,labels,colors,mine:network?mine:null,drawMarkers:window.DogPack.radarMarkers,
+      key:'Numbers mark the player seats.'+(network?' The bright outline marks you.':'')}};
+    radarView.radar.hidden=true;
     $('stock-report').hidden=true;reportUntil=0;$('standings').hidden=true;
     flashes.length=0;(net?net.known:world).emit=impact;
     resetInputs();$('select').hidden=true;$('arena').hidden=false;
@@ -606,6 +626,7 @@
     if(net)room.reportFinish(end);
   }
   function presentResult(focus){
+    $('group-radar').hidden=true;
     scorePads.clear();
     for(const pad of readPads())scorePads.set(pad.index,menuState(pad));
     $('result').showModal();focus.focus();
@@ -780,7 +801,7 @@
     while(flashes.length && now-flashes[0].at>145)flashes.shift();
     const displayed=net?net.displayWorld:world;
     scene(ctx,w,h,displayed,displayed.time,seats,flashes,now,exercise?.edge,localSeats,arenaBottom*ratio,net?mine:null,wideCamera || motion.matches,arenaTop*ratio,
-      seats.length>2 && !practice && (intro>0 || !!net && net.confirmed<net.openingFrames));
+      seats.length>2 && !practice && (intro>0 || !!net && net.confirmed<net.openingFrames),ended?null:radarView);
     displayed.dogs.forEach((f,i)=>{
       const tile=$('hud').children[i],el=tile.lastChild;
       const damage=f.absent?'OUT':Math.round(f.damage)+'%',stock=f.absent?'':f.stocks+'♥';

@@ -1537,3 +1537,57 @@ test('four rollback peers reproduce a CPU chase and agree on the time winner',()
     for(const w of [peer.world,peer.known]){assert.deepEqual(w.dogs,ref.dogs);assert.equal(w.endReason,'time');assert.equal(w.end,2);}
   }
 });
+
+test('each dog can use either lantern to return in a four-player exchange',()=>{
+  require('../docs/pack-ledge.js');
+  for(const dog of Object.keys(roster))for(const right of [false,true])for(const recover of [true,false]){
+    const cast=[dog,...Object.keys(roster).filter(k=>k!==dog).slice(0,3)].map(dog=>({dog}));
+    const w=new PackBattle(cast,'viaduct',93,1),drill=new DogPack.LanternReturn(w,right),f=w.dogs[0];
+    const mark=right?1520:90,dir=right?-1:1;
+    let result='',landed=null;
+    for(let n=0;n<480 && !result;n++){
+      const jump=n>=12 && n<25 || landed!==null && n>=landed+4 && n<landed+20;
+      const x=landed!==null?dir:Math.max(-1,Math.min(1,(mark-f.x-f.vx*.1)/20));
+      result=drill.step(w,recover?{...empty,x,jump}:empty);
+      if(drill.landed)landed??=n;
+    }
+    assert.equal(result,recover?'basket':'fall',dog+' '+right);if(recover)assert.equal(f.ground,0);
+  }
+});
+test('the group radar clears safe water, follows both launch boundaries and excludes fighters on return lifts',()=>{
+  global.matchMedia??=()=>({matches:false});require('../docs/render.js');
+  const w=new PackBattle(seats,'signal',34),[a,b,c,d]=w.dogs,bounds=w.blastBounds();
+  const paint=[],ctx={};
+  for(const name of ['clearRect','fillRect','strokeRect','save','beginPath','rect','clip','restore','moveTo','lineTo','stroke'])
+    ctx[name]=(...args)=>paint.push([name,...args]);
+  const radar={width:160,height:88,hidden:true,getContext:()=>ctx,getAttribute(){return this.label;},setAttribute(k,v){this.label=v;}};
+  let dots;
+  const view={radar,group:{labels:['P1 Fern','P2 Otis','You, P3 Noodle','P4 Clover'],key:'Numbers mark the player seats.',
+    drawMarkers(ctx,active){dots=active.map(f=>f.index);}}};
+  const draw=()=>DogFightView.drawRadar(view,w,0,0,1650,650);
+  draw();assert(radar.hidden);assert(!paint.length);
+  Object.assign(a,{ground:-1,x:bounds.left+15});Object.assign(b,{ground:-1,x:bounds.right-10});
+  c.stockLift={ready:true};d.absent=true;d.stocks=0;
+  draw();assert(!radar.hidden);assert.deepEqual(dots,[0,1]);assert.match(radar.label,/P1 Fern near the left boundary.*P2 Otis near the right boundary/);
+  a.ground=b.ground=0;a.x=600;b.x=900;draw();assert(radar.hidden);
+  w.tiebreak([a,b],'time');draw();const first=paint.filter(v=>v[0]==='strokeRect').at(-1);
+  w.suddenDeath.frames=1250;draw();const late=paint.filter(v=>v[0]==='strokeRect').at(-1);
+  assert(late[3]<first[3] && late[4]<first[4]);w.finishMatch(0,'sudden');draw();assert(radar.hidden);
+});
+test('overlapping radar numbers separate, and the map moves out of the way of a recovery card',()=>{
+  const w=new PackBattle(seats,'viaduct',31),printed=[],ctx={};
+  for(const name of ['beginPath','moveTo','lineTo','stroke'])ctx[name]=()=>{};
+  ctx.fillRect=(x,y,width,height)=>{if(width===9 && height===11)printed.push({x,y,color:ctx.fillStyle});};
+  const g={mine:2,numbers:[1,2,3,4],colors:['red','blue','red','blue']};
+  DogPack.radarMarkers(ctx,w.dogs,()=>16,()=>8,{left:5,top:6,right:155,bottom:82},g);
+  assert.equal(printed.length,4);assert.equal(printed[0].color,'#fff4cd');
+  for(const [i,a] of printed.entries())for(const b of printed.slice(i+1))assert(Math.abs(a.x-b.x)>=9 || Math.abs(a.y-b.y)>=11);
+  for(const [width,height] of [[320,640],[390,844],[844,390],[1280,720]]){
+    const cam=DogPack.cameraFrame(w,width,height,0,1,85,true,50);
+    const first=DogPack.radarSpot(w,cam,width,height,50,height-85,[]);assert(first);
+    const marker={f:w.dogs[0],px:first.x+first.width/2,py:first.y+first.height/2,scale:.85};
+    const next=DogPack.radarSpot(w,cam,width,height,50,height-85,[marker],first.slot);
+    assert(next && next.slot!==first.slot);assert(next.y>=50 && next.y+next.height<=height-85);
+    assert.equal(DogPack.radarSpot(w,cam,width,height,50,height-85,[],next.slot).slot,next.slot);
+  }
+});

@@ -98,7 +98,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
       const saved=[fern,otis].map(f=>({x:f.x,y:f.y,ground:f.ground,face:f.face}));
       window.recoveryLabels=[];
       world.frame=()=>{};
-      for(const [i,f] of [fern,otis].entries())Object.assign(f,{x:-85,y:525+i*8,ground:-1,face:1});
+      for(const [i,f] of [fern,otis].entries())Object.assign(f,{x:i?world.stageWidth+85:-85,y:525+i*8,ground:-1,face:i?-1:1});
       view.draw=function(renderer,ctx,match,marker,time,label,color,size){
         const m=ctx.getTransform(),y=m.f;
         recoveryLabels.push({label,skin:marker.f.skin,top:y-view.height*m.d/2,bottom:y+view.height*m.d/2});
@@ -111,6 +111,12 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.waitForFunction(()=>recoveryLabels.some(m=>m.label==='P1 Fern') && recoveryLabels.some(m=>m.label==='P2 Otis'));
     assert(await p.evaluate(()=>recoveryLabels.every(m=>m.top>=document.querySelector('#fight-top').getBoundingClientRect().bottom &&
       m.bottom<=document.querySelector('#hud').getBoundingClientRect().top)));
+    const radar=p.locator('#group-radar');
+    assert(await radar.isVisible());assert.match(await radar.getAttribute('aria-label'),/P1 .* near the left boundary.*P2 .* near the right boundary/);
+    assert(await radar.evaluate(el=>{
+      const r=el.getBoundingClientRect();return r.width>=100 && r.top>=document.querySelector('#fight-top').getBoundingClientRect().bottom &&
+        r.bottom<=document.querySelector('#hud').getBoundingClientRect().top && getComputedStyle(el).pointerEvents==='none';
+    }));
     await p.screenshot({path:'pack-recovery-insets-phone.png'});
     await p.evaluate(()=>restoreRecoveryShot());await p.setViewportSize({width:1280,height:720});
     const layout=await p.evaluate(()=>FightControls.load(null).keyboard);
@@ -230,6 +236,15 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.evaluate(()=>{const rivals=storyFight.dogs.slice(1);for(const f of rivals)f.stocks=1;storyFight.knockouts(rivals);});
     await p.locator('#result[open]').waitFor();await p.locator('#again').click();
     await p.reload();await p.locator('#act').waitFor();assert.equal(await p.locator('#act').textContent(),'Shift complete');
+    await p.goto(root+'index.html#training/practice');
+    await p.locator('#practice-query').fill('Lantern return');await p.locator('[data-exercise=ledge-lantern]').click();
+    await p.locator('[data-dog=pip]').click();await p.locator('#ledge-start').click();
+    await p.locator('#group-radar').waitFor();assert.match(await p.locator('#group-radar').getAttribute('aria-label'),/P1 .* near the left boundary/);
+    await p.screenshot({path:'pack-lantern-return.png'});
+    await p.locator('#result[open]').waitFor();assert.equal(await p.locator('#winner').textContent(),'Missed the bridge');
+    assert(await p.locator('#group-radar').isHidden());
+    await p.locator('#again').click();await p.locator('#ledge-roof').selectOption('1');await p.locator('#ledge-start').click();
+    await p.locator('#group-radar').waitFor();assert.match(await p.locator('#group-radar').getAttribute('aria-label'),/P1 .* near the right boundary/);
     await p.goto(root+'index.html#training/practice');
     await p.locator('#practice-query').fill('Beat the bell');await p.locator('[data-exercise=clock-bell]').click();
     await p.locator('[data-dog=pip]').click();await p.locator('#ledge-role').focus();
