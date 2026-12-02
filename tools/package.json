@@ -8,5 +8,8 @@
   },
   "devDependencies": {
     "terser": "5.44.1"
+  },
+  "dependencies": {
+    "clean-css": "5.3.3"
   }
 }
