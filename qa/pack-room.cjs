@@ -869,6 +869,11 @@ test('the group camera holds the remaining fight through an imminent launch and 
     shot=frame(544);assert(Math.abs(out.x-shot.x)*shot.z<width*.5);
     assert(w.dogs.every(f=>Math.abs(f.x-shot.x)*shot.z<width*.5));
     if((Math.abs(out.x-center)+80)*initial.z>width)assert(shot.z<initial.z);
+    const tower=new PackBattle(seats,'signal',23),survivor=tower.dogs[0],bounds=tower.blastBounds();
+    for(const f of tower.dogs)f.x=center;
+    Object.assign(survivor,{x:side>0?bounds.right-5:bounds.left+5,y:630,ground:-1,vx:-side*280});
+    const outside=DogPack.cameraFrame(tower,width,height,0);
+    assert(Math.abs(survivor.x-outside.x)*outside.z<width*.5,'recoverable dog beyond the shortened track');
   }
 });
 
