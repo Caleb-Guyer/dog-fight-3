@@ -208,7 +208,7 @@
     if(grabs){
       role.replaceChildren(new Option('Double grab','pairs'),new Option('Break up a grab','rescue'));
       role.value=query.get('grabs')==='rescue'?'rescue':'pairs';
-    }
+    }else if(query.get('ledge')==='crossing')role.value='crossing';
     const brief=()=>$('ledge-brief').textContent=ledge?window.DogPack.ledgePracticeRoles[role.value].brief:
       role.value==='rescue'?'Brisket has your partner. Run in during his pummel and hit him before he can throw.':
       'Grab the dog beside you. Tap Attack for a pummel, then choose a direction to throw. The far pair starts with you.';
@@ -223,6 +223,9 @@
     }else if(grabs){
       start([person(),{dog:others[0],name:'Your rival'},{dog:others[1],name:'Partner'},{dog:others[2],name:'Their rival'}],'viaduct',581,0,false);
       exercise=new window.DogPack.ViaductGrabs(world);
+    }else if($('ledge-role').value==='crossing'){
+      start([person(),{dog:'pip',name:'Runner'}],'foundry',581,0,false);
+      exercise=new window.DogPack.FoundryCrossing(world,Number($('ledge-roof').value));
     }else{
       start([person(),{dog:others[0],name:'At the ledge'},{dog:others[1],name:'Roof guard'}],'foundry',581,0,false);
       exercise=new window.DogPack.FoundryPractice(world,$('ledge-role').value,Number($('ledge-roof').value));
@@ -237,6 +240,10 @@
       $('winner').textContent=outcome==='clear'?'Partner freed':outcome==='thrown'?'Throw got through':'Grip broken';
       $('outcome').textContent=outcome==='clear'?'You interrupted Brisket in '+(exercise.frames/60).toFixed(2)+' seconds.':
         'Close in from behind Brisket and tap Attack as you reach him.';
+    }else if(exercise.role==='crossing'){
+      $('winner').textContent=outcome==='clear'?'Crossing stopped':outcome==='landed'?'Pip landed':'Try the crossing again';
+      $('outcome').textContent=outcome==='clear'?'Intercepted in '+(exercise.frames/60).toFixed(2)+' seconds.':
+        'Wait for Pip to jump. Meet him with an aerial, or aim up as he comes down.';
     }else if(grabs){
       $('winner').textContent=outcome==='clear'?'Two clean throws':outcome==='escaped'?'Rival escaped':'Try the catch again';
       $('outcome').textContent=outcome==='clear'?'You landed a pummel and a '+exercise.throwSide+' throw.':outcome==='early'?

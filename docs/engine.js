@@ -11111,6 +11111,38 @@
       }
       return this.lassoAnchor(path);
     }
+    cpuRoofInput(f, foe, under, unsafe) {
+      const brain=this.bot;
+      const destination=this.terrain[foe.ground],dir=Math.sign(foe.x-f.x);
+      if (!brain.roofLanding && under && this.terrain[f.ground]===under && destination && !destination.thin &&
+          destination.y!==under.y && !f.attack && !f.stun && !f.grip && !f.shield && !f.command && !f.dodge &&
+          !f.floorAction && !f.jumpSquat && !f.landingLag && f.charge<0 && !foe.stockLift) {
+        const lip=dir>0?under.x2:under.x1;
+        const gap=dir>0?destination.x1-lip:lip-destination.x2;
+        const reach=f.kit.airDrift.speed*f.stats.jump/(770*f.kit.gravity);
+        if ((lip-f.x)*dir<45 && gap>0 && gap<reach*1.45 && destination.y>=under.y-reach*.5) {
+          brain.roofLanding={floor:foe.ground,from:f.ground,until:this.time+1.8};
+          return {...idleInput,x:dir,jump:true,tapped:{jump:true}};
+        }
+      }
+      // Commit to the landing. Steering back at the first airborne frame drops a dog between the roofs.
+      if (brain.roofLanding) {
+        const plan=brain.roofLanding,landing=this.terrain[plan.floor],crossing=plan.from!==undefined;
+        if (f.stockLift || f.stun || f.tumble || f.ledge || this.time>plan.until ||
+            (f.ground>=0 && !(f.jumpSquat && f.ground===plan.from)) ||
+            (crossing && f.y>landing.y+30 && f.vy>0) ||
+            (under===landing && foe.ground===plan.floor && Math.abs(foe.x-f.x)<95))
+          brain.roofLanding=null;
+        else if (crossing || (!unsafe && !f.attack && !f.airDodge)) {
+          const aim=clamp(f.x,landing.x1+55,landing.x2-55);
+          const x=clamp((aim-f.x-f.vx*.12)/38,-1,1);
+          if (crossing && under!==landing && f.jumps>0 && f.vy>70 && f.y>landing.y-60)
+            return {...idleInput,x,jump:true,tapped:{jump:true}};
+          return {...idleInput,x,jump:crossing && (!!f.jumpSquat || f.vy<0)};
+        }
+      }
+      return null;
+    }
     cpuRecoveryInput(f, closest, inside, under, unsafe, result) {
       if (f.attack?.charging) {
         result.x = Math.sign(inside - f.x);
@@ -12065,6 +12097,7 @@
       }
       const grip = f.grip || (this.dogs.length === 2 && this.grapple);
       if (grip) {
+        brain.roofLanding = null;
         brain.jumpIn = null;
         brain.ledgeReturn = null;
         if (brain.pressure) {
@@ -12478,6 +12511,12 @@
         brain.backAir = null;
         return airDefense;
       }
+      // Level rooftops already use the moving basket and the normal ledge approach.
+      const unevenRoofs=solid.length>1 && solid.some(p=>p.y!==closest.y);
+      if (unevenRoofs) {
+        const roof=this.cpuRoofInput(f,foe,under,unsafe);
+        if (roof) return roof;
+      }
       if (unsafe) brain.backAir = brain.ascent = null;
       const ascent = !unsafe && this.cpuAscentInput(f, foe, foe);
       if (ascent) return ascent;
@@ -12496,7 +12535,11 @@
       const downward = brain.timer <= 0 && this.cpuDownAir(f, foe, closest);
       if (downward) return downward;
       const recovery = this.cpuRecoveryInput(f,closest,inside,under,unsafe,result);
-      if (recovery) return recovery;
+      if (recovery) {
+        if (unevenRoofs && unsafe && !outside && !under && !f.stun && !f.tumble)
+          brain.roofLanding ||= {floor:this.terrain.indexOf(closest),until:this.time+1.8};
+        return recovery;
+      }
       if (f.smashCharge?.button === 'smash') {
         result.x = result.y = 0;
         result.jump = false;

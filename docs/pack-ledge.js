@@ -2,6 +2,7 @@
   'use strict';
   const {idleInput}=window.DogFight;
   const roles={
+    crossing:{title:'Guard the crossing',brief:'Pip is coming from the opposite roof. Hit him after takeoff and before he lands on yours.'},
     take:{title:'Take the ledge',brief:'Drift to the occupied inside edge, then climb onto that roof.'},
     escape:{title:'Recover after a bump',brief:'Another dog takes your ledge. Jump or use your recovery to land on either roof.'}
   };
@@ -38,5 +39,33 @@
       return '';
     }
   }
-  Object.assign(window.DogPack,{FoundryPractice,ledgePracticeRoles:roles});
+  class FoundryCrossing {
+    constructor(world,roof){
+      this.role='crossing';this.roof=roof;this.frames=0;this.airborne=false;this.intercepted=false;this.landed=false;
+      const towardGap=roof===0?1:-1;
+      const home=world.terrain[roof],away=world.terrain[1-roof];
+      const lip=roof===0?home.x2:home.x1,farLip=roof===0?away.x1:away.x2;
+      this.edge={x:lip,y:home.y,left:roof===1};
+      const [player,runner]=world.dogs;
+      Object.assign(player,{x:lip-towardGap*30,y:home.y,ground:roof,face:towardGap});
+      Object.assign(runner,{x:farLip+towardGap*125,y:away.y,ground:1-roof,face:-towardGap});
+      const emit=world.emit;
+      world.emit=(type,event)=>{
+        if(type==='land' && event.f===runner && runner.ground===roof)this.landed=true;
+        if(type==='hit' && this.airborne && !this.landed && event.owner===player && event.f===runner)this.intercepted=true;
+        emit(type,event);
+      };
+    }
+    get cue(){return this.airborne?'Catch Pip before he lands':'Watch the far lip';}
+    step(world,input){
+      const [player,runner]=world.dogs;
+      world.frame([input,world.cpuSeat(1)]);this.frames++;
+      if(this.intercepted)return 'clear';
+      if(player.absent || runner.absent)return 'fall';
+      if(this.landed || runner.ground===this.roof)return 'landed';
+      if(runner.ground<0)this.airborne=true;
+      return this.frames>=360?'timeout':'';
+    }
+  }
+  Object.assign(window.DogPack,{FoundryPractice,FoundryCrossing,ledgePracticeRoles:roles});
 })();

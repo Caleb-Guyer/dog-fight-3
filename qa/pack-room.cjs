@@ -401,3 +401,55 @@ test('a far parry keeps its own timing when two different contacts overlap',()=>
   }
   assert.deepEqual(still,[[2,2,5,5],[1,1,4,4],[0,0,3,3],[0,0,2,2],[0,0,1,1],[0,0,0,0]]);
 });
+
+test('all six CPUs cross Foundry in either direction and fight on the other roof',()=>{
+  for(const dog of Object.keys(roster))for(const roof of [0,1])for(const seed of [9,26,50,99]){
+    const w=new PackBattle([{dog},{dog:'brisket'}],'foundry',seed),[f,foe]=w.dogs;
+    const home=w.terrain[roof],away=w.terrain[1-roof],dir=roof?-1:1;
+    Object.assign(f,{x:(roof?home.x1:home.x2)-dir*205,y:home.y,ground:roof,face:dir});
+    Object.assign(foe,{x:(roof?away.x2:away.x1)+dir*185,y:away.y,ground:1-roof});
+    let touched=false,jumped=false,ticks=0;
+    while(ticks++<210 && !(touched && foe.damage>0)){
+      const command=w.cpuSeat(0);w.frame([command,empty]);jumped ||=command.jump && !!f.jumpSquat;
+      touched ||=f.ground===1-roof;assert.equal(f.stocks,3);
+    }
+    assert(touched && jumped && foe.damage>0,[dog,roof,seed,ticks]);
+  }
+});
+test('after recovering through the furnace gap every dog secures a landing from either side',()=>{
+  for(const dog of Object.keys(roster))for(const roof of [0,1])for(const [offset,depth,jumps] of [[48,70,1],[28,75,0]]){
+    const w=new PackBattle([{dog},{dog:'pip'}],'foundry',81),[f,foe]=w.dogs;
+    const home=w.terrain[roof],away=w.terrain[1-roof],dir=roof?-1:1;
+    Object.assign(f,{x:(roof?home.x1:home.x2)+dir*offset,y:home.y+depth,ground:-1,vy:115,jumps});
+    Object.assign(foe,{x:(away.x1+away.x2)/2,y:away.y,ground:1-roof});
+    for(let i=0;i<150 && f.ground<0 && f.stocks===3;i++)w.frame([w.cpuSeat(0),empty]);
+    assert.equal(f.stocks,3,[dog,roof,jumps]);assert(f.ground>=0);
+  }
+});
+test('a saved CPU crossing resumes with identical inputs, platforms, and damage',()=>{
+  for(const dog of ['brisket','noodle']){
+    const cast=[{dog},{dog:'pip'}],w=new PackBattle(cast,'foundry',44),restored=new PackBattle(cast,'foundry',2);
+    const [f,t]=w.dogs,[left,right]=w.terrain;
+    Object.assign(f,{x:right.x1+130,y:right.y,ground:1,face:-1});
+    Object.assign(t,{x:left.x2-125,y:left.y,ground:0});
+    let saved=false;
+    for(let i=0;i<200;i++){
+      const command=w.cpuSeat(0);
+      if(saved){const replay=restored.cpuSeat(0);assert.deepEqual(replay,command);restored.frame([replay,empty]);}
+      w.frame([command,empty]);
+      if(saved){assert.deepEqual(restored.dogs,w.dogs);assert.deepEqual(restored.brains,w.brains);}
+      else if(f.ground<0 && w.brains[0].roofLanding){restored.copyFightFrom(w);saved=true;}
+    }
+    assert(saved);assert(t.damage>0);
+  }
+});
+test('Guard the crossing registers an airborne hit, a missed landing, and a fresh retry from either roof',()=>{
+  require('../docs/pack-ledge.js');
+  for(const dog of Object.keys(roster))for(const roof of [0,1])for(const defend of [false,true]){
+    const w=new PackBattle([{dog},{dog:'pip'}],'foundry',581,1),drill=new DogPack.FoundryCrossing(w,roof);
+    let result='';
+    for(let n=0;n<200 && !result;n++)result=drill.step(w,defend?{...empty,jump:n>=26&&n<40,attack:n===35}:empty);
+    assert.equal(result,defend?'clear':'landed',[dog,roof,drill.frames]);assert(drill.airborne);
+    if(defend)assert(w.dogs[1].damage>0);
+  }
+});

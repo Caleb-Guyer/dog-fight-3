@@ -126,6 +126,20 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     try{await p.waitForFunction(()=>window.rescueGap<105);await p.keyboard.press(keys.attack);await p.locator('#result[open]').waitFor();}
     finally{await p.keyboard.up(keys.right);}
     assert.equal(await p.locator('#winner').innerText(),'Partner freed');
+    await p.locator('#again').click();await p.locator('#home').click();
+    await p.locator('#practice-query').fill('guard the crossing');
+    await p.locator('[data-exercise=edge-crossing]').click();
+    assert.equal(new URL(p.url()).searchParams.get('ledge'),'crossing');
+    await p.clock.install({time:new Date('2030-01-01Z')});
+    await p.clock.pauseAt(new Date('2030-01-01T00:00:05Z'));
+    assert.equal(await p.locator('#ledge-role').inputValue(),'crossing');
+    await p.locator('[data-dog=pip]').click();await p.locator('#ledge-roof').selectOption('1');
+    await p.locator('#ledge-start').click();await p.clock.runFor(2500);
+    assert.equal(await p.locator('#winner').innerText(),'Pip landed');
+    await p.locator('#rematch').click();await p.clock.runFor(1630);
+    await p.keyboard.down(keys.jump);await p.clock.runFor(150);await p.keyboard.press(keys.attack);
+    await p.clock.runFor(110);await p.keyboard.up(keys.jump);await p.clock.runFor(600);
+    assert.equal(await p.locator('#winner').innerText(),'Crossing stopped');
     assert.deepEqual(errors,[]);
     console.log('Verified six regular fighters and four couch inputs, disconnect/resume, results, rematch and CPU substitution.');
   }finally{await browser.close();}
