@@ -211,6 +211,19 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.clock.runFor(865);await p.keyboard.down(layout[1].jump);await p.clock.runFor(32);await p.keyboard.up(layout[1].jump);
     await p.clock.runFor(180);
     assert(await p.evaluate(()=>!firstInputs[0].attack && !firstInputs[0].tapped.attack && firstInputs[1].tapped.jump));
+    const phone=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    phone.on('pageerror',e=>errors.push(e.message));
+    await phone.goto(root+'pack.html?local');
+    await phone.locator('#couch-slots [data-slot="1"]').tap();await phone.locator('#couch-source').selectOption('cpu');
+    await phone.locator('#couch-start').tap();
+    const sheet=phone.locator('#stage-ballot');
+    assert(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth && el.getBoundingClientRect().width<=innerWidth));
+    assert.equal(await sheet.locator('[data-vote]').count(),9);
+    await phone.screenshot({path:'pack-couch-stages-phone.png'});
+    await sheet.locator('[data-vote=canal]').tap();
+    await phone.waitForFunction(()=>document.querySelector('#stage-title').textContent==='Canal Lock' && !document.querySelector('#touch').hidden);
+    await phone.locator('#exit').tap();assert.equal(await phone.locator('#couch-slots [data-slot="1"] span').textContent(),'CPU');
+    await phone.close();
     assert.deepEqual(errors,[]);
     console.log('Verified six regular fighters and four couch inputs, disconnect/resume, results, rematch and CPU substitution.');
   }finally{await browser.close();}
