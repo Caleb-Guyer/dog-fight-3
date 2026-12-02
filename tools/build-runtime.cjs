@@ -2,6 +2,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { minify } = require('terser');
+const CleanCSS = require('clean-css');
 
 const scripts = ['controls.js', 'fight-records.js', 'fight-school.js', 'arcade.js', 'dispatch-script.js', 'fighters-art.js', 'arena-art.js', 'engine.js', 'render.js', 'app.js'];
 const args = process.argv.slice(2);
@@ -45,8 +46,10 @@ async function build() {
   // A single gzip dictionary serves the three startup stylesheets in cascade order.
   // Keep the bundle beside the source styles so relative font and image URLs still resolve.
   const styles = ['style.css', 'dispatch.css', 'screen.css'];
-  const css = (await Promise.all(styles.map(name => fs.readFile(path.join(site, name), 'utf8'))))
-    .map(source => source.replace(/\r\n/g, '\n')).join('\n');
+  const sources = await Promise.all(styles.map(name => fs.readFile(path.join(site, name), 'utf8')));
+  const sheet = new CleanCSS({ level: 0, rebase: false, inline: ['none'] }).minify(sources.join('\n'));
+  if (sheet.errors.length) throw Error(sheet.errors.join('\n'));
+  const css = sheet.styles + '\n';
   const stylePath = path.join(site, 'game.css');
   const styleTag = /href="\.\/game\.css\?v=[a-z0-9-]+"/g;
   if (Array.from(index.matchAll(styleTag)).length !== 1) throw Error('Expected the startup stylesheet in index.html');
