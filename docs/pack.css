@@ -128,7 +128,8 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 .team-format[hidden]{display:none}
 #room-format-row{margin:4px 0;font-size:.84rem}
 #room-format:disabled{opacity:1;color:inherit}
-.couch-rules{flex-wrap:wrap}
+.couch-rules{grid-template-columns:minmax(0,1fr) minmax(4.5rem,auto)}
+.couch-rules #couch-start{grid-column:1/-1}
 #standings td[data-team=Red]{color:#813821}
 #standings td[data-team=Blue]{color:#28566a}
 .borrow-cue{white-space:normal}.borrow-cue::after{display:none}
