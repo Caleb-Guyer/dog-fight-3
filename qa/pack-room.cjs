@@ -593,3 +593,17 @@ test('stock history credits the last recent opponent, clears on a return and sha
   const net=new PackBattle(seats,'foundry',4);net.copyFightFrom(w);
   assert.deepEqual(net.standings(),w.standings());assert.notEqual(net.stockLosses,w.stockLosses);
 });
+
+test('CPUs board either lift and fight an opponent holding the Signal footbridge',()=>{
+  for(const dog of Object.keys(roster))for(const side of [0,1]){
+    const w=new PackBattle([{dog},{dog:'pip'}],'signal',82);
+    const [f,foe]=w.dogs,bridge=w.terrain[3];
+    f.x=side?1150:520;
+    Object.assign(foe,{x:side?945:705,y:bridge.y,ground:3});
+    let rode=false,landed=false;
+    for(let n=0;n<650 && !foe.damage;n++){
+      w.frame([w.cpuSeat(0),empty]);rode ||=f.ground===side+1;landed ||=f.ground===3;
+    }
+    assert(rode && landed && foe.damage>0,dog+' from '+side);assert.equal(f.stocks,3);
+  }
+});

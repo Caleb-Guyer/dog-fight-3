@@ -211,6 +211,25 @@
       if(left.length===1)this.finishMatch(left[0].index,'ko');
       if(!left.length){this.end=-1;this.endReason='draw';}
     }
+    signalClimb(f,foe){
+      const brain=this.brains[f.index],[track,west,east,bridge]=this.terrain;
+      if(foe.ground!==3 || f.ground===3 || f.x<track.x1 || f.x>track.x2 || f.y>track.y+6 ||
+        f.stun || f.tumble || f.ledge || f.grip || f.attack || f.dodge || f.stockLift || f.stockGuard){
+        brain.signalLanding=null;return null;
+      }
+      // Board the low lift on this side, then wait for it to rise into jumping distance.
+      if(f.ground===0)brain.signalLanding=f.x<(bridge.x1+bridge.x2)/2?1:2;
+      else if(f.ground===1 || f.ground===2)brain.signalLanding=3;
+      if(!brain.signalLanding)return null;
+      const lift=brain.signalLanding===3?(f.x<(bridge.x1+bridge.x2)/2?west:east):this.terrain[brain.signalLanding];
+      const dir=lift===west?1:-1,edge=dir===1?lift.x2:lift.x1;
+      const toBridge=brain.signalLanding===3,air=f.ground<0;
+      const goal=toBridge && air?Math.max(bridge.x1+40,Math.min(foe.x,bridge.x2-40)):edge-dir*30;
+      const delta=goal-f.x,steer=Math.max(-1,Math.min(1,(delta-f.vx*.10)/50));
+      const ready=toBridge?lift.y-bridge.y<36:track.y-lift.y<82;
+      const jump=air?f.vy<0:Math.abs(delta)<16 && ready && !f.prev.jump;
+      return {...idleInput,x:steer,jump,tapped:jump && !air?{jump:true}:{}};
+    }
     cpuSeat(index){
       const f=this.dogs[index];
       if(f.absent)return idleInput;
@@ -218,6 +237,9 @@
       const active=rivals.filter(r=>!r.stockLift && !r.respawning);
       const pick=(active.length?active:rivals).reduce((best,r)=>!best || Math.abs(r.x-f.x)+Math.abs(r.y-f.y)*.5 < Math.abs(best.x-f.x)+Math.abs(best.y-f.y)*.5 ? r : best,null);
       if(!pick)return idleInput;
+      if(this.layout?.id==='signal'){
+        const climb=this.signalClimb(f,pick);if(climb)return climb;
+      }
       const previous=this.bot;
       this.bot=this.brains[index];
       try{return this.cpu(1/60,f,pick);}finally{this.bot=previous;}
