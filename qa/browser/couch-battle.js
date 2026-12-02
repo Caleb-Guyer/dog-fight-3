@@ -148,16 +148,17 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     assert.match(await p.locator('#couch-slots [data-slot="2"]').innerText(),/P3 · Red/);
     for(const width of [320,390]){
       await p.setViewportSize({width,height:844});
-      const aligned=await p.locator('#couch-slots button').evaluateAll(cards=>{
+      const boxes=await p.locator('#couch-slots button').evaluateAll(cards=>{
         const bounds=el=>el.getBoundingClientRect();
         const names=cards.map(c=>bounds(c.querySelector('strong')));
-        return cards.every((c,i)=>{
+        return cards.map((c,i)=>{
           const r=bounds(c),label=bounds(c.querySelector('small')),name=names[i];
-          return label.left>=r.left && label.right<=r.right && name.left>=r.left && name.right<=r.right &&
-            Math.abs(names[0].top-name.top)<1;
+          return {left:r.left,right:r.right,nameLeft:name.left,nameRight:name.right,tagLeft:label.left,tagRight:label.right,top:name.top};
         });
       });
-      assert(aligned,'Team labels and fighter names must fit their own phone seat at '+width);
+      await p.screenshot({path:'pack-team-select-'+width+'.png',fullPage:true});
+      assert(boxes.every(b=>b.tagLeft>=b.left && b.tagRight<=b.right && b.nameLeft>=b.left && b.nameRight<=b.right &&
+        Math.abs(b.top-boxes[0].top)<1),'Phone seat geometry at '+width+': '+JSON.stringify(boxes));
     }
     await p.screenshot({path:'pack-team-select-phone.png',fullPage:true});
     await p.locator('#couch-start').click();assert.match(await p.locator('#ballot-rule').textContent(),/borrow/);

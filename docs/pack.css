@@ -15,9 +15,9 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 @media(max-width:680px){#select{display:flex;flex-direction:column}.print{display:contents}.hero{min-height:170px;border-top-width:4px}.caption{right:42%;padding:10px}.caption h2{font-size:2.15rem}#hero{width:66%;height:100%;right:-3%;top:0}.opponents{order:2;margin-top:9px}.bill h1{font-size:1.85rem}#roster{margin-top:5px}.bill{margin:10px 0}footer{order:3}.caption small{font-size:.7rem}}
 #seats li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:8px}#seats canvas{width:32px;height:24px;image-rendering:pixelated;border-left:2px solid var(--tint)}#seats span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#seats li[data-ready=true] small{color:#b7dfb0}
 
-#couch-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#couch-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,auto);column-gap:4px}
 #couch-slots button{display:grid;position:relative;min-width:0;justify-items:center;gap:0;padding:5px 2px;background:#272536;color:var(--paper);border:1px solid #655a66;border-top:4px solid var(--seat)}
-#couch-slots button{grid-template-columns:minmax(0,1fr)}
+#couch-slots button{grid-template-columns:minmax(0,1fr);grid-row:span 4;grid-template-rows:subgrid}
 #couch-slots button small{justify-self:center;margin:0;white-space:nowrap;font-size:clamp(10px,2.8vw,12px)}
 #couch-slots button strong{font-size:clamp(12px,3.45vw,17px)}
 #couch-slots button:nth-child(1){--seat:#ffd580}#couch-slots button:nth-child(2){--seat:#9ce5ed}#couch-slots button:nth-child(3){--seat:#c8eaa2}#couch-slots button:nth-child(4){--seat:#f3aebb}
