@@ -6,7 +6,9 @@
   const intercept=query.has('intercept') && !story && !couch && !ledge && !grabs;
   const rush=query.has('rush') && !story && !couch && !ledge && !grabs && !intercept;
   const crossfire=query.has('crossfire') && !story && !couch && !ledge && !grabs && !intercept && !rush;
-  const practice=ledge||grabs||intercept||rush||crossfire,solo=query.has('solo')||story||couch||practice;
+  const practice=ledge||grabs||intercept||rush||crossfire;
+  const bell=query.has('bell') && !couch && !story && !practice;
+  const solo=query.has('solo')||story||couch||practice||bell;
   const read=k=>{try{return localStorage.getItem(k);}catch{return null;}};
   const write=(k,v)=>{try{localStorage.setItem(k,v);}catch{}};
   const calls=[
@@ -137,7 +139,7 @@
   }
   function stagePreview(){
     const lastCouchStage=couch && window.DogPack.stageIdsForPlayers(table.lineup().length).includes(roundStage)?roundStage:'viaduct';
-    const id=grabs||intercept||rush||crossfire?'viaduct':ledge?'foundry':story?currentAct().stage:couch?lastCouchStage:solo?$('solo-stage').value:room.stage;
+    const id=grabs||intercept||rush||crossfire||bell?'viaduct':ledge?'foundry':story?currentAct().stage:couch?lastCouchStage:solo?$('solo-stage').value:room.stage;
     const lobby=room.phase==='lobby',leaders=lobby?ballot(room.seats).leaders:[];
     const preview=stageCatalog[lobby?(leaders.length===1?leaders[0]:null):id];
     const ticket=$('stage-ticket');ticket.hidden=!preview;
@@ -285,9 +287,9 @@
     $('select').hidden=false;$('arena').hidden=true;$('call').textContent='';
     const lobby=room.phase==='lobby',busy=room.phase==='connecting';
     $('entry').hidden=solo||lobby||busy;$('room').hidden=solo||!lobby;
-    $('couch').hidden=!couch;$('ledge-setup').hidden=!practice;$('offline').hidden=!solo||story||couch||practice;$('story').hidden=!story;$('cancel').hidden=!busy;
+    $('couch').hidden=!couch;$('ledge-setup').hidden=!practice&&!bell;$('offline').hidden=!solo||story||couch||practice||bell;$('story').hidden=!story;$('cancel').hidden=!busy;
     $('choose').hidden=story||intercept||rush;$('duel').hidden=solo||lobby||busy;
-    $('room-title').textContent=story?'After the Night Mail':couch?'Choose a seat':crossfire?'Cover both sides':rush?'Running attacks':intercept?'Meet the rush':ledge?'Foundry ledge scramble':grabs?'Viaduct grab practice':solo?'Exhibition':lobby?'Fight room':'Matchmaking';
+    $('room-title').textContent=story?'After the Night Mail':couch?'Choose a seat':bell?'Beat the bell':crossfire?'Cover both sides':rush?'Running attacks':intercept?'Meet the rush':ledge?'Foundry ledge scramble':grabs?'Viaduct grab practice':solo?'Exhibition':lobby?'Fight room':'Matchmaking';
     $('seats').replaceChildren();
     if(!lobby && ballotDialog.open)ballotDialog.close();
     if(lobby){
@@ -346,7 +348,18 @@
     $('switch-mode').textContent='Online versus';$('switch-mode').href='./pack.html';
     $('rival').value='otis';if(story){$('home').href='./index.html#adventure';$('home').textContent='‹ Story map';}
   }
-  if(crossfire){
+  if(bell){
+    $('mode').textContent='Training · Lantern Viaduct';$('heading').textContent='Choose your dog';
+    $('home').href='./index.html#training/practice';$('home').textContent='‹ Find a drill';$('switch-mode').hidden=true;
+    $('ledge-roof').parentElement.hidden=true;
+    const role=$('ledge-role');
+    role.replaceChildren(new Option('Chase the leader','chase'),new Option('Protect your lead','hold'));
+    role.value=query.get('bell')==='hold'?'hold':'chase';
+    role.onchange=()=>$('ledge-brief').textContent=role.value==='hold'?
+      'You have two stocks at 135%. Three rivals have one each. Keep your lead for ten seconds.':
+      'Ten seconds left. The leader is on your right with two stocks at 135%. Take their stock before the bell.';
+    role.onchange();$('ledge-start').textContent='Fight';$('ledge-start').onclick=startBell;
+  }else if(crossfire){
     $('mode').textContent='Training · Lantern Viaduct';$('heading').textContent='Choose your dog';
     $('home').href='./index.html#training/practice';$('home').textContent='‹ Find a drill';$('switch-mode').hidden=true;
     for(const id of ['ledge-role','ledge-roof'])$(id).closest('label').hidden=true;
@@ -393,6 +406,12 @@
         'Run at Pip with Clover behind you. Tap Attack to shoulder Pip and let the stamp catch Clover.';
     };
     role.onchange();$('ledge-start').onclick=startDrill;
+  }
+  function startBell(){
+    const opponents=['brisket','clover','noodle','pip'].filter(id=>id!==dog).slice(0,3);
+    const cast=[person(),...opponents.map(id=>({dog:id,name:roster[id].name}))];
+    start(cast,'viaduct',581,0,false);
+    window.DogPack.setBellFinish(world,$('ledge-role').value==='hold');
   }
   function startDrill(){
     const others=Object.keys(roster).filter(id=>id!==dog);
@@ -515,7 +534,7 @@
     seats=list.map(s=>({...s}));mine=slot;roundStage=stage;
     localSeats=couch?seats.reduce((mask,s,i)=>s.source==='cpu'?mask:mask|(1<<i),0):1<<mine;
     net=network?new PackRollback(seats,stage,seed,mine,(n,v)=>room.frame(n,v),openingFrames,room.crowdHits,room.teamPartner,room.canClock?room.minutes:0):null;
-    world=net?net.world:new PackBattle(seats,stage,seed,couch?Number($('couch-stocks').value):practice?1:3,couch?table.teamPartner:0,couch?Number($('couch-clock').value):0);intro=network?0:openingFrames;ended=false;debt=0;last=performance.now();
+    world=net?net.world:new PackBattle(seats,stage,seed,couch?Number($('couch-stocks').value):practice||bell?1:3,couch?table.teamPartner:0,couch?Number($('couch-clock').value):bell?3:0);intro=network?0:openingFrames;ended=false;debt=0;last=performance.now();
     $('stock-report').hidden=true;reportUntil=0;$('standings').hidden=true;
     flashes.length=0;(net?net.known:world).emit=impact;
     resetInputs();$('select').hidden=true;$('arena').hidden=false;
@@ -578,8 +597,8 @@
     if(!practice && !story)showStandings(finalBattle);
     $('stock-report').hidden=true;reportUntil=0;
     if(story&&win){$('outcome').textContent=calls[chapter].clear;chapter++;write(save,chapter);}
-    $('again').textContent=story?'Back to dispatch':'Fighter select';
-    $('rematch').hidden=!net&&!couch&&!(story&&!win);$('rematch').textContent=story?'Retry mission':'Rematch';
+    $('again').textContent=story?'Back to dispatch':bell?'Change setup':'Fighter select';
+    $('rematch').hidden=!net&&!couch&&!bell&&!(story&&!win);$('rematch').textContent=story?'Retry mission':bell?'Try again':'Rematch';
     $('again').disabled=false;
     $('next-stage').hidden=!(couch || (net && room.canVoteNext));$('next-stage').disabled=false;$('next-stage').textContent=net?'Vote for stage':'Change stage';
     if(net)updateRematch();
@@ -609,7 +628,7 @@
     note.textContent=room.sendingVote?'Sending stage vote…':next+status;
     if(voting && !ballotDialog.open && !button.disabled && document.activeElement===$('winner'))button.focus();
   }
-  $('rematch').onclick=()=>{if(net){room.toggleRematch();return;}$('result').close();if(practice)startDrill();else if(story)storyRound();else if(couch)launchCouch(roundStage);};
+  $('rematch').onclick=()=>{if(net){room.toggleRematch();return;}$('result').close();if(practice)startDrill();else if(bell)startBell();else if(story)storyRound();else if(couch)launchCouch(roundStage);};
   function pause(){
     if(!couch||!world||ended)return;
     paused=true;debt=0;resetInputs();
@@ -671,6 +690,10 @@
     const buttons=[...(ballotDialog.open?ballotDialog:ended?$('result'):$('select')).querySelectorAll('a,button,input,select')].filter(b=>!b.disabled&&b.getClientRects().length);
     if(ballotDialog.open && dir && dir!==previous.dir){
       moveStageFocus(horizontal?(dir>0?'ArrowRight':'ArrowLeft'):(dir>0?'ArrowDown':'ArrowUp'));
+    }else if(dir && dir!==previous.dir && horizontal && document.activeElement?.tagName==='SELECT'){
+      const field=document.activeElement;
+      field.selectedIndex=(field.selectedIndex+dir+field.options.length)%field.options.length;
+      field.dispatchEvent(new Event('change',{bubbles:true}));
     }else if(dir && dir!==previous.dir && buttons.length)buttons[(buttons.indexOf(document.activeElement)+dir+buttons.length)%buttons.length].focus();
     if((bits&1)&&!(previous.bits&1))document.activeElement?.click();
     if((bits&2)&&!(previous.bits&2)){

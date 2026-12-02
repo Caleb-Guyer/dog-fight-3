@@ -234,14 +234,17 @@
       }
       return rows.sort((a,b)=>a.place-b.place || a.seat-b.seat);
     }
+    teamStockLead(f){
+      const side=this.team(f);
+      return this.dogs.reduce((sum,dog)=>sum+(this.team(dog)===side?dog.stocks:-dog.stocks),0);
+    }
     finishOnTime(){
       const live=this.dogs.filter(f=>!f.absent);
       let leaders;
       if(this.teamPartner){
-        const total={Red:0,Blue:0};
-        for(const f of live)total[this.team(f)]+=f.stocks;
-        if(total.Red!==total.Blue){
-          const winning=total.Red>total.Blue?'Red':'Blue';
+        const redLead=this.teamStockLead(this.dogs[0]);
+        if(redLead){
+          const winning=redLead>0?'Red':'Blue';
           this.finishMatch(live.find(f=>this.team(f)===winning).index,'time');return;
         }
         leaders=live;
@@ -401,17 +404,40 @@
       }
       const rivals=this.opponents(f);
       const active=rivals.filter(r=>!r.stockLift && !r.respawning);
-      const pick=(active.length?active:rivals).reduce((best,r)=>!best || Math.abs(r.x-f.x)+Math.abs(r.y-f.y)*.5 < Math.abs(best.x-f.x)+Math.abs(best.y-f.y)*.5 ? r : best,null);
+      const distance=r=>Math.abs(r.x-f.x)+Math.abs(r.y-f.y)*.5;
+      const nearest=(best,r)=>!best || distance(r)<distance(best)?r:best;
+      let pick=(active.length?active:rivals).reduce(nearest,null);
       if(!pick)return idleInput;
-      if(this.layout?.id==='foundry' && (f.ground===4 || this.brains[index].cageExit)){
-        const exit=this.cageExitInput(f,pick,active);if(exit)return exit;
-      }
-      if(this.layout?.id==='signal'){
-        const climb=this.signalClimb(f,pick);if(climb)return climb;
+      let lead=0;
+      if(this.clockFrames>0 && this.clockFrames<=600 && !this.suddenDeath && this.end===null &&
+        f.ground>=0 && !f.stockLift && !f.stockGuard && !f.grip && !f.tumble && !f.dodge && !f.shieldBreak){
+        const highest=Math.max(...rivals.map(r=>r.stocks));
+        lead=this.teamPartner?this.teamStockLead(f):f.stocks-highest;
+        // Answer a nearby fighter first, even when the stock leader is across the stage.
+        const threats=active.filter(r=>Math.abs(r.y-f.y)<100 &&
+          Math.abs(r.x-f.x)<=Math.max(125,85+r.stats.width+Math.abs(r.vx)*.2));
+        if(threats.length){pick=threats.reduce(nearest,null);lead=0;}
+        else if(lead<0){
+          const contenders=active.filter(r=>(this.teamPartner || r.stocks===highest) && !r.invuln && !r.stockGuard);
+          // A battered opponent is worth a short detour when either KO would tie the score.
+          const approach=r=>distance(r)-Math.min(160,r.damage);
+          if(contenders.length)pick=contenders.reduce((best,r)=>approach(r)<approach(best)?r:best);
+          else lead=0;
+        }
       }
       const previous=this.bot;
       this.bot=this.brains[index];
       try{
+        if(lead){
+          const position=this.clockPositionInput(f,pick,this.terrain[f.ground],lead);
+          if(position)return position;
+        }
+        if(this.layout?.id==='foundry' && (f.ground===4 || this.bot.cageExit)){
+          const exit=this.cageExitInput(f,pick,active);if(exit)return exit;
+        }
+        if(this.layout?.id==='signal'){
+          const climb=this.signalClimb(f,pick);if(climb)return climb;
+        }
         if(this.layout){
           const lower=this.lowerLandingInput(f,pick);
           if(lower)return lower;
