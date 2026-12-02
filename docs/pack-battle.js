@@ -230,6 +230,23 @@
       const jump=air?f.vy<0:Math.abs(delta)<16 && ready && !f.prev.jump;
       return {...idleInput,x:steer,jump,tapped:jump && !air?{jump:true}:{}};
     }
+    ropeApproach(f,r,input){
+      if(f.ground<0 || f.ground!==r.ground || f.attack || f.stun || f.grip || f.shield || f.command ||
+        f.smashCharge || f.jumpSquat || f.floorAction || f.landingLag || f.dodge || f.stockLift ||
+        r.shield || r.dodge || r.invuln || r.stockGuard || r.attack || input.shield || input.jump || input.grab)return input;
+      const dir=Math.sign(r.x-f.x),gap=Math.abs(r.x-f.x),closing=(f.vx-r.vx)*dir;
+      if(closing<55)return input;
+      const poke=moves[f.kit.tilts.forward],tip=poke.sweetSpot.box;
+      const reach=poke.box[0]+poke.box[2]+r.stats.width;
+      // Estimate the rival's shoulder at the first active frame using visible movement.
+      const atContact=gap-closing*poke.start;
+      if(gap>=reach-10 && atContact>=tip[0]-tip[2] && atContact<=reach)
+        return {...idleInput,aimStick:true,tiltMode:true,smashX:dir,tapped:{aimStick:true}};
+      const jab=moves[f.kit.ground[0]].box;
+      if(dir===f.face && gap<jab[0]+jab[2] && !f.run && !r.stun)
+        return {...idleInput,attack:true,quickAttack:true,tapped:{attack:true}};
+      return input;
+    }
     cpuSeat(index){
       const f=this.dogs[index];
       if(f.absent)return idleInput;
@@ -242,7 +259,10 @@
       }
       const previous=this.bot;
       this.bot=this.brains[index];
-      try{return this.cpu(1/60,f,pick);}finally{this.bot=previous;}
+      try{
+        const input=this.cpu(1/60,f,pick);
+        return f.kind==='noodle'?this.ropeApproach(f,pick,input):input;
+      }finally{this.bot=previous;}
     }
     step(dt,...inputs){
       const signal=this.layout?.id==='signal';

@@ -6,7 +6,7 @@ In group stock fights, a returning dog keeps its usual spot when it is clear. Wh
 
 Two pairs can grab, pummel and throw independently during a four-player fight. A head-on grab clash happens when two dogs grab each other on the same frame. Try **Viaduct double grab** in Training. Press Grab beside your rival, tap Attack to pummel, then choose a throw direction while the far pair plays out its own exchange. [Play the double-grab drill](https://caleb-guyer.github.io/dog-fight-3/pack.html?grabs)
 
-In **Meet Pip’s rush**, play as Noodle. Tap toward Pip and Attack as he approaches to catch him with the knot, then try a neutral Ankle Tap at close range. Couch and room fights use your saved quick Attack, strike-stick and flick-jump choices, and calibrated controller sticks. [Practice Noodle’s spacing](https://caleb-guyer.github.io/dog-fight-3/pack.html?intercept)
+In **Meet Pip’s rush**, play as Noodle. Tap toward Pip and Attack as he approaches to catch him with the knot, then try a neutral Ankle Tap at close range. CPU Noodle reads the approach speed to place his knot and uses Ankle Tap inside its reach. Couch and room fights use your saved quick Attack, strike-stick and flick-jump choices, and calibrated controller sticks. [Practice Noodle’s spacing](https://caleb-guyer.github.io/dog-fight-3/pack.html?intercept)
 
 In three- and four-dog fights, an impact holds the fighters in contact for a few frames. Other dogs keep moving, lifts keep travelling, and a disc can hit someone while its thrower runs ahead. Try **Break up a grab** at Lantern Viaduct. Brisket is holding Noodle. Run in during the pummel and land a hit before the throw. [Play Viaduct rescue](https://caleb-guyer.github.io/dog-fight-3/pack.html?grabs=rescue)
 
