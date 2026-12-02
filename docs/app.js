@@ -4222,7 +4222,7 @@
     DispatchCovers:'dispatch-covers.js?v=disc-range-1', DispatchFilm:'dispatch-film.js?v=film-area-1',
     DispatchActors:'dispatch-actors.js?v=missions-1', YardArt:'yard-art.js?v=letter-lift-1',
     DispatchBridge:'dispatch-bridge.js?v=missions-1', DispatchRun:'dispatch-run.js?v=stock-share-1', DispatchView:'dispatch-view.js?v=cup-intro-1',
-    ParcelPunt:'parcel-punt.js?v=shared-roster-1', DispatchSuspend:'dispatch-suspend.js?v=cup-save-1', PracticeDirectory:'practice-directory.js?v=foundry-ledge-1',
+    ParcelPunt:'parcel-punt.js?v=shared-roster-1', DispatchSuspend:'dispatch-suspend.js?v=cup-save-1', PracticeDirectory:'practice-directory.js?v=paired-grabs-1',
   };
   const dispatchLoads=new Map();
   let versusStylesheet, versusStyled=false;

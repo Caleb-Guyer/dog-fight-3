@@ -2,7 +2,8 @@
   'use strict';
   const $=id=>document.getElementById(id);
   const {roster,stages,stageCatalog,ballot,cleanName,PackRoom,PackBattle,PackRollback,scene}=window.DogPack;
-  const query=new URLSearchParams(location.search), story=query.has('story'), couch=query.has('local'), ledge=query.has('ledge')&&!story&&!couch, solo=query.has('solo')||story||couch||ledge;
+  const query=new URLSearchParams(location.search), story=query.has('story'), couch=query.has('local'), ledge=query.has('ledge')&&!story&&!couch, grabs=query.has('grabs')&&!story&&!couch&&!ledge;
+  const practice=ledge||grabs,solo=query.has('solo')||story||couch||practice;
   const read=k=>{try{return localStorage.getItem(k);}catch{return null;}};
   const write=(k,v)=>{try{localStorage.setItem(k,v);}catch{}};
   const calls=[
@@ -34,8 +35,8 @@
   document.addEventListener('pointerdown',unlock,{once:true});
   document.addEventListener('keydown',unlock,{once:true});
   function impact(type,e){
-    if(!['hit','parry','ko','jump','shieldHit','ledgeTrump'].includes(type))return;
-    if(e.point && ['hit','parry','ledgeTrump'].includes(type))flashes.push({x:e.point.x,y:e.point.y,at:performance.now(),parry:type==='parry',ledge:type==='ledgeTrump'?e.dir:0});
+    if(!['hit','parry','ko','jump','shieldHit','ledgeTrump','pummelHit','grabClash'].includes(type))return;
+    if(e.point && ['hit','parry','ledgeTrump','pummelHit','grabClash'].includes(type))flashes.push({x:e.point.x,y:e.point.y,at:performance.now(),parry:type==='parry',ledge:type==='ledgeTrump'?e.dir:0});
     if(!audio||audio.state!=='running'||$('sound').getAttribute('aria-pressed')!=='true')return;
     const start=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();
     const [a,b,d]=type==='ko'?[210,45,.22]:type==='ledgeTrump'?[520,295,.11]:type==='parry'?[640,1040,.11]:type==='jump'?[210,330,.045]:[145,52,.065];
@@ -69,7 +70,7 @@
     thumb($('hero'),dog,2.05);room.pick(person());
   }
   function stagePreview(){
-    const id=ledge?'foundry':story?currentAct().stage:couch?$('couch-stage').value:solo?$('solo-stage').value:room.stage;
+    const id=grabs?'viaduct':ledge?'foundry':story?currentAct().stage:couch?$('couch-stage').value:solo?$('solo-stage').value:room.stage;
     const vote=room.phase==='lobby'?room.seats.find(s=>s.id===room.id)?.vote:null;
     const preview=stageCatalog[vote]||stageCatalog[id];
     if(preview)window.DogPack.stageTicket($('stage-ticket'),preview);
@@ -131,9 +132,9 @@
     $('select').hidden=false;$('arena').hidden=true;$('call').textContent='';
     const lobby=room.phase==='lobby',busy=room.phase==='connecting';
     $('entry').hidden=solo||lobby||busy;$('room').hidden=solo||!lobby;
-    $('couch').hidden=!couch;$('ledge-setup').hidden=!ledge;$('offline').hidden=!solo||story||couch||ledge;$('story').hidden=!story;$('cancel').hidden=!busy;
+    $('couch').hidden=!couch;$('ledge-setup').hidden=!practice;$('offline').hidden=!solo||story||couch||practice;$('story').hidden=!story;$('cancel').hidden=!busy;
     $('choose').hidden=story;$('duel').hidden=solo||lobby||busy;
-    $('room-title').textContent=story?'After the Night Mail':couch?'Choose a seat':ledge?'Foundry ledge scramble':solo?'Exhibition':lobby?'Fight room':'Matchmaking';
+    $('room-title').textContent=story?'After the Night Mail':couch?'Choose a seat':ledge?'Foundry ledge scramble':grabs?'Viaduct double grab':solo?'Exhibition':lobby?'Fight room':'Matchmaking';
     $('seats').replaceChildren();
     if(!lobby && ballotDialog.open)ballotDialog.close();
     if(lobby){
@@ -187,25 +188,37 @@
     $('switch-mode').textContent='Online versus';$('switch-mode').href='./pack.html';
     $('rival').value='otis';if(story){$('home').href='./index.html#adventure';$('home').textContent='‹ Story map';}
   }
-  if(ledge){
-    $('mode').textContent='Training · Lowbell Foundry';$('heading').textContent='Choose your dog';
+  if(practice){
+    $('mode').textContent=grabs?'Training · Lantern Viaduct':'Training · Lowbell Foundry';$('heading').textContent='Choose your dog';
     $('home').href='./index.html#training/practice';$('home').textContent='‹ Find a drill';$('switch-mode').hidden=true;
-    const brief=()=>$('ledge-brief').textContent=window.DogPack.ledgePracticeRoles[$('ledge-role').value].brief;
+    for(const id of ['ledge-role','ledge-roof'])$(id).closest('label').hidden=grabs;
+    const brief=()=>$('ledge-brief').textContent=grabs?'Grab the dog beside you. Tap Attack for a pummel, then choose a direction to throw. The far pair starts with you.':window.DogPack.ledgePracticeRoles[$('ledge-role').value].brief;
     $('ledge-role').onchange=brief;brief();$('ledge-start').onclick=startDrill;
   }
   function startDrill(){
     const others=Object.keys(roster).filter(id=>id!==dog);
-    start([person(),{dog:others[0],name:'At the ledge'},{dog:others[1],name:'Roof guard'}],'foundry',581,0,false);
-    exercise=new window.DogPack.FoundryPractice(world,$('ledge-role').value,Number($('ledge-roof').value));
+    if(grabs){
+      start([person(),{dog:others[0],name:'Your rival'},{dog:others[1],name:'Partner'},{dog:others[2],name:'Their rival'}],'viaduct',581,0,false);
+      exercise=new window.DogPack.ViaductGrabs(world);
+    }else{
+      start([person(),{dog:others[0],name:'At the ledge'},{dog:others[1],name:'Roof guard'}],'foundry',581,0,false);
+      exercise=new window.DogPack.FoundryPractice(world,$('ledge-role').value,Number($('ledge-roof').value));
+    }
     $('ledge-cue').textContent=exercise.cue;$('ledge-cue').hidden=false;
-    $('stage-title').textContent=window.DogPack.ledgePracticeRoles[exercise.role].title;
+    $('stage-title').textContent=grabs?'Viaduct double grab':window.DogPack.ledgePracticeRoles[exercise.role].title;
   }
   function endDrill(outcome){
     ended=true;
-    $('winner').textContent=outcome==='clear'?'Back onstage':outcome==='fall'?'Missed the roof':'Time up';
-    $('result-stage').textContent=window.DogPack.ledgePracticeRoles[exercise.role].title;
-    $('outcome').textContent=outcome==='clear'?'Landed in '+(exercise.frames/60).toFixed(2)+' seconds.':exercise.role==='escape'?
-      'After the bump, use your air jump to cross the gap.':exercise.caught?'Try a ledge jump or roll past the guard.':'Steer toward the marked lip as you fall.';
+    $('result-stage').textContent=$('stage-title').textContent;
+    if(grabs){
+      $('winner').textContent=outcome==='clear'?'Two clean throws':outcome==='escaped'?'Rival escaped':'Try the catch again';
+      $('outcome').textContent=outcome==='clear'?'You landed a pummel and a '+exercise.throwSide+' throw.':outcome==='early'?
+        'Tap Attack while holding your rival, then choose your throw.':outcome==='escaped'?'Choose your throw before your rival breaks free.':'Grab from beside your rival to start both pairs.';
+    }else{
+      $('winner').textContent=outcome==='clear'?'Back onstage':outcome==='fall'?'Missed the roof':'Time up';
+      $('outcome').textContent=outcome==='clear'?'Landed in '+(exercise.frames/60).toFixed(2)+' seconds.':exercise.role==='escape'?
+        'After the bump, use your air jump to cross the gap.':exercise.caught?'Try a ledge jump or roll past the guard.':'Steer toward the marked lip as you fall.';
+    }
     $('again').disabled=false;$('again').textContent='Change drill';$('rematch').hidden=false;$('rematch').textContent='Try again';
     $('result').showModal();$('rematch').focus();
   }
@@ -247,7 +260,7 @@
     if(ballotDialog.open)ballotDialog.close();
     seats=list.map(s=>({...s}));mine=slot;roundStage=stage;
     net=network?new PackRollback(seats,stage,seed,mine,(n,v)=>room.frame(n,v)):null;
-    world=net?net.world:new PackBattle(seats,stage,seed,couch?Number($('couch-stocks').value):ledge?1:3);intro=network?0:72;ended=false;debt=0;last=performance.now();
+    world=net?net.world:new PackBattle(seats,stage,seed,couch?Number($('couch-stocks').value):practice?1:3);intro=network?0:72;ended=false;debt=0;last=performance.now();
     flashes.length=0;(net?net.known:world).emit=impact;
     keys.clear();touch.clear();taps.clear();keys2.clear();taps2.clear();$('select').hidden=true;$('arena').hidden=false;
     menuHeld=new Set(readPads().filter(p=>p.buttons[9]?.pressed).map(p=>p.index));
@@ -268,7 +281,7 @@
     $('rematch').hidden=!couch&&!(story&&!win);$('rematch').textContent=story?'Retry mission':'Rematch';
     $('again').disabled=!!net&&!room.host;$('result').showModal();
   }
-  $('rematch').onclick=()=>{$('result').close();if(ledge)startDrill();else if(story)storyRound();else if(couch)launchCouch();};
+  $('rematch').onclick=()=>{$('result').close();if(practice)startDrill();else if(story)storyRound();else if(couch)launchCouch();};
   function pause(){
     if(!couch||!world||ended)return;
     paused=true;debt=0;keys.clear();keys2.clear();taps.clear();taps2.clear();touch.clear();

@@ -76,6 +76,31 @@
         }
       }
     }
+    advanceGrapple(dt){
+      for(const f of this.dogs)if(f.grip?.owner===f.index)super.advanceGrapple(dt,f.grip);
+    }
+    clearGrapple(grip=this.grapple){
+      const pair=super.clearGrapple(grip);
+      this.grapple=this.dogs.find(f=>f.grip)?.grip || null;
+      return pair;
+    }
+    resolveGrabs(ready){
+      if(this.dogs.length===2 || ready.length<2)return super.resolveGrabs(ready);
+      // A clash requires two fighters reaching for each other.
+      for(const entry of ready){
+        const reverse=ready.find(other=>other.f===entry.rival && other.rival===entry.f);
+        if(reverse && entry.f.index<entry.rival.index)super.resolveGrabs([entry,reverse]);
+      }
+      let pending=ready.filter(({f,rival,attack})=>f.attack===attack && !rival.regrabLock);
+      while(pending.length){
+        const distance=({f,rival})=>Math.hypot(f.x-rival.x,f.y-rival.y);
+        const closest=Math.min(...pending.map(distance));
+        const tied=pending.filter(entry=>distance(entry)===closest);
+        const {f,rival,attack}=tied.length===1?tied[0]:tied[Math.floor(this.random()*tied.length)];
+        this.catchRival(f,rival,attack);
+        pending=pending.filter(entry=>!entry.f.grip && !entry.rival.grip);
+      }
+    }
     separateGroundedFighters(){
       for(let i=0;i<this.dogs.length;i++)for(let j=i+1;j<this.dogs.length;j++){
         if(!this.dogs[i].absent && !this.dogs[j].absent)super.separateGroundedFighters(this.dogs[i],this.dogs[j]);
@@ -86,7 +111,7 @@
         this.loseStock(f);
         if(f.stocks>0)this.spawn(f,true);
         else{
-          if(f.grip)this.breakGrapple(false);
+          if(f.grip)this.breakGrapple(false,f.grip);
           Object.assign(f,{absent:true,x:-4096,y:0,ground:-1,attack:null,respawning:Infinity,invuln:Infinity});
         }
       }

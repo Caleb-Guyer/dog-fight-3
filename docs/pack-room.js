@@ -3,7 +3,7 @@
   const {roster,onlineStageIds,cleanName}=window.DogPack;
   const {validCode,roomAlphabet,validInput}=window.DogOnline;
   const prefix='dogfight3-pack-1-', quickCodes=['QUCKAA','QUCKAB','QUCKAC','QUCKAD'];
-  const rulesVersion=4;
+  const rulesVersion=5;
   function ballot(seats){
     const pool=onlineStageIds(seats.length),counts=new Map();
     for(const {vote} of seats)if(vote==='random'||pool.includes(vote))counts.set(vote,(counts.get(vote)||0)+1);
