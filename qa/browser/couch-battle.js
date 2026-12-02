@@ -236,7 +236,18 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
       await p.screenshot({path:'pack-crossfire-guard.png'});
       await p.locator('#result[open]').waitFor();
     }finally{await p.keyboard.up(keys.shield);}
-    assert.equal(await p.locator('#winner').innerText(),'Both sides covered');await p.locator('#again').click();
+    assert.equal(await p.locator('#winner').innerText(),'Both sides covered');
+    await p.evaluate(key=>{
+      const prototype=DogPack.CrossfireDrill.prototype,step=prototype.step;
+      prototype.step=function(w,input){
+        const result=step.call(this,w,input);
+        if(this.frames===48)document.dispatchEvent(new KeyboardEvent('keyup',{code:key,bubbles:true}));
+        return result;
+      };
+    },keys.shield);
+    await p.locator('#rematch').click();await p.keyboard.down(keys.shield);
+    try{await p.locator('#result[open]').waitFor();}finally{await p.keyboard.up(keys.shield);}
+    assert.equal(await p.locator('#winner').innerText(),'Double parry');await p.locator('#again').click();
     await p.locator('#home').click();await p.locator('#practice-query').fill('double grab');
     await p.locator('[data-exercise=combo-pairs]').click();await p.locator('[data-dog=pip]').click();
     await p.locator('#ledge-start').click();await p.waitForFunction(()=>document.querySelector('#call').textContent==='');

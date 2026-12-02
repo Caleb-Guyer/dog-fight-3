@@ -1141,7 +1141,7 @@ test('equal clean launches use the match seed and triple contacts land just once
 });
 test('delayed four-player inputs and mixed-version rules reproduce the corresponding local crossfire',()=>{
   const cast=['brisket','pip','noodle','fern'].map(dog=>({dog}));
-  for(const enabled of [true,false]){
+  for(const enabled of [true,false])for(const parry of [true,false]){
     const w=new PackBattle(cast,'viaduct',581),mail=[],clients=cast.map((_,i)=>new PackRollback(cast,'viaduct',581,i,(n,v)=>{
       for(let j=0;j<4;j++)if(i!==j)mail.push({at:n+1+(i+j)%5,i,j,n,v});
     },0,enabled));
@@ -1149,8 +1149,9 @@ test('delayed four-player inputs and mixed-version rules reproduce the correspon
     for(const world of [w,...clients.flatMap(c=>[c.world,c.known])])arrangeCrossfire(world);
     const deliver=m=>assert(clients[m.j].receive(m.i,m.n,m.v));
     for(let n=0;n<40;n++){mail.filter(m=>m.at===n).forEach(deliver);const row=crossfireInputs(w,n);
+      if(parry)row[2]={...empty,shield:n<18};
       w.frame(row.map(v=>DogOnline.unpack(DogOnline.pack(v,true))));clients.forEach((c,i)=>assert(c.tick(row[i])));}
-    mail.filter(m=>m.at>=40).forEach(deliver);assert.equal(w.dogs[2].lastContact.by,enabled?0:1);
+    mail.filter(m=>m.at>=40).forEach(deliver);assert.equal(w.dogs[2].lastContact?.by,enabled?(parry?undefined:0):1);
     for(const c of clients){c.confirm();assert.equal(c.confirmed,40);assert.deepEqual(c.known.dogs,w.dogs);assert.deepEqual(c.world.dogs,w.dogs);}
   }
 });
@@ -1161,5 +1162,31 @@ test('Cover both sides grades a real double block and explains a simultaneous la
     let result='';while(!result && trial.frames<100)result=trial.step(w,guard?{...empty,shield:true}:empty);
     assert.equal(result,guard?'clear':'hit');assert.equal(w.dogs[0].damage,guard?55:70);
     assert.equal(trial.feedback(result)[0],guard?'Both sides covered':'Caught between them');
+  }
+});
+
+test('one release parries attacks on the same frame and leaves a later jab free to land',()=>{
+  for(const enabled of [true,false])for(const stagger of [0,1])for(const reverse of [true,false]){
+    const cast=(reverse?['pip','brisket','noodle','fern']:['brisket','pip','noodle','fern']).map(dog=>({dog}));
+    const w=new PackBattle(cast,'viaduct',581),out=[];
+    arrangeCrossfire(w);w.crowdHits=enabled;const f=w.dogs[2],face=f.face;
+    w.emit=(type,e)=>{if((type==='hit' || type==='parry') && e.f===f)out.push([w.matchFrames,type,e.owner.skin]);};
+    for(let n=0;n<24;n++){
+      const row=crossfireInputs(w,n);row[2]={...empty,shield:n<18};
+      row[cast.findIndex(s=>s.dog==='pip')]={...empty,attack:n===17+stagger};w.frame(row);
+    }
+    assert.equal(out.length,2);
+    if(enabled && !stagger){
+      assert(out.every(([tick,type])=>tick===20 && type==='parry'));assert.equal(f.damage,80);
+      assert.equal(f.parryFace,face);assert(w.dogs.filter(a=>['pip','brisket'].includes(a.skin)).every(a=>a.stun>0));
+    }else{
+      assert.equal(out[0][1],'parry');assert.equal(out[1][1],'hit');assert(f.damage>80);
+      if(stagger)assert.deepEqual(out[1],[21,'hit','pip']);
+    }
+  }
+  for(const dog of Object.keys(roster)){
+    const w=new PackBattle([dog,'brisket','pip'].map(dog=>({dog})),'viaduct',581),trial=new DogPack.CrossfireDrill(w);
+    let result;for(let n=0;n<100 && !result;n++)result=trial.step(w,{...empty,shield:n<48});
+    assert.equal(result,'parried');assert.equal(trial.feedback(result)[0],'Double parry');
   }
 });

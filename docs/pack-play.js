@@ -325,7 +325,7 @@
     $('mode').textContent='Training · Lantern Viaduct';$('heading').textContent='Choose your dog';
     $('home').href='./index.html#training/practice';$('home').textContent='‹ Find a drill';$('switch-mode').hidden=true;
     for(const id of ['ledge-role','ledge-roof'])$(id).closest('label').hidden=true;
-    $('ledge-brief').textContent='Hold Shield as Brisket jumps. Catch his Air Ram from the left and Pip’s jab from the right.';
+    $('ledge-brief').textContent='Hold Shield as Brisket jumps. Block Air Ram and Pip’s jab together, or release just before they hit to parry both.';
     $('ledge-start').onclick=startDrill;
   }else if(practice && !intercept && !rush){
     $('mode').textContent=grabs?'Training · Lantern Viaduct':'Training · Lowbell Foundry';$('heading').textContent='Choose your dog';

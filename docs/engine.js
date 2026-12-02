@@ -2514,15 +2514,25 @@
     const groups=new Map();
     for(const hit of hits){
       const target=hit.rival;
-      // Resolve individual defenses through their normal shield, armor, grab and jab-lock rules.
-      if(target.shield || canParry(target) || target.grip || target.floorAction?.type==='downed' ||
-          activeArmor(target) || target.attack?.moveId==='brisketBrace' && !target.attack.riposte)continue;
       if(!groups.has(target))groups.set(target,[]);
       groups.get(target).push(hit);
     }
     let shared=false;
     for(const [target,contacts] of groups){
-      if(contacts.length<2 || contacts.some(h=>!h.bodyPoint || h.beat.commandGrab || h.attack.commandGrab))continue;
+      if(contacts.length<2 || contacts.some(h=>h.beat.commandGrab || h.attack.commandGrab))continue;
+      if(canParry(target)){
+        // Capture this tick's contacts before the first parry spends the release window.
+        const sides=new Set();
+        for(const h of contacts){
+          h.parryPoint=shieldContact(target,h.area) || h.bodyPoint;
+          if(h.parryPoint)sides.add(Math.sign(h.f.x-target.x) || -h.face);
+        }
+        if(sides.size>1)for(const h of contacts)if(h.parryPoint)h.parryFacing=target.face;
+        continue;
+      }
+      // Shield pressure, armor, grabs and jab locks keep their individual contact rules.
+      if(target.shield || target.grip || target.floorAction?.type==='downed' || activeArmor(target) ||
+         target.attack?.moveId==='brisketBrace' && !target.attack.riposte || contacts.some(h=>!h.bodyPoint))continue;
       let percent=target.damage;
       for(const h of contacts){
         h.impact=meleePower(h,h.bodySweet);
@@ -9294,7 +9304,7 @@
       for (const hit of hits) {
         const { f, rival, attack, beat, face } = hit;
         // Other attackers may have shrunk or broken this shield on the same tick.
-        const guard = !attack.commandGrab && shieldContact(rival, hit.area);
+        const guard = hit.parryPoint || (!attack.commandGrab && shieldContact(rival, hit.area));
         const point = guard || hit.bodyPoint;
         if (!point) continue;
         (attack.hitTargets ??= new Map()).set(rival, hit.beatIndex);
@@ -9317,8 +9327,9 @@
           !!guard,
           damageAtContact[f.index],
           sweet,
-          hit.supporting,
+          hit,
         );
+        if(hit.parryFacing && rival.parryFlash>0)rival.parryFace=hit.parryFacing;
         if (attack.connected) connectedHits.push(hit);
         else if(attack.springPoint){
           hit.springPoint=attack.springPoint;
@@ -9654,7 +9665,7 @@
       else if (this.shieldPractice?.pattern === 'yourHop') this.finishShieldPractice('blockedAir');
       else if (this.shieldPractice?.pattern === 'poke') this.finishShieldPractice(broken ? 'brokeGuard' : 'sealed');
     }
-    hit(target, owner, damage, base, growth, aim, name, face, point, move, moveId, use, covered = true, ownerDamage = owner.damage, sweet = null, supporting = false) {
+    hit(target, owner, damage, base, growth, aim, name, face, point, move, moveId, use, covered = true, ownerDamage = owner.damage, sweet = null, meleeContact = null) {
       if (protectionTime(target)) return false;
       if (target.grip?.target === target.index) return false;
       const grab = name === 'throw' || move?.commandGrab;
@@ -9664,7 +9675,7 @@
         chase.contactFrame = Math.round(use.time * 60);
         chase.contactSide = (target.x - owner.x) * owner.face < 0 ? 'behind' : 'in front';
       }
-      if (!grab && canParry(target)) {
+      if (!grab && (meleeContact?.parryPoint || canParry(target))) {
         if (this.comboPractice?.defending) this.comboContact(target, 'parry', moveId || name);
         this.parry(target, owner, face, point, projectile);
         return false;
@@ -9709,7 +9720,7 @@
         this.emit('hit', {f:target, owner, name, moveId, face, point, power, damage:applied, speed:0, armored:true});
         return true;
       }
-      if(supporting){
+      if(meleeContact?.supporting){
         const applied=this.dealDamage(target,damage,false,moveId || name,owner);
         this.comboContact(target,'hit',moveId || name,applied);
         this.sampleFreshness(owner,use,moveId,power,applied,0);
