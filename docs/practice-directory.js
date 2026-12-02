@@ -14,7 +14,7 @@
       ['Defense','Shield pressure','shield',['kick','drop','crossup','strike','grab','counterGrab','dodgeTiming','breakEscape','breakPunish','jumpIn','low','high','poke']],
       ['Defense','Launch & survival','launch',['throw','juggle','breakaway','survival','last-stock','escape','stock-return','stock-catch']],
       ['Defense','Air dodge','air',['neutral','edge','lastDodge','interrupted','highReturn']],
-      ['Recovery','Edgeguarding','edge',['lip','shortCatch','longCatch','tip','deep','corner','inside','light']],
+      ['Recovery','Edgeguarding','edge',['lip','shortCatch','longCatch','tip','deep','corner','inside','light','crossing']],
       ['Recovery','Ledge recovery','ledge',['training','right','attack-training']],
       ['Recovery','Ledge timing','climb',['escape','trap','rise','coverRise','patience']],
       ['Recovery','Ledge roll','roll',['guard','read','scout']],
@@ -25,6 +25,7 @@
     const practiceAliases = {
       'combo-pairs':'multiplayer four dogs pummel throw grabs pairs',
       'trump-foundry':'group multiplayer crowded ledge recovery bump three dogs furnace',
+      'edge-crossing':'furnace roofs gap anti-air aerial landing',
       'combo-tapes':'recording share saved mixup defend attack sequence',
       'combo-compare':'compare defenses escape reply opening gap jab counterattack jump hitstun',
       'footwork-center':'push weight roll jump crossup shoulder ground spacing', 'footwork-crawl':'Noodle Clover duck boomerang projectile skip serve', 'footwork-antiAir':'anti-air',
@@ -55,7 +56,7 @@
       'wall-ceiling':'ceiling tech under stage recovery Noodle Pip',
       'wall-spring':'late delayed wall tech jump brace stage spike saved recovery',
     };
-    const practiceTitles = {'combo-pairs':'Viaduct double grab','trump-foundry':'Foundry ledge scramble','roll-scout':'Teach the guard your ledge roll','reset-training':'Free training', 'shield-drop':'Punish Brisket’s Belly Drop',
+    const practiceTitles = {'edge-crossing':'Guard the crossing','combo-pairs':'Viaduct double grab','trump-foundry':'Foundry ledge scramble','roll-scout':'Teach the guard your ledge roll','reset-training':'Free training', 'shield-drop':'Punish Brisket’s Belly Drop',
       'shield-strike':'Parry or roll through a strike', 'shield-grab':'Dodge an incoming grab', 'wall-impact':'Tech a heavy impact'};
     function searchWords(value) {
       return value.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -153,6 +154,7 @@
       const button = e.target.closest('button');
       if (!button) return;
       if (button.dataset.exercise==='combo-pairs') { location.href='./pack.html?grabs';return; }
+      if (button.dataset.exercise==='edge-crossing') { location.href='./pack.html?ledge=crossing';return; }
       if (button.dataset.exercise==='trump-foundry') { location.href='./pack.html?ledge';return; }
       if (button.dataset.exercise) return startExercise(button.dataset.exercise);
       if ('clear' in button.dataset) return clearSearch();

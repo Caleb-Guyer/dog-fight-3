@@ -6,6 +6,8 @@ Two pairs can grab, pummel and throw independently during a four-player fight. A
 
 In three- and four-dog fights, an impact holds the fighters in contact for a few frames. Other dogs keep moving, lifts keep travelling, and a disc can hit someone while its thrower runs ahead. Try **Break up a grab** at Lantern Viaduct. Brisket is holding Noodle. Run in during the pummel and land a hit before the throw. [Play Viaduct rescue](https://caleb-guyer.github.io/dog-fight-3/pack.html?grabs=rescue)
 
+On Lowbell Foundry, CPUs jump between the uneven roofs and finish a recovery before chasing back across the gap. In **Guard the crossing**, pick a roof and intercept Pip before his paws touch down. [Guard the crossing](https://caleb-guyer.github.io/dog-fight-3/pack.html?ledge=crossing)
+
 A crowded ledge admits one fighter per frame in three- and four-player battles. When dogs arrive together, every contender has the same chance at that edge. Only the catcher gets their jumps and air dodge back. In Training, open **Find a drill** and search for **Foundry ledge scramble**. Choose either furnace roof and try taking the occupied ledge or getting back after a bump. [Play the Foundry drill](https://caleb-guyer.github.io/dog-fight-3/pack.html?ledge)
 
 Fern the whippet can feint and lunge. Otis the sheepdog covers the floor with a delayed shockwave. Choose either from the regular fighter select or take them into a four-player couch battle. **Adventure → Lantern Shift** follows Fern through two three-stock fights, then puts Noodle into a four-way dawn tournament at Signal Crossing. A win saves the next mission. [Play Lantern Shift](https://caleb-guyer.github.io/dog-fight-3/pack.html?story)
