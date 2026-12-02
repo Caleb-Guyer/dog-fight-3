@@ -184,18 +184,19 @@
       b.disabled=!!locked;b.setAttribute('aria-pressed',String(mine));
       const count=b.lastElementChild;
       count.hidden=n===0;
-      count.textContent=n?(mine?'Your vote · ':'')+n+(n===1?' vote':' votes'):'';
+      count.textContent=n?n+(n===1?' vote':' votes'):'';
       if(n){
         const voters=room.seats.filter(s=>s.vote===id);
         count.title=voters.map(s=>tagFor(s,room.seats.indexOf(s))).join(', ');
+        count.setAttribute('aria-label',count.textContent+' · '+count.title);
         const pins=document.createElement('span');pins.className='voter-pins';pins.setAttribute('aria-hidden','true');
         for(const voter of voters){
           const seat=room.seats.indexOf(voter),pin=document.createElement('i');
-          pin.style.setProperty('--pin',tints[seat]);pin.textContent=String(seat+1);pins.append(pin);
+          pin.style.setProperty('--pin',tints[seat]);pin.textContent=voter.id===room.id?'You':'P'+(seat+1);pins.append(pin);
         }
         count.append(pins);
       }
-      else count.removeAttribute('title');
+      else{count.removeAttribute('title');count.removeAttribute('aria-label');}
     }
   }
   function openStages(){
