@@ -358,6 +358,9 @@
     for(const d of world.projectiles)window.DogFightView.drawItem(ctx,d);
     for(const hit of flashes){
       const p=Math.max(0,(now-hit.at)/145),r=5+20*p;
+      if(hit.type==='attackClash'){
+        window.DogFightView.drawEffect(ctx,{...hit,life:1-p,max:1});continue;
+      }
       if(hit.ledge){
         ctx.fillStyle='#a8e6dc';
         for(let i=0;i<3;i++)ctx.fillRect(Math.round(hit.x-hit.ledge*(6+r+i*5)),Math.round(hit.y-10-i*(2+p*4)),4,4);

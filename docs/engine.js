@@ -2505,6 +2505,47 @@
     if (a.smashSide) return smashStrength(a.power);
     return a.moveId === 'brisketCannon' ? 1 + a.power * 0.35 : 1;
   }
+  function meleePower(hit,sweet){
+    const strength=strikeStrength(hit.attack),launch=(hit.beat.setupHit?1:strength)*(sweet?.launch || 1);
+    return {damage:(hit.beat.dmg+(sweet?.bonus || 0))*strength,base:hit.beat.base*launch,growth:hit.beat.growth*launch};
+  }
+
+  function prepareCrowdHits(world,hits,damageAtContact){
+    const groups=new Map();
+    for(const hit of hits){
+      const target=hit.rival;
+      // Resolve individual defenses through their normal shield, armor, grab and jab-lock rules.
+      if(target.shield || canParry(target) || target.grip || target.floorAction?.type==='downed' ||
+          activeArmor(target) || target.attack?.moveId==='brisketBrace' && !target.attack.riposte)continue;
+      if(!groups.has(target))groups.set(target,[]);
+      groups.get(target).push(hit);
+    }
+    let shared=false;
+    for(const [target,contacts] of groups){
+      if(contacts.length<2 || contacts.some(h=>!h.bodyPoint || h.beat.commandGrab || h.attack.commandGrab))continue;
+      let percent=target.damage;
+      for(const h of contacts){
+        h.impact=meleePower(h,h.bodySweet);
+        h.freshness=h.attack.moveId?moveFreshness(h.f,h.attack.moveId,h.attack):1;
+        percent+=scaledDamage(h.impact.damage,h.freshness,h.attack);
+      }
+      percent=Math.min(999,percent);
+      let best=-Infinity,leaders=[];
+      for(const h of contacts){
+        const {base,growth}=h.impact;
+        const rage=growth>0 && finishingLaunch(h.beat,h.attack.name)?rageScale(damageAtContact[h.f.index]):1;
+        const force=launchStrength(base,growth,percent,target.stats.weight,h.freshness,rage);
+        if(force>best){leaders=[h];best=force;}
+        else if(force===best)leaders.push(h);
+      }
+      const primary=leaders.length===1?leaders[0]:leaders[Math.floor(world.random()*leaders.length)];
+      for(const h of contacts)h.supporting=h!==primary;
+      shared=true;
+    }
+    // Count every strike before computing launch, with the victim's original footing and defensive inputs.
+    if(shared)hits.sort((a,b)=>Number(!!b.supporting)-Number(!!a.supporting));
+  }
+
   function sweetSpotAt(f, beat, x, y) {
     if (!beat.sweetSpot) return null;
     const [sx, sy, rx, ry] = beat.sweetSpot.box;
@@ -9247,6 +9288,7 @@
             : first;
         this.swat(winner.f, winner.aim, winner.face);
       }
+      if(this.crowdHits && hits.length>1)prepareCrowdHits(this,hits,damageAtContact);
       const connectedHits = [];
       let shieldSprings;
       for (const hit of hits) {
@@ -9258,14 +9300,13 @@
         (attack.hitTargets ??= new Map()).set(rival, hit.beatIndex);
         attack.hitBeat = hit.beatIndex;
         const sweet = guard ? sweetSpotAt(f, beat, guard.x, guard.y) : hit.bodySweet;
-        const strength = strikeStrength(attack);
-        const launch = (beat.setupHit ? 1 : strength) * (sweet?.launch || 1);
+        const impact=hit.impact || meleePower(hit,sweet);
         attack.connected = this.hit(
           rival,
           f,
-          (beat.dmg + (sweet?.bonus || 0)) * strength,
-          beat.base * launch,
-          beat.growth * launch,
+          impact.damage,
+          impact.base,
+          impact.growth,
           attack.aim,
           attack.name,
           face,
@@ -9276,6 +9317,7 @@
           !!guard,
           damageAtContact[f.index],
           sweet,
+          hit.supporting,
         );
         if (attack.connected) connectedHits.push(hit);
         else if(attack.springPoint){
@@ -9284,11 +9326,11 @@
           (shieldSprings ??= []).push(hit);
         }
         if (sweet && attack.connected) this.emit('sweetSpot', { f, point, face, moveId: attack.moveId });
-        if (attack.connected && attack.name === 'rope') {
+        if (attack.connected && !hit.supporting && attack.name === 'rope') {
           rival.vx = -face * Math.max(185, Math.abs(rival.vx) * 0.8);
           if (attack.sample) attack.sample.launch = Math.hypot(rival.vx, rival.vy);
         }
-        if (attack.connected && attack.moveId === 'noodleSling') {
+        if (attack.connected && !hit.supporting && attack.moveId === 'noodleSling') {
           attack.reeling = attack.motionLocked = true;
           attack.reelTarget = rival;
           attack.reelEnd = attack.time + 0.17;
@@ -9612,7 +9654,7 @@
       else if (this.shieldPractice?.pattern === 'yourHop') this.finishShieldPractice('blockedAir');
       else if (this.shieldPractice?.pattern === 'poke') this.finishShieldPractice(broken ? 'brokeGuard' : 'sealed');
     }
-    hit(target, owner, damage, base, growth, aim, name, face, point, move, moveId, use, covered = true, ownerDamage = owner.damage, sweet = null) {
+    hit(target, owner, damage, base, growth, aim, name, face, point, move, moveId, use, covered = true, ownerDamage = owner.damage, sweet = null, supporting = false) {
       if (protectionTime(target)) return false;
       if (target.grip?.target === target.index) return false;
       const grab = name === 'throw' || move?.commandGrab;
@@ -9665,6 +9707,14 @@
         this.sampleFreshness(owner, use, moveId, power, applied, 0);
         this.contactPause(3, target, projectile ? null : owner);
         this.emit('hit', {f:target, owner, name, moveId, face, point, power, damage:applied, speed:0, armored:true});
+        return true;
+      }
+      if(supporting){
+        const applied=this.dealDamage(target,damage,false,moveId || name,owner);
+        this.comboContact(target,'hit',moveId || name,applied);
+        this.sampleFreshness(owner,use,moveId,power,applied,0);
+        this.contactPause(move?.hitStopFrames ?? (move?.hard?4:2),target,owner);
+        this.emit('hit',{f:target,owner,speed:0,name,moveId,face,point,power,damage:applied,supporting:true});
         return true;
       }
       const poked = target.shield && !grab && !covered;

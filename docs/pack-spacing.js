@@ -97,5 +97,37 @@
       return ['Find the run','Hold Right to build a run. Tap Attack as you reach the rival in front of you.'];
     }
   }
-  Object.assign(window.DogPack,{RopeIntercept,RunningAttackDrill});
+  class CrossfireDrill{
+    constructor(world){
+      this.frames=0;this.blocks=new Set();this.strikes=[];this.cue='Watch Brisket on the left.';
+      const x=world.stageWidth/2,deck=world.terrain[0];
+      for(const [i,f] of world.dogs.entries())Object.assign(f,{
+        x:x+[0,-85,48][i],y:deck.y,ground:0,face:i===2?-1:1,invuln:0
+      });
+      world.dogs[0].damage=55;
+      const emit=world.emit;
+      world.emit=(type,e)=>{
+        emit(type,e);
+        if(e.f!==world.dogs[0])return;
+        if(type==='block')this.blocks.add(e.owner.index);
+        if(type==='hit')this.strikes.push({move:e.moveId,supporting:e.supporting});
+      };
+    }
+    step(world,input){
+      const n=this.frames++;
+      if(n===30)this.cue='Hold Shield through both hits.';
+      const air=n===30?{...idleInput,jump:true}:n===42?{...idleInput,x:.8,attack:true}:idleInput;
+      world.frame([input,air,n===47?{...idleInput,attack:true}:idleInput]);
+      if(n===51 && this.blocks.size===2)this.cue='Both blocked.';
+      if(n<80 && world.end===null)return '';
+      return this.blocks.size===2?'clear':this.strikes.length?'hit':'miss';
+    }
+    feedback(outcome){
+      if(outcome==='clear')return ['Both sides covered','Your shield caught Air Ram from the left and Quick Paw from the right.'];
+      if(this.strikes.some(s=>s.supporting))return ['Caught between them','Both attacks landed together. Air Ram controlled the launch. Hold Shield as Brisket jumps.'];
+      if(outcome==='hit')return ['A hit got through','Stand between the dogs and hold Shield until both attacks hit it.'];
+      return ['Try the double block','Stay in the middle and hold Shield as Brisket jumps.'];
+    }
+  }
+  Object.assign(window.DogPack,{RopeIntercept,RunningAttackDrill,CrossfireDrill});
 })();

@@ -225,6 +225,18 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.locator('#result[open]').waitFor();
     assert.equal(await p.locator('#winner').innerText(),'Shield counter');await p.screenshot({path:'pack-cage-counter.png'});
     await p.locator('#again').click();
+    await p.locator('#home').click();await p.locator('#practice-query').fill('Cover both sides');
+    await p.locator('[data-exercise=shield-crossfire]').click();await p.locator('[data-dog=noodle]').click();
+    await p.locator('#ledge-start').click();await p.locator('#result[open]').waitFor();
+    assert.equal(await p.locator('#winner').innerText(),'Caught between them');
+    assert.match(await p.locator('#outcome').innerText(),/Air Ram controlled the launch/);
+    await p.locator('#rematch').click();await p.keyboard.down(keys.shield);
+    try{
+      await p.waitForFunction(()=>document.querySelector('#ledge-cue').textContent==='Both blocked.');
+      await p.screenshot({path:'pack-crossfire-guard.png'});
+      await p.locator('#result[open]').waitFor();
+    }finally{await p.keyboard.up(keys.shield);}
+    assert.equal(await p.locator('#winner').innerText(),'Both sides covered');await p.locator('#again').click();
     await p.locator('#home').click();await p.locator('#practice-query').fill('double grab');
     await p.locator('[data-exercise=combo-pairs]').click();await p.locator('[data-dog=pip]').click();
     await p.locator('#ledge-start').click();await p.waitForFunction(()=>document.querySelector('#call').textContent==='');

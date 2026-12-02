@@ -5,7 +5,8 @@
   const query=new URLSearchParams(location.search), story=query.has('story'), couch=query.has('local'), ledge=query.has('ledge')&&!story&&!couch, grabs=query.has('grabs')&&!story&&!couch&&!ledge;
   const intercept=query.has('intercept') && !story && !couch && !ledge && !grabs;
   const rush=query.has('rush') && !story && !couch && !ledge && !grabs && !intercept;
-  const practice=ledge||grabs||intercept||rush,solo=query.has('solo')||story||couch||practice;
+  const crossfire=query.has('crossfire') && !story && !couch && !ledge && !grabs && !intercept && !rush;
+  const practice=ledge||grabs||intercept||rush||crossfire,solo=query.has('solo')||story||couch||practice;
   const read=k=>{try{return localStorage.getItem(k);}catch{return null;}};
   const write=(k,v)=>{try{localStorage.setItem(k,v);}catch{}};
   const calls=[
@@ -62,13 +63,15 @@
       if(hit && hit.x===e.point.x && hit.y===e.point.y)hit.sweet=true;
       else flashes.push({...e.point,at:performance.now(),sweet:true});
     }
-    if(!['hit','sweetSpot','parry','ko','jump','block','ledgeTrump','pummelHit','grabClash'].includes(type))return;
+    if(type==='attackClash')flashes.push({type,x:e.point.x,y:e.point.y,face:e.face,breakthrough:e.winner!==null,projectile:e.projectile,at:performance.now()});
+    if(!['attackClash','hit','sweetSpot','parry','ko','jump','block','ledgeTrump','pummelHit','grabClash'].includes(type))return;
     if(e.point && ['hit','block','parry','ledgeTrump','pummelHit','grabClash'].includes(type))flashes.push({x:e.point.x,y:e.point.y,at:performance.now(),parry:type==='parry',block:type==='block'?e.face:0,ledge:type==='ledgeTrump'?e.dir:0});
     if(!audio||audio.state!=='running'||$('sound').getAttribute('aria-pressed')!=='true')return;
     const start=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();
-    const [a,b,d]=type==='sweetSpot'?[625,910,.08]:type==='ko'?[210,45,.22]:type==='ledgeTrump'?[520,295,.11]:type==='block'?[210,80,.055]:type==='parry'?[640,1040,.11]:type==='jump'?[210,330,.045]:[145,52,.065];
-    osc.type=type==='parry'?'sine':'triangle';osc.frequency.setValueAtTime(a,start);osc.frequency.exponentialRampToValueAtTime(b,start+d);
-    gain.gain.setValueAtTime(.06,start);gain.gain.exponentialRampToValueAtTime(.001,start+d);
+    const pitch=e.projectile?1130:880;
+    const [a,b,d]=type==='attackClash'?[pitch,pitch*.72,.055]:type==='sweetSpot'?[625,910,.08]:type==='ko'?[210,45,.22]:type==='ledgeTrump'?[520,295,.11]:type==='block'?[210,80,.055]:type==='parry'?[640,1040,.11]:type==='jump'?[210,330,.045]:[145,52,.065];
+    osc.type=type==='attackClash'?'square':type==='parry'?'sine':'triangle';osc.frequency.setValueAtTime(a,start);osc.frequency.exponentialRampToValueAtTime(b,start+d);
+    gain.gain.setValueAtTime(type==='attackClash'?.032:.06,start);gain.gain.exponentialRampToValueAtTime(.001,start+d);
     osc.connect(gain);gain.connect(audio.destination);osc.start(start);osc.stop(start+d);osc.onended=()=>{osc.disconnect();gain.disconnect();};
   }
   $('sound').setAttribute('aria-pressed',String(read('dog-fight-3.pack-sound')!=='off'));
@@ -127,7 +130,7 @@
   }
   function stagePreview(){
     const lastCouchStage=couch && window.DogPack.stageIdsForPlayers(table.lineup().length).includes(roundStage)?roundStage:'viaduct';
-    const id=grabs||intercept||rush?'viaduct':ledge?'foundry':story?currentAct().stage:couch?lastCouchStage:solo?$('solo-stage').value:room.stage;
+    const id=grabs||intercept||rush||crossfire?'viaduct':ledge?'foundry':story?currentAct().stage:couch?lastCouchStage:solo?$('solo-stage').value:room.stage;
     const lobby=room.phase==='lobby',leaders=lobby?ballot(room.seats).leaders:[];
     const preview=stageCatalog[lobby?(leaders.length===1?leaders[0]:null):id];
     const ticket=$('stage-ticket');ticket.hidden=!preview;
@@ -263,7 +266,7 @@
     $('entry').hidden=solo||lobby||busy;$('room').hidden=solo||!lobby;
     $('couch').hidden=!couch;$('ledge-setup').hidden=!practice;$('offline').hidden=!solo||story||couch||practice;$('story').hidden=!story;$('cancel').hidden=!busy;
     $('choose').hidden=story||intercept||rush;$('duel').hidden=solo||lobby||busy;
-    $('room-title').textContent=story?'After the Night Mail':couch?'Choose a seat':rush?'Running attacks':intercept?'Meet the rush':ledge?'Foundry ledge scramble':grabs?'Viaduct grab practice':solo?'Exhibition':lobby?'Fight room':'Matchmaking';
+    $('room-title').textContent=story?'After the Night Mail':couch?'Choose a seat':crossfire?'Cover both sides':rush?'Running attacks':intercept?'Meet the rush':ledge?'Foundry ledge scramble':grabs?'Viaduct grab practice':solo?'Exhibition':lobby?'Fight room':'Matchmaking';
     $('seats').replaceChildren();
     if(!lobby && ballotDialog.open)ballotDialog.close();
     if(lobby){
@@ -318,7 +321,13 @@
     $('switch-mode').textContent='Online versus';$('switch-mode').href='./pack.html';
     $('rival').value='otis';if(story){$('home').href='./index.html#adventure';$('home').textContent='‹ Story map';}
   }
-  if(practice && !intercept && !rush){
+  if(crossfire){
+    $('mode').textContent='Training · Lantern Viaduct';$('heading').textContent='Choose your dog';
+    $('home').href='./index.html#training/practice';$('home').textContent='‹ Find a drill';$('switch-mode').hidden=true;
+    for(const id of ['ledge-role','ledge-roof'])$(id).closest('label').hidden=true;
+    $('ledge-brief').textContent='Hold Shield as Brisket jumps. Catch his Air Ram from the left and Pip’s jab from the right.';
+    $('ledge-start').onclick=startDrill;
+  }else if(practice && !intercept && !rush){
     $('mode').textContent=grabs?'Training · Lantern Viaduct':'Training · Lowbell Foundry';$('heading').textContent='Choose your dog';
     $('home').href='./index.html#training/practice';$('home').textContent='‹ Find a drill';$('switch-mode').hidden=true;
     const role=$('ledge-role');
@@ -360,7 +369,10 @@
   function startDrill(){
     const others=Object.keys(roster).filter(id=>id!==dog);
     const rescue=grabs && $('ledge-role').value==='rescue';
-    if(rush){
+    if(crossfire){
+      start([person(),{dog:'brisket',name:'Brisket'},{dog:'pip',name:'Pip'}],'viaduct',581,0,false);
+      exercise=new window.DogPack.CrossfireDrill(world);
+    }else if(rush){
       const rivals=dog==='fern'?[{dog:'brisket',name:'Brisket'}]:[{dog:'pip',name:'Pip'},{dog:'clover',name:'Clover'}];
       start([person(),...rivals],'viaduct',581,0,false);exercise=new window.DogPack.RunningAttackDrill(world);
     }else if(intercept){
@@ -383,12 +395,12 @@
       exercise=new window.DogPack.FoundryPractice(world,$('ledge-role').value,Number($('ledge-roof').value));
     }
     $('ledge-cue').textContent=exercise.cue;$('ledge-cue').hidden=false;
-    $('stage-title').textContent=rush?(dog==='fern'?'Hurdle Kick':'Heel Brake'):intercept?'Meet the rush':rescue?'Viaduct rescue':grabs?'Viaduct double grab':window.DogPack.ledgePracticeRoles[exercise.role].title;
+    $('stage-title').textContent=crossfire?'Cover both sides':rush?(dog==='fern'?'Hurdle Kick':'Heel Brake'):intercept?'Meet the rush':rescue?'Viaduct rescue':grabs?'Viaduct double grab':window.DogPack.ledgePracticeRoles[exercise.role].title;
   }
   function endDrill(outcome){
     ended=true;
     $('result-stage').textContent=$('stage-title').textContent;
-    if(intercept || rush || exercise.role==='cage'){
+    if(crossfire || intercept || rush || exercise.role==='cage'){
       const [title,note]=exercise.feedback(outcome);
       $('winner').textContent=title;$('outcome').textContent=note;
     }else if(exercise instanceof window.DogPack.ViaductRescue){
@@ -467,7 +479,7 @@
     $('next-stage').hidden=true;$('rematch-state').hidden=true;$('rematch').disabled=false;$('rematch').removeAttribute('aria-pressed');$('rematch').removeAttribute('aria-busy');
     seats=list.map(s=>({...s}));mine=slot;roundStage=stage;
     localSeats=couch?seats.reduce((mask,s,i)=>s.source==='cpu'?mask:mask|(1<<i),0):1<<mine;
-    net=network?new PackRollback(seats,stage,seed,mine,(n,v)=>room.frame(n,v),openingFrames):null;
+    net=network?new PackRollback(seats,stage,seed,mine,(n,v)=>room.frame(n,v),openingFrames,room.crowdHits):null;
     world=net?net.world:new PackBattle(seats,stage,seed,couch?Number($('couch-stocks').value):practice?1:3);intro=network?0:openingFrames;ended=false;debt=0;last=performance.now();
     $('stock-report').hidden=true;reportUntil=0;$('standings').hidden=true;
     flashes.length=0;(net?net.known:world).emit=impact;

@@ -170,6 +170,7 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     await pages[2].keyboard.press(keys.aimUp);
     await Promise.all(pages.map(p=>p.waitForFunction(()=>window.sawTilt)));
     // Finish the four-player fight with ordinary movement, then vote from the actual scorecards.
+    assert((await Promise.all(pages.map(p=>p.evaluate(()=>matchSample.known.crowdHits && matchSample.world.crowdHits)))).every(Boolean));
     const runners=pages.slice(1);
     for(const p of pages)await p.evaluate(()=>{window.firstMatch=matchSample;});
     await Promise.all(runners.map(p=>p.keyboard.down(keys.right)));

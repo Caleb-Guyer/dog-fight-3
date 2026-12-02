@@ -1029,7 +1029,7 @@ test('rooms keep the previous release’s same-stage rematch when one browser la
   c.open=true;c.send=m=>sent.push(m);
   const peer={connect:()=>c},guest=new PackRoom({status(){},lobby(){},start:(...a)=>starts.push(a),results(){}},seats[3]);
   guest.peer=peer;guest.phase='lobby';guest.id=3;guest.dial(peer,()=>{});
-  c.emit('data',['start',[seats[0],seats[3]],'canal',43]);assert.equal(guest.canVoteNext,false);
+  c.emit('data',['start',[seats[0],seats[3]],'canal',43]);assert.equal(guest.canVoteNext,false);assert.equal(guest.crowdHits,false);
   guest.reportFinish(0);c.emit('data',['results',43,0]);assert.equal(guest.phase,'results');
   const before=sent.length;guest.voteNext('signal');assert.equal(sent.length,before);
   guest.toggleRematch();assert.deepEqual(sent.at(-1),['rematch',43,true]);
@@ -1091,4 +1091,75 @@ test('offscreen portraits use the live action pose, fighter skin and mirror-matc
   }
   assert.deepEqual(calls.map(([skin,coat])=>[skin,coat]),[['fern',0],['otis',0],['fern',1],['otis',1]]);
   assert(calls.every(([, ,pose,face],i)=>pose===DogFightView.thumbnailTools.pose(w.dogs[i],null)[0] && pose!=='idle' && face===w.dogs[i].face));
+});
+
+function arrangeCrossfire(w){
+  for(const f of w.dogs){
+    const x={noodle:800,brisket:715,pip:848,fern:1340}[f.skin];
+    Object.assign(f,{x,y:w.terrain[0].y,face:f.skin==='pip'?-1:1,ground:0,invuln:0,respawning:0,damage:f.skin==='noodle'?80:0});
+  }
+}
+function crossfireInputs(w,n){
+  return w.dogs.map(f=>f.skin==='brisket' && n===0?{...empty,jump:true}:
+    f.skin==='brisket' && n===12?{...empty,x:.8,attack:true}:f.skin==='pip' && n===17?{...empty,attack:true}:empty);
+}
+test('simultaneous body hits share damage, preserve one launch and award its KO across all seat orders',()=>{
+  function permutations(list){return list.length?list.flatMap((id,i)=>permutations(list.filter((_,j)=>j!==i)).map(order=>[id,...order])):[[]];}
+  let reference;
+  for(const dogs of permutations(['noodle','brisket','pip','fern'])){
+    const w=new PackBattle(dogs.map(dog=>({dog})),'viaduct',581),hits=[];
+    arrangeCrossfire(w);const target=w.dogs.find(f=>f.skin==='noodle');
+    w.emit=(type,e)=>{if(type==='hit' && e.f===target)hits.push([w.matchFrames,e.owner.skin,e.damage,!!e.supporting]);};
+    for(let n=0;n<20;n++)w.frame(crossfireInputs(w,n));
+    assert.deepEqual(hits,[[20,'pip',4,true],[20,'brisket',11,false]]);
+    assert.equal(target.damage,95);assert.equal(w.dogs[target.lastContact.by].skin,'brisket');
+    const state=[target.vx,target.vy,target.stun,target.hitShift.remaining];reference??=state;
+    assert.deepEqual(state,reference);assert(target.vx>0 && target.tumble.pending);
+    for(const id of ['brisket','pip']){const f=w.dogs.find(f=>f.skin===id);assert(f.contactTime>0);assert.equal(f.moveHistory.length,1);}
+    const credit=w.dogs.find(f=>f.skin==='brisket');w.knockouts([target]);assert.equal(w.standings().find(r=>r.seat===credit.index).kos,1);
+  }
+});
+test('equal clean launches use the match seed and triple contacts land just once per fighter',()=>{
+  function twin(seed,third){
+    const dogs=third?['brisket','brisket','noodle','pip']:['brisket','brisket','noodle'];
+    const w=new PackBattle(dogs.map(dog=>({dog})),'viaduct',seed),target=w.dogs[2],hits=[];
+    for(const [i,f] of w.dogs.entries()){
+      Object.assign(f,{x:[744,856,800,800][i],y:i===3?455:480,ground:-1,invuln:0,respawning:0,face:i===1?-1:1});
+      if(i===2)continue;
+      const id=i===3?'pipJab':'brisketRam',m=DogFight.moves[id];
+      f.attack={...m,moveId:id,name:i===3?'jab':'aerial',aim:0,time:m.start};
+    }
+    target.damage=80;
+    w.emit=(type,e)=>{if(type==='hit' && e.f===target)hits.push(e);};
+    w.resolveMelee();const winner=target.lastContact.by;
+    w.resolveMelee();assert.equal(hits.length,third?3:2);assert.equal(target.damage,third?110:106);
+    assert.equal(hits.filter(e=>!e.supporting).length,1);assert([0,1].includes(winner));return winner;
+  }
+  const winners=new Set();
+  for(let seed=1;seed<=64;seed++){const trialSeed=Math.imul(seed,2654435761)>>>0,a=twin(trialSeed,false);assert.equal(a,twin(trialSeed,false));winners.add(a);}
+  assert.equal(winners.size,2);twin(581,true);
+});
+test('delayed four-player inputs and mixed-version rules reproduce the corresponding local crossfire',()=>{
+  const cast=['brisket','pip','noodle','fern'].map(dog=>({dog}));
+  for(const enabled of [true,false]){
+    const w=new PackBattle(cast,'viaduct',581),mail=[],clients=cast.map((_,i)=>new PackRollback(cast,'viaduct',581,i,(n,v)=>{
+      for(let j=0;j<4;j++)if(i!==j)mail.push({at:n+1+(i+j)%5,i,j,n,v});
+    },0,enabled));
+    w.crowdHits=enabled;
+    for(const world of [w,...clients.flatMap(c=>[c.world,c.known])])arrangeCrossfire(world);
+    const deliver=m=>assert(clients[m.j].receive(m.i,m.n,m.v));
+    for(let n=0;n<40;n++){mail.filter(m=>m.at===n).forEach(deliver);const row=crossfireInputs(w,n);
+      w.frame(row.map(v=>DogOnline.unpack(DogOnline.pack(v,true))));clients.forEach((c,i)=>assert(c.tick(row[i])));}
+    mail.filter(m=>m.at>=40).forEach(deliver);assert.equal(w.dogs[2].lastContact.by,enabled?0:1);
+    for(const c of clients){c.confirm();assert.equal(c.confirmed,40);assert.deepEqual(c.known.dogs,w.dogs);assert.deepEqual(c.world.dogs,w.dogs);}
+  }
+});
+test('Cover both sides grades a real double block and explains a simultaneous launch on all six dogs',()=>{
+  require('../docs/pack-spacing.js');
+  for(const dog of Object.keys(roster))for(const guard of [false,true]){
+    const w=new PackBattle([dog,'brisket','pip'].map(dog=>({dog})),'viaduct',581),trial=new DogPack.CrossfireDrill(w);
+    let result='';while(!result && trial.frames<100)result=trial.step(w,guard?{...empty,shield:true}:empty);
+    assert.equal(result,guard?'clear':'hit');assert.equal(w.dogs[0].damage,guard?55:70);
+    assert.equal(trial.feedback(result)[0],guard?'Both sides covered':'Caught between them');
+  }
 });
