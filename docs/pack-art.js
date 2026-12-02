@@ -318,6 +318,10 @@
         ctx.fillStyle=ink;ctx.fillRect(x,p.y+depth,18,300);ctx.fillRect(x-10,p.y+depth,38,14);
       }
     }
+    if(world.suddenDeath){
+      const halfW=w/(2*z),halfH=h/(2*z);
+      window.DogFightView.drawBlastLines(ctx,world,c.x-halfW,c.y-halfH,halfW,halfH);
+    }
     if(markedEdge){
       const {x,y,left}=markedEdge;
       ctx.fillStyle=ink;ctx.fillRect(x-6,y-8,12,21);
