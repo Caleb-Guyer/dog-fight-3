@@ -916,7 +916,7 @@ Each fighter is assembled from indexed pixel sprites. The roster, damage meter, 
 
 ## Couch battles
 
-Choose **Local versus** on the main menu for a two-, three-, or four-fighter stock battle on one screen. Pick a seat, choose a dog, and set its controls to Keyboard 1, Keyboard 2, a connected controller, CPU, or Open. Press Start on a controller to join it. Two players can share a keyboard, and up to four people can use separate controllers. Choose a stage and stock count, then select **Start battle**. A rematch keeps the same lineup. **Two-player duel rules** opens the full duel setup.
+Choose **Local versus** on the main menu for a two-, three-, or four-fighter stock battle on one screen. Pick a seat, choose a dog, and set its controls to Keyboard 1, Keyboard 2, a connected controller, CPU, or Open. Press Start on a controller to join it. Two players can share a keyboard, and up to four people can use separate controllers. Set the stocks, then select **Choose stage** or press Start again. Two fighters can play all eight stages. Three or four fighters choose from the three large arenas. Choose a pictured stage or **Random stage** to start. On a controller, use the D-pad or left stick to move, A to choose, and B to return to your seats. A rematch keeps the same lineup and stage, including a stage drawn at random. **Two-player duel rules** opens the full duel setup.
 
 Fern and Otis also appear alongside Pip, Brisket, Noodle and Clover in Solo Fight, Training and Arcade Cup. Chapter One still assigns its cast by mission.
 

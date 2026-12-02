@@ -25,11 +25,14 @@
     clear(){this.held.clear();this.touch.clear();this.last=0;this.consume();}
   }
   class PackInput {
-    constructor(){
+    constructor(confirmHeld=false){
+      this.confirmHeld=confirmHeld;
       this.stick=new StrikeStick();this.horizontal=new HorizontalInput();this.flick={};this.guardAim=false;
     }
     read(f,pad,keys,map,options){
-      const down=a=>!!keys?.down(a),tap=a=>!!keys?.taps.has(a),button=a=>!!pad?.buttons[map[a]]?.pressed;
+      if(!pad?.buttons[0]?.pressed)this.confirmHeld=false;
+      const mapped=a=>this.confirmHeld && map[a]===0?null:pad?.buttons[map[a]];
+      const down=a=>!!keys?.down(a),tap=a=>!!keys?.taps.has(a),button=a=>!!mapped(a)?.pressed;
       const left=down('left'),right=down('right'),up=down('up') || !!pad?.buttons[12]?.pressed;
       const below=down('down') || !!pad?.buttons[13]?.pressed;
       const padLeft=!!pad?.buttons[14]?.pressed,padRight=!!pad?.buttons[15]?.pressed;
@@ -41,7 +44,7 @@
       const rawX=x || (!digitalX && aim?.x) || 0,rawY=y || (!digitalY && aim?.y) || 0;
       const walk=down('walk'),ground=f.ground>=0;
       const side=rawX*(walk && (digitalX || aim?.x)?64/127:1),vertical=rawY*(walk && (digitalY || aim?.y)?64/127:1);
-      const squeeze=Math.max(pad?.buttons[map.shield]?.value || 0,pad?.buttons[map.shieldAlt]?.value || 0);
+      const squeeze=Math.max(mapped('shield')?.value || 0,mapped('shieldAlt')?.value || 0);
       const shield=down('shield') || tap('shield') || button('shield') || button('shieldAlt') || ground && squeeze>=.18;
       if(ground && button('shield') && button('shieldAlt'))this.guardAim=true;
       else if(!ground || !shield || Math.max(Math.abs(side),Math.abs(vertical))<.24)this.guardAim=false;

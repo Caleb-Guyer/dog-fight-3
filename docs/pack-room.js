@@ -1,11 +1,11 @@
 (() => {
   'use strict';
-  const {roster,onlineStageIds,cleanName}=window.DogPack;
+  const {roster,stageIdsForPlayers,cleanName}=window.DogPack;
   const {validCode,roomAlphabet,validInput}=window.DogOnline;
   const prefix='dogfight3-pack-1-', quickCodes=['QUCKAA','QUCKAB','QUCKAC','QUCKAD'];
   const rulesVersion=9;
   function ballot(seats){
-    const pool=onlineStageIds(seats.length),counts=new Map();
+    const pool=stageIdsForPlayers(seats.length),counts=new Map();
     for(const {vote} of seats)if(vote==='random'||pool.includes(vote))counts.set(vote,(counts.get(vote)||0)+1);
     const highest=Math.max(0,...counts.values());
     const leaders=[...counts.keys()].filter(id=>counts.get(id)===highest);
@@ -145,11 +145,11 @@
             }
             this.clearWait();this.id=m[1];this.phase='lobby';break;
           case 'lobby':
-            if(!this.validSeats(m[1])||!onlineStageIds(m[1].length).includes(m[2]))return;
+            if(!this.validSeats(m[1])||!stageIdsForPlayers(m[1].length).includes(m[2]))return;
             this.resetResult();this.round=null;this.phase='lobby';this.seats=m[1];this.stage=m[2];this.deadline=m[3]?Date.now()+Math.max(0,Math.min(10000,m[3])):0;
             this.events.lobby(this,m[4]);break;
           case 'start':if(this.phase==='lobby' && this.validSeats(m[1]) && m[1].length>=2 &&
-            onlineStageIds(m[1].length).includes(m[2]) && Number.isSafeInteger(m[3]))this.begin(m[1],m[2],m[3]);break;
+            stageIdsForPlayers(m[1].length).includes(m[2]) && Number.isSafeInteger(m[3]))this.begin(m[1],m[2],m[3]);break;
           case 'results':{
             const mask=m[2];
             if((this.phase!=='fight' && this.phase!=='results') || this.localFinish===null || m[1]!==this.round ||
@@ -206,7 +206,7 @@
       if(this.phase!=='lobby')return;
       if(m[0]==='vote'){
         const id=m[1];
-        if(seat.ready || seat.vote===id || !(id==='random'||onlineStageIds(this.seats.length).includes(id)))return;
+        if(seat.ready || seat.vote===id || !(id==='random'||stageIdsForPlayers(this.seats.length).includes(id)))return;
         seat.vote=id;this.publish();
       }else if(m[0]==='pick' && identity(m[1])){
         const next=identity(m[1]);
@@ -258,7 +258,7 @@
     }
     resetReady(){clearTimeout(this.clock);this.deadline=0;for(const s of this.seats)s.ready=false;}
     publish(note=''){
-      const pool=onlineStageIds(this.seats.length);
+      const pool=stageIdsForPlayers(this.seats.length);
       for(const s of this.seats)if(s.vote!=='random'&&!pool.includes(s.vote))s.vote=null;
       if(!pool.includes(this.stage))this.stage=pool[0];
       this.broadcast(['lobby',this.seats,this.stage,this.deadline?Math.max(1,this.deadline-Date.now()):0,note]);

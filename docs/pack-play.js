@@ -99,10 +99,12 @@
   const table=couch?new window.DogPack.CouchTable([0,1,2,3].map(i=>read('dog-fight-3.tag.'+i))):null;
   let couchPanel,paused=false,menuHeld=new Set();
   const keyboards=[new window.DogPack.PackKeys(),new window.DogPack.PackKeys()];
-  let inputsBySeat=[],stallInput=null;
+  let inputsBySeat=[],couchOpening=[],stallInput=null;
   function resetInputs(){
     for(const keyboard of keyboards)keyboard.clear();
-    inputsBySeat=seats.map(()=>new window.DogPack.PackInput());stallInput=null;
+    const pads=couch?readPads():[];
+    inputsBySeat=seats.map(s=>new window.DogPack.PackInput(!!pads.find(p=>s.source==='pad'+p.index)?.buttons[0]?.pressed));
+    couchOpening=[];stallInput=null;
   }
   const tints=['#ffd580','#9ce5ed','#c8eaa2','#f3aebb'];
   const tagFor=(s,i)=>s.name||'P'+(i+1);
@@ -118,7 +120,8 @@
     thumb($('hero'),dog,2.05);room.pick(person());
   }
   function stagePreview(){
-    const id=grabs||intercept?'viaduct':ledge?'foundry':story?currentAct().stage:couch?$('couch-stage').value:solo?$('solo-stage').value:room.stage;
+    const lastCouchStage=couch && window.DogPack.stageIdsForPlayers(table.lineup().length).includes(roundStage)?roundStage:'viaduct';
+    const id=grabs||intercept?'viaduct':ledge?'foundry':story?currentAct().stage:couch?lastCouchStage:solo?$('solo-stage').value:room.stage;
     const lobby=room.phase==='lobby',leaders=lobby?ballot(room.seats).leaders:[];
     const preview=stageCatalog[lobby?(leaders.length===1?leaders[0]:null):id];
     const ticket=$('stage-ticket');ticket.hidden=!preview;
@@ -148,7 +151,10 @@
       feature.textContent=stageFeatures[id];b.append(feature);
     }
     b.append(count);
-    b.onclick=()=>{room.voteStage(id);ballotDialog.close();};
+    b.onclick=()=>{
+      if(couch)launchCouch(id);
+      else{room.voteStage(id);ballotDialog.close();}
+    };
     return b;
   }
   function updateBallot(){
@@ -156,7 +162,9 @@
     const title=id=>id==='random'?'Random stage':stageCatalog[id]?.name;
     $('stage').textContent=me?.ready?'View stage votes':me?.vote?'Your vote · '+title(me.vote):'Vote for a stage';
     $('vote-summary').textContent=leaders.length>1?'Tied · '+leaders.map(title).join(' / '):leaders.length?'Leading · '+title(leaders[0]):'Random draw unless someone votes';
-    if(!ballotDialog.open)return;
+    if(ballotDialog.open)renderStageCards(pool,me?.vote,counts,me?.ready);
+  }
+  function renderStageCards(pool,selection,counts=new Map(),locked=false){
     const grid=$('stage-cards'),key=pool.join('/');
     if(grid.dataset.pool!==key){
       const previous=document.activeElement?.dataset.vote;
@@ -169,8 +177,8 @@
       if(previous)(grid.querySelector('[data-vote="'+previous+'"]')||$('close-ballot')).focus();
     }
     for(const b of grid.querySelectorAll('[data-vote]')){
-      const id=b.dataset.vote,n=counts.get(id)||0,mine=id===me?.vote;
-      b.disabled=!!me?.ready;b.setAttribute('aria-pressed',String(mine));
+      const id=b.dataset.vote,n=counts.get(id)||0,mine=id===selection;
+      b.disabled=!!locked;b.setAttribute('aria-pressed',String(mine));
       const count=b.lastElementChild;
       count.hidden=n===0;
       count.textContent=n?(mine?'Your vote · ':'')+n+(n===1?' vote':' votes'):'';
@@ -178,18 +186,40 @@
       else count.removeAttribute('title');
     }
   }
-  $('stage').onclick=()=>{ballotDialog.showModal();updateBallot();
+  function openStages(){
+    ballotDialog.showModal();
+    if(couch){
+      const count=table.lineup().length,stocks=Number($('couch-stocks').value);
+      $('ballot-title').textContent='Choose stage';
+      $('ballot-rule').textContent=count+' fighters · '+stocks+(stocks===1?' stock':' stocks')+' each';
+      $('close-ballot').textContent='Back';$('close-ballot').setAttribute('aria-label','Back to fighter select');
+      const pool=window.DogPack.stageIdsForPlayers(count);
+      renderStageCards(pool,pool.includes(roundStage)?roundStage:'random');
+    }else updateBallot();
     const selected=ballotDialog.querySelector('[aria-pressed="true"]:enabled');
-    (selected||ballotDialog.querySelector('[data-vote]:enabled')||$('close-ballot')).focus();};
+    (selected||ballotDialog.querySelector('[data-vote]:enabled')||$('close-ballot')).focus();
+  }
+  $('stage').onclick=openStages;
   $('close-ballot').onclick=()=>ballotDialog.close();
-  ballotDialog.addEventListener('keydown',e=>{
-    const active=document.activeElement;if(!active?.dataset.vote||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+  function moveStageFocus(key){
+    const active=document.activeElement;
+    if(!active?.dataset.vote){ballotDialog.querySelector('[data-vote]:enabled')?.focus();return;}
     const cards=[...ballotDialog.querySelectorAll('[data-vote]:enabled')],rect=active.getBoundingClientRect();
-    const x=rect.x+rect.width/2,y=rect.y+rect.height/2,vertical=e.key==='ArrowUp'||e.key==='ArrowDown',sign=e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1;
+    const x=rect.x+rect.width/2,y=rect.y+rect.height/2,vertical=key==='ArrowUp'||key==='ArrowDown',sign=key==='ArrowLeft'||key==='ArrowUp'?-1:1;
     const nearest=cards.map(card=>{const r=card.getBoundingClientRect(),dx=r.x+r.width/2-x,dy=r.y+r.height/2-y;
       return {card,forward:sign*(vertical?dy:dx),cross:Math.abs(vertical?dx:dy)};}).filter(o=>o.forward>2).sort((a,b)=>a.forward+a.cross*2-b.forward-b.cross*2)[0];
-    e.preventDefault();nearest?.card.focus();
+    nearest?.card.focus();
+  }
+  ballotDialog.addEventListener('keydown',e=>{
+    if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();moveStageFocus(e.key);}
   });
+  function couchStageInput(action){
+    if(!ballotDialog.open)return;
+    if(action==='back')ballotDialog.close();
+    else if(action==='choose')document.activeElement?.click();
+    else moveStageFocus(action);
+  }
+  ballotDialog.addEventListener('close',()=>{if(couch&&!world)$('couch-start').focus();});
   function showSelect(){
     exercise=null;$('ledge-cue').hidden=true;paused=false;if($('break').open)$('break').close();
     if($('result').open)$('result').close();world=net=null;ended=false;resetInputs();
@@ -246,7 +276,7 @@
     b.onclick=()=>{if(couch){if(table.current.source==='off')table.setSource(table.edit,'cpu');table.choose(id);couchPanel.refresh();}else choose(id);};
     $('roster').append(b);$('rival').add(new Option(d.name,id));
   }
-  for(const [id,s] of Object.entries(stages))for(const el of [$('solo-stage'),$('couch-stage')])el.add(new Option(s.name,id));
+  for(const [id,s] of Object.entries(stages))$('solo-stage').add(new Option(s.name,id));
   if(solo){
     $('mode').textContent=story?'Side story · The Last Dispatch':'Solo fight';
     $('heading').textContent=story?'Lantern shift':'Fighter select';
@@ -333,11 +363,22 @@
   if(couch){
     document.body.classList.add('couch-game');$('mode').textContent='Local versus · 2–4 fighters';
     document.querySelector('.tag').hidden=true;$('switch-mode').href='./index.html#local';$('switch-mode').textContent='Two-player duel rules';
-    couchPanel=window.DogPack.mountCouch({table,thumb,select:choose,readPads,saveName:(i,n)=>write('dog-fight-3.tag.'+i,n),launch:launchCouch});
+    couchPanel=window.DogPack.mountCouch({table,thumb,select:kind=>{
+      choose(kind);stagePreview();
+      const lost=table.missing(table.lineup(),readPads());
+      $('status').textContent=lost?'Reconnect the controller for '+lost.name+', or change its seat.':'';
+      if(lost && ballotDialog.open)ballotDialog.close();
+    },readPads,saveName:(i,n)=>write('dog-fight-3.tag.'+i,n),launch:openStages});
   }else if(!solo){$('switch-mode').href='./index.html#solo';}
-  function launchCouch(){
-    const list=table.lineup();if(!table.canStart(readPads()))return;
-    start(list,$('couch-stage').value,crypto.getRandomValues(new Uint32Array(1))[0],0,false);
+  function launchCouch(choice){
+    const list=table.lineup(),pool=window.DogPack.stageIdsForPlayers(list.length);
+    if(!table.canStart(readPads())){
+      if(ballotDialog.open)ballotDialog.close();
+      showSelect();return;
+    }
+    const seed=crypto.getRandomValues(new Uint32Array(1))[0];
+    const stage=choice==='random'?pool[Math.floor(window.DogFight.seededRandom(seed)()*pool.length)]:choice;
+    if(pool.includes(stage))start(list,stage,seed,0,false);
   }
   $('tag').onchange=()=>{$('tag').value=cleanName($('tag').value);write(nameKey,$('tag').value);room.pick(person());};
   $('create').onclick=()=>room.open('create');$('quick').onclick=()=>room.open('quick');
@@ -349,7 +390,7 @@
   $('cancel').onclick=$('leave').onclick=()=>{room.close();$('status').textContent='';showSelect();$('quick').focus();};
   $('copy').onclick=async()=>{const u=new URL('pack.html',location.href);u.searchParams.set('room',room.code);
     try{await navigator.clipboard.writeText(u.href);$('status').textContent='Invite copied.';}catch{$('status').textContent=u.href;}};
-  $('couch-stage').onchange=$('solo-stage').onchange=stagePreview;
+  $('solo-stage').onchange=stagePreview;
   $('ready').onclick=()=>room.ready();
   $('spar').onclick=()=>start([person(),{dog:$('rival').value,name:'CPU'}],$('solo-stage').value,Date.now()>>>0,0,false);
   let filmTime=0;
@@ -436,7 +477,7 @@
       (seats.length-waiting.length)+' of '+seats.length+' ready to play again';
     if(voting && !button.disabled && document.activeElement===$('winner'))button.focus();
   }
-  $('rematch').onclick=()=>{if(net){room.toggleRematch();return;}$('result').close();if(practice)startDrill();else if(story)storyRound();else if(couch)launchCouch();};
+  $('rematch').onclick=()=>{if(net){room.toggleRematch();return;}$('result').close();if(practice)startDrill();else if(story)storyRound();else if(couch)launchCouch(roundStage);};
   function pause(){
     if(!couch||!world||ended)return;
     paused=true;debt=0;resetInputs();
@@ -471,6 +512,19 @@
   function input(pad,index=0,keyboard=true,slot=mine){
     return inputsBySeat[slot].read(world.dogs[slot],pad,keyboard?keyboards[index]:null,layout.pad[index],preferences[index]);
   }
+  function couchInput(s,i,pads){
+    if(s.source==='cpu')return intro?window.DogFight.idleInput:world.cpuSeat(i);
+    const keyboard=s.source.startsWith('keys'),index=keyboard?Number(s.source.slice(-1)):Number(s.slot===1);
+    const pad=keyboard?null:pads.find(p=>'pad'+p.index===s.source);
+    const current=input(pad,index,keyboard,i);
+    if(intro){
+      const opening=couchOpening[i]??=new window.FightControls.OpeningInput();
+      opening.sample(current,intro<=5);
+    }else if(couchOpening[i]){
+      const opening=couchOpening[i];couchOpening[i]=null;return opening.take(current);
+    }
+    return current;
+  }
   let padMask=0,stick=0;
   function menuPad(p){
     const bits=(p.buttons[0]?.pressed?1:0)|(p.buttons[1]?.pressed?2:0),dx=p.axes[0]||0,dy=p.axes[1]||0;
@@ -498,7 +552,7 @@
       const down=pad?.buttons[0]?.pressed;if(down&&!padMask)$('roll').click();padMask=down?1:0;
       last=now;requestAnimationFrame(loop);return;
     }
-    if(!world||ended){if(couch&&!world)couchPanel.poll(pads);else if(pad)menuPad(pad);if(!world){
+    if(!world||ended){if(couch&&!world)couchPanel.poll(pads,ballotDialog.open?couchStageInput:null);else if(pad)menuPad(pad);if(!world){
         countdown();
         if(!motion.matches && Math.floor(now/160)!==Math.floor(last/160)){
           if(ballotDialog.open){
@@ -510,7 +564,9 @@
       last=now;requestAnimationFrame(loop);return;}
     debt=Math.min(.09,debt+Math.max(0,now-last)/1000);last=now;
     while(debt>=1/60 && world && !ended){debt-=1/60;
-      if(intro>0){intro--;const label=intro?String(Math.ceil(intro/24)):'';
+      if(intro>0){
+        if(couch){seats.forEach((s,i)=>couchInput(s,i,pads));for(const keyboard of keyboards)keyboard.consume();}
+        intro--;const label=intro?String(Math.ceil(intro/24)):couch?'Go!':'';
         if($('call').textContent!==label)$('call').textContent=label;continue;}
       if(net){
         const local=input(pad);
@@ -533,12 +589,9 @@
         if($('ledge-cue').textContent!==exercise.cue)$('ledge-cue').textContent=exercise.cue;
         if(result){endDrill(result);break;}
       }else if(couch){
-        const inputs=seats.map((s,i)=>{
-          if(s.source==='cpu')return world.cpuSeat(i);
-          if(s.source.startsWith('keys'))return input(null,Number(s.source.slice(-1)),true,i);
-          return input(pads.find(p=>'pad'+p.index===s.source),s.slot===1?1:0,false,i);
-        });
-        world.frame(inputs);for(const keyboard of keyboards)keyboard.consume();
+        world.frame(seats.map((s,i)=>couchInput(s,i,pads)));
+        if(world.matchFrames>=18 && $('call').textContent)$('call').textContent='';
+        for(const keyboard of keyboards)keyboard.consume();
       }else{world.frame([input(pad),...seats.slice(1).map((_,i)=>world.cpuSeat(i+1))]);keyboards[0].consume();}
       const end=net?net.known.end:world.end;if(end!==null)finish(end);else if(story&&world.dogs[0].absent)finish(-1,true);
     }
