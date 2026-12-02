@@ -99,3 +99,14 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 #standings td span{min-width:0;overflow-wrap:anywhere}
 #standings small{display:block;font-weight:400;color:#5e514b}
 #stock-report[hidden],#standings[hidden],#stage-ticket[hidden]{display:none}
+
+.ballot-head h2{font-size:clamp(1.8rem,5vw,2.6rem)}
+#stage-cards[data-large-only=true] .stage-grid+.stage-grid{margin-top:9px}
+@media(max-width:520px){
+  #stage-cards[data-large-only=true] .stage-grid:not(:has(.shuffle-mark)){grid-template-columns:1fr}
+  #stage-cards[data-large-only=true] button:not([data-vote=random]){
+    grid-template-columns:40% 1fr;column-gap:8px;row-gap:3px;align-content:center;padding:5px;
+  }
+  #stage-cards[data-large-only=true] canvas{grid-column:1;grid-row:1 / span 3;align-self:center}
+  #stage-cards[data-large-only=true] button:not([data-vote=random])>*:not(canvas){grid-column:2}
+}

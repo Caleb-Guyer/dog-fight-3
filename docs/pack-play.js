@@ -129,10 +129,10 @@
     const grid=$('stage-cards'),key=pool.join('/');
     if(grid.dataset.pool!==key){
       const previous=document.activeElement?.dataset.vote;
-      grid.replaceChildren();grid.dataset.pool=key;
+      grid.replaceChildren();grid.dataset.pool=key;grid.dataset.largeOnly=String(pool.every(id=>stages[id]));
       for(const [label,ids] of [['',['random']],['Duel stages',pool.filter(id=>!stages[id])],['Large stages',pool.filter(id=>stages[id])]]){
         if(!ids.length)continue;
-        if(label){const header=document.createElement('h3');header.textContent=label;grid.append(header);}
+        if(label && grid.dataset.largeOnly!=='true'){const header=document.createElement('h3');header.textContent=label;grid.append(header);}
         const row=document.createElement('div');row.className='stage-grid';row.append(...ids.map(stageCard));grid.append(row);
       }
       if(previous)(grid.querySelector('[data-vote="'+previous+'"]')||$('close-ballot')).focus();
@@ -143,6 +143,8 @@
       const count=b.lastElementChild;
       count.hidden=n===0;
       count.textContent=n?(mine?'Your vote · ':'')+n+(n===1?' vote':' votes'):'';
+      if(n)count.title=room.seats.filter(s=>s.vote===id).map(s=>tagFor(s,room.seats.indexOf(s))).join(', ');
+      else count.removeAttribute('title');
     }
   }
   $('stage').onclick=()=>{ballotDialog.showModal();updateBallot();
