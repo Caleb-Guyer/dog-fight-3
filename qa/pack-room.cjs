@@ -664,3 +664,22 @@ test('the rush drill grades real knot hits, close jabs, wrong moves, and a rival
   assert.deepEqual(run(false,42,true),['body',0,5]);assert.equal(run(true,4,true)[0],'other');
   for(const inside of [false,true])assert.equal(run(inside,999,false)[0],'caught');
 });
+
+test('Noodle’s CPU intercepts a closing rival on either side and yields to shields, retreats and the furnace gap',()=>{
+  for(const face of [-1,1]){
+    const w=new PackBattle([{dog:'noodle'},{dog:'pip'}],'viaduct',63),[f,r]=w.dogs;
+    const deck=w.terrain[0];
+    Object.assign(f,{x:805,y:deck.y,face,invuln:0});
+    Object.assign(r,{x:f.x+face*151,y:deck.y,face:-face,vx:-face*310,invuln:0});
+    const step={...empty,x:-face};
+    const intercept=w.cpuSeat(0);assert(intercept.aimStick && intercept.tiltMode);assert.equal(intercept.smashX,face);
+    for(let n=0;n<12;n++)w.frame([n?empty:intercept,step]);
+    assert.equal(r.damage,7);
+    const ordinary={...empty,x:face*.5};
+    Object.assign(f,{attack:null,command:null,ground:0,x:805,face});Object.assign(r,{ground:0,x:f.x+face*151,vx:-face*310,shield:true});
+    assert.equal(w.ropeApproach(f,r,ordinary),ordinary);
+    r.shield=false;r.vx=face*200;assert.equal(w.ropeApproach(f,r,ordinary),ordinary);
+    r.vx=-face*310;r.ground=1;assert.equal(w.ropeApproach(f,r,ordinary),ordinary);
+    r.ground=0;r.x=f.x+face*64;r.stun=0;assert(w.ropeApproach(f,r,ordinary).quickAttack);
+  }
+});
