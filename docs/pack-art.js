@@ -208,15 +208,32 @@
       window.DogFightView.drawFighter(ctx,f,world,time);
       window.DogFightView.gripLead(ctx,f,f.grip);
     }
-    for(const f of alive){
-      ctx.font='bold 15px monospace';ctx.textAlign='center';ctx.fillStyle=ink;
-      const name=seats[f.index].name||'P'+(f.index+1),y=f.y-f.stats.height-21-(f.grip?.target===f.index?22:0);
+    const tagScale=Math.max(1,.8/z),placed=[];
+    const tagged=onlineSeat!=null && tagScale>1?[...alive].sort((a,b)=>Number(b.index===onlineSeat)-Number(a.index===onlineSeat)):alive;
+    ctx.font='bold 15px monospace';ctx.textAlign='center';
+    for(const f of tagged){
+      const seat=seats[f.index],number=(seat.slot??f.index)+1,head=f.y-f.stats.height;
+      const px=w/2+(f.x-c.x)*z;
+      if(px<0 || px>w)continue;
       const yours=f.index===onlineSeat && (world.matchFrames<60 || f.stockLift?.ready);
-      const tint=['#ffd580','#9ce5ed','#c8eaa2','#f3aebb'][seats[f.index].slot??f.index];
-      const label=yours?'YOU · '+name:name,width=Math.ceil(ctx.measureText(label).width)+12;
-      ctx.fillStyle=yours?tint:ink;ctx.fillRect(f.x-width/2,y-14,width,19);
-      if(yours){ctx.fillRect(f.x-5,y+5,10,3);ctx.fillRect(f.x-2,y+8,4,3);}
-      ctx.fillStyle=yours?ink:tint;ctx.fillText(label,f.x,y);
+      const tight=tagScale>1 && alive.some(o=>o!==f && Math.abs(o.x-f.x)*z<90 && Math.abs(o.y-o.stats.height-head)*z<25);
+      const name=tight?'P'+number:seat.name || 'P'+number,label=yours?'YOU · '+name:name;
+      const tint=['#ffd580','#9ce5ed','#c8eaa2','#f3aebb'][number-1];
+      const width=Math.ceil(ctx.measureText(label).width)+12,half=width*tagScale/2;
+      const x=clamp(f.x,c.x-w/(2*z)+half+2/z,c.x+w/(2*z)-half-2/z);
+      let y=head-21*tagScale-(f.grip?.target===f.index?22:0);
+      if(tagScale>1){
+        // Give the local tag first choice. Nearby tags move up a row only when they actually overlap.
+        while(placed.some(p=>Math.abs(x-p.x)<half+p.half && Math.abs(y-p.y)<20*tagScale))y-=21*tagScale;
+        placed.push({x,y,half});
+      }
+      ctx.save();ctx.translate(x,y);ctx.scale(tagScale,tagScale);
+      ctx.fillStyle=yours?tint:ink;ctx.fillRect(-width/2,-14,width,19);
+      if(yours){
+        const tip=clamp((f.x-x)/tagScale,-width/2+5,width/2-5);
+        ctx.fillRect(tip-5,5,10,3);ctx.fillRect(tip-2,8,4,3);
+      }
+      ctx.fillStyle=yours?ink:tint;ctx.fillText(label,0,0);ctx.restore();
     }
     for(const d of world.projectiles)window.DogFightView.drawItem(ctx,d);
     for(const hit of flashes){

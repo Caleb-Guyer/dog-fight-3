@@ -9,6 +9,15 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     args:['--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
   const errors=[];
   function observeMatch(){
+    const draw=CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText=function(label,x,y,...rest){
+      if(this.canvas.id==='ring' && String(label).startsWith('YOU · ')){
+        const matrix=this.getTransform(),half=this.measureText(label).width*matrix.a/2;
+        const center=matrix.a*x+matrix.e;
+        window.youTag={size:parseFloat(this.font.match(/([\d.]+)px/)[1])*matrix.d,left:center-half,right:center+half,width:this.canvas.width};
+      }
+      return draw.call(this,label,x,y,...rest);
+    };
     const battle=DogPack.PackBattle.prototype,frame=battle.frame;
     battle.frame=function(inputs){
       const far=this.dogs[2]?.grip,elapsed=far?.elapsed;
@@ -150,6 +159,8 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
       assert(await p.evaluate(()=>matchSample.known.dogs.every(f=>f.stocks===3 && f.damage===0) &&
         matchSample.known.seats.every((s,i)=>s.name===firstMatch.known.seats[i].name && s.dog===firstMatch.known.seats[i].dog)));
     }
+    const tag=await pages[3].evaluate(()=>window.youTag);
+    assert(tag && tag.size>=11.9 && tag.left>=0 && tag.right<=tag.width,'Local fighter tag stays legible in the phone shot');
     await pages[3].screenshot({path:'pack-runback-phone.png'});
     await pages[2].locator('#exit').click();await host.waitForFunction(()=>!document.querySelector('#select').hidden && document.querySelectorAll('#seats li').length===3);
     await pages[1].locator('#leave').click();await host.waitForFunction(()=>document.querySelectorAll('#seats li').length===2);
