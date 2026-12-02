@@ -61,7 +61,7 @@ test('reselecting the same fighter leaves a running countdown intact',t=>{
   const r=new PackRoom({start:()=>starts++,status(){},lobby(){}},seats[0]);
   r.host=true;r.phase='lobby';r.seats=structuredClone(seats);
   r.ready();const deadline=r.deadline;t.mock.timers.tick(3500);
-  r.pick(seats[0]);r.message(1,['pick',seats[1]]);r.setStage(r.stage);
+  r.pick(seats[0]);r.message(1,['pick',seats[1]]);r.voteStage(r.stage);
   assert.equal(r.deadline,deadline);t.mock.timers.tick(6500);assert.equal(starts,1);
 });
 test('a guest retries its lobby invite once when the data channel drops and ignores stale events',()=>{
@@ -71,9 +71,67 @@ test('a guest retries its lobby invite once when the data channel drops and igno
   const r=new PackRoom({status(){},lobby(){}},seats[2],makePeer),ticket=r.ticket;
   try{
     r.open('join','ABC234');peers[0].emit('open');const original=r.link;
-    original.emit('data',['welcome',1,2]);original.emit('close');original.emit('error',new Error('old connection'));
+    original.emit('data',['welcome',1,3]);original.emit('close');original.emit('error',new Error('old connection'));
     assert.equal(r.phase,'connecting');assert.equal(r.code,'ABC234');assert.equal(peers.length,2);assert.equal(r.ticket,ticket);
-    peers[1].emit('open');assert.equal(connects,2);r.link.emit('data',['welcome',1,2]);
+    peers[1].emit('open');assert.equal(connects,2);r.link.emit('data',['welcome',1,3]);
     r.link.emit('data',['lobby',seats,'signal',0]);assert.equal(r.phase,'lobby');assert.equal(r.stage,'signal');
   }finally{r.close();}
+});
+
+test('ballots use the player count, a single vote per seat, and one host draw at start',()=>{
+  const {onlineStageIds,resolveStage}=DogPack;
+  const two=onlineStageIds(2),four=onlineStageIds(4);
+  assert.equal(two.length,8);assert.deepEqual(four,Object.keys(stages));
+  const r=new PackRoom({lobby(){},start(){},status(){}},seats[0]);
+  r.host=true;r.phase='lobby';r.seats=structuredClone(seats.slice(0,2));
+  r.message(1,['vote','canal']);r.message(1,['vote','picnic']);
+  assert.equal(resolveStage(r.seats,()=>0),'picnic');
+  r.voteStage('canal');
+  assert.deepEqual(new Set([0,.99].map(v=>resolveStage(r.seats,()=>v))),new Set(['picnic','canal']));
+  r.seats.push({...seats[2]});r.publish();
+  assert.deepEqual(r.seats.map(s=>s.vote),[null,null,null]);
+  r.message(1,['vote','canal']);assert.equal(r.seats[1].vote,null);
+  r.message(1,['vote','signal']);r.message(1,['ready',true]);r.message(1,['vote','foundry']);
+  assert.equal(r.seats[1].vote,'signal');
+  for(const n of [2,3,4]){
+    const players=seats.slice(0,n).map(s=>({...s,vote:'random'})),pool=onlineStageIds(n);
+    assert.deepEqual(pool.map((id,i)=>resolveStage(players,()=>(i+.5)/pool.length)),pool);
+  }
+  for(const id of Object.keys(DogFight.arenas)){
+    const world=new PackBattle(seats.slice(0,2),id,7);
+    assert.equal(world.stage,id);assert.equal(world.layout,null);
+    world.frame([empty,empty]);assert.deepEqual(world.terrain,DogFight.platforms(id,world.time));
+    assert.throws(()=>new PackBattle(seats,id,7),RangeError);
+  }
+});
+test('large stages have safe spawn decks, a real furnace gap, and rollback-safe counter-moving lifts',()=>{
+  for(const id of Object.keys(stages)){
+    const world=new PackBattle(seats,id,37);
+    for(const f of world.dogs){const p=world.terrain[f.ground];assert(!p.thin&&p.x1<f.x&&f.x<p.x2);assert.equal(f.y,p.y);}
+  }
+  const roofs=stages.foundry.terrain.filter(p=>!p.thin);assert.equal(roofs.length,2);assert(roofs[1].x1-roofs[0].x2>90);
+  const w=new PackBattle(seats,'signal',83),other=new PackBattle(seats,'signal',83);
+  const rider=w.dogs[0],lift=w.terrain[1];Object.assign(rider,{ground:1,x:(lift.x1+lift.x2)/2,y:lift.y});
+  let highest=Infinity,lowest=-Infinity;
+  for(let n=0;n<440;n++){
+    w.frame(seats.map(()=>empty));assert.equal(rider.ground,1);assert.equal(rider.y,w.terrain[1].y);
+    assert(Math.abs(w.terrain[1].y+w.terrain[2].y-750)<1e-8);
+    highest=Math.min(highest,rider.y);lowest=Math.max(lowest,rider.y);
+    if(n===235)other.copyFightFrom(w);
+    else if(n>235){other.frame(seats.map(()=>empty));assert.deepEqual(other.terrain,w.terrain);assert.equal(other.dogs[0].y,rider.y);}
+  }
+  assert(lowest-highest>110);assert.equal(stages.signal.terrain[1].y,375);
+});
+test('camera holds a dead zone, eases back after a knockout, and frames recoverable fighters',()=>{
+  global.DogArt={draw(){}};require('../docs/pack-art.js');
+  const w=new PackBattle(seats,'viaduct',83),frame=t=>({...DogPack.cameraFrame(w,1200,680,t)});
+  const first=frame(0);w.dogs.forEach(f=>f.x+=3);assert.equal(frame(16).x,first.x);
+  Object.assign(w.dogs[2],{x:0,y:615});Object.assign(w.dogs[3],{x:1580,y:510});
+  const wide=frame(32);for(const f of w.dogs)assert(Math.abs(f.x-wide.x)*wide.z<600);
+  w.dogs[2].absent=true;w.dogs[3].stockLift={};
+  const next=frame(48);assert(next.z>=wide.z&&next.z<wide.z*1.15);
+  let last;for(let i=1;i<180;i++)last=frame(48+i*16.66);
+  assert(last.z>wide.z*1.3);
+  const phone=DogPack.cameraFrame(w,390,844,3500);
+  assert(w.dogs.slice(0,2).every(f=>Math.abs(f.x-phone.x)*phone.z<195));
 });

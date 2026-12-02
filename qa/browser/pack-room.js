@@ -38,19 +38,31 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     await host.screenshot({path:'pack-select-desktop.png'});await pages[3].screenshot({path:'pack-select-phone.png',fullPage:true});
     await pages[3].locator('#leave').click();await host.waitForFunction(()=>document.querySelectorAll('#seats li').length===3);
     await pages[3].locator('#join').click();await host.waitForFunction(()=>document.querySelectorAll('#seats li').length===4);
-    await host.locator('#stage').selectOption('signal');
+    for(const [i,p] of pages.entries()){
+      await p.locator('#stage').click();
+      assert.equal(await p.locator('#stage-ballot [data-vote]').count(),4);
+      if(i===3)await p.screenshot({path:'pack-stage-ballot-phone.png'});
+      await p.locator('[data-vote='+ (i===1?'random':'signal') +']').click();
+    }
+    await host.waitForFunction(()=>document.querySelector('#vote-summary').textContent.includes('Signal Crossing'));
     await host.locator('#ready').click();await pages[1].waitForFunction(()=>document.querySelector('#status').textContent.includes('Fight starts'));
     await host.locator('#ready').click();
     for(const p of pages.slice(1))await p.locator('#ready').click();
     assert(await host.locator('#arena').isHidden());await host.locator('#ready').click();
     for(const p of pages){await p.waitForFunction(()=>window.matchSample?.confirmed>15);
-      assert.equal(await p.locator('#hud div').count(),4);}
+      assert.equal(await p.locator('#hud div').count(),4);assert.equal(await p.evaluate(()=>matchSample.known.layout.id),'signal');}
     await pages[2].keyboard.down('Space');
     try{await Promise.all(pages.map(p=>p.waitForFunction(()=>matchSample.known.dogs[2].ground<0)));}finally{await pages[2].keyboard.up('Space');}
     await host.screenshot({path:'pack-fight.png'});
     await pages[2].locator('#exit').click();await host.waitForFunction(()=>!document.querySelector('#select').hidden && document.querySelectorAll('#seats li').length===3);
     await pages[1].locator('#leave').click();await host.waitForFunction(()=>document.querySelectorAll('#seats li').length===2);
+    await pages[3].locator('#stage').click();
+    assert.equal(await pages[3].locator('#stage-ballot [data-vote]').count(),9);
+    await pages[3].locator('[data-vote=canal]').click();
+    await host.waitForFunction(()=>document.querySelector('#vote-summary').textContent.includes('Canal Lock'));
+    await host.locator('#stage').click();await host.keyboard.press('Escape');assert(await host.locator('#stage').evaluate(b=>document.activeElement===b));
     await host.locator('#ready').click();await host.waitForFunction(()=>window.matchSample?.count===2 && matchSample.confirmed>5,{},{timeout:19000});
+    for(const p of [host,pages[3]])await p.waitForFunction(()=>window.matchSample?.known.stage==='canal'&&matchSample.known.terrain.length===2);
     await host.locator('#exit').click();
     const p=pages[2];await p.goto(root+'pack.html?story');await p.locator('#take-call').click();
     await p.locator('#film[open]').waitFor();await p.screenshot({path:'pack-story.png'});await p.locator('#roll').click();
@@ -61,8 +73,11 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
       const a=pages[0],b=pages[1];await Promise.all([a,b].map(p=>p.goto(root+'pack.html')));
       await a.locator('#quick').click();await a.locator('#address').waitFor();await b.locator('#quick').click();
       await a.waitForFunction(()=>document.querySelectorAll('#seats li').length===2);
-      assert(await a.locator('#arena').isHidden());await b.locator('#ready').click();await a.locator('#ready').click();
+      assert(await a.locator('#arena').isHidden());
+      for(const p of [a,b]){await p.locator('#stage').click();await p.locator('[data-vote=random]').click();}
+      await b.locator('#ready').click();await a.locator('#ready').click();
       await Promise.all([a,b].map(p=>p.locator('#hud div').first().waitFor()));
+      assert.equal(await a.locator('#stage-title').innerText(),await b.locator('#stage-title').innerText());
       await a.goto(root+'pack.html');await a.locator('#code').fill(root+'#room/ABC234');await a.locator('#join').click();
       await a.locator('#online-join').waitFor();assert.equal(await a.locator('#online-code').inputValue(),'ABC234');
     }

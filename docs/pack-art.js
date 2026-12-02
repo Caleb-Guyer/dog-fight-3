@@ -35,11 +35,22 @@
     }
     scenes.set(stage.name,c);return c;
   }
+  function cover(ctx,bg,w,h){
+    const z=Math.max(w/bg.width,h/bg.height);
+    ctx.drawImage(bg,(w-bg.width*z)/2,(h-bg.height*z)/2,bg.width*z,bg.height*z);
+  }
   function stageTicket(canvas,stage){
     if(canvas.dataset.stage===stage.name)return;
     canvas.dataset.stage=stage.name;
     const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
-    ctx.imageSmoothingEnabled=false;ctx.drawImage(backdrop(stage),0,0,w,h);
+    ctx.imageSmoothingEnabled=false;
+    if(!stage.length){
+      const z=Math.min(w/1120,h/550),left=600-w/z/2,top=285-h/z/2;
+      ctx.save();ctx.scale(z,z);ctx.translate(-left,-top);
+      window.ArenaArt.draw(ctx,stage.id,0,{left,top,right:left+w/z,bottom:top+h/z},'original',window.DogFight.platforms(stage.id,0));
+      ctx.restore();return;
+    }
+    cover(ctx,backdrop(stage),w,h);
     const z=w/stage.length;
     for(const platform of stage.terrain){
       const x=Math.round(platform.x1*z),y=h-12-Math.round((496-platform.y)*z),width=Math.round((platform.x2-platform.x1)*z);
@@ -48,21 +59,69 @@
       ctx.fillStyle=stage.steel;ctx.fillRect(x,y+2,width,platform.thin?2:8);
     }
   }
+  const cameras=new WeakMap();
+  const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
+  function cameraFrame(world,w,h,now){
+    const live=world.dogs.filter(f=>!f.absent),playing=live.filter(f=>!f.stockLift && !f.respawning);
+    const tracked=playing.length?playing:live;
+    const floor=world.terrain.filter(p=>!p.thin),left=Math.min(...floor.map(p=>p.x1)),right=Math.max(...floor.map(p=>p.x2));
+    const xs=tracked.map(f=>clamp(f.x,left-225,right+225));
+    const heads=tracked.map(f=>clamp(f.y-f.stats.height-33,-150,635)),feet=tracked.map(f=>clamp(f.y,-95,740));
+    const minX=xs.length?Math.min(...xs):left,maxX=xs.length?Math.max(...xs):right;
+    const minY=heads.length?Math.min(...heads):270,maxY=feet.length?Math.max(...feet):500;
+    const aimX=(minX+maxX)/2,aimY=(minY+maxY)/2-10;
+    const desired=Math.min(w/Math.max(tracked.length>2?765:600,maxX-minX+230),h/Math.max(365,maxY-minY+190));
+    let c=cameras.get(world);
+    if(!c || c.w!==w || c.h!==h)c={x:aimX,y:aimY,z:desired,now,w,h};
+    const dt=clamp((now-c.now)/1000,0,.1),smooth=rate=>1-Math.exp(-dt*rate);
+    const chase=(pos,aim,slack)=>pos+(aim-pos-clamp(aim-pos,-slack,slack))*smooth(6);
+    c.x=chase(c.x,aimX,22);c.y=chase(c.y,aimY,15);
+    c.z+=(desired-c.z)*smooth(desired<c.z?10:2.1);
+    // Keep the action inside the frame during a sprint or launch, even while easing back in.
+    const fit=Math.min(w/Math.max(maxX-minX+80,1),h/Math.max(maxY-minY+95,1));
+    c.z=Math.min(c.z,fit);
+    const halfW=w/(2*c.z),halfH=h/(2*c.z);
+    c.x=clamp(c.x,maxX+40-halfW,minX-40+halfW);
+    c.y=clamp(c.y,maxY+40-halfH,minY-55+halfH);
+    c.now=now;cameras.set(world,c);return c;
+  }
   function scene(ctx,w,h,world,time,seats,flashes,now){
-    const stage=world.layout;
-    ctx.imageSmoothingEnabled=false;ctx.drawImage(backdrop(stage),0,0,w,h);
-    const alive=world.dogs.filter(f=>!f.absent);
-    if(!alive.length)return;
-    const bounds=world.blastBounds(), minX=Math.max(bounds.left,Math.min(...alive.map(f=>f.x))-155),maxX=Math.min(bounds.right,Math.max(...alive.map(f=>f.x))+155);
-    const top=Math.min(115,...alive.map(f=>f.y-150)),bottom=Math.max(550,...alive.map(f=>f.y+60));
-    const z=Math.min(w/Math.max(730,maxX-minX),h/Math.max(430,bottom-top)),cx=(minX+maxX)/2;
-    ctx.save();ctx.translate(w/2-(cx*z),h/2-((top+bottom)/2*z));ctx.scale(z,z);
-    for(const [i,p] of stage.terrain.entries()){
+    const stage=world.layout,alive=world.dogs.filter(f=>!f.absent);
+    const c=cameraFrame(world,w,h,now),z=c.z;
+    ctx.imageSmoothingEnabled=false;
+    if(stage)cover(ctx,backdrop(stage),w,h);
+    ctx.save();ctx.translate(w/2-c.x*z,h/2-c.y*z);ctx.scale(z,z);
+    if(!stage){
+      window.ArenaArt.draw(ctx,world.stage,time,{left:c.x-w/(2*z),right:c.x+w/(2*z),top:c.y-h/(2*z),bottom:c.y+h/(2*z)},'original',world.terrain);
+    }else if(stage.id==='signal'){
+      for(const p of world.terrain.slice(1)){
+        const x=(p.x1+p.x2)/2;
+        ctx.fillStyle=ink;ctx.fillRect(x-6,291,12,205);
+        ctx.fillStyle='#9c9274';ctx.fillRect(x-2,300,3,190);
+        ctx.fillStyle=stage.trim;ctx.fillRect(x-19,285,38,7);
+        ctx.fillStyle='#344554';ctx.fillRect(x-12,p.y+10,24,17);
+      }
+    }
+    if(stage)for(const [i,p] of world.terrain.entries()){
       const width=p.x2-p.x1,depth=p.thin?14:48;
       ctx.fillStyle=ink;ctx.fillRect(p.x1-3,p.y,width+6,depth+5);ctx.fillStyle=stage.steel;ctx.fillRect(p.x1,p.y+4,width,depth-5);
       ctx.fillStyle=stage.trim;ctx.fillRect(p.x1,p.y,width,4);
       for(let x=p.x1+10;x<p.x2-5;x+=32){ctx.fillStyle=i?'#81938a':'#272a39';ctx.fillRect(x,p.y+9,i?4:18,i?3:17);}
-      if(!p.thin)for(let x=p.x1+48;x<p.x2;x+=185){
+      if(!p.thin && stage.id==='foundry'){
+        ctx.fillStyle='#482f3e';ctx.fillRect(p.x1+6,p.y+depth,width-12,148);
+        for(let x=p.x1+35;x<p.x2-48;x+=102){
+          ctx.fillStyle=ink;ctx.fillRect(x-4,p.y+65,54,41);
+          ctx.fillStyle='#df7252';ctx.fillRect(x,p.y+75,46,27);
+          ctx.fillStyle='#ffd27e';ctx.fillRect(x+3,p.y+91,40,10);
+          for(let bar=x+8;bar<x+44;bar+=12){ctx.fillStyle=ink;ctx.fillRect(bar,p.y+72,4,32);}
+        }
+      }else if(!p.thin && stage.id==='viaduct'){
+        for(let x=p.x1+45;x<p.x2-62;x+=160){
+          ctx.fillStyle=ink;ctx.fillRect(x,p.y+depth,13,215);
+          for(let j=0;j<4;j++){ctx.fillRect(x+13+j*12,p.y+depth,12,48-j*11);ctx.fillRect(x+148-j*12,p.y+depth,12,48-j*11);}
+          ctx.fillStyle=stage.trim;ctx.fillRect(x+5,p.y+62,5,11);
+        }
+      }else if(!p.thin)for(let x=p.x1+48;x<p.x2;x+=185){
         ctx.fillStyle=ink;ctx.fillRect(x,p.y+depth,18,300);ctx.fillRect(x-10,p.y+depth,38,14);
       }
     }
@@ -80,6 +139,16 @@
       for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.fillRect(Math.round(hit.x+Math.cos(a)*r)-3,Math.round(hit.y+Math.sin(a)*r)-3,6,6);}
     }
     ctx.restore();
+    for(const f of alive){
+      const px=w/2+(f.x-c.x)*z,py=h/2+(f.y-f.stats.height/2-c.y)*z;
+      if(px>=0&&px<=w&&py>=0&&py<=h)continue;
+      const x=clamp(px,26,w-26),y=clamp(py,55,h-58);
+      ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(py-y,px-x));
+      ctx.fillStyle=ink;ctx.fillRect(-10,-10,20,20);
+      ctx.fillStyle=['#ffd580','#9ce5ed','#c8eaa2','#f3aebb'][seats[f.index].slot??f.index];
+      ctx.beginPath();ctx.moveTo(17,0);ctx.lineTo(6,-7);ctx.lineTo(6,7);ctx.fill();ctx.rotate(-Math.atan2(py-y,px-x));
+      ctx.font='bold 13px monospace';ctx.textAlign='center';ctx.fillText(''+((seats[f.index].slot??f.index)+1),0,4);ctx.restore();
+    }
   }
   function lanternFilm(canvas,act,seconds){
     const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,bridge=act===0;
@@ -118,5 +187,5 @@
     r('#a3aaba',lamp+3,-42,6,3);
     ctx.restore();
   }
-  Object.assign(window.DogPack,{scene,lanternFilm,stageTicket});
+  Object.assign(window.DogPack,{scene,lanternFilm,stageTicket,cameraFrame});
 })();

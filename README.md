@@ -1,6 +1,6 @@
 # Dog Fight 3
 
-Choose **Online versus** for a two-to-four-player stock fight. Pick a dog, enter a player name, and create a room, join an invite or choose Quickplay. Once the room has two players, everyone can ready up. The host’s Ready button also starts a ten-second countdown. A fighter or stage change clears readiness. [Play online](https://caleb-guyer.github.io/dog-fight-3/pack.html)
+Choose **Online versus** for a two-to-four-player stock fight. Pick a dog, enter a player name, and create a room, join an invite or choose Quickplay. Once the room has two players, everyone can ready up. The host’s Ready button also starts a ten-second countdown. Choose **Vote for a stage** before you ready up. Two players can vote for any duel or large arena. At three or four players the ballot uses the large arenas. The most votes wins, a tie is drawn among the leaders, and **Random stage** draws from the eligible pool. Changing fighter clears readiness. [Play online](https://caleb-guyer.github.io/dog-fight-3/pack.html)
 
 Fern the whippet can feint and lunge. Otis the sheepdog covers the floor with a delayed shockwave. Choose either from the regular fighter select or take them into a four-player couch battle. **Adventure → Lantern Shift** follows Fern through two three-stock fights, then puts Noodle into a four-way dawn tournament at Signal Crossing. A win saves the next mission. [Play Lantern Shift](https://caleb-guyer.github.io/dog-fight-3/pack.html?story)
 
