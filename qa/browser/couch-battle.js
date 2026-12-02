@@ -58,7 +58,16 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.evaluate(()=>{pads.push(unplugged);});await p.locator('#resume:enabled').click();
     await p.evaluate(()=>fight.knockouts(fight.dogs.slice(0,3)));await p.locator('#result[open]').waitFor();
     assert.match(await p.locator('#winner').textContent(),/Player 4 wins/);
+    const resultRows=p.locator('#standings tbody tr');
+    assert.deepEqual(await resultRows.locator('td:first-child').allTextContents(),['1','T2','T2','T2']);
+    assert.deepEqual(await resultRows.locator('td:last-child').allTextContents(),['0','1','1','1']);
+    for(const [width,height] of [[320,640],[844,390],[1280,720]]){
+      await p.setViewportSize({width,height});
+      assert(await p.locator('#result').evaluate(el=>el.scrollWidth<=el.clientWidth && el.getBoundingClientRect().width<=innerWidth));
+      await p.screenshot({path:'pack-standings-'+width+'.png'});
+    }
     await p.locator('#rematch').click();await p.waitForFunction(()=>fight.dogs.every(f=>f.stocks===1));
+    assert(await p.locator('#standings').isHidden());
     await p.locator('#couch-pause').click();await p.locator('#back-select').click();await selectSlot(3);
     await p.locator('#couch-source').selectOption('cpu');await p.locator('#couch-stocks').selectOption('3');await p.locator('#couch-start').click();
     await p.waitForFunction(()=>fight.seats[3].source==='cpu'&&fight.matchFrames>10);

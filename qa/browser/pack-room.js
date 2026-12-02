@@ -70,6 +70,9 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
       assert(await p.locator('[data-vote=viaduct] small').isHidden());
       if(i===3)await p.screenshot({path:'pack-stage-ballot-phone.png'});
       await p.locator('[data-vote='+ (i===1?'random':'signal') +']').click();
+      await p.waitForFunction(()=>document.querySelector('#stage').textContent.includes('Your vote'));
+      if(i===1)await p.waitForFunction(()=>document.querySelector('#vote-summary').textContent.includes('Random stage') &&
+        document.querySelector('#vote-summary').textContent.includes('Signal Crossing'));
     }
     await host.waitForFunction(()=>document.querySelector('#vote-summary').textContent.includes('Signal Crossing'));
     await host.locator('#ready').click();await pages[1].waitForFunction(()=>document.querySelector('#status').textContent.includes('Fight starts'));
@@ -131,7 +134,14 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     await host.locator('#stage').click();await host.keyboard.press('Escape');assert(await host.locator('#stage').evaluate(b=>document.activeElement===b));
     await host.locator('#ready').click();await host.waitForFunction(()=>window.matchSample?.count===2 && matchSample.confirmed>5,{},{timeout:19000});
     for(const p of [host,pages[3]])await p.waitForFunction(()=>window.matchSample?.known.stage==='canal'&&matchSample.known.terrain.length===2);
-    await host.locator('#exit').click();
+    await host.keyboard.down(keys.left);
+    try{await Promise.all([host,pages[3]].map(p=>p.locator('#result[open] #standings').waitFor({timeout:65000})));}
+    finally{await host.keyboard.up(keys.left);}
+    const results=await Promise.all([host,pages[3]].map(p=>p.locator('#standings tbody').innerText()));
+    assert.equal(results[0],results[1]);assert.match(results[0],/Tester 4/);
+    assert.deepEqual(await host.locator('#standings tbody tr td:last-child').allTextContents(),['0','3']);
+    await host.locator('#again').click();
+    await pages[3].locator('#stage').waitFor();
     const p=pages[2];await p.goto(root+'pack.html?story');await p.locator('#take-call').click();
     await p.locator('#film[open]').waitFor();await p.screenshot({path:'pack-story.png'});await p.locator('#roll').click();
     await p.waitForFunction(()=>document.querySelector('#hud').textContent.includes('Clover'));await p.keyboard.press('j');await p.locator('#exit').click();

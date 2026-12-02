@@ -9,49 +9,49 @@
     const c=document.createElement('canvas');c.width=480;c.height=230;
     const ctx=c.getContext('2d'),r=(col,x,y,w,h)=>{ctx.fillStyle=col;ctx.fillRect(x,y,w,h);};
     const bridge=stage.name===window.DogPack.stages.viaduct.name,signal=stage.name===window.DogPack.stages.signal.name;
-    r(stage.sky,0,0,480,230);r(bridge?'#40516a':'#574056',0,88,480,30);r(bridge?'#69747c':'#885c69',0,118,480,65);
-    for(let i=0;i<65;i++)r('#c5b4a0',(i*89+17)%480,(i*i*23+11)%91,1,1);
-    if(!signal){r('#eed6a6',347,22,17,17);r('#eed6a6',344,25,23,11);}
-    if(bridge)r(stage.sky,341,19,17,16);
-    for(let i=0;i<21;i++){
-      const x=i*24-7,top=110+((i*19)%25);
-      r(stage.far,x,top,21,65);r(stage.far,x+3,top-3,13,3);
-      for(let j=0;j<4;j++)r((i+j)%3?'#9c8c81':'#dfba86',x+4+j%2*9,top+6+Math.floor(j/2)*7,2,3);
-      if(!bridge&&i%4===1){r(stage.far,x+2,top-24,6,24);r('#926b73',x-3,top-27,9,3);}
-    }
-    r('#282c44',0,166,480,64);
-    for(let i=0;i<11;i++){let x=i*50;r(stage.far,x,151,48,4);r(stage.far,x+4,155,5,42);
-      if(bridge){r('#242b3b',x+16,141,2,10);r('#ffd386',x+15,138,4,4);}
-      else{r('#3d3345',x,148,8,50);r('#3d3345',x+10,143,28,5);}}
     if(bridge){
-      // An older stone viaduct crosses the water behind the playable bridge.
-      r('#263c50',0,174,480,56);
+      r(stage.sky,0,0,480,230);r('#40516a',0,88,480,30);r('#69747c',0,118,480,65);
+      for(let i=0;i<65;i++)r('#c5b4a0',(i*89+17)%480,(i*i*23+11)%91,1,1);
+      r('#eed6a6',347,22,17,17);r('#eed6a6',344,25,23,11);r(stage.sky,341,19,17,16);
+      for(let i=0;i<21;i++){
+        const x=i*24-7,top=110+((i*19)%25);
+        r(stage.far,x,top,21,65);r(stage.far,x+3,top-3,13,3);
+        for(let j=0;j<4;j++)r((i+j)%3?'#9c8c81':'#dfba86',x+4+j%2*9,top+6+Math.floor(j/2)*7,2,3);
+      }
+      r('#263c50',0,166,480,64);
       for(let i=-1;i<7;i++){
         const x=i*83+12;
-        r('#384b57',x,137,83,7);r('#9c927b',x,137,83,2);
-        r('#384b57',x+1,143,11,38);
+        r('#384b57',x,137,83,7);r('#9c927b',x,137,83,2);r('#384b57',x+1,143,11,38);
         for(let j=0;j<4;j++){r('#384b57',x+12+j*5,144,5,16-j*4);r('#384b57',x+79-j*5,144,5,16-j*4);}
         r('#a98b61',x+5,181,3,7);r('#647479',x+15,193+(i%3)*4,17,1);
+        r('#242b3b',x+6,126,2,11);r('#ffd386',x+5,123,4,4);
       }
-    }else if(!signal){
-      // Sloped charging towers and paired smokestacks break up the furnace skyline.
-      for(const [x,top] of [[53,70],[311,58]]){
-        r('#493a50',x,top,10,72);r('#48364b',x+17,top+12,7,63);
-        r('#ae7969',x-1,top,12,4);r('#ae7969',x+16,top+12,9,3);
-        r('#604352',x-15,top+55,58,32);
-        for(let i=0;i<6;i++)r('#604352',x-21+i*7,top+60-i*4,7,11+i*4);
-        for(let i=0;i<3;i++)r('#efa36d',x-8+12*i,top+66,5,10);
+    }else if(signal){
+      // Dawn over the marsh. The railway is the only hard horizontal line in the foreground.
+      r('#546e83',0,0,480,230);r('#859392',0,63,480,32);r('#c9ab86',0,95,480,31);
+      r('#f9d595',319,72,26,25);r('#ffde9d',315,78,34,13);
+      for(let layer=0;layer<2;layer++)for(let x=0;x<480;x+=4){
+        const crest=116+layer*24+Math.round(9*Math.sin(x/57+layer*2)+6*Math.sin(x/24));
+        r(layer?'#54716e':'#788983',x,crest,4,170-crest);
       }
-    }
-    if(signal){
-      r('#f3c577',295,47,25,22);r('#f9d795',291,53,33,11);
-      r('#374652',0,155,480,7);
-      for(const x of [47,169,304,431]){
-        r(ink,x,92,4,64);r('#e6ab69',x-10,96,21,4);r('#e6ab69',x+3,100,12,4);
-        r(ink,x-6,107,12,24);r('#ecc073',x-3,110,6,5);r('#a7d5a0',x-3,120,6,6);
+      r('#74918a',0,161,480,69);
+      for(let i=0;i<42;i++)r(i%3?'#92a298':'#b4ae90',(i*73)%477,165+(i*17)%61,4+i%14,1);
+      for(const x of [38,135,380,461]){
+        r('#526665',x,120,3,44);r('#526665',x-5,119,14,2);
+        r('#43565a',x+8,109,2,52);r('#43565a',x+3,113,14,2);
       }
-      for(let x=0;x<480;x+=23){r('#8f7d6a',x,171,12,3);r('#71685f',x-8,177,19,4);}
-      r('#c2ab89',0,168,480,2);r('#a1917c',0,176,480,2);
+    }else{
+      // Inside the brick furnace hall, recessed fire doors light the tops of the flues.
+      r('#322b3b',0,0,480,230);r('#453440',0,74,480,105);
+      for(let x=-24;x<480;x+=92){
+        r('#54404a',x,19,88,4);r('#282837',x+3,0,6,177);r('#63494b',x+9,18,3,158);
+        for(let s=0;s<8;s++)r('#40313f',x+12+s*9,22+s*5,10,5);
+        r('#302938',x+25,72,37,95);r('#302938',x+30,65,27,8);
+        r('#926057',x+28,90,31,58);r('#bb7055',x+31,103,25,43);r('#ed9c66',x+34,121,19,25);
+        for(let bar=0;bar<3;bar++)r('#4e3941',x+30+10*bar,86,3,66);
+      }
+      r('#272737',0,163,480,67);r('#8c5b51',0,165,480,3);
+      for(let x=-7;x<480;x+=28){r('#493a43',x,150,4,15);r('#62464a',x,150,28,2);}
     }
     scenes.set(stage.name,c);return c;
   }
@@ -85,7 +85,7 @@
         }else{
           for(let j=x+6;j<x+width-5;j+=Math.round(w*.1))ctx.fillRect(j,y,thick,h-y);
         }
-      }else if(stage.id==='signal'){
+      }else if(stage.id==='signal' && platform!==terrain[3]){
         ctx.fillStyle=ink;ctx.fillRect(x+width/2-2,y,4,deck-y);
       }
       ctx.fillStyle=ink;ctx.fillRect(x-1,y-1,width+2,platform.thin?thick:thick*2);
@@ -95,7 +95,7 @@
   }
   const cameras=new WeakMap();
   const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
-  function cameraFrame(world,w,h,now,localSeats=0){
+  function cameraFrame(world,w,h,now,localSeats=0,bottomInset=0){
     const live=world.dogs.filter(f=>!f.absent),playing=live.filter(f=>!f.stockLift && !f.respawning);
     let c=cameras.get(world);
     const ready=live.filter(f=>(localSeats&(1<<f.index)) && f.stockLift?.ready);
@@ -104,8 +104,9 @@
     const floor=world.terrain.filter(p=>!p.thin),left=Math.min(...floor.map(p=>p.x1)),right=Math.max(...floor.map(p=>p.x2));
     const xs=tracked.map(f=>clamp(f.x,left-225,right+225));
     const heads=tracked.map(f=>clamp(f.y-f.stats.height-33,-150,635)),feet=tracked.map(f=>clamp(f.y,-95,740));
-    // Keep a landing visible during a group juggle, including the two sides of a gap.
-    if(playing.length && playing.every(f=>f.ground<0) && floor.length){
+    // Compose around the landing. A short hop stays within the shot already reserved above the deck.
+    let lead=0;
+    if(playing.length && floor.length){
       for(const f of playing){
         let nearest=floor[0],distance=Infinity;
         for(const p of floor){
@@ -113,12 +114,13 @@
           if(dx<distance){nearest=p;distance=dx;}
         }
         xs.push(clamp(f.x,nearest.x1+35,nearest.x2-35));
-        feet.push(nearest.y+20);heads.push(nearest.y-24);
+        feet.push(nearest.y+20);heads.push(nearest.y-220);
+        lead+=clamp(f.vx*.16,-75,75)/playing.length;
       }
     }
     const minX=xs.length?Math.min(...xs):left,maxX=xs.length?Math.max(...xs):right;
     const minY=heads.length?Math.min(...heads):270,maxY=feet.length?Math.max(...feet):500;
-    const above=Math.min(52,h*.13),below=Math.min(85,h*.17),usableH=h-above-below;
+    const above=Math.min(52,h*.13),below=Math.min(h*.38,Math.max(Math.min(85,h*.17),bottomInset)),usableH=h-above-below;
     let viewLeft=minX,viewRight=maxX,viewTop=minY,viewBottom=maxY;
     // Ease toward a local player's ready lift. The hard screen limits still protect the ongoing fight.
     for(const f of ready){
@@ -126,12 +128,15 @@
       viewTop=Math.min(viewTop,f.y-f.stats.height-33);viewBottom=Math.max(viewBottom,f.y+30);
     }
     const desired=Math.min(w/Math.max(tracked.length>2?765:600,viewRight-viewLeft+230),usableH/Math.max(300,viewBottom-viewTop+110));
-    const aimX=(viewLeft+viewRight)/2,aimY=(viewTop+viewBottom)/2+(below-above)/(2*desired);
-    if(!c || c.w!==w || c.h!==h)c={x:aimX,y:aimY,z:desired,now,w,h};
+    const aimX=(viewLeft+viewRight)/2+lead,aimY=(viewTop+viewBottom)/2+(below-above)/(2*desired);
+    if(!c || c.w!==w || c.h!==h)c={x:aimX,y:aimY,z:desired,now,w,h,holdUntil:now};
     const dt=clamp((now-c.now)/1000,0,.1),smooth=rate=>1-Math.exp(-dt*rate);
     const chase=(pos,aim,slack)=>pos+(aim-pos-clamp(aim-pos,-slack,slack))*smooth(6);
     c.x=chase(c.x,aimX,22);c.y=chase(c.y,aimY,15);
-    c.z+=(desired-c.z)*smooth(desired<c.z?10:2.1);
+    // Open the shot promptly. When a launch peaks or a dog turns back, let the shot settle before closing in.
+    if(desired<c.z*.98){
+      c.z+=(desired-c.z)*smooth(10);c.holdUntil=now+340;
+    }else if(now>=c.holdUntil && desired>c.z*1.035)c.z+=(desired-c.z)*smooth(2.1);
     // Keep the action inside the frame during a sprint or launch, even while easing back in.
     const fit=Math.min(w/Math.max(maxX-minX+80,1),usableH/Math.max(maxY-minY+24,1));
     if(playing.length){
@@ -142,22 +147,31 @@
     }
     c.now=now;cameras.set(world,c);return c;
   }
-  function scene(ctx,w,h,world,time,seats,flashes,now,markedEdge,localSeats){
+  function scene(ctx,w,h,world,time,seats,flashes,now,markedEdge,localSeats,bottomInset){
     const stage=world.layout,alive=world.dogs.filter(f=>!f.absent);
-    const c=cameraFrame(world,w,h,now,localSeats),z=c.z;
+    const c=cameraFrame(world,w,h,now,localSeats,bottomInset),z=c.z;
     ctx.imageSmoothingEnabled=false;
     if(stage)cover(ctx,backdrop(stage),w,h);
     ctx.save();ctx.translate(w/2-c.x*z,h/2-c.y*z);ctx.scale(z,z);
     if(!stage){
       window.ArenaArt.draw(ctx,world.stage,time,{left:c.x-w/(2*z),right:c.x+w/(2*z),top:c.y-h/(2*z),bottom:c.y+h/(2*z)},'original',world.terrain);
     }else if(stage.id==='signal'){
-      for(const p of world.terrain.slice(1)){
+      for(const p of world.terrain.slice(1,3)){
         const x=(p.x1+p.x2)/2;
         ctx.fillStyle=ink;ctx.fillRect(x-6,291,12,205);
         ctx.fillStyle='#9c9274';ctx.fillRect(x-2,300,3,190);
         ctx.fillStyle=stage.trim;ctx.fillRect(x-19,285,38,7);
         ctx.fillStyle='#344554';ctx.fillRect(x-12,p.y+10,24,17);
       }
+    }
+    if(stage?.id==='signal'){
+      const bridge=world.terrain[3];
+      for(const x of [bridge.x1+17,bridge.x2-23]){
+        ctx.fillStyle='#384950';ctx.fillRect(x,bridge.y+12,8,world.terrain[0].y-bridge.y-12);
+        ctx.fillStyle='#697578';ctx.fillRect(x+2,bridge.y+12,2,world.terrain[0].y-bridge.y-12);
+      }
+      ctx.fillStyle='#35484e';ctx.fillRect(bridge.x1,bridge.y-24,bridge.x2-bridge.x1,4);
+      for(let x=bridge.x1;x<bridge.x2;x+=29)ctx.fillRect(x,bridge.y-24,3,24);
     }
     if(stage)for(const [i,p] of world.terrain.entries()){
       const width=p.x2-p.x1,depth=p.thin?14:48;

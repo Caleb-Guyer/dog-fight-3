@@ -71,9 +71,9 @@ test('a guest retries its lobby invite once when the data channel drops and igno
   const r=new PackRoom({status(){},lobby(){}},seats[2],makePeer),ticket=r.ticket;
   try{
     r.open('join','ABC234');peers[0].emit('open');const original=r.link;
-    original.emit('data',['welcome',1,7]);original.emit('close');original.emit('error',new Error('old connection'));
+    original.emit('data',['welcome',1,8]);original.emit('close');original.emit('error',new Error('old connection'));
     assert.equal(r.phase,'connecting');assert.equal(r.code,'ABC234');assert.equal(peers.length,2);assert.equal(r.ticket,ticket);
-    peers[1].emit('open');assert.equal(connects,2);r.link.emit('data',['welcome',1,7]);
+    peers[1].emit('open');assert.equal(connects,2);r.link.emit('data',['welcome',1,8]);
     r.link.emit('data',['lobby',seats,'signal',0]);assert.equal(r.phase,'lobby');assert.equal(r.stage,'signal');
   }finally{r.close();}
 });
@@ -314,7 +314,7 @@ test('a real hit pauses both participants for its exact duration while another f
       if(frozen){holds++;assert.equal(f.attack.time,old);}
       for(const field of ['x','y','vy','ground','jumpBuffer'])assert.equal(w.dogs[2][field],control.dogs[2][field]);
     }
-    assert.equal(holds,2);assert(w.dogs[1].damage>0);
+    assert.equal(holds,2);assert(w.dogs[1].damage>0);assert.equal(w.dogs[1].lastContact.by,0);
   }
 });
 test('a projectile pauses its victim, and a local freeze follows a lift and accepts buffered jump',()=>{
@@ -536,4 +536,60 @@ test('four rollback clients agree on two return lanes, early jump, late drop, an
   assert.deepEqual(releases.map(e=>e.slice(0,2)),[[0,'jump'],[1,'drop']]);assert(releases[0][2]>releases[1][2]);
   assert.equal(baseline.dogs[0].stockGuard,0);assert.equal(baseline.dogs[1].stockGuard,0);
   for(const c of clients){c.confirm();assert.equal(c.confirmed,187);assert.deepEqual(c.world.dogs,baseline.dogs);assert.deepEqual(c.known.dogs,baseline.dogs);}
+});
+
+test('flat dash lanes, a split furnace and a reachable upper signal crossing support different routes',()=>{
+  assert.equal(stages.viaduct.terrain.length,1);
+  const [west,east,grate,bay]=stages.foundry.terrain;
+  assert(west.x2<east.x1 && grate.x1<west.x2 && grate.x2>east.x1);
+  assert(bay.thin && bay.x2<west.x2 && bay.y<west.y);
+  for(const dog of Object.keys(roster))for(const side of [1,2]){
+    const w=new PackBattle([{dog},{dog:'pip'}],'signal',83),f=w.dogs[0];
+    w.time=side===1?5.4:1.8;w.frame([empty,empty]);
+    const lift=w.terrain[side],dir=side===1?1:-1,bridge=w.terrain[3];
+    Object.assign(f,{x:(dir===1?lift.x2:lift.x1)-dir*24,ground:side,y:lift.y});
+    let landed=false;
+    for(let i=0;i<90;i++){
+      w.frame([{...empty,jump:i===0,x:i<24?dir:0},empty]);
+      assert.deepEqual(w.terrain[3],bridge);
+      if(f.ground===3){landed=true;break;}
+    }
+    assert(landed,dog+' from lift '+side);
+  }
+});
+
+test('ordinary hops hold the horizon; shared sprints leave space ahead and launch zoom settles',()=>{
+  global.DogArt={draw(){}};require('../docs/pack-art.js');
+  for(const [width,height,inset] of [[1100,700,70],[390,844,205],[844,390,85]]){
+    const w=new PackBattle(seats,'viaduct',22),frame=t=>({...DogPack.cameraFrame(w,width,height,t,0,inset)});
+    for(const [i,f] of w.dogs.entries())f.x=630+90*i;
+    const start=frame(0);
+    for(let n=1;n<=65;n++){
+      const offset=90*Math.abs(Math.sin(n/12));
+      for(const f of w.dogs){f.y=w.terrain[0].y-offset;f.ground=-1;}
+      const shot=frame(n*16);assert.equal(shot.y,start.y);assert.equal(shot.z,start.z);
+      assert(height/2+(w.terrain[0].y-shot.y)*shot.z<height-inset);
+    }
+    for(const f of w.dogs)f.vx=410;
+    for(let n=66;n<150;n++)frame(n*16);
+    assert(frame(2400).x>start.x+25);
+    const runner=w.dogs[3];runner.x=1500;
+    const chase=frame(2416);runner.x=900;
+    assert.equal(frame(2432).z,chase.z);
+  }
+});
+
+test('stock history credits the last recent opponent, clears on a return and shares simultaneous places',()=>{
+  const w=new PackBattle(seats,'foundry',28,2),[a,b,c,d]=w.dogs;
+  for(const f of w.dogs)f.invuln=0;
+  const strike=(target,source)=>w.hit(target,source,8,190,4,0,'disc',1,{x:target.x,y:target.y-24});
+  assert(strike(d,a));assert(strike(d,b));w.matchFrames+=600;w.knockouts([d]);
+  assert.equal(w.stockLosses[0].by,b.index);assert.equal(d.lastContact,null);
+  w.knockouts([d]);assert.equal(w.stockLosses[1].by,null);
+  a.stocks=b.stocks=1;w.creditContact(b,c);w.matchFrames+=601;w.creditContact(a,d);w.knockouts([a,b]);
+  assert.deepEqual(w.standings().map(r=>[r.seat,r.place,r.kos,r.selfKOs]),[[2,1,0,0],[0,2,0,0],[1,2,1,1],[3,4,1,1]]);
+  const draw=new PackBattle(seats,'viaduct',1,1);draw.knockouts([...draw.dogs].reverse());
+  assert.equal(draw.end,-1);assert(draw.standings().every(r=>r.place===1 && r.selfKOs===1));
+  const net=new PackBattle(seats,'foundry',4);net.copyFightFrom(w);
+  assert.deepEqual(net.standings(),w.standings());assert.notEqual(net.stockLosses,w.stockLosses);
 });

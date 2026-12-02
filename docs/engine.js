@@ -7218,6 +7218,7 @@
           this.startTumble(target, false);
         }
       }
+      if(airborne)this.creditContact?.(target,f);
       this.emit('footstool', { f, target, airborne, point: { x: target.x, y: head } });
       if (isFootstoolPractice(this.spacingPractice)) this.spacingPractice.stepped = true;
     }
@@ -8380,6 +8381,7 @@
       const guardFrames = ledgeGuardFrames(f), protectedCatch = guardFrames > 0;
       const inward = edge.left ? 1 : -1;
       if (trump) {
+        this.creditContact?.(rival,f);
         rival.ledge = null;
         rival.ledgeTrump = { time: 0, duration: 10 / 60, dir: -inward };
         rival.ledgeLock = 20 / 60 - 1e-8;
@@ -8603,7 +8605,7 @@
         attack.connected = true;
         const power = moveFreshness(owner, attack.moveId, attack);
         rememberMove(owner, attack.moveId, attack, power, false);
-        const damage = this.dealDamage(target, scaledDamage(attack.dmg, power), grip.comboLink, attack.moveId);
+        const damage = this.dealDamage(target, scaledDamage(attack.dmg, power), grip.comboLink, attack.moveId, owner);
         this.comboContact(target, 'pummel', attack.moveId, damage);
         this.sampleFreshness(owner, attack, attack.moveId, power, damage, 0);
         grip.comboLink = true;
@@ -9406,8 +9408,9 @@
       }
       this.emit('shieldCue', { f, phase, pattern:d.pattern, frames, struggles, moveId });
     }
-    dealDamage(target, damage, preserveCombo, hitId) {
+    dealDamage(target, damage, preserveCombo, hitId, owner) {
       if (damage > 0) {
+        this.creditContact?.(target,owner);
         if(this.ball?.holder===target.index)this.dropBall(target);
         target.shortHopFlight = false;
         target.ledgeProtectionReady = true;
@@ -9655,7 +9658,7 @@
       if (armor && damage > 0 && damage <= armor.limit && !grab && !move?.pull && !move?.bounce &&
           name !== 'snare' && name !== 'rope') {
         stance.armorSpent = true;
-        const applied = this.dealDamage(target, damage, false, moveId || name);
+        const applied = this.dealDamage(target, damage, false, moveId || name, owner);
         this.comboContact(target, 'hit', moveId || name, applied);
         this.sampleFreshness(owner, use, moveId, power, applied, 0);
         this.contactPause(3, target, projectile ? null : owner);
@@ -9686,7 +9689,7 @@
       const previousLocks = downed?.locks || 0;
       if (downed && target.ground >= 0 && owner.ground >= 0 && move?.lockFrames && previousLocks < 2 &&
           (!target.encounter || target.encounter.kind === target.kind) && (!owner.encounter || owner.encounter.kind === owner.kind)) {
-        const applied = this.dealDamage(target, damage, previousLocks > 0, moveId || name);
+        const applied = this.dealDamage(target, damage, previousLocks > 0, moveId || name, owner);
         this.comboContact(target, 'lock', moveId, applied);
         this.sampleFreshness(owner, use, moveId, power, applied, 0);
         downed.locks = previousLocks + 1;
@@ -9717,7 +9720,7 @@
       target.impactLag = target.shieldStun = target.shieldGrabWindow = 0;
       target.shieldDrop = target.parryFlash = 0;
       target.techBuffer = target.dodge = 0;
-      const applied = this.dealDamage(target, damage, previousLocks > 0 || move?.preserveCombo, moveId || name);
+      const applied = this.dealDamage(target, damage, previousLocks > 0 || move?.preserveCombo, moveId || name, owner);
       const comparison = this.spacingPractice;
       if (comparison?.pattern === 'airPower' && comparison.phase === 'active' && owner.index === 0 &&
           moveId === owner.kit.air.neutral) {
