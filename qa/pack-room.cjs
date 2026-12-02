@@ -71,9 +71,9 @@ test('a guest retries its lobby invite once when the data channel drops and igno
   const r=new PackRoom({status(){},lobby(){}},seats[2],makePeer),ticket=r.ticket;
   try{
     r.open('join','ABC234');peers[0].emit('open');const original=r.link;
-    original.emit('data',['welcome',1,3]);original.emit('close');original.emit('error',new Error('old connection'));
+    original.emit('data',['welcome',1,4]);original.emit('close');original.emit('error',new Error('old connection'));
     assert.equal(r.phase,'connecting');assert.equal(r.code,'ABC234');assert.equal(peers.length,2);assert.equal(r.ticket,ticket);
-    peers[1].emit('open');assert.equal(connects,2);r.link.emit('data',['welcome',1,3]);
+    peers[1].emit('open');assert.equal(connects,2);r.link.emit('data',['welcome',1,4]);
     r.link.emit('data',['lobby',seats,'signal',0]);assert.equal(r.phase,'lobby');assert.equal(r.stage,'signal');
   }finally{r.close();}
 });
@@ -134,4 +134,77 @@ test('camera holds a dead zone, eases back after a knockout, and frames recovera
   assert(last.z>wide.z*1.3);
   const phone=DogPack.cameraFrame(w,390,844,3500);
   assert(w.dogs.slice(0,2).every(f=>Math.abs(f.x-phone.x)*phone.z<195));
+});
+
+function lineUpAtEdge(w,indices,edge){
+  for(const i of indices)Object.assign(w.dogs[i],{x:edge.x+(edge.left?-14:14),y:edge.y+23,
+    ground:-1,vy:20,ledgeLock:0,respawning:0,jumps:0,usedDodge:true,usedUp:true});
+}
+test('a crowded ledge gives every seat a chance, and only the catcher refreshes recovery',()=>{
+  for(const count of [3,4]){
+    const wins=Array(count).fill(0);
+    for(let i=1;i<=128;i++){
+      const w=new PackBattle(seats.slice(0,count),'foundry',Math.imul(i,2654435761)>>>0);
+      const indices=w.dogs.map(f=>f.index),p=w.terrain[0],events=[];
+      lineUpAtEdge(w,indices,{x:p.x2,y:p.y,left:false});w.emit=n=>events.push(n);
+      w.frame(indices.map(()=>empty));
+      assert.equal(events.filter(n=>n==='ledge').length,1);assert(!events.includes('ledgeTrump'));
+      const winner=w.dogs.find(f=>f.ledge);wins[winner.index]++;assert.equal(winner.jumps,2);
+      for(const f of w.dogs.filter(f=>f!==winner)){
+        assert.equal(f.jumps,0);assert(f.usedDodge&&f.usedUp&&f.ledgeLock>0);
+        assert.equal(f.ledgeCatches,0);assert.equal(f.ledgeTrump,null);
+      }
+    }
+    assert(wins.every(n=>n>=20),'seat distribution '+wins);
+  }
+});
+test('both furnace lips settle independently and a waiting defender is displaced only once',()=>{
+  const world=new PackBattle(seats,'foundry',45);
+  const [a,b]=world.terrain,edges=[{x:a.x2,y:a.y,index:0,left:false},{x:b.x1,y:b.y,index:1,left:true}];
+  lineUpAtEdge(world,[0,2],edges[0]);lineUpAtEdge(world,[1,3],edges[1]);world.frame(seats.map(()=>empty));
+  for(const edge of edges)assert.equal(world.dogs.filter(f=>f.ledge?.index===edge.index).length,1);
+  const w=new PackBattle(seats,'foundry',63),[holder,...others]=w.dogs,edge=edges[0];
+  w.hangLedge(holder,edge);lineUpAtEdge(w,[1,2,3],edge);const bumped=[];
+  w.emit=(n,e)=>{if(n==='ledgeTrump')bumped.push(e.target.index);};
+  w.frame(seats.map(()=>empty));assert.deepEqual(bumped,[0]);assert(holder.ledgeTrump);
+  const next=others.find(f=>f.ledge);assert(next);assert.equal(next.ledgeCatches,1);
+  const misses=others.filter(f=>f!==next);
+  for(const f of misses)assert.equal(f.ledgeCatches,0);
+  for(let i=0;i<8;i++)w.frame(seats.map(()=>empty));
+  assert.deepEqual(bumped,[0]);
+});
+test('late inputs rewind a four-way catch to the same winner and remaining recovery resources',()=>{
+  const baseline=new PackBattle(seats,'foundry',310),mail=[];
+  const clients=seats.map((_,i)=>new PackRollback(seats,'foundry',310,i,(frame,v)=>{
+    for(let j=0;j<4;j++)if(j!==i)mail.push({at:frame+1+(i+j)%4,j,i,frame,v});
+  }));
+  for(const w of [baseline,...clients.flatMap(c=>[c.world,c.known])]){
+    const p=w.terrain[0];lineUpAtEdge(w,[0,1,2,3],{x:p.x2,y:p.y,left:false});
+  }
+  const deliver=m=>assert(clients[m.j].receive(m.i,m.frame,m.v));
+  for(let frame=0;frame<45;frame++){
+    mail.filter(m=>m.at===frame).forEach(deliver);
+    const inputs=seats.map((s,i)=>({...empty,y:frame===0&&i===2?1:0,x:frame>12?(i%2?1:-1):0,jump:frame===22&&i===2}));
+    baseline.frame(inputs.map(v=>DogOnline.unpack(DogOnline.pack(v,true))));
+    for(const [i,c] of clients.entries())assert(c.tick(inputs[i]));
+  }
+  mail.filter(m=>m.at>=45).forEach(deliver);
+  for(const c of clients){c.confirm();assert.equal(c.confirmed,45);
+    for(const w of [c.world,c.known]){assert.deepEqual(w.dogs,baseline.dogs);assert.equal(w.random.state,baseline.random.state);}}
+});
+test('all six fighters can take the inside ledge or recover after a real bump from either roof',()=>{
+  require('../docs/pack-ledge.js');
+  for(const dog of Object.keys(roster))for(const role of ['take','escape'])for(const roof of [0,1]){
+    const others=Object.keys(roster).filter(id=>id!==dog);
+    const w=new PackBattle([dog,...others.slice(0,2)].map(dog=>({dog})),'foundry',581,1);
+    const d=new DogPack.FoundryPractice(w,role,roof),f=w.dogs[0],events=[];
+    if(role==='escape'){assert(f.ledge);d.step(w,empty);assert(f.ledgeTrump&&w.dogs[1].ledge);}
+    w.emit=name=>events.push(name);let outcome='';
+    for(let i=0;i<480&&!outcome;i++)outcome=d.step(w,{...empty,x:role==='take'?d.inward:-d.inward,jump:role==='take'?!!f.ledge:i===13});
+    assert.equal(outcome,'clear',[dog,role,roof,d.frames].join(' '));
+    if(role==='take')assert(d.caught&&events.includes('ledgeTrump'));
+  }
+  const w=new PackBattle(seats.slice(0,3),'foundry',581,1),d=new DogPack.FoundryPractice(w,'take',0);
+  let outcome='';for(let i=0;i<480&&!outcome;i++)outcome=d.step(w,empty);
+  assert.equal(outcome,'fall');
 });

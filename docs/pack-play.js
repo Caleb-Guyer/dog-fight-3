@@ -2,7 +2,7 @@
   'use strict';
   const $=id=>document.getElementById(id);
   const {roster,stages,stageCatalog,ballot,cleanName,PackRoom,PackBattle,PackRollback,scene}=window.DogPack;
-  const query=new URLSearchParams(location.search), story=query.has('story'), couch=query.has('local'), solo=query.has('solo')||story||couch;
+  const query=new URLSearchParams(location.search), story=query.has('story'), couch=query.has('local'), ledge=query.has('ledge')&&!story&&!couch, solo=query.has('solo')||story||couch||ledge;
   const read=k=>{try{return localStorage.getItem(k);}catch{return null;}};
   const write=(k,v)=>{try{localStorage.setItem(k,v);}catch{}};
   const calls=[
@@ -23,6 +23,7 @@
   let chapter=Number.isInteger(saved)&&saved>=0&&saved<=calls.length?saved:0;
   const currentAct=()=>calls[Math.min(chapter,calls.length-1)];
   let dog=story?currentAct().dog:read('dog-fight-3.pack-dog')||'pip';if(!Object.hasOwn(roster,dog))dog='pip';
+  let exercise=null;
   let world=null,net=null,mine=0,seats=[],roundStage='',intro=0,last=0,debt=0,ended=false;
   const ctx=$('ring').getContext('2d'),flashes=[];
   let audio=null;
@@ -33,11 +34,11 @@
   document.addEventListener('pointerdown',unlock,{once:true});
   document.addEventListener('keydown',unlock,{once:true});
   function impact(type,e){
-    if(!['hit','parry','ko','jump','shieldHit'].includes(type))return;
-    if(e.point && (type==='hit'||type==='parry'))flashes.push({x:e.point.x,y:e.point.y,at:performance.now(),parry:type==='parry'});
+    if(!['hit','parry','ko','jump','shieldHit','ledgeTrump'].includes(type))return;
+    if(e.point && ['hit','parry','ledgeTrump'].includes(type))flashes.push({x:e.point.x,y:e.point.y,at:performance.now(),parry:type==='parry',ledge:type==='ledgeTrump'?e.dir:0});
     if(!audio||audio.state!=='running'||$('sound').getAttribute('aria-pressed')!=='true')return;
     const start=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();
-    const [a,b,d]=type==='ko'?[210,45,.22]:type==='parry'?[640,1040,.11]:type==='jump'?[210,330,.045]:[145,52,.065];
+    const [a,b,d]=type==='ko'?[210,45,.22]:type==='ledgeTrump'?[520,295,.11]:type==='parry'?[640,1040,.11]:type==='jump'?[210,330,.045]:[145,52,.065];
     osc.type=type==='parry'?'sine':'triangle';osc.frequency.setValueAtTime(a,start);osc.frequency.exponentialRampToValueAtTime(b,start+d);
     gain.gain.setValueAtTime(.06,start);gain.gain.exponentialRampToValueAtTime(.001,start+d);
     osc.connect(gain);gain.connect(audio.destination);osc.start(start);osc.stop(start+d);osc.onended=()=>{osc.disconnect();gain.disconnect();};
@@ -68,7 +69,7 @@
     thumb($('hero'),dog,2.05);room.pick(person());
   }
   function stagePreview(){
-    const id=story?currentAct().stage:couch?$('couch-stage').value:solo?$('solo-stage').value:room.stage;
+    const id=ledge?'foundry':story?currentAct().stage:couch?$('couch-stage').value:solo?$('solo-stage').value:room.stage;
     const vote=room.phase==='lobby'?room.seats.find(s=>s.id===room.id)?.vote:null;
     const preview=stageCatalog[vote]||stageCatalog[id];
     if(preview)window.DogPack.stageTicket($('stage-ticket'),preview);
@@ -125,14 +126,14 @@
     e.preventDefault();nearest?.card.focus();
   });
   function showSelect(){
-    paused=false;if($('break').open)$('break').close();
+    exercise=null;$('ledge-cue').hidden=true;paused=false;if($('break').open)$('break').close();
     if($('result').open)$('result').close();world=net=null;ended=false;keys.clear();touch.clear();taps.clear();keys2.clear();taps2.clear();
     $('select').hidden=false;$('arena').hidden=true;$('call').textContent='';
     const lobby=room.phase==='lobby',busy=room.phase==='connecting';
     $('entry').hidden=solo||lobby||busy;$('room').hidden=solo||!lobby;
-    $('couch').hidden=!couch;$('offline').hidden=!solo||story||couch;$('story').hidden=!story;$('cancel').hidden=!busy;
+    $('couch').hidden=!couch;$('ledge-setup').hidden=!ledge;$('offline').hidden=!solo||story||couch||ledge;$('story').hidden=!story;$('cancel').hidden=!busy;
     $('choose').hidden=story;$('duel').hidden=solo||lobby||busy;
-    $('room-title').textContent=story?'After the Night Mail':couch?'Choose a seat':solo?'Exhibition':lobby?'Fight room':'Matchmaking';
+    $('room-title').textContent=story?'After the Night Mail':couch?'Choose a seat':ledge?'Foundry ledge scramble':solo?'Exhibition':lobby?'Fight room':'Matchmaking';
     $('seats').replaceChildren();
     if(!lobby && ballotDialog.open)ballotDialog.close();
     if(lobby){
@@ -186,6 +187,28 @@
     $('switch-mode').textContent='Online versus';$('switch-mode').href='./pack.html';
     $('rival').value='otis';if(story){$('home').href='./index.html#adventure';$('home').textContent='‹ Story map';}
   }
+  if(ledge){
+    $('mode').textContent='Training · Lowbell Foundry';$('heading').textContent='Choose your dog';
+    $('home').href='./index.html#training/practice';$('home').textContent='‹ Find a drill';$('switch-mode').hidden=true;
+    const brief=()=>$('ledge-brief').textContent=window.DogPack.ledgePracticeRoles[$('ledge-role').value].brief;
+    $('ledge-role').onchange=brief;brief();$('ledge-start').onclick=startDrill;
+  }
+  function startDrill(){
+    const others=Object.keys(roster).filter(id=>id!==dog);
+    start([person(),{dog:others[0],name:'At the ledge'},{dog:others[1],name:'Roof guard'}],'foundry',581,0,false);
+    exercise=new window.DogPack.FoundryPractice(world,$('ledge-role').value,Number($('ledge-roof').value));
+    $('ledge-cue').textContent=exercise.cue;$('ledge-cue').hidden=false;
+    $('stage-title').textContent=window.DogPack.ledgePracticeRoles[exercise.role].title;
+  }
+  function endDrill(outcome){
+    ended=true;
+    $('winner').textContent=outcome==='clear'?'Back onstage':outcome==='fall'?'Missed the roof':'Time up';
+    $('result-stage').textContent=window.DogPack.ledgePracticeRoles[exercise.role].title;
+    $('outcome').textContent=outcome==='clear'?'Landed in '+(exercise.frames/60).toFixed(2)+' seconds.':exercise.role==='escape'?
+      'After the bump, use your air jump to cross the gap.':exercise.caught?'Try a ledge jump or roll past the guard.':'Steer toward the marked lip as you fall.';
+    $('again').disabled=false;$('again').textContent='Change drill';$('rematch').hidden=false;$('rematch').textContent='Try again';
+    $('result').showModal();$('rematch').focus();
+  }
   if(couch){
     document.body.classList.add('couch-game');$('mode').textContent='Local versus · 2–4 fighters';
     document.querySelector('.tag').hidden=true;$('switch-mode').href='./index.html#local';$('switch-mode').textContent='Two-player duel rules';
@@ -224,7 +247,7 @@
     if(ballotDialog.open)ballotDialog.close();
     seats=list.map(s=>({...s}));mine=slot;roundStage=stage;
     net=network?new PackRollback(seats,stage,seed,mine,(n,v)=>room.frame(n,v)):null;
-    world=net?net.world:new PackBattle(seats,stage,seed,couch?Number($('couch-stocks').value):3);intro=network?0:72;ended=false;debt=0;last=performance.now();
+    world=net?net.world:new PackBattle(seats,stage,seed,couch?Number($('couch-stocks').value):ledge?1:3);intro=network?0:72;ended=false;debt=0;last=performance.now();
     flashes.length=0;(net?net.known:world).emit=impact;
     keys.clear();touch.clear();taps.clear();keys2.clear();taps2.clear();$('select').hidden=true;$('arena').hidden=false;
     menuHeld=new Set(readPads().filter(p=>p.buttons[9]?.pressed).map(p=>p.index));
@@ -245,7 +268,7 @@
     $('rematch').hidden=!couch&&!(story&&!win);$('rematch').textContent=story?'Retry mission':'Rematch';
     $('again').disabled=!!net&&!room.host;$('result').showModal();
   }
-  $('rematch').onclick=()=>{$('result').close();if(story)storyRound();else if(couch)launchCouch();};
+  $('rematch').onclick=()=>{$('result').close();if(ledge)startDrill();else if(story)storyRound();else if(couch)launchCouch();};
   function pause(){
     if(!couch||!world||ended)return;
     paused=true;debt=0;keys.clear();keys2.clear();taps.clear();taps2.clear();touch.clear();
@@ -323,7 +346,11 @@
     while(debt>=1/60&&!ended){debt-=1/60;
       if(intro>0){if(!--intro)$('call').textContent='';continue;}
       if(net){if(net.tick(input(pad)))taps.clear();}
-      else if(couch){
+      else if(exercise){
+        const result=exercise.step(world,input(pad));taps.clear();
+        if($('ledge-cue').textContent!==exercise.cue)$('ledge-cue').textContent=exercise.cue;
+        if(result){endDrill(result);break;}
+      }else if(couch){
         const inputs=seats.map((s,i)=>{
           if(s.source==='cpu')return world.cpuSeat(i);
           if(s.source.startsWith('keys'))return input(null,Number(s.source.slice(-1)));
@@ -336,7 +363,7 @@
     const canvas=$('ring'),ratio=Math.min(1,1440/Math.max(1,innerWidth)),w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     while(flashes.length && now-flashes[0].at>145)flashes.shift();
-    scene(ctx,w,h,world,world.time,seats,flashes,now);
+    scene(ctx,w,h,world,world.time,seats,flashes,now,exercise?.edge);
     world.dogs.forEach((f,i)=>{const score=f.absent?'OUT':Math.round(f.damage)+'% · '+f.stocks+'♥';
       const el=$('hud').children[i].lastChild;if(el.textContent!==score)el.textContent=score;});
     requestAnimationFrame(loop);

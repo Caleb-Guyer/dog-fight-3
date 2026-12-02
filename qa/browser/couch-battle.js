@@ -82,6 +82,28 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.evaluate(()=>{const rivals=storyFight.dogs.slice(1);for(const f of rivals)f.stocks=1;storyFight.knockouts(rivals);});
     await p.locator('#result[open]').waitFor();await p.locator('#again').click();
     await p.reload();await p.locator('#act').waitFor();assert.equal(await p.locator('#act').textContent(),'Shift complete');
+    await p.goto(root+'index.html#training/practice');
+    await p.locator('#practice-query').fill('Foundry');
+    await p.locator('[data-exercise=trump-foundry]').click();
+    await p.locator('#ledge-setup').waitFor();await p.locator('[data-dog=pip]').click();
+    await p.locator('#ledge-start').click();
+    await p.locator('#result[open]').waitFor();
+    assert.equal(await p.locator('#winner').innerText(),'Missed the roof');
+    await p.locator('#rematch').click();
+    const keys=await p.evaluate(()=>FightControls.load(null).keyboard[0]);
+    await p.keyboard.down(keys.left);
+    try{
+      await p.waitForFunction(()=>document.querySelector('#ledge-cue').textContent.includes('past the guard'));
+      await p.keyboard.down(keys.jump);
+      await p.locator('#result[open]').waitFor();
+    }finally{await p.keyboard.up(keys.jump);await p.keyboard.up(keys.left);}
+    assert.equal(await p.locator('#winner').innerText(),'Back onstage');
+    assert.match(await p.locator('#outcome').innerText(),/Landed in/);
+    await p.locator('#again').click();await p.locator('#ledge-role').selectOption('escape');await p.locator('#ledge-roof').selectOption('1');
+    await p.locator('#ledge-start').click();await p.locator('#ledge-cue').waitFor();
+    assert.equal(await p.locator('#stage-title').innerText(),'Recover after a bump');
+    await p.screenshot({path:'pack-foundry-practice.png'});
+    await p.locator('#exit').click();assert(await p.locator('#ledge-start').isVisible());
     assert.deepEqual(errors,[]);
     console.log('Verified six regular fighters and four couch inputs, disconnect/resume, results, rematch and CPU substitution.');
   }finally{await browser.close();}

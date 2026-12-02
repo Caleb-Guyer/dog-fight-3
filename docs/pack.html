@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fighter select · Dog Fight 3</title><link rel="icon" href="./assets/favicon.png"><link rel="stylesheet" href="./pack.css?v=87735e3b4a594f16">
+<title>Fighter select · Dog Fight 3</title><link rel="icon" href="./assets/favicon.png"><link rel="stylesheet" href="./pack.css?v=68762224db5fff66">
 <script defer src="./runtime/controls.js?v=d68ebb9fa8be70be"></script><script defer src="./runtime/fighters-art.js?v=9272c1d7f88067a2"></script><script defer src="./runtime/engine.js?v=61adef667d915f7c"></script>
 <script defer src="./runtime/arena-art.js?v=4344ead9d1678257"></script><script defer src="./runtime/render.js?v=b412c8bd04b08c88"></script><script defer src="./vendor/peerjs-1.5.5.min.js"></script><script defer src="./online.js?v=ab84269954e47fa3"></script>
-<script defer src="./pack-battle.js?v=65142ffead2b993e"></script><script defer src="./pack-art.js?v=9c4981b1c320666f"></script><script defer src="./pack-room.js?v=097bfccd47cd99f0"></script><script defer src="./pack-couch.js?v=da174f2ac67839ab"></script><script defer src="./pack-play.js?v=ee00ad0950b0cbe3"></script></head>
+<script defer src="./pack-battle.js?v=41c894faa12ab191"></script><script defer src="./pack-ledge.js?v=cd88bc5ea51dd28b"></script><script defer src="./pack-art.js?v=a425d6b16de9f876"></script><script defer src="./pack-room.js?v=df53b0db700a9b03"></script><script defer src="./pack-couch.js?v=da174f2ac67839ab"></script><script defer src="./pack-play.js?v=1d41e10b7c689b0b"></script></head>
 <body><main id="select">
 <header><a id="home" href="./index.html">‹ Main menu</a><img src="./assets/wordmark.png" alt="Dog Fight 3"></header>
 <div class="bill"><div><p id="mode">Online versus</p><h1 id="heading">Fighter select</h1></div><label class="tag">Player name <input id="tag" maxlength="16" autocomplete="off" placeholder="Player 1"></label></div>
@@ -19,13 +19,16 @@
 <fieldset class="seat-edit"><legend id="couch-edit">P1</legend><label>Controls <select id="couch-source"></select></label><label>Player name <input id="couch-tag" maxlength="16" autocomplete="off"></label></fieldset>
 <div class="couch-rules"><label>Stage <select id="couch-stage"></select></label><label>Stocks <select id="couch-stocks"><option>1</option><option>2</option><option selected>3</option><option>5</option></select></label></div>
 <button id="couch-start" class="gold">Start battle</button><p class="pad-hint">Press Start on a controller to join. Use the D-pad to pick your dog.</p></section>
+<section id="ledge-setup" hidden><label>Exercise <select id="ledge-role"><option value="take">Take the ledge</option><option value="escape">Recover after a bump</option></select></label>
+<label>Starting roof <select id="ledge-roof"><option value="0">Left furnace</option><option value="1">Right furnace</option></select></label>
+<p id="ledge-brief"></p><button class="gold" id="ledge-start">Start drill</button></section>
 <div id="offline" hidden><label>Stage <select id="solo-stage"></select></label><label>Opponent <select id="rival"></select></label><button id="spar" class="gold">Fight</button></div>
 <div id="story" hidden><h3 id="act"></h3><p id="story-copy"></p><button class="gold" id="take-call"></button></div>
 <p id="status" role="status"></p><button id="cancel" class="quiet" hidden>Cancel search</button></div></div>
 <section id="choose" aria-label="Choose your dog"><div id="roster"></div></section>
 <footer><a id="switch-mode" href="./pack.html?solo">Fight the CPU</a><a id="duel" href="./index.html#online/duel">Duel rules &amp; sets</a><a href="./index.html#controls" id="control-link">Controls</a></footer></main>
 <section id="arena" hidden aria-label="Fight"><canvas id="ring" width="1200" height="660" aria-label="Arena"></canvas>
-<div id="fight-top"><span id="stage-title"></span><div><button id="sound" aria-pressed="true">Sound on</button> <button id="couch-pause" hidden>Pause</button> <button id="exit">Leave fight</button></div></div><div id="hud"></div><div id="call" role="status"></div>
+<div id="fight-top"><div><span id="stage-title"></span><small id="ledge-cue" aria-live="polite" hidden></small></div><div><button id="sound" aria-pressed="true">Sound on</button> <button id="couch-pause" hidden>Pause</button> <button id="exit">Leave fight</button></div></div><div id="hud"></div><div id="call" role="status"></div>
 <div id="touch" hidden><div><button data-key="left" aria-label="Move left">◀</button><button data-key="right" aria-label="Move right">▶</button><button data-key="up" aria-label="Aim up">▲</button><button data-key="down" aria-label="Aim down">▼</button></div>
 <div><button data-key="shield">Shield</button><button data-key="grab">Grab</button><button data-key="smash">Smash</button><button data-key="jump">Jump</button><button data-key="attack">Attack</button><button data-key="special">Special</button></div></div>
 <dialog id="break"><h2 id="break-title">Paused</h2><p id="break-note"></p><button id="resume" class="gold">Resume</button> <button id="back-select">Fighter select</button></dialog><dialog id="result"><p id="result-stage"></p><h2 id="winner"></h2><p id="outcome"></p><button id="rematch" class="gold" hidden>Rematch</button> <button class="gold" id="again"></button></dialog></section>

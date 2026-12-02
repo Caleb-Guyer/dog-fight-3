@@ -85,7 +85,7 @@
     c.y=clamp(c.y,maxY+40-halfH,minY-55+halfH);
     c.now=now;cameras.set(world,c);return c;
   }
-  function scene(ctx,w,h,world,time,seats,flashes,now){
+  function scene(ctx,w,h,world,time,seats,flashes,now,markedEdge){
     const stage=world.layout,alive=world.dogs.filter(f=>!f.absent);
     const c=cameraFrame(world,w,h,now),z=c.z;
     ctx.imageSmoothingEnabled=false;
@@ -125,6 +125,12 @@
         ctx.fillStyle=ink;ctx.fillRect(x,p.y+depth,18,300);ctx.fillRect(x-10,p.y+depth,38,14);
       }
     }
+    if(markedEdge){
+      const {x,y,left}=markedEdge;
+      ctx.fillStyle=ink;ctx.fillRect(x-6,y-8,12,21);
+      ctx.fillStyle='#a8e6dc';ctx.fillRect(x-3,y-5,6,15);
+      ctx.fillRect(left?x:x-17,y-5,17,4);
+    }
     for(const f of alive){
       window.DogFightView.drawFighter(ctx,f,world,time);
       ctx.font='bold 15px monospace';ctx.textAlign='center';ctx.fillStyle=ink;
@@ -135,6 +141,11 @@
     for(const d of world.projectiles)window.DogFightView.drawItem(ctx,d);
     for(const hit of flashes){
       const p=Math.max(0,(now-hit.at)/145),r=5+20*p;
+      if(hit.ledge){
+        ctx.fillStyle='#a8e6dc';
+        for(let i=0;i<3;i++)ctx.fillRect(Math.round(hit.x-hit.ledge*(6+r+i*5)),Math.round(hit.y-10-i*(2+p*4)),4,4);
+        continue;
+      }
       ctx.fillStyle=hit.parry?'#b3f8ef':'#ffd781';
       for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.fillRect(Math.round(hit.x+Math.cos(a)*r)-3,Math.round(hit.y+Math.sin(a)*r)-3,6,6);}
     }

@@ -18,11 +18,12 @@
       ['Recovery','Ledge recovery','ledge',['training','right','attack-training']],
       ['Recovery','Ledge timing','climb',['escape','trap','rise','coverRise','patience']],
       ['Recovery','Ledge roll','roll',['guard','read','scout']],
-      ['Recovery','Contested ledge','trump',['take','defend','runoff','escape']],
+      ['Recovery','Contested ledge','trump',['take','defend','runoff','escape','foundry']],
       ['Recovery','Stage techs & wall jumps','wall',['training','impact','ceiling','spring','pip','noodle']],
       ['Movement','Free practice','',['reset-training','partner-training']],
     ];
     const practiceAliases = {
+      'trump-foundry':'group multiplayer crowded ledge recovery bump three dogs furnace',
       'combo-tapes':'recording share saved mixup defend attack sequence',
       'combo-compare':'compare defenses escape reply opening gap jab counterattack jump hitstun',
       'footwork-center':'push weight roll jump crossup shoulder ground spacing', 'footwork-crawl':'Noodle Clover duck boomerang projectile skip serve', 'footwork-antiAir':'anti-air',
@@ -53,7 +54,7 @@
       'wall-ceiling':'ceiling tech under stage recovery Noodle Pip',
       'wall-spring':'late delayed wall tech jump brace stage spike saved recovery',
     };
-    const practiceTitles = {'roll-scout':'Teach the guard your ledge roll','reset-training':'Free training', 'shield-drop':'Punish Brisket’s Belly Drop',
+    const practiceTitles = {'trump-foundry':'Foundry ledge scramble','roll-scout':'Teach the guard your ledge roll','reset-training':'Free training', 'shield-drop':'Punish Brisket’s Belly Drop',
       'shield-strike':'Parry or roll through a strike', 'shield-grab':'Dodge an incoming grab', 'wall-impact':'Tech a heavy impact'};
     function searchWords(value) {
       return value.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -150,6 +151,7 @@
     results.onclick = e => {
       const button = e.target.closest('button');
       if (!button) return;
+      if (button.dataset.exercise==='trump-foundry') { location.href='./pack.html?ledge';return; }
       if (button.dataset.exercise) return startExercise(button.dataset.exercise);
       if ('clear' in button.dataset) return clearSearch();
       if (button.dataset.lane) topic = button.dataset.lane;
