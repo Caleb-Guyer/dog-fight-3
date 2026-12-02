@@ -158,7 +158,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     }
     await p.evaluate(()=>{const rivals=[fight.dogs[1],fight.dogs[3]];rivals.forEach(f=>f.stocks=1);fight.knockouts(rivals);});
     await p.locator('#result[open]').waitFor();assert.equal(await p.locator('#winner').innerText(),'Red team wins');
-    assert.equal(await p.locator('#standings th').first().innerText(),'Team');
+    assert.equal(await p.locator('#standings th').first().textContent(),'Team');
     assert.deepEqual(await p.locator('#standings tbody td:first-child').allTextContents(),['Red','Red','Blue','Blue']);
     await p.screenshot({path:'pack-team-score.png'});await p.setViewportSize({width:1280,height:720});
     await p.locator('#next-stage').click();await p.locator('[data-vote=signal]').click();
