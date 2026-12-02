@@ -99,7 +99,7 @@
   }
   class CrossfireDrill{
     constructor(world){
-      this.frames=0;this.blocks=new Set();this.strikes=[];this.cue='Watch Brisket on the left.';
+      this.frames=0;this.blocks=new Set();this.parries=new Set();this.strikes=[];this.cue='Watch Brisket on the left.';
       const x=world.stageWidth/2,deck=world.terrain[0];
       for(const [i,f] of world.dogs.entries())Object.assign(f,{
         x:x+[0,-85,48][i],y:deck.y,ground:0,face:i===2?-1:1,invuln:0
@@ -110,6 +110,7 @@
         emit(type,e);
         if(e.f!==world.dogs[0])return;
         if(type==='block')this.blocks.add(e.owner.index);
+        if(type==='parry')this.parries.add(e.owner.index);
         if(type==='hit')this.strikes.push({move:e.moveId,supporting:e.supporting});
       };
     }
@@ -119,10 +120,12 @@
       const air=n===30?{...idleInput,jump:true}:n===42?{...idleInput,x:.8,attack:true}:idleInput;
       world.frame([input,air,n===47?{...idleInput,attack:true}:idleInput]);
       if(n===51 && this.blocks.size===2)this.cue='Both blocked.';
+      if(n===51 && this.parries.size===2)this.cue='Double parry.';
       if(n<80 && world.end===null)return '';
-      return this.blocks.size===2?'clear':this.strikes.length?'hit':'miss';
+      return this.parries.size===2?'parried':this.blocks.size===2?'clear':this.strikes.length?'hit':'miss';
     }
     feedback(outcome){
+      if(outcome==='parried')return ['Double parry','One shield release caught both attacks on the same frame.'];
       if(outcome==='clear')return ['Both sides covered','Your shield caught Air Ram from the left and Quick Paw from the right.'];
       if(this.strikes.some(s=>s.supporting))return ['Caught between them','Both attacks landed together. Air Ram controlled the launch. Hold Shield as Brisket jumps.'];
       if(outcome==='hit')return ['A hit got through','Stand between the dogs and hold Shield until both attacks hit it.'];
