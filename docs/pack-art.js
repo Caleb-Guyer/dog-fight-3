@@ -222,6 +222,16 @@
         for(let i=0;i<3;i++)ctx.fillRect(Math.round(hit.x-hit.ledge*(6+r+i*5)),Math.round(hit.y-10-i*(2+p*4)),4,4);
         continue;
       }
+      if(hit.sweet){
+        const x=Math.round(hit.x),y=Math.round(hit.y),arm=Math.round(9*(1-p))+2,reach=Math.round(r+4);
+        ctx.fillStyle='#fff5b9';
+        for(const dir of [-1,1]){
+          ctx.fillRect(x+dir*reach-arm/2,y-2,arm,4);
+          ctx.fillRect(x-2,y+dir*reach-arm/2,4,arm);
+        }
+        ctx.fillStyle='#ff9e58';ctx.fillRect(x-3,y-3,6,6);
+        continue;
+      }
       ctx.fillStyle=hit.parry?'#b3f8ef':'#ffd781';
       for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.fillRect(Math.round(hit.x+Math.cos(a)*r)-3,Math.round(hit.y+Math.sin(a)*r)-3,6,6);}
     }

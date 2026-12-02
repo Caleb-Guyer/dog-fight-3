@@ -14,6 +14,7 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
       const far=this.dogs[2]?.grip,elapsed=far?.elapsed;
       const observing=window.matchSample?.known===this && this.dogs[0].contactTime>0 && far;
       const result=frame.call(this,inputs);
+      if(window.matchSample?.known===this && this.dogs[2]?.attack?.moveId==='noodleLoopLift')window.sawTilt=true;
       if(observing && far.elapsed>elapsed)window.independentHold=true;
       return result;
     };
@@ -34,6 +35,7 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
   }
   async function client(i,route='pack.html'){
     const context=await browser.newContext({viewport:i===3?{width:390,height:844}:{width:1100,height:700},hasTouch:i===3});
+    if(i===2)await context.addInitScript(()=>localStorage.setItem('dog-fight-3.config',JSON.stringify({tiltStick:true})));
     const p=await context.newPage();p.setDefaultTimeout(12000);
     p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack);});
     if(!live&&!process.argv.includes('--cloud'))await p.route('**/vendor/peerjs-1.5.5.min.js',async r=>{const res=await r.fetch();await r.fulfill({response:res,body:await res.text()+
@@ -125,6 +127,9 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
       }));
       assert(fits,'Four stock counters fit at '+width+' pixels');
     }
+    await pages[2].waitForFunction(()=>matchSample.known.dogs[2].ground>=0 && !matchSample.known.dogs[2].attack);
+    await pages[2].keyboard.press(keys.aimUp);
+    await Promise.all(pages.map(p=>p.waitForFunction(()=>window.sawTilt)));
     await pages[2].locator('#exit').click();await host.waitForFunction(()=>!document.querySelector('#select').hidden && document.querySelectorAll('#seats li').length===3);
     await pages[1].locator('#leave').click();await host.waitForFunction(()=>document.querySelectorAll('#seats li').length===2);
     await pages[3].locator('#stage').click();

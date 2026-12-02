@@ -155,6 +155,24 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.keyboard.down(keys.jump);await p.clock.runFor(150);await p.keyboard.press(keys.attack);
     await p.clock.runFor(110);await p.keyboard.up(keys.jump);await p.clock.runFor(600);
     assert.equal(await p.locator('#winner').innerText(),'Crossing stopped');
+    await p.locator('#again').click();await p.locator('#home').click();
+    await p.locator('#practice-query').fill('noodle knot poke');
+    await p.locator('[data-exercise=poke-intercept]').click();await p.locator('#ledge-start').waitFor();
+    assert.equal(await p.locator('#dog-name').innerText(),'Noodle');
+    await p.clock.install({time:new Date('2030-01-02Z')});
+    await p.clock.pauseAt(new Date('2030-01-02T00:00:05Z'));
+    await p.locator('#ledge-start').click();
+    async function waitCue(text){
+      for(let i=0;i<100;i++){
+        if((await p.locator('#ledge-cue').textContent()).includes(text))return;
+        await p.clock.runFor(50);
+      }
+      assert.fail('Expected play cue '+text);
+    }
+    await waitCue('Tap Right');await p.keyboard.down(keys.right);await p.keyboard.press(keys.attack);await p.keyboard.up(keys.right);
+    await p.clock.runFor(700);assert.equal(await p.locator('#winner').innerText(),'At full reach');
+    await p.locator('#rematch').click();await waitCue('Center your direction');await p.keyboard.press(keys.attack);
+    await p.clock.runFor(700);assert.equal(await p.locator('#winner').innerText(),'Clean jab');
     assert.deepEqual(errors,[]);
     console.log('Verified six regular fighters and four couch inputs, disconnect/resume, results, rematch and CPU substitution.');
   }finally{await browser.close();}

@@ -607,3 +607,60 @@ test('CPUs board either lift and fight an opponent holding the Signal footbridge
     assert(rode && landed && foe.damage>0,dog+' from '+side);assert.equal(f.stocks,3);
   }
 });
+
+require('../docs/controls.js');require('../docs/pack-input.js');require('../docs/pack-spacing.js');
+const {PackInput,PackKeys,packPreferences,RopeIntercept}=DogPack;
+const padMap=FightControls.load(null).pad[0];
+test('a quick forward Attack starts Noodle’s tilt on press, and a released touch chord keeps its aim',()=>{
+  function swing(options,shortTouch){
+    const w=new PackBattle([{dog:'noodle'},{dog:'pip'}],'viaduct',40),[f,foe]=w.dogs;
+    f.x=600;foe.x=736;const keys=new PackKeys(),port=new PackInput();let started,hit;
+    keys.press('right',shortTouch);keys.press('attack',shortTouch);
+    if(shortTouch)keys.touch.clear();
+    for(let n=1;n<=35;n++){
+      if(n===2)keys.held.delete('right');if(n===13)keys.held.delete('attack');
+      w.frame([port.read(f,null,keys,padMap,options),empty]);keys.consume();
+      if(f.attack && !started)started=[n,f.attack.moveId];if(foe.damage && !hit)hit=[n,foe.damage];
+    }
+    return [started,hit];
+  }
+  const enabled=packPreferences(null)[0],legacy=packPreferences({quickAttack2:false})[1];
+  assert.deepEqual(swing(enabled,false),[[1,'noodleKnotPoke'],[5,7]]);
+  assert.deepEqual(swing(enabled,true),swing(enabled,false));
+  assert.deepEqual(swing(legacy,false),[[13,'noodleKnotPoke'],[13,7]]);
+});
+test('controller seats keep independent strike edges, calibrated axes, flick jumps and analog guard across the wire',()=>{
+  const w=new PackBattle(seats,'signal',12),[f,r]=w.dogs,ports=[new PackInput(),new PackInput()];
+  const calibration=[[-1,.36,1],[-1,0,1],[-1,.22,1],[-1,0,1]];
+  const raw={index:1,id:'Test',mapping:'standard',connected:true,axes:[.36,0,.22,0],buttons:Array.from({length:16},()=>({value:0,pressed:false}))};
+  FightControls.sticks.save(raw,calibration);
+  const options=packPreferences({tiltStick:true,tiltStick2:false,flickJump1:true});
+  function read(i){return ports[i].read(i?r:f,FightControls.sticks.apply(raw),null,padMap,options[i]);}
+  try{
+    let state=read(0);assert.equal(state.x,0);assert.equal(state.aimStick,false);
+    raw.axes[2]=1;state=read(0);assert(state.tiltMode && state.tapped.aimStick);
+    assert(!read(0).tapped.aimStick);
+    const second=read(1);assert(second.tapped.aimStick && !second.tiltMode);
+    raw.axes[2]=-1;assert(read(0).tapped.aimStick);
+    raw.axes[2]=.22;raw.buttons[padMap.shield].value=.4;state=read(0);
+    assert(state.shield && state.lightShield);assert(DogOnline.unpack(DogOnline.pack(state,true)).lightShield);
+    raw.buttons[padMap.shield].value=0;read(0);raw.axes[1]=-.95;state=read(0);assert(state.jump && state.tapped.jump);assert(!read(1).jump);
+    f.ground=-1;raw.buttons[padMap.shield].value=.4;state=read(0);assert(!state.shield && !state.lightShield);
+  }finally{FightControls.sticks.save(raw,null);}
+});
+test('the rush drill grades real knot hits, close jabs, wrong moves, and a rival landing a punish',()=>{
+  function run(inside,delay,aim,button='attack'){
+    const w=new PackBattle([{dog:'noodle'},{dog:'pip'}],'viaduct',581,1),trial=new RopeIntercept(w,inside);
+    const keys=new PackKeys(),port=new PackInput();let cue=null;
+    for(let tick=0;tick<470;tick++){
+      if(cue===null && trial.cue.startsWith(inside?'Center':'Tap Right'))cue=tick;
+      if(cue!==null && tick===cue+delay){if(aim)keys.press('right');keys.press(button);}
+      const result=trial.step(w,port.read(w.dogs[0],null,keys,padMap,packPreferences(null)[0]));
+      keys.consume();keys.held.clear();
+      if(result)return [result,...w.dogs.map(f=>f.damage)];
+    }
+  }
+  assert.deepEqual(run(false,5,true),['clear',0,7]);assert.deepEqual(run(true,6,false),['clear',0,4]);
+  assert.deepEqual(run(false,42,true),['body',0,5]);assert.equal(run(true,4,true)[0],'other');
+  for(const inside of [false,true])assert.equal(run(inside,999,false)[0],'caught');
+});
