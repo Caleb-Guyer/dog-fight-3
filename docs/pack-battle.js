@@ -13,17 +13,17 @@
     return {id,name,description,length,terrain,spawns,returnToSpawn:true,walls,sky,far,steel,trim};
   }
   const stages={
-    viaduct:arena('viaduct','Lantern Viaduct','A single stone span with long, uninterrupted dash lanes.',1610,
-      [platform(160,1450,490,false)],
+    viaduct:arena('viaduct','Lantern Viaduct','Race the length of the stone bridge. Two lantern baskets hang below its outer edges.',1610,
+      [platform(160,1450,490,false),platform(72,148,551),platform(1462,1538,551)],
       [615,995,350,1260],'#253951','#3d5365','#365257','#f8ba64'),
-    foundry:arena('foundry','Lowbell Foundry','A grate bridges two furnace roofs. A high loading bay overlooks the west roof.',1610,
-      [platform(165,734,492,false),platform(876,1445,472,false),platform(702,917,378),platform(245,448,366)],
+    foundry:arena('foundry','Lowbell Foundry','Cross the hot grate between two roofs, or drop to the inspection cage inside the furnace shaft.',1610,
+      [platform(165,734,492,false),platform(876,1445,472,false),platform(702,917,378),platform(245,448,366),platform(746,816,568)],
       [612,1000,345,1265],'#372d47','#5c4052','#754c48','#ffad68'),
-    signal:arena('signal','Signal Crossing','Ride the signal lifts to the footbridge high over the tracks.',1650,
-      [platform(225,1425,496,false),platform(398,625,375),platform(1025,1252,375),platform(628,1022,291)],
+    signal:arena('signal','Signal Crossing','Ride the opposing lifts and contest the narrow signal tower above the short rail deck.',1650,
+      [platform(325,1325,496,false),platform(410,686,375),platform(964,1240,375),platform(690,960,258)],
       [660,990,425,1225],'#36475d','#536d74','#454d5b','#efbb66')
   };
-  const signalTravel=58;
+  const signalTravel=89;
   stages.signal.returnCeilings=stages.signal.terrain.map((p,i)=>i===1 || i===2?p.y-signalTravel:null);
   const duels=Object.fromEntries(Object.entries(window.DogFight.arenas).map(([id,stage])=>[id,{...stage,id}]));
   const stageCatalog={...stages,...duels};
