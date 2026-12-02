@@ -71,9 +71,9 @@ test('a guest retries its lobby invite once when the data channel drops and igno
   const r=new PackRoom({status(){},lobby(){}},seats[2],makePeer),ticket=r.ticket;
   try{
     r.open('join','ABC234');peers[0].emit('open');const original=r.link;
-    original.emit('data',['welcome',1,5]);original.emit('close');original.emit('error',new Error('old connection'));
+    original.emit('data',['welcome',1,6]);original.emit('close');original.emit('error',new Error('old connection'));
     assert.equal(r.phase,'connecting');assert.equal(r.code,'ABC234');assert.equal(peers.length,2);assert.equal(r.ticket,ticket);
-    peers[1].emit('open');assert.equal(connects,2);r.link.emit('data',['welcome',1,5]);
+    peers[1].emit('open');assert.equal(connects,2);r.link.emit('data',['welcome',1,6]);
     r.link.emit('data',['lobby',seats,'signal',0]);assert.equal(r.phase,'lobby');assert.equal(r.stage,'signal');
   }finally{r.close();}
 });
@@ -280,4 +280,108 @@ test('rollback repairs a predicted pair while preserving the other pair and both
   assert(pairs);assert.deepEqual(thrown,[0,2]);
   for(const c of clients){c.confirm();assert.equal(c.confirmed,100);
     for(const w of [c.world,c.known]){assert.deepEqual(w.dogs,reference.dogs);assert.equal(w.random.state,reference.random.state);assert.equal(w.grapple,null);}}
+});
+
+test('a real hit pauses both participants for its exact duration while another fighter runs and jumps on time',()=>{
+  for(const count of [3,4]){
+    const cast=Array(count).fill({dog:'pip'}),make=()=>{
+      const w=new PackBattle(cast,'viaduct',4);
+      w.dogs.forEach((f,i)=>Object.assign(f,{x:[450,495,920,1270][i],face:i%2?-1:1,invuln:0,respawning:0}));
+      return w;
+    };
+    const w=make(),control=make();let holds=0;
+    for(let n=0;n<60;n++){
+      const row=cast.map((_,i)=>i===0?{...empty,attack:n===22}:i===2?{...empty,x:1,jump:n===25}:empty);
+      const f=w.dogs[0],old=f.attack?.time,frozen=f.contactTime>0;
+      w.frame(row);control.frame(row.map((v,i)=>i===0?empty:v));
+      assert.equal(w.hitStop,0);assert.equal(w.dogs[1].contactTime,f.contactTime);
+      if(frozen){holds++;assert.equal(f.attack.time,old);}
+      for(const field of ['x','y','vy','ground','jumpBuffer'])assert.equal(w.dogs[2][field],control.dogs[2][field]);
+    }
+    assert.equal(holds,2);assert(w.dogs[1].damage>0);
+  }
+});
+test('a projectile pauses its victim, and a local freeze follows a lift and accepts buffered jump',()=>{
+  const cast=Array(4).fill({dog:'pip'}),w=new PackBattle(cast,'signal',32),[source,target,rider,other]=w.dogs;
+  for(const f of w.dogs)f.invuln=0;
+  assert(w.hit(target,source,9,190,4,0,'disc',1,{x:target.x,y:target.y-24}));
+  assert(target.contactTime>0);assert.equal(source.contactTime,0);
+  w.parry(other,source,1,{x:other.x,y:other.y-20},true);assert.equal(source.contactTime,0);assert.equal(other.contactTime,5/60);
+  const deck=w.terrain[1];Object.assign(rider,{ground:1,x:(deck.x1+deck.x2)/2,y:deck.y});
+  w.contactPause(3,rider,null);
+  for(let t=0;t<3;t++){
+    w.frame(cast.map((_,i)=>i===2?{...empty,jump:t===0}:empty));
+    assert.equal(rider.y,w.terrain[1].y);assert.equal(rider.ground,1);
+  }
+  for(let t=0;t<8;t++)w.frame(cast.map(()=>empty));
+  assert(rider.ground<0&&rider.vy<0);
+});
+test('directional hitstop movement and launch input match duel timing while the group stage keeps ticking',()=>{
+  const cast=Array(4).fill({dog:'pip'}),group=new PackBattle(cast,'viaduct',773),duel=new PackBattle(cast.slice(0,2),'viaduct',773);
+  for(const w of [group,duel]){
+    const [a,b]=w.dogs;Object.assign(a,{x:500,invuln:0});Object.assign(b,{x:550,y:380,ground:-1,invuln:0,damage:90});
+    w.hit(b,a,18,230,5,0,'heavy',1,{x:b.x,y:b.y-25});
+  }
+  const n=Math.round(duel.hitStop*60);assert(n>=6);let shifted=false;
+  for(let i=0;i<n;i++){
+    const row=[empty,{...empty,x:i%3===1?-1:0,y:i===n-1?-1:0},empty,empty];
+    const previous=group.dogs[1].x;group.frame(row);duel.frame(row.slice(0,2));shifted ||=group.dogs[1].x!==previous;
+    for(const key of ['x','y','vx','vy','stun'])assert.equal(group.dogs[1][key],duel.dogs[1][key]);
+    assert.deepEqual(group.dogs[1].tumble,duel.dogs[1].tumble);
+  }
+  assert(shifted);assert(!group.dogs[1].tumble.pending);assert(group.time>duel.time);
+});
+test('the finishing pause waits for the last two surviving fighters',()=>{
+  const cast=Array(4).fill({dog:'pip'});
+  for(const survivors of [2,3,4]){
+    const w=new PackBattle(cast,'viaduct',731,1);
+    if(survivors<4)w.knockouts(w.dogs.slice(survivors));
+    const [owner,target]=w.dogs;Object.assign(owner,{x:1400,y:490,invuln:0});
+    Object.assign(target,{x:1440,y:470,ground:-1,damage:190,invuln:0});
+    w.hit(target,owner,19,260,5,0,'heavy',1,{x:target.x,y:target.y-26});
+    assert(target.tumble.threat);assert.equal(w.finalHitHold>0,survivors===2);
+    for(let i=0;i<28;i++)w.frame(cast.map(()=>empty));assert.equal(w.finalHitHold,0);
+  }
+});
+test('late hits and movement in the other lane converge on all four rollback clients',()=>{
+  const cast=Array(4).fill({dog:'pip'}),w=new PackBattle(cast,'viaduct',4),mail=[];
+  const clients=cast.map((_,i)=>new PackRollback(cast,'viaduct',4,i,(n,v)=>{
+    for(let j=0;j<4;j++)if(i!==j)mail.push({at:n+1+(i+j)%5,j,i,n,v});
+  }));
+  for(const world of [w,...clients.flatMap(c=>[c.world,c.known])])grabPairs(world,[450,495,810,1000]);
+  const deliver=m=>assert(clients[m.j].receive(m.i,m.n,m.v));let hits=0;
+  w.emit=n=>{if(n==='hit')hits++;};
+  for(let n=0;n<100;n++){
+    mail.filter(m=>m.at===n).forEach(deliver);
+    const row=cast.map((_,i)=>({...empty,attack:i===0&&n===22,x:i===3&&n<40?1:0,jump:i===2&&n===25}));
+    w.frame(row.map(v=>DogOnline.unpack(DogOnline.pack(v,true))));clients.forEach((c,i)=>assert(c.tick(row[i])));
+  }
+  mail.filter(m=>m.at>=100).forEach(deliver);assert(hits);
+  for(const c of clients){c.confirm();assert.equal(c.confirmed,100);for(const world of [c.known,c.world])assert.deepEqual(world.dogs,w.dogs);}
+});
+test('every rescuer can run through a real pummel and interrupt the throw; waiting lets the throw finish',()=>{
+  require('../docs/pack-grab.js');
+  for(const dog of Object.keys(roster))for(const attempt of [true,false]){
+    const w=new PackBattle([dog,'brisket','noodle'].map(dog=>({dog})),'viaduct',581,1);
+    const rescue=new DogPack.ViaductRescue(w);let result='',swung=false,movingDuringPummel=false;
+    for(let t=0;t<140&&!result;t++){
+      const [p,holder]=w.dogs,attack=attempt&&!swung && holder.x-p.x<=85;swung ||=attack;
+      const paused=holder.contactTime>0,x=p.x;
+      result=rescue.step(w,{...empty,x:attempt?1:0,attack});
+      movingDuringPummel ||= paused&&p.x>x;
+    }
+    assert.notEqual(rescue.beat,null);assert.equal(result,attempt?'clear':'thrown',dog);
+    if(attempt)assert(movingDuringPummel);
+  }
+});
+
+test('a far parry keeps its own timing when two different contacts overlap',()=>{
+  const w=new PackBattle(Array(4).fill({dog:'pip'}),'viaduct',63),[a,b,c,d]=w.dogs;
+  for(const f of w.dogs)f.invuln=0;
+  w.contactPause(2,a,b);w.parry(d,c,1,{x:d.x,y:d.y-24},false);
+  const still=[];for(let i=0;i<6;i++){
+    still.push(w.dogs.map(f=>Math.round(f.contactTime*60)));
+    w.frame(w.dogs.map(()=>empty));
+  }
+  assert.deepEqual(still,[[2,2,5,5],[1,1,4,4],[0,0,3,3],[0,0,2,2],[0,0,1,1],[0,0,0,0]]);
 });

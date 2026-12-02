@@ -38,6 +38,7 @@
       super({p1:roster[seats[0].dog].base,p2:roster[seats[1].dog].base,mode:'local',stage:layout?'nightmail':stage,layout,
         minutes:0,lesson:0,fetch:false,itemDrops:false},()=>{},seededRandom(seed));
       this.seats=seats.map(s=>({...s}));
+      this.heldSeats=0;
       this.matchCard=null;
       this.clockFrames=null;
       this.dogs=seats.map((s,i)=>newFighter(roster[s.dog].base,i));
@@ -46,6 +47,7 @@
     }
     spawn(f,ko){
       super.spawn(f,ko);
+      f.contactTime=0;
       const seat=this.seats?.[f.index];
       if(!seat)return;
       f.skin=seat.dog;
@@ -76,8 +78,44 @@
         }
       }
     }
+    contactPause(frames,target,source){
+      // With two survivors the original duel timing also runs the last-stock finish.
+      if(this.dogs.filter(f=>!f.absent).length<=2){
+        for(const f of this.dogs){
+          this.hitStop=Math.max(this.hitStop,f.contactTime||0);f.contactTime=0;
+        }
+        return super.contactPause(frames,target,source);
+      }
+      target.contactTime=Math.max(target.contactTime||0,frames/60);
+      if(source)source.contactTime=Math.max(source.contactTime||0,frames/60);
+    }
+    advancingFighters(dt,inputs,old){
+      this.heldSeats=0;
+      for(const f of this.dogs){
+        if(!f.contactTime || f.absent)continue;
+        this.heldSeats |= 1<<f.index;
+        const input=inputs[f.index];
+        if(f.ground>=0){
+          const deck=this.terrain[f.ground],prior=old[f.ground],dx=deck.x1-prior.x1,dy=deck.y-prior.y;
+          f.x+=dx;f.y+=dy;
+          if(f.grip?.owner===f.index){
+            const captive=this.dogs[f.grip.target];
+            captive.x+=dx;captive.y+=dy;f.grip.anchor.x+=dx;f.grip.anchor.y+=dy;
+          }
+        }
+        this.captureInput(f,input);
+        if(f.hitShift)this.shiftDuringHit(f,input);
+        f.contactTime=f.contactTime<=dt+1e-8?0:f.contactTime-dt;
+        if(!f.contactTime && f.tumble?.pending)this.releaseLaunch(f,input);
+      }
+      return this.heldSeats?this.dogs.filter(f=>!(this.heldSeats & (1<<f.index))):this.dogs;
+    }
+    activeSwing(f){
+      return this.heldSeats & (1<<f.index)?null:super.activeSwing(f);
+    }
     advanceGrapple(dt){
-      for(const f of this.dogs)if(f.grip?.owner===f.index)super.advanceGrapple(dt,f.grip);
+      for(const f of this.dogs)if(f.grip?.owner===f.index && !(this.heldSeats & ((1<<f.index)|(1<<f.grip.target))))
+        super.advanceGrapple(dt,f.grip);
     }
     clearGrapple(grip=this.grapple){
       const pair=super.clearGrapple(grip);
@@ -103,7 +141,7 @@
     }
     separateGroundedFighters(){
       for(let i=0;i<this.dogs.length;i++)for(let j=i+1;j<this.dogs.length;j++){
-        if(!this.dogs[i].absent && !this.dogs[j].absent)super.separateGroundedFighters(this.dogs[i],this.dogs[j]);
+        if(!(this.heldSeats & ((1<<i)|(1<<j))) && !this.dogs[i].absent && !this.dogs[j].absent)super.separateGroundedFighters(this.dogs[i],this.dogs[j]);
       }
     }
     knockouts(out){
@@ -112,7 +150,7 @@
         if(f.stocks>0)this.spawn(f,true);
         else{
           if(f.grip)this.breakGrapple(false,f.grip);
-          Object.assign(f,{absent:true,x:-4096,y:0,ground:-1,attack:null,respawning:Infinity,invuln:Infinity});
+          Object.assign(f,{absent:true,contactTime:0,x:-4096,y:0,ground:-1,attack:null,respawning:Infinity,invuln:Infinity});
         }
       }
       const left=this.dogs.filter(f=>!f.absent);
@@ -130,10 +168,11 @@
       try{return this.cpu(1/60,f,pick);}finally{this.bot=previous;}
     }
     step(dt,...inputs){
-      if(this.layout?.id!=='signal')return super.step(dt,...inputs);
-      this.layout.terrain=signalTerrain(this.time+dt);
+      const signal=this.layout?.id==='signal';
+      if(signal)this.layout.terrain=signalTerrain(this.time+dt);
       super.step(dt,...inputs);
-      this.layout.terrain=this.terrain;
+      this.heldSeats=0;
+      if(signal)this.layout.terrain=this.terrain;
     }
     frame(inputs){this.step(1/60,inputs[0],inputs.slice(1));}
   }

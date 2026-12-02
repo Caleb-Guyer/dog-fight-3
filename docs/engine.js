@@ -5818,6 +5818,10 @@
       if (first === second) this.startSuddenDeath('time');
       else this.finishMatch(first > second ? 0 : 1, 'time');
     }
+    contactPause(frames, target, source) {
+      this.hitStop = Math.max(this.hitStop, frames / 60);
+    }
+    advancingFighters() { return this.dogs; }
     stepFighters(dt, input1, input2) {
       const breakaway = this.launchPractice?.pattern === 'breakaway' && this.launchPractice;
       if (breakaway) {
@@ -6361,7 +6365,8 @@
         inputs[1] = wallDrill.ceiling ? {...idleInput, y:-1, attack:true} : {...idleInput, x:wallDrill.inward, attack:true};
         wallDrill.swung = true;
       }
-      for (const f of this.dogs) {
+      const advancing = this.advancingFighters(dt, inputs, old);
+      for (const f of advancing) {
         f.hitShift = null;
         if (f.stockGuard > 0) {
           f.stockGuard = f.stockGuard <= dt + 1e-8 ? 0 : f.stockGuard - dt;
@@ -6375,13 +6380,13 @@
         this.captureInput(f, inputs[f.index]);
       }
       // Read both fighters' jump and dodge intentions from the same frame before either body moves.
-      for (const f of this.dogs) {
+      for (const f of advancing) {
         if (f.jumpBuffer > dt && f.ground < 0) {
           const target = this.footstoolTarget(f);
           if (target) this.footstool(f, target);
         }
       }
-      for (const f of this.dogs) {
+      for (const f of advancing) {
         if (f.impactLag > 1e-8) f.impactLag = f.impactLag <= dt + 1e-8 ? 0 : f.impactLag - dt;
         else {
           const wasDodging = f.airDodge || f.floorAction?.wear !== undefined;
@@ -6396,7 +6401,7 @@
       // All attacks that connect this frame read the same pre-contact damage, including a disc trading with a paw.
       const damageAtContact = this.dogs.map(f => f.damage);
       if (this.grapple) this.advanceGrapple(dt);
-      for (const f of this.dogs) {
+      for (const f of advancing) {
         if (f.ground >= 0) {
           f.airborneTime = 0;
           f.ledgeCatches = 0;
@@ -6526,7 +6531,7 @@
       right.x = left.x + spacing;
     }
     captureInput(f, input) {
-      const was = f.prev;
+      const was = f.prev, frozen = this.hitStop || f.contactTime;
       if (!input.attack && f.attack?.holdForFlurry) f.attack.holdForFlurry = false;
       if (!input.attack && f.attack?.flurryBeat) f.attack.finishFlurry = true;
       const pressed = (key) => input.tapped?.[key] || (input[key] && !was[key]);
@@ -6536,7 +6541,7 @@
         const flick = sector >= 0 && sector !== state.sector;
         // A direction used to struggle is already held when the dog wakes behind its shield.
         f.shieldAxis = shieldDirection(input.x || input.grabX || 0, input.y, f.shieldAxis);
-        if (state.phase === 'dizzy' && !this.hitStop &&
+        if (state.phase === 'dizzy' && !frozen &&
             (flick || ['jump','shortHop','attack','smash','special','shield','grab','aimStick'].some(pressed))) {
           f.stun = Math.max(0, f.stun - 5/60);
           state.struggles++;
@@ -6546,7 +6551,7 @@
         return;
       }
       const side = Math.sign(input.x);
-      f.wallKickDir = f.kit.wallKick && !f.usedWallKick && f.ground < 0 && !f.ledge && !f.tumble && !this.hitStop &&
+      f.wallKickDir = f.kit.wallKick && !f.usedWallKick && f.ground < 0 && !f.ledge && !f.tumble && !frozen &&
         Math.abs(input.x) >= .72 && (was.x * side < .55 || pressed('jump')) ? side : 0;
       const grabX = input.grabX ?? input.x;
       if (!input.jump || (f.ground < 0 && !f.attack?.airSide && !f.airDodge) ||
@@ -6597,7 +6602,7 @@
         const dir = Math.sign(input.x);
         const quickSide = Math.abs(input.y) < .5 && Math.abs(input.x) >= .74 && was.x * dir < .74 &&
           (f.stickTicks < 3 || was.x * dir <= .3);
-        f.tumble.wiggle = quickSide && !f.tumble.pending && !this.hitStop && f.impactLag <= 1e-8 &&
+        f.tumble.wiggle = quickSide && !f.tumble.pending && !frozen && f.impactLag <= 1e-8 &&
           f.stun <= 1 / 60 + 1e-8 ? dir : 0;
       }
       readDashFlick(f, input.x, was.x);
@@ -6624,7 +6629,7 @@
       if (down < 0.28) f.downTicks = 0;
       const downFlick = down >= 0.74 && lastDown < 0.74 && (f.downTicks < 3 || down - lastDown >= 0.45);
       if (down >= 0.28) f.downTicks = Math.min(3, f.downTicks + 1);
-      if (downFlick && this.terrain[f.ground]?.thin && !f.grip && !this.hitStop && f.impactLag <= 1e-8)
+      if (downFlick && this.terrain[f.ground]?.thin && !f.grip && !frozen && f.impactLag <= 1e-8)
         f.dropPrep ??= { platform: f.ground, frames: 0 };
       if (f.ground < 0 && !f.fastFall && down >= .65 && lastDown < .65 && controlsFall(f) &&
           framesToApex(f) <= fastFallBufferFrames) f.fastFallBuffer = fastFallBufferFrames;
@@ -8602,7 +8607,7 @@
         this.sampleFreshness(owner, attack, attack.moveId, power, damage, 0);
         grip.comboLink = true;
         grip.pummelCount++;
-        this.hitStop = Math.max(this.hitStop, attack.hitPause / 60);
+        this.contactPause(attack.hitPause, target, owner);
         this.emit('pummelHit', {
           f: owner,
           target,
@@ -9115,7 +9120,7 @@
       for (const [swing, [damage, away]] of recoil) recoilFromClash(swing, damage, away);
     }
     clashContact(a, b, point, winner, projectile = false) {
-      this.hitStop = Math.max(this.hitStop, (winner ? 2 : 3) / 60);
+      this.contactPause(winner ? 2 : 3, a, projectile ? null : b);
       const face = winner ? Math.sign((winner === a ? b : a).x - winner.x) || winner.face : a.face;
       this.emit('attackClash', { f: a, target: b, point, winner: winner?.index ?? null, face, projectile });
       const drill = this.footworkPractice;
@@ -9461,7 +9466,7 @@
         owner.vx *= 0.25;
         owner.stun = Math.max(owner.stun, 14 / 60);
       }
-      this.hitStop = Math.max(this.hitStop, 5 / 60);
+      this.contactPause(5, target, projectile ? null : owner);
       this.emit('parry', {
         f: target,
         owner,
@@ -9652,7 +9657,7 @@
         const applied = this.dealDamage(target, damage, false, moveId || name);
         this.comboContact(target, 'hit', moveId || name, applied);
         this.sampleFreshness(owner, use, moveId, power, applied, 0);
-        this.hitStop = Math.max(this.hitStop, 3/60);
+        this.contactPause(3, target, projectile ? null : owner);
         this.emit('hit', {f:target, owner, name, moveId, face, point, power, damage:applied, speed:0, armored:true});
         return true;
       }
@@ -9689,7 +9694,7 @@
         downed.choice = null;
         target.vx = face * (60 + damage * 5);
         owner.chainWindow = owner.chainNext = 0;
-        this.hitStop = Math.max(this.hitStop, 3 / 60);
+        this.contactPause(3, target, projectile ? null : owner);
         this.emit('hit', { f: target, owner, speed: 0, name, moveId, face, point, lock: downed.locks, power, damage: applied });
         if (this.chasePractice) this.chaseHit(target, moveId, previousLocks, downed.locks);
         return true;
@@ -9829,7 +9834,7 @@
         cpuDirection: opener && this.cpuControlled(target) && this.random() < 0.45
           ? Math.sign(target.x - owner.x) || face : 0,
       };
-      this.hitStop = Math.max(this.hitStop, hitFrames / 60);
+      this.contactPause(hitFrames, target, projectile ? null : owner);
       if (
         this.trumpPractice?.role === 'defend' &&
         this.trumpPractice.phase === 'approach' &&
@@ -9866,7 +9871,8 @@
           target.tumble.threat = line.zone;
           if (this.survivalPractice) this.survivalPractice.zone = line.zone;
           const finalHit = this.survivalPractice?.pattern === 'lastStock' ||
-            ((this.mode === 'local' || this.mode === 'solo') && owner.stocks === 1 && target.stocks === 1);
+            ((this.mode === 'local' || this.mode === 'solo') && owner.stocks === 1 && target.stocks === 1 &&
+              this.dogs.every(f=>f===target || f===owner || f.absent));
           if (finalHit) {
             this.finalHitHold = finalHitExtra;
             target.tumble.finalHit = true;

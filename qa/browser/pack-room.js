@@ -9,13 +9,21 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     args:['--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
   const errors=[];
   function observeMatch(){
+    const battle=DogPack.PackBattle.prototype,frame=battle.frame;
+    battle.frame=function(inputs){
+      const far=this.dogs[2]?.grip,elapsed=far?.elapsed;
+      const observing=window.matchSample?.known===this && this.dogs[0].contactTime>0 && far;
+      const result=frame.call(this,inputs);
+      if(observing && far.elapsed>elapsed)window.independentHold=true;
+      return result;
+    };
     const proto=DogPack.PackRollback.prototype,tick=proto.tick;
     proto.tick=function(...a){
       if(window.matchSample!==this && this.count===4){
         // Give all four isolated clients the same repeatable starting positions.
         for(const world of [this.world,this.known])for(const [i,f] of world.dogs.entries())
           Object.assign(f,{x:[565,615,1045,1095][i],face:i%2?-1:1,invuln:0,respawning:0,damage:i%2?80:0});
-        window.pairEvents=[];const emit=this.known.emit;
+        window.pairEvents=[];window.independentHold=false;const emit=this.known.emit;
         this.known.emit=(type,e)=>{
           if(['grabCatch','pummelHit','throwRelease'].includes(type))pairEvents.push([type,e.f.index,e.target.index,e.direction||'']);
           emit(type,e);
@@ -70,14 +78,16 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     const keys=await host.evaluate(()=>FightControls.load(null).keyboard[0]);
     await Promise.all([host,pages[2]].map(p=>p.keyboard.press(keys.grab)));
     await host.waitForFunction(()=>matchSample.known.dogs[0].grip?.target===1 && matchSample.known.dogs[2].grip?.target===3);
-    await Promise.all([host.keyboard.press(keys.attack),pages[2].keyboard.down(keys.up)]);
+    await host.keyboard.press(keys.attack);
+    await host.waitForFunction(()=>window.independentHold);
+    await pages[2].keyboard.down(keys.up);
     try{
-      await host.waitForFunction(()=>pairEvents.some(e=>e[0]==='pummelHit'&&e[1]===0));
       await host.keyboard.down(keys.down);
       try{await Promise.all(pages.map(p=>p.waitForFunction(()=>pairEvents.filter(e=>e[0]==='throwRelease').length===2)));}
       finally{await host.keyboard.up(keys.down);}
     }finally{await pages[2].keyboard.up(keys.up);}
     for(const p of pages){
+      assert(await p.evaluate(()=>window.independentHold));
       const throws=await p.evaluate(()=>pairEvents.filter(e=>e[0]==='throwRelease').sort((a,b)=>a[1]-b[1]));
       assert.deepEqual(throws,[['throwRelease',0,1,'down'],['throwRelease',2,3,'up']]);
     }

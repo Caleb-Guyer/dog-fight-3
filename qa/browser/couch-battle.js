@@ -115,6 +115,17 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     assert.equal(await p.locator('#winner').innerText(),'Two clean throws');
     assert.match(await p.locator('#outcome').innerText(),/up throw/);
     await p.locator('#rematch').click();assert(await p.locator('#result').isHidden());
+    await p.locator('#exit').click();await p.locator('#ledge-role').selectOption('rescue');
+    await p.locator('#ledge-start').click();await p.locator('#result[open]').waitFor();
+    assert.equal(await p.locator('#winner').innerText(),'Throw got through');
+    await p.evaluate(()=>{
+      const proto=DogPack.ViaductRescue.prototype,previous=proto.step;
+      proto.step=function(world,input){window.rescueGap=world.dogs[1].x-world.dogs[0].x;return previous.call(this,world,input);};
+    });
+    await p.locator('#rematch').click();await p.keyboard.down(keys.right);
+    try{await p.waitForFunction(()=>window.rescueGap<105);await p.keyboard.press(keys.attack);await p.locator('#result[open]').waitFor();}
+    finally{await p.keyboard.up(keys.right);}
+    assert.equal(await p.locator('#winner').innerText(),'Partner freed');
     assert.deepEqual(errors,[]);
     console.log('Verified six regular fighters and four couch inputs, disconnect/resume, results, rematch and CPU substitution.');
   }finally{await browser.close();}

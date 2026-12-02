@@ -134,7 +134,7 @@
     $('entry').hidden=solo||lobby||busy;$('room').hidden=solo||!lobby;
     $('couch').hidden=!couch;$('ledge-setup').hidden=!practice;$('offline').hidden=!solo||story||couch||practice;$('story').hidden=!story;$('cancel').hidden=!busy;
     $('choose').hidden=story;$('duel').hidden=solo||lobby||busy;
-    $('room-title').textContent=story?'After the Night Mail':couch?'Choose a seat':ledge?'Foundry ledge scramble':grabs?'Viaduct double grab':solo?'Exhibition':lobby?'Fight room':'Matchmaking';
+    $('room-title').textContent=story?'After the Night Mail':couch?'Choose a seat':ledge?'Foundry ledge scramble':grabs?'Viaduct grab practice':solo?'Exhibition':lobby?'Fight room':'Matchmaking';
     $('seats').replaceChildren();
     if(!lobby && ballotDialog.open)ballotDialog.close();
     if(lobby){
@@ -191,13 +191,24 @@
   if(practice){
     $('mode').textContent=grabs?'Training · Lantern Viaduct':'Training · Lowbell Foundry';$('heading').textContent='Choose your dog';
     $('home').href='./index.html#training/practice';$('home').textContent='‹ Find a drill';$('switch-mode').hidden=true;
-    for(const id of ['ledge-role','ledge-roof'])$(id).closest('label').hidden=grabs;
-    const brief=()=>$('ledge-brief').textContent=grabs?'Grab the dog beside you. Tap Attack for a pummel, then choose a direction to throw. The far pair starts with you.':window.DogPack.ledgePracticeRoles[$('ledge-role').value].brief;
+    const role=$('ledge-role');
+    $('ledge-roof').closest('label').hidden=grabs;
+    if(grabs){
+      role.replaceChildren(new Option('Double grab','pairs'),new Option('Break up a grab','rescue'));
+      role.value=query.get('grabs')==='rescue'?'rescue':'pairs';
+    }
+    const brief=()=>$('ledge-brief').textContent=ledge?window.DogPack.ledgePracticeRoles[role.value].brief:
+      role.value==='rescue'?'Brisket has your partner. Run in during his pummel and hit him before he can throw.':
+      'Grab the dog beside you. Tap Attack for a pummel, then choose a direction to throw. The far pair starts with you.';
     $('ledge-role').onchange=brief;brief();$('ledge-start').onclick=startDrill;
   }
   function startDrill(){
     const others=Object.keys(roster).filter(id=>id!==dog);
-    if(grabs){
+    const rescue=grabs && $('ledge-role').value==='rescue';
+    if(rescue){
+      start([person(),{dog:'brisket',name:'Grabber'},{dog:'noodle',name:'Partner'}],'viaduct',581,0,false);
+      exercise=new window.DogPack.ViaductRescue(world);
+    }else if(grabs){
       start([person(),{dog:others[0],name:'Your rival'},{dog:others[1],name:'Partner'},{dog:others[2],name:'Their rival'}],'viaduct',581,0,false);
       exercise=new window.DogPack.ViaductGrabs(world);
     }else{
@@ -205,12 +216,16 @@
       exercise=new window.DogPack.FoundryPractice(world,$('ledge-role').value,Number($('ledge-roof').value));
     }
     $('ledge-cue').textContent=exercise.cue;$('ledge-cue').hidden=false;
-    $('stage-title').textContent=grabs?'Viaduct double grab':window.DogPack.ledgePracticeRoles[exercise.role].title;
+    $('stage-title').textContent=rescue?'Viaduct rescue':grabs?'Viaduct double grab':window.DogPack.ledgePracticeRoles[exercise.role].title;
   }
   function endDrill(outcome){
     ended=true;
     $('result-stage').textContent=$('stage-title').textContent;
-    if(grabs){
+    if(exercise instanceof window.DogPack.ViaductRescue){
+      $('winner').textContent=outcome==='clear'?'Partner freed':outcome==='thrown'?'Throw got through':'Grip broken';
+      $('outcome').textContent=outcome==='clear'?'You interrupted Brisket in '+(exercise.frames/60).toFixed(2)+' seconds.':
+        'Close in from behind Brisket and tap Attack as you reach him.';
+    }else if(grabs){
       $('winner').textContent=outcome==='clear'?'Two clean throws':outcome==='escaped'?'Rival escaped':'Try the catch again';
       $('outcome').textContent=outcome==='clear'?'You landed a pummel and a '+exercise.throwSide+' throw.':outcome==='early'?
         'Tap Attack while holding your rival, then choose your throw.':outcome==='escaped'?'Choose your throw before your rival breaks free.':'Grab from beside your rival to start both pairs.';
