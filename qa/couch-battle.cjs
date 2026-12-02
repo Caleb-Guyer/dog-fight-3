@@ -87,3 +87,44 @@ test('stage select consumes joined pad edges without changing a fighter or addin
   assert.deepEqual(actions,['ArrowDown','ArrowRight','back','choose']);assert.deepEqual(t.lineup(),before);
   t.poll(pads,()=>assert.fail('held confirmation escaped into fighter select'),()=>assert.fail());
 });
+
+test('Hurdle Kick confirms into Slipstream on either side, but shield and a miss keep the recovery',()=>{
+  const E=DogFight.idleInput;
+  for(const face of [-1,1])for(const defense of ['none','shield','miss']){
+    const slot=Number(face===-1),w=new DogFight.Battle({mode:'local',p1:slot?'brisket':'fern',p2:slot?'fern':'brisket',stage:'picnic',fetch:false},undefined,DogFight.seededRandom(42));
+    const f=w.dogs[slot],r=w.dogs[1-slot],hits=[];
+    w.emit=(name,e)=>{if(name==='hit')hits.push(e.moveId);};
+    const step=(input,guard=E)=>w.step(1/60,...(slot?[guard,input]:[input,guard]));
+    for(let i=0;i<16;i++)step({...E,x:face});
+    r.x=f.x+face*(defense==='miss'?180:75);
+    for(let i=0;i<26;i++){
+      const cpu=defense==='none' && i>5;
+      step(cpu?w.cpu(1/60,f,r):{...E,x:i===0?face:0,attack:i===0,jump:i===12},{...E,shield:defense==='shield'});
+      if(i===16 && !cpu){assert.equal(f.attack?.moveId,'fernHurdle');assert.equal(f.ground,0);}
+    }
+    assert.deepEqual(hits,defense==='none'?['fernHurdle','fernSlipstream']:[]);
+  }
+});
+test('Heel Brake checks in front before the stamp hits both sides, and the rear fighter can jump it',()=>{
+  const E=DogFight.idleInput,cast=['otis','pip','clover','noodle'].map(dog=>({dog}));
+  for(const face of [-1,1])for(const defense of ['none','jump','shield']){
+    const w=new PackBattle(cast,'viaduct',49,3),[f,front,back,far]=w.dogs,hits=[];
+    w.emit=(name,e)=>{if(name==='hit')hits.push([e.f.index,e.f.damage]);};
+    for(const [i,d] of w.dogs.entries())Object.assign(d,{x:805+face*(i*160-300),invuln:0,respawning:0});
+    for(let i=0;i<18;i++)w.frame([{...E,x:face},E,E,E]);
+    front.x=f.x+93*face;back.x=f.x-12*face;far.x=f.x-130*face;
+    for(let n=0;n<65;n++)w.frame([{...E,x:n<2?face:0,attack:n===0},E,{...E,shield:defense==='shield',jump:defense==='jump' && n>=8 && n<15},E]);
+    assert.deepEqual(hits,[[1,4],[1,13],...(defense==='none'?[[2,9]]:[])]);
+    assert.equal(far.damage,0);
+  }
+});
+test('older duel rules and checkpoints retain the original running attacks after a stock loss',()=>{
+  for(const kind of ['fern','otis']){
+    const w=new DogFight.Battle({mode:'local',p1:kind,p2:'pip',stage:'picnic',signatureDashes:false});
+    const expected=DogFight.kits[DogFight.fighters[kind].base].dashAttack;
+    assert.equal(w.dogs[0].kit.dashAttack,expected);
+    const modern=new DogFight.Battle({mode:'local',p1:kind,p2:'pip',stage:'picnic'});
+    assert.notEqual(modern.dogs[0].kit.dashAttack,expected);
+    modern.copyFightFrom(w);modern.spawn(modern.dogs[0],true);assert.equal(modern.dogs[0].kit.dashAttack,expected);
+  }
+});

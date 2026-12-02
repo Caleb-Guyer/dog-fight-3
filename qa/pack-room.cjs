@@ -71,9 +71,9 @@ test('a guest retries its lobby invite once when the data channel drops and igno
   const r=new PackRoom({status(){},lobby(){}},seats[2],makePeer),ticket=r.ticket;
   try{
     r.open('join','ABC234');peers[0].emit('open');const original=r.link;
-    original.emit('data',['welcome',1,9]);original.emit('close');original.emit('error',new Error('old connection'));
+    original.emit('data',['welcome',1,10]);original.emit('close');original.emit('error',new Error('old connection'));
     assert.equal(r.phase,'connecting');assert.equal(r.code,'ABC234');assert.equal(peers.length,2);assert.equal(r.ticket,ticket);
-    peers[1].emit('open');assert.equal(connects,2);r.link.emit('data',['welcome',1,9]);
+    peers[1].emit('open');assert.equal(connects,2);r.link.emit('data',['welcome',1,10]);
     r.link.emit('data',['lobby',seats,'signal',0]);assert.equal(r.phase,'lobby');assert.equal(r.stage,'signal');
   }finally{r.close();}
 });
@@ -785,5 +785,41 @@ test('a held stage confirmation is released separately from every fighter action
     const sample=(down)=>{pad.buttons[0]={value:Number(down),pressed:down};return reader.read(f,pad,null,map,options);};
     assert.equal(sample(true)[action],false,action);assert.equal(sample(true)[action],false,action);
     sample(false);assert.equal(sample(true)[action],true,action);
+  }
+});
+
+test('four rollback clients agree on Fern’s clean launch and Otis’s second beat after delayed inputs',()=>{
+  const cast=['fern','pip','otis','clover'].map(dog=>({dog})),mail=[],reference=new PackBattle(cast,'viaduct',493);
+  const clients=cast.map((_,i)=>new PackRollback(cast,'viaduct',493,i,(n,v)=>{
+    for(let j=0;j<4;j++)if(i!==j)mail.push({at:n+1+(i+j)%5,j,i,n,v});
+  }));
+  for(const w of [reference,...clients.flatMap(c=>[c.known,c.world])]){
+    for(const [i,f] of w.dogs.entries())Object.assign(f,{x:[350,535,920,1072][i],invuln:0,respawning:0});
+  }
+  const ids=[];reference.emit=(name,e)=>{if(name==='hit')ids.push(e.moveId);};
+  const deliver=m=>assert(clients[m.j].receive(m.i,m.n,m.v));
+  for(let n=0;n<100;n++){
+    mail.filter(m=>m.at===n).forEach(deliver);
+    const inputs=cast.map((_,i)=>({...empty,x:i%2===0&&n<=18?1:0,attack:i%2===0&&n===18}));
+    reference.frame(inputs.map(v=>DogOnline.unpack(DogOnline.pack(v,true))));
+    clients.forEach((c,i)=>assert(c.tick(inputs[i])));
+  }
+  mail.filter(m=>m.at>=100).forEach(deliver);
+  assert(ids.includes('fernHurdle'));assert.equal(ids.filter(id=>id==='otisHeelBrake').length,2);
+  for(const c of clients){c.confirm();assert.equal(c.confirmed,100);for(const w of [c.known,c.world])assert.deepEqual(w.dogs,reference.dogs);}
+});
+test('running attack lessons grade actual contacts and reject a missed follow-up',()=>{
+  for(const kind of ['fern','otis'])for(const follow of [true,false]){
+    const cast=(kind==='fern'?[kind,'brisket']:[kind,'pip','clover']).map(dog=>({dog}));
+    const w=new PackBattle(cast,'viaduct',581,1),[f]=w.dogs,drill=new DogPack.RunningAttackDrill(w);
+    let swung=false,jumped=false,aired=false,outcome;
+    for(let n=0;n<460 && !outcome;n++){
+      const attack=!swung && drill.cue==='Tap Attack now.' && (kind==='fern'||follow);
+      const hop=follow && !jumped && drill.first && !w.hitStop && !f.contactTime && kind==='fern';
+      const air=follow && !aired && f.ground<0 && kind==='fern';
+      outcome=drill.step(w,{...empty,x:!drill.first||air?1:0,attack:attack||air,jump:hop,shortHop:hop});
+      swung||=attack;jumped||=hop;aired||=air;
+    }
+    assert.equal(outcome,follow?'clear':kind==='fern'?'late':'miss');
   }
 });

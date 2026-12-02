@@ -2703,6 +2703,7 @@
       if(config.tiltedGrabs!==false)this.tiltedGrabs=true;
       if(config.ropeTips!==false)this.ropeTips=true;
       if(config.tugKnot!==false)this.tugKnot=true;
+      if(config.signatureDashes!==false)this.signatureDashes=true;
       if(config.liftChords!==false)this.liftChords=true;
       if(config.dashSmash!==false)this.dashSmash=true;
       this.time = 0;
@@ -2990,6 +2991,7 @@
       const ground = point ? point.ground : this.geometryStage === 'laundry' && f.index === 1 ? 1 : 0;
       const stocks = f.stocks, previous = f.prev;
       Object.assign(f, newFighter(f.kind, f.index));
+      if(!this.signatureDashes && f.stats.base)f.kit={...f.kit,dashAttack:kits[f.stats.base].dashAttack};
       f.stocks = stocks;
       if(this.spawnDamage && !this.suddenDeath)f.damage=this.spawnDamage[f.index];
       f.x = point?.x ?? stageLayouts[this.geometryStage].spawn[f.index];
@@ -3303,7 +3305,7 @@
       // Copy one graph so both ends of a grab and fighter keys in hit ledgers stay linked.
       Object.assign(this, structuredClone(state));
       for(const rule of ['itemDrops','shieldPogo','aimedDrive','groundSpace','wallSpring','risingCatch',
-        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot']){
+        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot','signatureDashes']){
         if(!(rule in state))delete this[rule];
       }
       this.random.state = random.state;
@@ -9220,7 +9222,7 @@
             });
           }
           if (attack.hitTargets?.get(rival) === beatIndex || protectionTime(rival)) continue;
-          if (attack.dashAttack && (rival.x - f.x) * f.face < 0) continue;
+          if (attack.dashAttack && !beat.around && (rival.x - f.x) * f.face < 0) continue;
           if (attack.edge && (rival.x - attack.edge.x) * f.face < 0) continue;
           if (!overlaps && (!rival.shield && !canParry(rival) || attack.commandGrab)) continue;
           const bodyPoint = overlaps && {
@@ -12021,6 +12023,12 @@
     }
     cpu(dt, f = this.dogs[1], foe = this.dogs[0]) {
       const brain = this.bot;
+      const hurdle=f.attack?.moveId==='fernHurdle' && f.attack.connected && f.attack.hitTargets?.has(foe);
+      if(hurdle && this.cpuLevel!=='rookie' && foe.stun>0){
+        const ahead=(foe.x-f.x)*f.face;
+        if(ahead>=0 && ahead<90 && f.y-foe.y<69)
+          return {...idleInput,x:f.face,jump:true,shortHop:true,attack:true,tapped:f.prev.jump?{}:{jump:true,attack:true}};
+      }
       if (brain.multiGuard && f.shield && foe.attack?.second && this.secondBeatThreat(f,foe)) return {...idleInput,shield:true};
       if(this.cpuLevel==='rival' && f.attack?.specialSide==='up' && !f.prev.grab){
         const lip=this.risingLedge(f);

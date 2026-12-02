@@ -197,6 +197,37 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.clock.runFor(700);assert.equal(await p.locator('#winner').innerText(),'At full reach');
     await p.locator('#rematch').click();await waitCue('Center your direction');await p.keyboard.press(keys.attack);
     await p.clock.runFor(700);assert.equal(await p.locator('#winner').innerText(),'Clean jab');
+    // Enter both new drills from the directory and play the moves with normal keyboard bindings.
+    for(const kind of ['fern','otis']){
+      await p.goto(root+'index.html#training/practice');
+      await p.locator('#practice-query').fill(kind==='fern'?'Hurdle Kick':'Heel Brake');
+      await p.locator('[data-exercise=poke-'+kind+']').click();
+      await p.clock.install({time:new Date('2031-01-01Z')});await p.clock.pauseAt(new Date('2031-01-01T00:00:05Z'));
+      await p.locator('#ledge-start').click();await p.clock.runFor(1400);
+      await p.keyboard.down(keys.right);await waitCue('Tap Attack now');await p.keyboard.press(keys.attack);
+      if(kind==='fern'){
+        await waitCue('Jump on contact');await p.keyboard.down(keys.jump);await p.clock.runFor(65);await p.keyboard.up(keys.jump);
+        await waitCue('Aim forward');await p.keyboard.press(keys.attack);
+      }
+      await p.clock.runFor(1200);await p.keyboard.up(keys.right);
+      assert.equal(await p.locator('#winner').innerText(),kind==='fern'?'Hurdle into Slipstream':'Both sides covered');
+      await p.locator('#rematch').click();assert(await p.locator('#result').isHidden());
+    }
+    // Keep the actual in-game animation cels so their silhouettes can be reviewed at arcade scale.
+    const strip=await p.evaluate(()=>{
+      const canvas=document.createElement('canvas');canvas.width=720;canvas.height=336;
+      const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.fillStyle='#292838';ctx.fillRect(0,0,720,336);
+      for(const [i,[dog,pose]] of [['fern','fernHurdle'],['otis','otisHeelBrake'],['otis','otisHeelStamp']].entries()){
+        const samples=[];
+        for(const [j,phase] of [0,.27,.54,.78].entries()){
+          DogArt.draw(ctx,dog,j*180+90,i*112+105,{pose,phase,face:1,scale:1,time:0});
+          samples.push(ctx.getImageData(j*180,i*112,180,112).data.join(','));
+        }
+        if(new Set(samples).size<3)throw Error('Missing animation poses for '+pose);
+      }
+      return canvas.toDataURL().split(',')[1];
+    });
+    require('node:fs').writeFileSync('pack-running-attack-cels.png',Buffer.from(strip,'base64'));
     // Compare early and buffered inputs from two keyboards at the same opening bell.
     await p.goto(root+'pack.html?local');
     await p.clock.install({time:new Date('2030-01-03Z')});await p.clock.pauseAt(new Date('2030-01-03T00:00:05Z'));
