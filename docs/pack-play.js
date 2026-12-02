@@ -4,7 +4,8 @@
   const {roster,stages,stageCatalog,ballot,cleanName,PackRoom,PackBattle,PackRollback,scene}=window.DogPack;
   const query=new URLSearchParams(location.search), story=query.has('story'), couch=query.has('local'), ledge=query.has('ledge')&&!story&&!couch, grabs=query.has('grabs')&&!story&&!couch&&!ledge;
   const intercept=query.has('intercept') && !story && !couch && !ledge && !grabs;
-  const practice=ledge||grabs||intercept,solo=query.has('solo')||story||couch||practice;
+  const rush=query.has('rush') && !story && !couch && !ledge && !grabs && !intercept;
+  const practice=ledge||grabs||intercept||rush,solo=query.has('solo')||story||couch||practice;
   const read=k=>{try{return localStorage.getItem(k);}catch{return null;}};
   const write=(k,v)=>{try{localStorage.setItem(k,v);}catch{}};
   const calls=[
@@ -24,7 +25,7 @@
   const save='dog-fight-3.lantern-shift.v1',saved=Number(read(save));
   let chapter=Number.isInteger(saved)&&saved>=0&&saved<=calls.length?saved:0;
   const currentAct=()=>calls[Math.min(chapter,calls.length-1)];
-  let dog=intercept?'noodle':story?currentAct().dog:read('dog-fight-3.pack-dog')||'pip';if(!Object.hasOwn(roster,dog))dog='pip';
+  let dog=rush?(query.get('rush')==='otis'?'otis':'fern'):intercept?'noodle':story?currentAct().dog:read('dog-fight-3.pack-dog')||'pip';if(!Object.hasOwn(roster,dog))dog='pip';
   const openingFrames=72;
   let exercise=null,localSeats=0;
   let world=null,net=null,mine=0,seats=[],roundStage='',intro=0,last=0,debt=0,ended=false;
@@ -113,7 +114,7 @@
     window.DogArt.draw(c,kind,canvas.width*.5,canvas.height*.93,{scale,face:1,time,pose:'idle'});
   }
   function choose(id){
-    dog=id;if(!story&&!couch&&!intercept)write('dog-fight-3.pack-dog',dog);
+    dog=id;if(!story&&!couch&&!intercept&&!rush)write('dog-fight-3.pack-dog',dog);
     $('dog-name').textContent=roster[dog].name;$('breed').textContent=roster[dog].breed+' · '+roster[dog].style;
     $('tip').textContent=roster[dog].tip;document.documentElement.style.setProperty('--accent',roster[dog].color);
     for(const b of $('roster').children)b.setAttribute('aria-pressed',String(b.dataset.dog===dog));
@@ -121,7 +122,7 @@
   }
   function stagePreview(){
     const lastCouchStage=couch && window.DogPack.stageIdsForPlayers(table.lineup().length).includes(roundStage)?roundStage:'viaduct';
-    const id=grabs||intercept?'viaduct':ledge?'foundry':story?currentAct().stage:couch?lastCouchStage:solo?$('solo-stage').value:room.stage;
+    const id=grabs||intercept||rush?'viaduct':ledge?'foundry':story?currentAct().stage:couch?lastCouchStage:solo?$('solo-stage').value:room.stage;
     const lobby=room.phase==='lobby',leaders=lobby?ballot(room.seats).leaders:[];
     const preview=stageCatalog[lobby?(leaders.length===1?leaders[0]:null):id];
     const ticket=$('stage-ticket');ticket.hidden=!preview;
@@ -227,8 +228,8 @@
     const lobby=room.phase==='lobby',busy=room.phase==='connecting';
     $('entry').hidden=solo||lobby||busy;$('room').hidden=solo||!lobby;
     $('couch').hidden=!couch;$('ledge-setup').hidden=!practice;$('offline').hidden=!solo||story||couch||practice;$('story').hidden=!story;$('cancel').hidden=!busy;
-    $('choose').hidden=story||intercept;$('duel').hidden=solo||lobby||busy;
-    $('room-title').textContent=story?'After the Night Mail':couch?'Choose a seat':intercept?'Meet the rush':ledge?'Foundry ledge scramble':grabs?'Viaduct grab practice':solo?'Exhibition':lobby?'Fight room':'Matchmaking';
+    $('choose').hidden=story||intercept||rush;$('duel').hidden=solo||lobby||busy;
+    $('room-title').textContent=story?'After the Night Mail':couch?'Choose a seat':rush?'Running attacks':intercept?'Meet the rush':ledge?'Foundry ledge scramble':grabs?'Viaduct grab practice':solo?'Exhibition':lobby?'Fight room':'Matchmaking';
     $('seats').replaceChildren();
     if(!lobby && ballotDialog.open)ballotDialog.close();
     if(lobby){
@@ -283,7 +284,7 @@
     $('switch-mode').textContent='Online versus';$('switch-mode').href='./pack.html';
     $('rival').value='otis';if(story){$('home').href='./index.html#adventure';$('home').textContent='‹ Story map';}
   }
-  if(practice && !intercept){
+  if(practice && !intercept && !rush){
     $('mode').textContent=grabs?'Training · Lantern Viaduct':'Training · Lowbell Foundry';$('heading').textContent='Choose your dog';
     $('home').href='./index.html#training/practice';$('home').textContent='‹ Find a drill';$('switch-mode').hidden=true;
     const role=$('ledge-role');
@@ -308,10 +309,27 @@
       'Pip starts closer. Center your direction and tap Attack to interrupt him with Ankle Tap.';
     role.onchange=brief;brief();$('ledge-start').onclick=startDrill;
   }
+  if(rush){
+    $('mode').textContent='Training · Lantern Viaduct';$('heading').textContent='Running attacks';
+    $('home').href='./index.html#training/practice';$('home').textContent='‹ Find a drill';$('switch-mode').hidden=true;
+    $('ledge-roof').parentElement.hidden=true;
+    const role=$('ledge-role');
+    role.replaceChildren(new Option('Fern · Hurdle Kick','fern'),new Option('Otis · Heel Brake','otis'));
+    role.value=dog;
+    role.onchange=()=>{
+      choose(role.value);
+      $('ledge-brief').textContent=dog==='fern'?'Run at Brisket and tap Attack. Jump as the kick lands, then aim forward and tap Attack in the air.':
+        'Run at Pip with Clover behind you. Tap Attack to shoulder Pip and let the stamp catch Clover.';
+    };
+    role.onchange();$('ledge-start').onclick=startDrill;
+  }
   function startDrill(){
     const others=Object.keys(roster).filter(id=>id!==dog);
     const rescue=grabs && $('ledge-role').value==='rescue';
-    if(intercept){
+    if(rush){
+      const rivals=dog==='fern'?[{dog:'brisket',name:'Brisket'}]:[{dog:'pip',name:'Pip'},{dog:'clover',name:'Clover'}];
+      start([person(),...rivals],'viaduct',581,0,false);exercise=new window.DogPack.RunningAttackDrill(world);
+    }else if(intercept){
       start([person(),{dog:'pip',name:'CPU'}],'viaduct',581,0,false);
       exercise=new window.DogPack.RopeIntercept(world,$('ledge-role').value==='inside');
     }else if(rescue){
@@ -328,12 +346,12 @@
       exercise=new window.DogPack.FoundryPractice(world,$('ledge-role').value,Number($('ledge-roof').value));
     }
     $('ledge-cue').textContent=exercise.cue;$('ledge-cue').hidden=false;
-    $('stage-title').textContent=intercept?'Meet the rush':rescue?'Viaduct rescue':grabs?'Viaduct double grab':window.DogPack.ledgePracticeRoles[exercise.role].title;
+    $('stage-title').textContent=rush?(dog==='fern'?'Hurdle Kick':'Heel Brake'):intercept?'Meet the rush':rescue?'Viaduct rescue':grabs?'Viaduct double grab':window.DogPack.ledgePracticeRoles[exercise.role].title;
   }
   function endDrill(outcome){
     ended=true;
     $('result-stage').textContent=$('stage-title').textContent;
-    if(intercept){
+    if(intercept || rush){
       const [title,note]=exercise.feedback(outcome);
       $('winner').textContent=title;$('outcome').textContent=note;
     }else if(exercise instanceof window.DogPack.ViaductRescue){

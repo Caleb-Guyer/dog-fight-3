@@ -2806,6 +2806,28 @@
       follow: { bodyX: -1, bodyY: 1, torsoTurn: 5, headTurn: -6, fistX: 5,
         fistY: -3, fistTurn: -28, rearX: 2, rearY: -2, leftX: -5, rightX: 3, kneeOut: 2 },
     },
+    fernHurdle: {
+      ground:true,primed:true,sole:'front',
+      wind:{bodyY:4,torsoTurn:13,leftX:-6,rightX:9,fistX:-8,ear:-3},
+      lift:{bodyY:2,torsoTurn:6,leftX:8,leftY:-12,rightX:-5,headTurn:-5,scarf:4},
+      hit:{bodyX:5,bodyY:-3,torsoTurn:-14,leftX:20,leftY:-23,leftFootTurn:-43,
+        rightX:-11,rightY:1,fistX:-8,fistY:4,rearX:-12,ear:-5,scarf:7},
+      beat:{leftX:2,leftY:-4,headTurn:-3},follow:{leftX:12,leftY:-8,bodyX:2,torsoTurn:-6,rightX:-6}
+    },
+    otisHeelBrake: {
+      ground:true,primed:true,sole:'both',
+      wind:{bodyY:3,torsoTurn:10,headTurn:-8,leftX:3,rightX:-5},
+      lift:{bodyX:3,bodyY:3,torsoTurn:15,fistX:4,fistY:-4},
+      hit:{bodyX:7,bodyY:4,torsoTurn:21,headTurn:-9,shoulderY:-3,fistX:10,fistY:-6,leftX:8,rightX:-12},
+      follow:{bodyX:3,bodyY:3,torsoTurn:9,rightX:-8,headTurn:-5}
+    },
+    otisHeelStamp: {
+      ground:true,primed:true,sole:'both',
+      wind:{bodyY:-3,leftX:12,leftY:-15,torsoTurn:-8,rearY:-8},
+      lift:{bodyY:-4,leftX:16,leftY:-20,torsoTurn:-10,fistY:-8},
+      hit:{bodyY:6,torsoTurn:6,leftX:14,rightX:-12,frontKneeY:3,fistX:8,fistY:7,rearX:-6,rearY:4},
+      follow:{bodyY:3,leftX:9,rightX:-7,headTurn:-4}
+    },
     pipGrassSkid: {
       ground: true, primed: true, sole: 'both', openHands: 'rear', openRange: [2, 5],
       wind: { bodyX: 2, bodyY: 1, torsoTurn: 9, headTurn: -5, fistX: 2, fistY: -4,
@@ -5995,7 +6017,7 @@
     const skin=skins[kind] || options.skin;
     const requested = skin?.poses[options.pose] || options.pose || (options.state === 'ledgeTrump' ? 'ledgeTrump' : undefined);
     const kitMatches =
-      !Object.prototype.hasOwnProperty.call(kitMoves, requested) || requested.startsWith(name);
+      !Object.prototype.hasOwnProperty.call(kitMoves, requested) || requested.startsWith(name) || !!skin && requested.startsWith(skin.id);
     const pose = kitMatches && poses.includes(requested) ? requested : 'idle';
     const time = Number.isFinite(options.time) ? options.time : 0;
     const phase = Number.isFinite(options.phase) ? Math.max(0, Math.min(1, options.phase)) : 0.5;

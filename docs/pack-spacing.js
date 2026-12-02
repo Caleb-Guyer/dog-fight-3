@@ -42,5 +42,60 @@
       return [result==='caught'?'Pip got through':'Try the approach again',this.inside?'Hold your ground and tap Attack as Pip reaches your paws.':'Let Pip approach. Aim toward him and tap Attack before he reaches you.'];
     }
   }
-  window.DogPack.RopeIntercept=RopeIntercept;
+  class RunningAttackDrill {
+    constructor(world){
+      this.fern=world.seats[0].dog==='fern';
+      this.frames=0;this.outcome=null;this.first=false;this.back=false;
+      const [f,r,trailer]=world.dogs;
+      Object.assign(f,{x:575,face:1});Object.assign(r,{x:795,face:-1});
+      if(trailer)Object.assign(trailer,{x:510,face:1});
+      this.cue=this.fern?'Run right toward Brisket.':'Run right toward Pip. Clover follows behind.';
+      const emit=world.emit;
+      world.emit=(type,e)=>{
+        emit(type,e);
+        if(type!=='hit' || this.outcome || e.owner!==f)return;
+        if(this.fern){
+          if(e.moveId==='fernHurdle' && e.f===r && !this.first)this.first=true;
+          else if(this.first && e.moveId==='fernSlipstream' && e.f===r)this.outcome='clear';
+          else this.outcome='other';
+        }else if(e.moveId==='otisHeelBrake'){
+          if(!this.strike)this.strike=f.attack;
+          if(f.attack!==this.strike){this.outcome='again';return;}
+          if(e.f===r && f.attack.hitBeat===0)this.first=true;
+          if(f.attack.hitBeat===1){
+            if(e.f===trailer && (e.f.x-f.x)*f.face<0)this.back=true;
+          }
+          if(this.first && this.back)this.outcome='clear';
+        }else this.outcome='other';
+      };
+    }
+    step(world,input){
+      this.frames++;
+      const [f,r,trailer]=world.dogs,inputs=[input,idleInput];
+      if(trailer){
+        const follow=!this.strike && trailer.x<f.x-45;
+        inputs.push(follow?{...idleInput,x:1}:idleInput);
+      }
+      world.frame(inputs);
+      if(!this.outcome){
+        if(this.fern && this.first){
+          this.cue=f.ground<0?'Aim forward and tap Attack.':'Jump on contact, then aim forward and tap Attack.';
+          if(!r.stun && !r.contactTime && !world.hitStop)this.outcome='late';
+        }else if(!this.fern && this.strike){
+          this.cue='Plant and let the stamp reach behind you.';
+          if(f.attack!==this.strike)this.outcome='again';
+        }else if(f.run && r.x-f.x<=105)this.cue='Tap Attack now.';
+        if(!this.outcome && (this.frames>=420 || world.end!==null))this.outcome='miss';
+      }
+      if(this.outcome && !this.finishFrame)this.finishFrame=this.frames+20;
+      return this.frames>=this.finishFrame?this.outcome:null;
+    }
+    feedback(result){
+      if(result==='clear')return this.fern?['Hurdle into Slipstream','The kick lifted Brisket into your forward air.']:['Both sides covered','The shoulder caught Pip and the stamp caught Clover behind you.'];
+      if(this.fern && this.first)return ['Follow the kick','Jump as the kick lands, then aim toward Brisket and tap Attack while airborne.'];
+      if(!this.fern && this.strike)return ['One side covered',this.first?'Start a little closer to Clover so the stamp reaches her.':'Move closer to Pip before tapping Attack so the shoulder lands first.'];
+      return ['Find the run','Hold Right to build a run. Tap Attack as you reach the rival in front of you.'];
+    }
+  }
+  Object.assign(window.DogPack,{RopeIntercept,RunningAttackDrill});
 })();

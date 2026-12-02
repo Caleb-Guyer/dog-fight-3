@@ -23,6 +23,15 @@
   function strike(label,frames,box,dmg,base,growth,angle,extra={}){
     return {label,frames,box,dmg,base,growth,angle,...extra};
   }
+  moves.fernHurdle=strike('Hurdle Kick',[5,4,15],[36,-40,27,28],7,197,2.45,76,
+    {dashAttack:true,carry:.91,brake:2170,jumpCancel:true,link:2});
+  moves.otisHeelBrake=strike('Heel Brake',[8,3,27],[39,-37,32,27],4,89,1.3,30,{
+    dashAttack:true,carry:1.12,brake:1920,setupHit:true,secondPose:'otisHeelStamp',
+    second:{start:18/60,active:4/60,box:[0,-12,75,13],dmg:9,base:208,growth:3.75,angle:62,around:true}
+  });
+  for(const [kind,id] of [['fern','fernHurdle'],['otis','otisHeelBrake']]){
+    timeMove(moves[id]);kits[kind].dashAttack=id;
+  }
   function signature(skin,side,...args){
     const id=skin+side;
     specials[id]=strike(...args);

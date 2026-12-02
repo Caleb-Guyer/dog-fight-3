@@ -705,7 +705,11 @@
     ctx.save();
     ctx.translate(snap(f.x, 2), snap(f.y, 2));
     ctx.scale(f.face, 1);
-    if (f.kind === 'pip') {
+    if(a.moveId==='fernHurdle'){
+      pixelLine(ctx,-16,-2,-4,-2,'#e4cb98',2,2);
+    }else if(a.moveId==='otisHeelBrake'){
+      for(const heel of [-19,12])pixelLine(ctx,heel-9,-1,heel+2,-1,'#ba9175',3,2);
+    }else if (f.kind === 'pip') {
       // Two shallow tracks slide under the outstretched soles.
       pixelLine(ctx, tail - 7, -1, 10, -1, '#bd916c', 3, 2);
       pixelLine(ctx, tail - 1, -3, -16, -3, '#efd09c', 2, 2);
@@ -730,7 +734,18 @@
     ctx.save();
     ctx.translate(snap(f.x, 2), snap(f.y, 2));
     ctx.scale(f.face, 1);
-    if (f.kind === 'noodle') {
+    if(a.moveId==='fernHurdle'){
+      arc(ctx,24,-40,28,24,-.55+p*.3,.74-p*.3,'#cde19e',3);
+      pixelLine(ctx,47,-47,51,-55,cream,2,2);
+    }else if(a.moveId==='otisHeelBrake'){
+      if(beat===a.second){
+        const reach=28+p*43;
+        for(const side of [-1,1]){
+          pixelLine(ctx,side*(reach-12),-3,side*reach,-7,'#e6b1ba',4,2);
+          pixelLine(ctx,side*reach,-7,side*(reach+4),-12,cream,2,2);
+        }
+      }else pixelLine(ctx,44,-43,54,-35,'#e6b1ba',4,2);
+    }else if (f.kind === 'noodle') {
       const hand = window.DogArt.itemPoint(f.kind, a.moveId, attackPhase(a));
       const withdraw = clamp(
         (a.time - a.start - a.active) / Math.min(0.17, a.end - a.start - a.active),
