@@ -381,7 +381,7 @@
     }else if(['crossing','cage','exit'].includes(query.get('ledge')))role.value=query.get('ledge');
     const brief=()=>{
       $('roof-label').textContent=lantern?'Starting side':role.value==='exit'?'Guarded roof':'Starting roof';
-      $('ledge-brief').textContent=lantern?'You are marker 1 on the radar. Land on the hanging basket, then jump back to the bridge.':ledge?window.DogPack.ledgePracticeRoles[role.value].brief:
+      $('ledge-brief').textContent=lantern?'Find marker 1 on the radar. Steer inward and use your air jump to reach the hanging basket. Jump again to reach the bridge.':ledge?window.DogPack.ledgePracticeRoles[role.value].brief:
       role.value==='rescue'?'Brisket has your partner. Run in during his pummel and hit him before he can throw.':
       'Grab the dog beside you. Tap Attack for a pummel, then choose a direction to throw. The far pair starts with you.';
     };

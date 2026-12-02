@@ -256,17 +256,20 @@
 
   const seatDigits=['010110010010111','110001010100111','110001010001110','101101111001001'];
   function radarMarkers(ctx,active,X,Y,bounds,group){
-    const dots=[];
+    const dots=[],unit=bounds.right-bounds.left>=54 && bounds.bottom-bounds.top>=34?2:1;
+    const hw=unit+3,hh=2*unit+3,strideX=2*hw+2,strideY=2*hh+2;
+    const offsets=[[0,0],[1,0],[-1,0],[0,-1],[0,1],[1,-1],[-1,-1],[1,1],[-1,1],[2,0],[-2,0]];
     // Reserve the true location for the local online dog. Nudge nearby numbers apart
     // and connect them to their actual coordinates so a corner scramble still reads.
     const ordered=active.slice().sort((a,b)=>Number(b.index===group.mine)-Number(a.index===group.mine));
     for(const f of ordered){
       const x=X(f.x),y=Y(f.y)-2;
-      const cx=clamp(x,bounds.left+5,bounds.right-5),cy=clamp(y,bounds.top+6,bounds.bottom-6);
+      const cx=clamp(x,bounds.left+hw+1,bounds.right-hw-1),cy=clamp(y,bounds.top+hh+1,bounds.bottom-hh-1);
       let dot;
-      for(const [dx,dy] of [[0,0],[10,0],[-10,0],[0,-11],[0,11],[10,-11],[-10,-11],[10,11],[-10,11],[20,0],[-20,0]]){
-        const px=clamp(cx+dx,bounds.left+5,bounds.right-5),py=clamp(cy+dy,bounds.top+6,bounds.bottom-6);
-        if(dots.every(d=>Math.abs(d.px-px)>=10 || Math.abs(d.py-py)>=11)){dot={px,py};break;}
+      for(const [dx,dy] of offsets){
+        const px=clamp(cx+dx*strideX,bounds.left+hw+1,bounds.right-hw-1);
+        const py=clamp(cy+dy*strideY,bounds.top+hh+1,bounds.bottom-hh-1);
+        if(dots.every(d=>Math.abs(d.px-px)>=strideX || Math.abs(d.py-py)>=strideY)){dot={px,py};break;}
       }
       dot??={px:cx,py:cy};
       dots.push({...dot,f,x,y});
@@ -277,15 +280,16 @@
       }
     }
     for(const {px,py,f} of dots){
-      ctx.fillStyle=f.index===group.mine?'#fff4cd':ink;ctx.fillRect(px-4,py-5,9,11);
-      ctx.fillStyle=group.colors[f.index];ctx.fillRect(px-3,py-4,7,9);
+      ctx.fillStyle=f.index===group.mine?'#fff4cd':ink;ctx.fillRect(px-hw,py-hh,2*hw+1,2*hh+1);
+      ctx.fillStyle=group.colors[f.index];ctx.fillRect(px-hw+1,py-hh+1,2*hw-1,2*hh-1);
       ctx.fillStyle=ink;
       const digit=seatDigits[group.numbers[f.index]-1];
-      for(let i=0;i<15;i++)if(digit[i]==='1')ctx.fillRect(px-1+i%3,py-2+Math.floor(i/3),1,1);
+      for(let i=0;i<15;i++)if(digit[i]==='1')ctx.fillRect(px-Math.floor(1.5*unit)+(i%3)*unit,py-Math.floor(2.5*unit)+Math.floor(i/3)*unit,unit,unit);
     }
   }
+  const radarWidth=(w,room)=>Math.floor(Math.min(164,w*.38,(room-12)*.75));
   function radarSpot(world,c,w,h,top,bottom,markers,previous){
-    const gap=6,width=Math.floor(Math.min(160,w*.31,(bottom-top-2*gap)*.75));
+    const gap=6,width=radarWidth(w,bottom-top);
     if(width<68)return null;
     const height=Math.round(width*88/160),left=gap,right=w-gap-width,middle=(w-width)/2,upper=top+gap,lower=bottom-gap-height;
     const obstacles=markers.map(m=>({x:m.px-45*m.scale,y:m.py-31*m.scale,w:90*m.scale,h:62*m.scale}));
@@ -302,7 +306,11 @@
     return {x:locations[slot][0],y:locations[slot][1],width,height,slot};
   }
   function showGroupRadar(view,world,c,w,h,top,bottom,markers){
-    const left=c.x-w/(2*c.z),upper=c.y+(top-h/2)/c.z;
+    const left=c.x-w/(2*c.z),upper=c.y+(top-h/2)/c.z,width=radarWidth(w,bottom-top);
+    if(width<68){view.radar.hidden=true;return;}
+    if(view.radar.width!==width){
+      view.radar.width=width;view.radar.height=Math.round(width*88/160);
+    }
     if(!window.DogFightView.drawRadar(view,world,left,upper,w/c.z,(bottom-top)/c.z))return;
     const spot=radarSpot(world,c,w,h,top,bottom,markers,view.slot);
     if(!spot){view.radar.hidden=true;return;}

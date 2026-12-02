@@ -1554,7 +1554,7 @@ test('each dog can use either lantern to return in a four-player exchange',()=>{
     assert.equal(result,recover?'basket':'fall',dog+' '+right);if(recover)assert.equal(f.ground,0);
   }
 });
-test('the group radar clears safe water, follows both launch boundaries and excludes fighters on return lifts',()=>{
+test('the group radar stays hidden onstage, follows both launch boundaries and excludes fighters on return lifts',()=>{
   global.matchMedia??=()=>({matches:false});require('../docs/render.js');
   const w=new PackBattle(seats,'signal',34),[a,b,c,d]=w.dogs,bounds=w.blastBounds();
   const paint=[],ctx={};
@@ -1577,11 +1577,11 @@ test('the group radar clears safe water, follows both launch boundaries and excl
 test('overlapping radar numbers separate, and the map moves out of the way of a recovery card',()=>{
   const w=new PackBattle(seats,'viaduct',31),printed=[],ctx={};
   for(const name of ['beginPath','moveTo','lineTo','stroke'])ctx[name]=()=>{};
-  ctx.fillRect=(x,y,width,height)=>{if(width===9 && height===11)printed.push({x,y,color:ctx.fillStyle});};
+  ctx.fillRect=(x,y,width,height)=>{if(width===11 && height===15)printed.push({x,y,color:ctx.fillStyle});};
   const g={mine:2,numbers:[1,2,3,4],colors:['red','blue','red','blue']};
   DogPack.radarMarkers(ctx,w.dogs,()=>16,()=>8,{left:5,top:6,right:155,bottom:82},g);
   assert.equal(printed.length,4);assert.equal(printed[0].color,'#fff4cd');
-  for(const [i,a] of printed.entries())for(const b of printed.slice(i+1))assert(Math.abs(a.x-b.x)>=9 || Math.abs(a.y-b.y)>=11);
+  for(const [i,a] of printed.entries())for(const b of printed.slice(i+1))assert(Math.abs(a.x-b.x)>=11 || Math.abs(a.y-b.y)>=15);
   for(const [width,height] of [[320,640],[390,844],[844,390],[1280,720]]){
     const cam=DogPack.cameraFrame(w,width,height,0,1,85,true,50);
     const first=DogPack.radarSpot(w,cam,width,height,50,height-85,[]);assert(first);

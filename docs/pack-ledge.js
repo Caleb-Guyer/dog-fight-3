@@ -161,7 +161,7 @@
           vx:-dir*85,vy:100,face:dir,jumps:1});
       }
       world.dogs[2].x=world.stageWidth/2-66;world.dogs[3].x=world.stageWidth/2+66;
-      this.cue='P1 · Drift '+(right?'left':'right')+' toward the lantern.';
+      this.cue='P1 · Drift '+(right?'left':'right')+' and use your air jump.';
     }
     step(world,input){
       this.frames++;
@@ -171,6 +171,9 @@
       if(f.ground===this.basket){
         this.landed=true;this.cue='On the basket · Jump inward to the bridge.';
       }else if(f.ledge)this.cue='At the ledge · Climb onto the bridge.';
+      else if(!this.landed && !f.jumps && f.ground<0 && !f.tumble){
+        this.cue='Brake above the lantern to land on the basket.';
+      }
       if(f.ground===0)return this.landed?'basket':'bridge';
       return this.frames>=480?'time':'';
     }

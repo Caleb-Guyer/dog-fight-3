@@ -114,7 +114,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     const radar=p.locator('#group-radar');
     assert(await radar.isVisible());assert.match(await radar.getAttribute('aria-label'),/P1 .* near the left boundary.*P2 .* near the right boundary/);
     assert(await radar.evaluate(el=>{
-      const r=el.getBoundingClientRect();return r.width>=100 && r.top>=document.querySelector('#fight-top').getBoundingClientRect().bottom &&
+      const r=el.getBoundingClientRect();return r.width>=140 && Math.abs(r.width-el.width)<1 && r.top>=document.querySelector('#fight-top').getBoundingClientRect().bottom &&
         r.bottom<=document.querySelector('#hud').getBoundingClientRect().top && getComputedStyle(el).pointerEvents==='none';
     }));
     await p.screenshot({path:'pack-recovery-insets-phone.png'});
