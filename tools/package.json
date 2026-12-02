@@ -7,9 +7,7 @@
     "check": "node build-runtime.cjs --check"
   },
   "devDependencies": {
+    "clean-css": "5.3.3",
     "terser": "5.44.1"
-  },
-  "dependencies": {
-    "clean-css": "5.3.3"
   }
 }

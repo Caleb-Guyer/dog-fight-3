@@ -202,6 +202,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.keyboard.press(layout[0].down);await p.waitForFunction(()=>document.querySelector('#hud .return-cue').textContent==='Protected');
     await p.evaluate(()=>{[1,3,1,3].forEach((s,i)=>fight.dogs[i].stocks=s);fight.clockFrames=2;});
     await p.waitForFunction(()=>document.querySelector('#call').textContent==='Sudden Death');
+    assert(await p.locator('#match-clock').isHidden());
     assert.deepEqual(await p.evaluate(()=>fight.dogs.filter(f=>!f.absent).map(f=>[f.index,f.damage])),[[1,300],[3,300]]);
     await p.setViewportSize({width:390,height:844});await p.screenshot({path:'pack-clock-tiebreak.png'});
     await p.waitForFunction(()=>fight.suddenDeath.frames>24);

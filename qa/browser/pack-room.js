@@ -121,10 +121,10 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     for(const p of pages)assert.deepEqual(await p.locator('#standings tbody td:first-child').allTextContents(),['Red','Red','Blue','Blue']);
     for(const p of pages)await p.evaluate(()=>{window.clockRunback=true;});
     for(const p of pages)await p.locator('#rematch:enabled').click();
-    await Promise.all(pages.map(p=>p.waitForFunction(()=>window.matchSample?.known.suddenDeath && document.querySelector('#match-clock').textContent==='Sudden Death')));
+    await Promise.all(pages.map(p=>p.waitForFunction(()=>window.matchSample?.known.suddenDeath && document.querySelector('#call').textContent==='Sudden Death')));
     for(const p of pages)assert.deepEqual(await p.evaluate(()=>matchSample.known.dogs.filter(f=>!f.absent).map(f=>[f.index,f.stocks,f.damage])),[[1,1,300],[2,1,300],[3,1,300]]);
     await pages[3].screenshot({path:'pack-room-tiebreak-phone.png'});
-    await host.waitForFunction(()=>matchSample.known.suddenDeath.frames>=18);
+    await host.waitForFunction(()=>matchSample.known.suddenDeath.frames>=18 && document.querySelector('#match-clock').textContent==='Sudden Death');
     for(const p of [pages[1],pages[3]])await p.keyboard.down(teamKeys.right);
     try{await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelector('#result').open &&
       document.querySelector('#winner').textContent==='Red team wins' && matchSample.known.endReason==='sudden',null,{timeout:45000})));}

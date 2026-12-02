@@ -745,7 +745,7 @@
     if(!world){requestAnimationFrame(loop);return;}
     const confirmed=net?net.known:world,clock=$('match-clock');
     const seconds=Math.ceil((confirmed.clockFrames || 0)/60),sudden=confirmed.suddenDeath;
-    const clockText=sudden?'Sudden Death':confirmed.clockFrames===null?'':Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+    const clockText=sudden?(sudden.intro?'':'Sudden Death'):confirmed.clockFrames===null?'':Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
     if(clock.textContent!==clockText){clock.textContent=clockText;clock.hidden=!clockText;clock.classList.toggle('last-seconds',!!sudden || seconds<=5);}
     if(sudden && !ended){
       const call=sudden.intro?'Sudden Death':sudden.frames<18?'Go!':'';
