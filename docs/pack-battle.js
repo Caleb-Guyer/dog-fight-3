@@ -5,22 +5,37 @@
     base:d.base||id,name:d.name,breed:d.breed,style:d.style,tip:d.tip,color:d.color
   }]));
   function platform(x1,x2,y,thin=true){return {x1,x2,y,thin};}
-  function arena(name,length,terrain,marks,sky,far,steel,trim){
-    const walls=terrain.filter(p=>!p.thin).flatMap(p=>[{x:p.x1,left:true,top:p.y,bottom:p.y+56},{x:p.x2,left:false,top:p.y,bottom:p.y+56}]);
-    return {name,length,terrain,spawns:marks.map(x=>({x,ground:0})),returnToSpawn:true,walls,sky,far,steel,trim};
+  function arena(id,name,description,length,terrain,marks,sky,far,steel,trim){
+    const walls=terrain.flatMap((p,index)=>p.thin?[]:[
+      {index,x:p.x1,left:true,top:p.y,bottom:p.y+56},{index,x:p.x2,left:false,top:p.y,bottom:p.y+56}
+    ]);
+    const spawns=marks.map(x=>({x,ground:terrain.findIndex(p=>!p.thin && x>=p.x1 && x<=p.x2)}));
+    return {id,name,description,length,terrain,spawns,returnToSpawn:true,walls,sky,far,steel,trim};
   }
   const stages={
-    viaduct:arena('Lantern Viaduct',1690,[platform(160,1530,490,false),platform(300,560,386),platform(710,980,318),platform(1130,1390,386)],
-      [510,1180,340,1350],'#253951','#3d5365','#365257','#f8ba64'),
-    foundry:arena('Lowbell Foundry',1810,[platform(185,1625,492,false),platform(376,681,338),platform(790,1018,407),platform(1130,1435,338)],
-      [640,1170,370,1440],'#372d47','#5c4052','#634b59','#95d7bd'),
-    signal:arena('Signal Crossing',1980,[platform(150,1830,496,false),platform(340,605,389),platform(810,1170,343),platform(1375,1640,389)],
-      [750,1230,415,1565],'#36475d','#536d74','#454d5b','#efbb66')
+    viaduct:arena('viaduct','Lantern Viaduct','Open bridge with a low perch at either end.',1610,
+      [platform(160,1450,490,false),platform(252,514,389),platform(1096,1358,389)],
+      [615,995,350,1260],'#253951','#3d5365','#365257','#f8ba64'),
+    foundry:arena('foundry','Lowbell Foundry','Two furnace roofs with a grate over the gap.',1610,
+      [platform(165,734,492,false),platform(876,1445,472,false),platform(702,917,378)],
+      [612,1000,345,1265],'#372d47','#5c4052','#754c48','#ffad68'),
+    signal:arena('signal','Signal Crossing','Two signal lifts trade height above the tracks.',1650,
+      [platform(225,1425,496,false),platform(398,625,375),platform(1025,1252,375)],
+      [660,990,425,1225],'#36475d','#536d74','#454d5b','#efbb66')
   };
+  const duels=Object.fromEntries(Object.entries(window.DogFight.arenas).map(([id,stage])=>[id,{...stage,id}]));
+  const stageCatalog={...stages,...duels};
+  const onlineStageIds=count=>Object.keys(count>2?stages:stageCatalog);
+  function signalTerrain(time){
+    const shift=58*Math.sin(time*Math.PI/3.6);
+    return stages.signal.terrain.map((p,i)=>i?{...p,y:p.y+(i===1?shift:-shift)}:p);
+  }
   const cleanName = value => typeof value==='string' ? value.normalize('NFKC').replace(/[^\p{L}\p{N} ._-]/gu,'').trim().replace(/\s+/g,' ').slice(0,16) : '';
   class PackBattle extends Battle {
     constructor(seats,stage,seed,stocks=3){
-      super({p1:roster[seats[0].dog].base,p2:roster[seats[1].dog].base,mode:'local',stage:'nightmail',layout:stages[stage],
+      if(!onlineStageIds(seats.length).includes(stage))throw new RangeError('Stage unavailable for this player count');
+      const layout=stage==='signal'?{...stages.signal,terrain:signalTerrain(0)}:stages[stage];
+      super({p1:roster[seats[0].dog].base,p2:roster[seats[1].dog].base,mode:'local',stage:layout?'nightmail':stage,layout,
         minutes:0,lesson:0,fetch:false,itemDrops:false},()=>{},seededRandom(seed));
       this.seats=seats.map(s=>({...s}));
       this.matchCard=null;
@@ -35,7 +50,7 @@
       if(!seat)return;
       f.skin=seat.dog;
       if(fighters[f.skin].base){f.stats=fighters[f.skin];f.kit=kits[f.skin];}
-      f.face=this.layout.spawns[f.index].x < this.stageWidth/2 ? 1 : -1;
+      f.face=(this.layout?.spawns[f.index]?.x ?? f.x) < this.stageWidth/2 ? 1 : -1;
     }
     coatFor(i){return this.seats?.slice(0,i).filter(s=>s.dog===this.seats[i].dog).length || 0;}
     opponents(f){return f.absent?[]:this.dogs.filter(r=>r!==f && !r.absent);}
@@ -66,6 +81,12 @@
       const previous=this.bot;
       this.bot=this.brains[index];
       try{return this.cpu(1/60,f,pick);}finally{this.bot=previous;}
+    }
+    step(dt,...inputs){
+      if(this.layout?.id!=='signal')return super.step(dt,...inputs);
+      this.layout.terrain=signalTerrain(this.time+dt);
+      super.step(dt,...inputs);
+      this.layout.terrain=this.terrain;
     }
     frame(inputs){this.step(1/60,inputs[0],inputs.slice(1));}
   }
@@ -118,5 +139,5 @@
       this.predicted.set(n,row);this.run(this.world,row);this.head++;this.confirm();return true;
     }
   }
-  window.DogPack={roster,stages,cleanName,PackBattle,PackRollback,idleInput};
+  window.DogPack={roster,stages,stageCatalog,onlineStageIds,cleanName,PackBattle,PackRollback,idleInput};
 })();

@@ -6369,7 +6369,7 @@
         }
         if (f.ground !== -1) {
           f.x += this.terrain[f.ground].x1 - old[f.ground].x1;
-          if (this.form === 'counterweights') f.y += this.terrain[f.ground].y - old[f.ground].y;
+          f.y += this.terrain[f.ground].y - old[f.ground].y;
           if (f.impactLag > 1e-8 || f.shieldStun > 1e-8) f.y = this.terrain[f.ground].y;
         }
         this.captureInput(f, inputs[f.index]);

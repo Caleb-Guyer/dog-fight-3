@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fighter select · Dog Fight 3</title><link rel="icon" href="./assets/favicon.png"><link rel="stylesheet" href="./pack.css?v=0dd4eff3a6bbc35b">
-<script defer src="./runtime/controls.js?v=d68ebb9fa8be70be"></script><script defer src="./runtime/fighters-art.js?v=9272c1d7f88067a2"></script><script defer src="./runtime/engine.js?v=0366347a3037916d"></script>
-<script defer src="./runtime/render.js?v=b412c8bd04b08c88"></script><script defer src="./vendor/peerjs-1.5.5.min.js"></script><script defer src="./online.js?v=ab84269954e47fa3"></script>
-<script defer src="./pack-battle.js?v=c5db136877d0fc1b"></script><script defer src="./pack-art.js?v=6c913c2fc549e7d7"></script><script defer src="./pack-room.js?v=ee2336a0c6c5ba6f"></script><script defer src="./pack-couch.js?v=da174f2ac67839ab"></script><script defer src="./pack-play.js?v=f8ec401872aeb902"></script></head>
+<title>Fighter select · Dog Fight 3</title><link rel="icon" href="./assets/favicon.png"><link rel="stylesheet" href="./pack.css?v=87735e3b4a594f16">
+<script defer src="./runtime/controls.js?v=d68ebb9fa8be70be"></script><script defer src="./runtime/fighters-art.js?v=9272c1d7f88067a2"></script><script defer src="./runtime/engine.js?v=61adef667d915f7c"></script>
+<script defer src="./runtime/arena-art.js?v=4344ead9d1678257"></script><script defer src="./runtime/render.js?v=b412c8bd04b08c88"></script><script defer src="./vendor/peerjs-1.5.5.min.js"></script><script defer src="./online.js?v=ab84269954e47fa3"></script>
+<script defer src="./pack-battle.js?v=65142ffead2b993e"></script><script defer src="./pack-art.js?v=9c4981b1c320666f"></script><script defer src="./pack-room.js?v=097bfccd47cd99f0"></script><script defer src="./pack-couch.js?v=da174f2ac67839ab"></script><script defer src="./pack-play.js?v=ee00ad0950b0cbe3"></script></head>
 <body><main id="select">
 <header><a id="home" href="./index.html">‹ Main menu</a><img src="./assets/wordmark.png" alt="Dog Fight 3"></header>
 <div class="bill"><div><p id="mode">Online versus</p><h1 id="heading">Fighter select</h1></div><label class="tag">Player name <input id="tag" maxlength="16" autocomplete="off" placeholder="Player 1"></label></div>
@@ -13,7 +13,7 @@
 <div id="entry"><button class="gold" id="quick">Quickplay</button><button id="create">Create room</button>
 <form id="join-form"><label for="code">Room code or invite</label><div><input id="code" autocapitalize="characters" autocomplete="off" spellcheck="false"><button id="join">Join</button></div></form></div>
 <div id="room" hidden><div class="roomline"><strong id="address"></strong><button id="copy">Copy invite</button></div>
-<label id="stage-line">Stage <select id="stage"></select></label>
+<div class="stage-line"><button id="stage" aria-haspopup="dialog">Vote for a stage</button><span id="vote-summary" aria-live="polite"></span></div>
 <button class="gold" id="ready">Ready</button><button class="quiet" id="leave">Leave room</button></div>
 <section id="couch" hidden><div id="couch-slots" aria-label="Fighter seats"></div>
 <fieldset class="seat-edit"><legend id="couch-edit">P1</legend><label>Controls <select id="couch-source"></select></label><label>Player name <input id="couch-tag" maxlength="16" autocomplete="off"></label></fieldset>
@@ -29,5 +29,9 @@
 <div id="touch" hidden><div><button data-key="left" aria-label="Move left">◀</button><button data-key="right" aria-label="Move right">▶</button><button data-key="up" aria-label="Aim up">▲</button><button data-key="down" aria-label="Aim down">▼</button></div>
 <div><button data-key="shield">Shield</button><button data-key="grab">Grab</button><button data-key="smash">Smash</button><button data-key="jump">Jump</button><button data-key="attack">Attack</button><button data-key="special">Special</button></div></div>
 <dialog id="break"><h2 id="break-title">Paused</h2><p id="break-note"></p><button id="resume" class="gold">Resume</button> <button id="back-select">Fighter select</button></dialog><dialog id="result"><p id="result-stage"></p><h2 id="winner"></h2><p id="outcome"></p><button id="rematch" class="gold" hidden>Rematch</button> <button class="gold" id="again"></button></dialog></section>
+<dialog id="stage-ballot" aria-labelledby="ballot-title" aria-describedby="ballot-rule">
+<div class="ballot-head"><h2 id="ballot-title">Stage vote</h2><button id="close-ballot" aria-label="Close stage vote">Close</button></div>
+<p id="ballot-rule">The stage with the most votes wins. Ties are drawn at random.</p><div id="stage-cards"></div>
+</dialog>
 <dialog id="film" aria-labelledby="line"><canvas id="reel" aria-hidden="true"></canvas><div><p id="speaker"></p><h2 id="line"></h2><button id="roll" class="gold">Fight</button></div></dialog>
 </body></html>

@@ -40,3 +40,26 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 #stage-ticket{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;opacity:.8}
 .hero::before{z-index:1;pointer-events:none;background:linear-gradient(90deg,#211e30c4,transparent 70%),linear-gradient(0deg,#211e30c4,transparent 48%)}
 #hero,.hero .caption{z-index:2}.hero .caption{z-index:3}
+
+.stage-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:11px 0}
+#vote-summary{font-size:.85em;color:#e4d9bf}
+#stage-ballot{width:min(780px,94vw);max-width:94vw;max-height:89dvh;box-sizing:border-box;overflow:auto;background:#292839;color:#fff2d0;border:3px solid #e6b95a;padding:clamp(13px,2.5vw,24px)}
+#stage-ballot button{margin-top:0}
+#stage-ballot::backdrop{background:#151321db}
+.ballot-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#stage-ballot h2,#stage-ballot h3{margin:0;font-family:Cabinet,monospace}
+#ballot-rule{margin:5px 0 14px;color:#e3d9c7;font-size:.88rem}
+#stage-cards h3{font-size:1.05rem;margin:14px 0 6px}
+.stage-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.stage-grid button{min-width:0;display:grid;grid-template-columns:1fr;gap:3px;text-align:left;align-content:start;background:#343347;border:2px solid #696478;color:#fff2d0;padding:4px 4px 6px}
+.stage-grid button[aria-pressed=true]{border-color:#f6c765;background:#4b3d40}
+.stage-grid button:focus-visible,#close-ballot:focus-visible{outline:3px solid #9ce5ed;outline-offset:1px}
+.stage-grid button:disabled{opacity:.85}
+.stage-grid canvas{width:100%;aspect-ratio:16/7;height:auto;image-rendering:pixelated}
+.stage-grid strong,.stage-grid small{padding:0 3px}
+.stage-grid strong{font:clamp(14px,2vw,19px)/1.05 Cabinet,monospace}
+.stage-grid small{font:.75rem/1.2 monospace;color:#e2d9c6}
+.stage-grid:has(.shuffle-mark){display:block}
+.stage-grid [data-vote=random]{width:100%;grid-template-columns:auto 1fr auto;align-items:center;padding:7px 10px}
+.shuffle-mark{font:24px/1 Cabinet,monospace;color:#f6c765}
+@media(max-width:520px){.stage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#stage-ballot{max-height:92dvh}}

@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $=id=>document.getElementById(id);
-  const {roster,stages,cleanName,PackRoom,PackBattle,PackRollback,scene}=window.DogPack;
+  const {roster,stages,stageCatalog,ballot,cleanName,PackRoom,PackBattle,PackRollback,scene}=window.DogPack;
   const query=new URLSearchParams(location.search), story=query.has('story'), couch=query.has('local'), solo=query.has('solo')||story||couch;
   const read=k=>{try{return localStorage.getItem(k);}catch{return null;}};
   const write=(k,v)=>{try{localStorage.setItem(k,v);}catch{}};
@@ -69,8 +69,61 @@
   }
   function stagePreview(){
     const id=story?currentAct().stage:couch?$('couch-stage').value:solo?$('solo-stage').value:room.stage;
-    if(stages[id])window.DogPack.stageTicket($('stage-ticket'),stages[id]);
+    const vote=room.phase==='lobby'?room.seats.find(s=>s.id===room.id)?.vote:null;
+    const preview=stageCatalog[vote]||stageCatalog[id];
+    if(preview)window.DogPack.stageTicket($('stage-ticket'),preview);
   }
+  const ballotDialog=$('stage-ballot');
+  function stageCard(id){
+    const b=document.createElement('button'),name=document.createElement('strong'),count=document.createElement('small');
+    b.type='button';b.dataset.vote=id;
+    if(id==='random'){
+      const icon=document.createElement('span');icon.className='shuffle-mark';icon.textContent='?';icon.setAttribute('aria-hidden','true');b.append(icon);
+      name.textContent='Random stage';
+    }else{
+      const art=document.createElement('canvas');art.width=256;art.height=112;art.setAttribute('aria-hidden','true');
+      window.DogPack.stageTicket(art,stageCatalog[id]);b.append(art);
+      name.textContent=stageCatalog[id].name;b.title=stageCatalog[id].description;
+    }
+    b.append(name,count);
+    b.onclick=()=>{room.voteStage(id);ballotDialog.close();};
+    return b;
+  }
+  function updateBallot(){
+    const me=room.seats.find(s=>s.id===room.id),{pool,counts,leaders}=ballot(room.seats);
+    const title=id=>id==='random'?'Random stage':stageCatalog[id]?.name;
+    $('stage').textContent=me?.ready?'View stage votes':me?.vote?'Change stage vote':'Vote for a stage';
+    $('vote-summary').textContent=leaders.length>1?'Tie · '+leaders.length+' choices':leaders.length?'Leading · '+title(leaders[0]):'Random draw unless someone votes';
+    if(!ballotDialog.open)return;
+    const grid=$('stage-cards'),key=pool.join('/');
+    if(grid.dataset.pool!==key){
+      const previous=document.activeElement?.dataset.vote;
+      grid.replaceChildren();grid.dataset.pool=key;
+      for(const [label,ids] of [['',['random']],['Duel stages',pool.filter(id=>!stages[id])],['Large stages',pool.filter(id=>stages[id])]]){
+        if(!ids.length)continue;
+        if(label){const header=document.createElement('h3');header.textContent=label;grid.append(header);}
+        const row=document.createElement('div');row.className='stage-grid';row.append(...ids.map(stageCard));grid.append(row);
+      }
+      if(previous)(grid.querySelector('[data-vote="'+previous+'"]')||$('close-ballot')).focus();
+    }
+    for(const b of grid.querySelectorAll('[data-vote]')){
+      const id=b.dataset.vote,n=counts.get(id)||0,mine=id===me?.vote;
+      b.disabled=!!me?.ready;b.setAttribute('aria-pressed',String(mine));
+      b.lastElementChild.textContent=(mine?'Your vote · ':'')+n+(n===1?' vote':' votes');
+    }
+  }
+  $('stage').onclick=()=>{ballotDialog.showModal();updateBallot();
+    const selected=ballotDialog.querySelector('[aria-pressed="true"]:enabled');
+    (selected||ballotDialog.querySelector('[data-vote]:enabled')||$('close-ballot')).focus();};
+  $('close-ballot').onclick=()=>ballotDialog.close();
+  ballotDialog.addEventListener('keydown',e=>{
+    const active=document.activeElement;if(!active?.dataset.vote||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+    const cards=[...ballotDialog.querySelectorAll('[data-vote]:enabled')],rect=active.getBoundingClientRect();
+    const x=rect.x+rect.width/2,y=rect.y+rect.height/2,vertical=e.key==='ArrowUp'||e.key==='ArrowDown',sign=e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1;
+    const nearest=cards.map(card=>{const r=card.getBoundingClientRect(),dx=r.x+r.width/2-x,dy=r.y+r.height/2-y;
+      return {card,forward:sign*(vertical?dy:dx),cross:Math.abs(vertical?dx:dy)};}).filter(o=>o.forward>2).sort((a,b)=>a.forward+a.cross*2-b.forward-b.cross*2)[0];
+    e.preventDefault();nearest?.card.focus();
+  });
   function showSelect(){
     paused=false;if($('break').open)$('break').close();
     if($('result').open)$('result').close();world=net=null;ended=false;keys.clear();touch.clear();taps.clear();keys2.clear();taps2.clear();
@@ -81,6 +134,7 @@
     $('choose').hidden=story;$('duel').hidden=solo||lobby||busy;
     $('room-title').textContent=story?'After the Night Mail':couch?'Choose a seat':solo?'Exhibition':lobby?'Fight room':'Matchmaking';
     $('seats').replaceChildren();
+    if(!lobby && ballotDialog.open)ballotDialog.close();
     if(lobby){
       for(const [i,s] of room.seats.entries()){
         const li=document.createElement('li'),label=document.createElement('span'),state=document.createElement('small'),mug=document.createElement('canvas');
@@ -89,7 +143,7 @@
         label.textContent=tagFor(s,i)+' · '+roster[s.dog].name;state.textContent=(s.id===room.id?'You · ':'')+(s.ready?'Ready':s.id===0?'Host':'Picking');
         li.append(mug,label,state);$('seats').append(li);
       }
-      $('address').textContent=room.code;$('stage').value=room.stage;$('stage').disabled=!room.host;
+      $('address').textContent=room.code;updateBallot();
       const me=room.seats.find(s=>s.id===room.id);$('ready').disabled=room.seats.length<2;
       $('ready').textContent=me?.ready?'Cancel ready':'Ready';
     }
@@ -125,7 +179,7 @@
     b.onclick=()=>{if(couch){if(table.current.source==='off')table.setSource(table.edit,'cpu');table.choose(id);couchPanel.refresh();}else choose(id);};
     $('roster').append(b);$('rival').add(new Option(d.name,id));
   }
-  for(const [id,s] of Object.entries(stages))for(const el of [$('stage'),$('solo-stage'),$('couch-stage')])el.add(new Option(s.name,id));
+  for(const [id,s] of Object.entries(stages))for(const el of [$('solo-stage'),$('couch-stage')])el.add(new Option(s.name,id));
   if(solo){
     $('mode').textContent=story?'Side story · The Last Dispatch':'Solo fight';
     $('heading').textContent=story?'Lantern shift':'Fighter select';
@@ -152,7 +206,7 @@
   $('copy').onclick=async()=>{const u=new URL('pack.html',location.href);u.searchParams.set('room',room.code);
     try{await navigator.clipboard.writeText(u.href);$('status').textContent='Invite copied.';}catch{$('status').textContent=u.href;}};
   $('couch-stage').onchange=$('solo-stage').onchange=stagePreview;
-  $('stage').onchange=e=>room.setStage(e.target.value);$('ready').onclick=()=>room.ready();
+  $('ready').onclick=()=>room.ready();
   $('spar').onclick=()=>start([person(),{dog:$('rival').value,name:'CPU'}],$('solo-stage').value,Date.now()>>>0,0,false);
   let filmTime=0;
   $('take-call').onclick=()=>{
@@ -167,6 +221,7 @@
   }
   $('roll').onclick=()=>{$('film').close();storyRound();};
   function start(list,stage,seed,slot,network){
+    if(ballotDialog.open)ballotDialog.close();
     seats=list.map(s=>({...s}));mine=slot;roundStage=stage;
     net=network?new PackRollback(seats,stage,seed,mine,(n,v)=>room.frame(n,v)):null;
     world=net?net.world:new PackBattle(seats,stage,seed,couch?Number($('couch-stocks').value):3);intro=network?0:72;ended=false;debt=0;last=performance.now();
@@ -175,14 +230,14 @@
     menuHeld=new Set(readPads().filter(p=>p.buttons[9]?.pressed).map(p=>p.index));
     $('couch-pause').hidden=!couch;paused=false;
     $('touch').hidden=(couch&&!seats.some(s=>s.source==='keys0'))||!matchMedia('(pointer:coarse)').matches;
-    $('stage-title').textContent=stages[stage].name;$('call').textContent=network?'': 'Ready?';$('hud').replaceChildren();
+    $('stage-title').textContent=stageCatalog[stage].name;$('call').textContent=network?'': 'Ready?';$('hud').replaceChildren();
     for(const [i,s] of seats.entries()){const tile=document.createElement('div'),name=document.createElement('b'),score=document.createElement('strong');
       name.textContent=tagFor(s,i)+' · '+roster[s.dog].name;tile.style.setProperty('--tint',tints[s.slot??i]);tile.append(name,score);$('hud').append(tile);}
     document.activeElement?.blur();
   }
   function finish(end,storyLoss=false){
     ended=true;const win=end>=0&&end===mine;
-    $('result-stage').textContent=stages[roundStage].name;
+    $('result-stage').textContent=stageCatalog[roundStage].name;
     $('winner').textContent=storyLoss?'Out of stocks':end<0?'Draw':tagFor(seats[end],end)+' wins';
     $('outcome').textContent=storyLoss?currentAct().title:end<0?'The last stocks fell together.':roster[seats[end].dog].name+' · '+world.dogs[end].stocks+' stocks left';
     if(story&&win){$('outcome').textContent=calls[chapter].clear;chapter++;write(save,chapter);}
@@ -239,10 +294,10 @@
   function menuPad(p){
     const bits=(p.buttons[0]?.pressed?1:0)|(p.buttons[1]?.pressed?2:0),dx=p.axes[0]||0,dy=p.axes[1]||0;
     const dir=p.buttons[15]?.pressed||dx>.6?1:p.buttons[14]?.pressed||dx<-.6?-1:p.buttons[13]?.pressed||dy>.6?1:p.buttons[12]?.pressed||dy<-.6?-1:0;
-    const buttons=[...(ended?$('result'):$('select')).querySelectorAll('a,button,input,select')].filter(b=>!b.disabled&&b.getClientRects().length);
+    const buttons=[...(ballotDialog.open?ballotDialog:ended?$('result'):$('select')).querySelectorAll('a,button,input,select')].filter(b=>!b.disabled&&b.getClientRects().length);
     if(dir && dir!==stick && buttons.length)buttons[(buttons.indexOf(document.activeElement)+dir+buttons.length)%buttons.length].focus();
     if((bits&1)&&!(padMask&1))document.activeElement?.click();
-    if((bits&2)&&!(padMask&2)&&!world){if(room.phase!=='idle')$('leave').click();else $('home').click();}
+    if((bits&2)&&!(padMask&2)&&!world){if(ballotDialog.open)ballotDialog.close();else if(room.phase!=='idle')$('leave').click();else $('home').click();}
     padMask=bits;stick=dir;
   }
   function loop(now){

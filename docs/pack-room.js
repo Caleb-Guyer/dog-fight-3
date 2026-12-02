@@ -1,9 +1,22 @@
 (() => {
   'use strict';
-  const {roster,stages,cleanName}=window.DogPack;
+  const {roster,onlineStageIds,cleanName}=window.DogPack;
   const {validCode,roomAlphabet,validInput}=window.DogOnline;
   const prefix='dogfight3-pack-1-', quickCodes=['QUCKAA','QUCKAB','QUCKAC','QUCKAD'];
-  const rulesVersion=2;
+  const rulesVersion=3;
+  function ballot(seats){
+    const pool=onlineStageIds(seats.length),counts=new Map();
+    for(const {vote} of seats)if(vote==='random'||pool.includes(vote))counts.set(vote,(counts.get(vote)||0)+1);
+    const highest=Math.max(0,...counts.values());
+    const leaders=[...counts.keys()].filter(id=>counts.get(id)===highest);
+    return {pool,counts,leaders};
+  }
+  function resolveStage(seats,random){
+    const {pool,leaders}=ballot(seats);
+    const pick=list=>list[Math.floor(random()*list.length)];
+    const winner=leaders.length?pick(leaders):'random';
+    return winner==='random'?pick(pool):winner;
+  }
   const randomCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>roomAlphabet[n%32]).join('');
   function identity(p){
     return p && Object.hasOwn(roster,p.dog) && typeof p.name==='string' ? {dog:p.dog,name:cleanName(p.name)} : null;
@@ -128,11 +141,11 @@
             }
             this.clearWait();this.id=m[1];this.phase='lobby';break;
           case 'lobby':
-            if(!this.validSeats(m[1])||!Object.hasOwn(stages,m[2]))return;
+            if(!this.validSeats(m[1])||!onlineStageIds(m[1].length).includes(m[2]))return;
             this.phase='lobby';this.seats=m[1];this.stage=m[2];this.deadline=m[3]?Date.now()+Math.max(0,Math.min(10000,m[3])):0;
             this.events.lobby(this,m[4]);break;
           case 'start':if(this.phase==='lobby' && this.validSeats(m[1]) && m[1].length>=2 &&
-            Object.hasOwn(stages,m[2]) && Number.isSafeInteger(m[3]))this.begin(m[1],m[2],m[3]);break;
+            onlineStageIds(m[1].length).includes(m[2]) && Number.isSafeInteger(m[3]))this.begin(m[1],m[2],m[3]);break;
           case 'frame':if(this.phase==='fight' && m[1]===this.round)this.events.input(m[2],m[3],m[4]);break;
         }
       });
@@ -154,7 +167,11 @@
         return;
       }
       if(this.phase!=='lobby')return;
-      if(m[0]==='pick' && identity(m[1])){
+      if(m[0]==='vote'){
+        const id=m[1];
+        if(seat.ready || seat.vote===id || !(id==='random'||onlineStageIds(this.seats.length).includes(id)))return;
+        seat.vote=id;this.publish();
+      }else if(m[0]==='pick' && identity(m[1])){
         const next=identity(m[1]);
         if(next.dog===seat.dog&&next.name===seat.name)return;
         Object.assign(seat,next);this.resetReady();this.publish();
@@ -171,16 +188,23 @@
     }
     resetReady(){clearTimeout(this.clock);this.deadline=0;for(const s of this.seats)s.ready=false;}
     publish(note=''){
+      const pool=onlineStageIds(this.seats.length);
+      for(const s of this.seats)if(s.vote!=='random'&&!pool.includes(s.vote))s.vote=null;
+      if(!pool.includes(this.stage))this.stage=pool[0];
       this.broadcast(['lobby',this.seats,this.stage,this.deadline?Math.max(1,this.deadline-Date.now()):0,note]);
       this.events.lobby(this,note);
     }
     pick(p){this.person=identity(p)||this.person;
       if(this.phase==='lobby'){if(this.host)this.message(0,['pick',this.person]);else this.send(this.link,['pick',this.person]);}}
-    setStage(stage){if(this.host&&this.phase==='lobby'&&Object.hasOwn(stages,stage)&&this.stage!==stage){this.stage=stage;this.resetReady();this.publish();}}
+    voteStage(id){
+      if(this.phase!=='lobby')return;
+      if(this.host)this.message(0,['vote',id]);else this.send(this.link,['vote',id]);
+    }
     ready(){const seat=this.seats.find(s=>s.id===this.id);if(!seat)return;
       if(this.host)this.message(0,['ready',!seat.ready]);else this.send(this.link,['ready',!seat.ready]);}
     start(){if(!this.host||this.phase!=='lobby'||this.seats.length<2||!this.seats[0].ready)return;
       const seed=crypto.getRandomValues(new Uint32Array(1))[0];
+      this.stage=resolveStage(this.seats,window.DogFight.seededRandom(seed));
       this.broadcast(['start',this.seats,this.stage,seed]);this.begin(this.seats,this.stage,seed);}
     begin(seats,stage,seed){
       clearTimeout(this.clock);this.deadline=0;this.phase='fight';this.round=seed;
@@ -188,7 +212,7 @@
     }
     frame(n,v){if(this.phase!=='fight')return;
       if(this.host)this.broadcast(['frame',this.round,0,n,v]);else this.send(this.link,['frame',this.round,n,v]);}
-    back(note=''){if(!this.host)return;this.phase='lobby';this.round=null;this.resetReady();this.publish(note);}
+    back(note=''){if(!this.host)return;this.phase='lobby';this.round=null;for(const s of this.seats)s.vote=null;this.resetReady();this.publish(note);}
   }
-  window.DogPack.PackRoom=PackRoom;
+  Object.assign(window.DogPack,{PackRoom,ballot,resolveStage});
 })();
