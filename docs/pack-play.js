@@ -61,11 +61,11 @@
       if(hit && hit.x===e.point.x && hit.y===e.point.y)hit.sweet=true;
       else flashes.push({...e.point,at:performance.now(),sweet:true});
     }
-    if(!['hit','sweetSpot','parry','ko','jump','shieldHit','ledgeTrump','pummelHit','grabClash'].includes(type))return;
-    if(e.point && ['hit','parry','ledgeTrump','pummelHit','grabClash'].includes(type))flashes.push({x:e.point.x,y:e.point.y,at:performance.now(),parry:type==='parry',ledge:type==='ledgeTrump'?e.dir:0});
+    if(!['hit','sweetSpot','parry','ko','jump','block','ledgeTrump','pummelHit','grabClash'].includes(type))return;
+    if(e.point && ['hit','block','parry','ledgeTrump','pummelHit','grabClash'].includes(type))flashes.push({x:e.point.x,y:e.point.y,at:performance.now(),parry:type==='parry',block:type==='block'?e.face:0,ledge:type==='ledgeTrump'?e.dir:0});
     if(!audio||audio.state!=='running'||$('sound').getAttribute('aria-pressed')!=='true')return;
     const start=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();
-    const [a,b,d]=type==='sweetSpot'?[625,910,.08]:type==='ko'?[210,45,.22]:type==='ledgeTrump'?[520,295,.11]:type==='parry'?[640,1040,.11]:type==='jump'?[210,330,.045]:[145,52,.065];
+    const [a,b,d]=type==='sweetSpot'?[625,910,.08]:type==='ko'?[210,45,.22]:type==='ledgeTrump'?[520,295,.11]:type==='block'?[210,80,.055]:type==='parry'?[640,1040,.11]:type==='jump'?[210,330,.045]:[145,52,.065];
     osc.type=type==='parry'?'sine':'triangle';osc.frequency.setValueAtTime(a,start);osc.frequency.exponentialRampToValueAtTime(b,start+d);
     gain.gain.setValueAtTime(.06,start);gain.gain.exponentialRampToValueAtTime(.001,start+d);
     osc.connect(gain);gain.connect(audio.destination);osc.start(start);osc.stop(start+d);osc.onended=()=>{osc.disconnect();gain.disconnect();};
@@ -304,7 +304,7 @@
     if(grabs){
       role.replaceChildren(new Option('Double grab','pairs'),new Option('Break up a grab','rescue'));
       role.value=query.get('grabs')==='rescue'?'rescue':'pairs';
-    }else if(query.get('ledge')==='crossing')role.value='crossing';
+    }else if(['crossing','cage'].includes(query.get('ledge')))role.value=query.get('ledge');
     const brief=()=>$('ledge-brief').textContent=ledge?window.DogPack.ledgePracticeRoles[role.value].brief:
       role.value==='rescue'?'Brisket has your partner. Run in during his pummel and hit him before he can throw.':
       'Grab the dog beside you. Tap Attack for a pummel, then choose a direction to throw. The far pair starts with you.';
@@ -350,6 +350,9 @@
     }else if(grabs){
       start([person(),{dog:others[0],name:'Your rival'},{dog:others[1],name:'Partner'},{dog:others[2],name:'Their rival'}],'viaduct',581,0,false);
       exercise=new window.DogPack.ViaductGrabs(world);
+    }else if($('ledge-role').value==='cage'){
+      start([person(),{dog:'brisket',name:'Brisket'}],'foundry',581,0,false);
+      exercise=new window.DogPack.FoundryCage(world,Number($('ledge-roof').value));
     }else if($('ledge-role').value==='crossing'){
       start([person(),{dog:'pip',name:'Runner'}],'foundry',581,0,false);
       exercise=new window.DogPack.FoundryCrossing(world,Number($('ledge-roof').value));
@@ -363,7 +366,7 @@
   function endDrill(outcome){
     ended=true;
     $('result-stage').textContent=$('stage-title').textContent;
-    if(intercept || rush){
+    if(intercept || rush || exercise.role==='cage'){
       const [title,note]=exercise.feedback(outcome);
       $('winner').textContent=title;$('outcome').textContent=note;
     }else if(exercise instanceof window.DogPack.ViaductRescue){

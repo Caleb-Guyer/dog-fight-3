@@ -11414,10 +11414,10 @@
       return { ...idleInput, aimStick:true, smashX:side === 'back' ? -f.face : 0,
         smashY:side === 'up' ? -1 : 0, tapped:{aimStick:true} };
     }
-    cpuDownAir(f, foe, floor) {
+    cpuDownAir(f, foe, floor, landingAttack = false) {
       if (f.ground >= 0 || f.attack || f.stun || f.tumble || f.airDodge || f.ledge || f.command ||
           protectionTime(foe) || foe.shield || foe.ledge || foe.y - f.y < foe.stats.height * 0.42 ||
-          (foe.ground >= 0 && foe.damage < 45)) return null;
+          (foe.ground >= 0 && foe.damage < 45 && !landingAttack)) return null;
       const move = moves[f.kit.air.down], t = move.start;
       const x = f.x + f.vx * t;
       const off = x < floor.x1 + 4 || x > floor.x2 - 4;
@@ -12958,6 +12958,7 @@
     gripFramesLeft,
     maxLedgeCatches,
     protectionTime,
+    perchDropInput,
     isReversalPractice,
     isFootstoolPractice,
     isSweetPractice,

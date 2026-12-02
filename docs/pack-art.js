@@ -298,6 +298,14 @@
         for(let i=0;i<3;i++)ctx.fillRect(Math.round(hit.x-hit.ledge*(6+r+i*5)),Math.round(hit.y-10-i*(2+p*4)),4,4);
         continue;
       }
+      if(hit.block){
+        ctx.fillStyle='#a6dce9';
+        for(const dir of [-1,1]){
+          ctx.fillRect(hit.x-hit.block*r*.55,hit.y+dir*r*.72,5,3);
+          ctx.fillRect(hit.x-hit.block*r*.85,hit.y+dir*(r*.72+3),3,3);
+        }
+        continue;
+      }
       if(hit.sweet){
         const x=Math.round(hit.x),y=Math.round(hit.y),arm=Math.round(9*(1-p))+2,reach=Math.round(r+4);
         ctx.fillStyle='#fff5b9';
