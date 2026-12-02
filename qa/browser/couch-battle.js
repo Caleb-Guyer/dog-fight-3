@@ -9,6 +9,12 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     const p=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:'reduce'});
     const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack);});p.setDefaultTimeout(10000);
     await p.addInitScript(()=>{
+      const raf=window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame=callback=>raf(stamp=>{
+        if(!window.mirrorTiming)return callback(stamp);
+        const start=performance.now();callback(stamp);
+        mirrorTiming.push({stamp,work:performance.now()-start});
+      });
       window.pads=Array.from({length:2},(_,i)=>({index:i,id:'Pad '+i,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}));
       Object.defineProperty(navigator,'getGamepads',{value:()=>window.pads});
     });
@@ -234,6 +240,49 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.locator('#result[open]').waitFor();assert.match(await p.locator('#outcome').textContent(),/Sudden Death/);
     assert.deepEqual(await p.locator('#standings tbody td:first-child').allTextContents(),['1','2','T3','T3']);
     await p.setViewportSize({width:1280,height:720});
+    await p.locator('#again').click();
+    for(let i=0;i<4;i++){
+      await selectSlot(i);await p.locator('[data-dog=pip]').click();
+    }
+    // Compare pixels with independently rendered idle poses at the same scale.
+    const sameCoat=(canvas,{coat,scale})=>{
+      const expected=document.createElement('canvas');expected.width=canvas.width;expected.height=canvas.height;
+      DogArt.draw(expected.getContext('2d'),'pip',canvas.width*.5,canvas.height*.93,{coat,scale,face:1,pose:'idle',time:0});
+      return canvas.toDataURL()===expected.toDataURL();
+    };
+    for(let i=0;i<4;i++)assert(await p.locator('#couch-slots canvas').nth(i).evaluate(sameCoat,{coat:i,scale:.77}));
+    assert.match(await p.locator('#breed').innerText(),/Bluebell/i);
+    assert(await p.locator('#hero').evaluate(sameCoat,{coat:3,scale:2.05}));
+    assert(await p.locator('[data-dog=pip] img').evaluate(img=>img.src===DogArt.portrait('pip',3)));
+    await p.locator('#couch-stocks').selectOption('1');await p.locator('#couch-start').click();await p.locator('[data-vote=signal]').click();
+    await p.waitForFunction(()=>fight.seats.every(s=>s.dog==='pip') && fight.matchFrames>5);
+    for(const width of [320,390,844,1280]){
+      await p.setViewportSize({width,height:width<500?844:width===844?390:720});
+      assert(await p.locator('#hud>div').evaluateAll(tiles=>tiles.every((el,i)=>{
+        const score=el.querySelector('strong'),img=el.querySelector('img'),box=el.getBoundingClientRect();
+        return img.src===DogArt.portrait('pip',i) && el.querySelector('.fighter-mug span').textContent==='P'+(i+1)
+          && score.scrollWidth<=score.clientWidth+1 && box.left>=0 && box.right<=innerWidth;
+      })));
+      if(width===390){
+        const cdp=await p.context().newCDPSession(p);
+        try{
+          await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
+          await p.evaluate(()=>{window.mirrorTiming=[];});
+          await p.waitForFunction(()=>mirrorTiming.length>=108,null,{polling:100});
+          const times=await p.evaluate(()=>{
+            const rows=mirrorTiming.slice(12,108);window.mirrorTiming=null;
+            const p95=a=>Number(a.sort((x,y)=>x-y)[Math.ceil(a.length*.95)-1].toFixed(1));
+            return {frames:rows.length,p95Work:p95(rows.map(r=>r.work)),p95Interval:p95(rows.slice(1).map((r,i)=>r.stamp-rows[i].stamp))};
+          });
+          console.log('::notice title=Four player mirror match::Hosted Linux Chrome, 390x844, 4x CPU, Wide camera on Signal Crossing. '+JSON.stringify(times));
+        }finally{await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});await cdp.detach();}
+        await p.screenshot({path:'pack-mirror-phone.png'});
+      }
+    }
+    await p.evaluate(()=>fight.knockouts(fight.dogs.slice(0,3)));
+    await p.locator('#result[open]').waitFor();
+    const standingsCoats=[3,0,1,2];
+    for(const [r,coat] of standingsCoats.entries())assert(await p.locator('#standings canvas').nth(r).evaluate(sameCoat,{coat,scale:.48}));
     await p.evaluate(()=>localStorage.setItem('dog-fight-3.lantern-shift.v1','2'));
     await p.goto(root+'pack.html?story');
     await p.locator('#take-call').waitFor();

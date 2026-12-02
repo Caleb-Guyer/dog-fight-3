@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $=id=>document.getElementById(id);
-  const {roster,stages,stageCatalog,stockMinutes,teamFor,teamColors,ballot,duelDraw,cleanName,PackRoom,PackBattle,PackRollback,scene}=window.DogPack;
+  const {roster,seatCoat,stages,stageCatalog,stockMinutes,teamFor,teamColors,ballot,duelDraw,cleanName,PackRoom,PackBattle,PackRollback,scene}=window.DogPack;
   const query=new URLSearchParams(location.search), story=query.has('story'), couch=query.has('local'), ledge=query.has('ledge')&&!story&&!couch, grabs=query.has('grabs')&&!story&&!couch&&!ledge;
   const lantern=ledge && query.get('ledge')==='lantern';
   const intercept=query.has('intercept') && !story && !couch && !ledge && !grabs;
@@ -136,16 +136,31 @@
     const tag=tagFor(seat,index),name=roster[seat.dog].name;
     return tag===name?name:tag+' · '+name;
   }
-  function thumb(canvas,kind,scale,time=0){
+  let heroCoat=0;
+  function thumb(canvas,kind,scale,coat=0,time=0){
     const c=canvas.getContext('2d');c.clearRect(0,0,canvas.width,canvas.height);c.imageSmoothingEnabled=false;
-    window.DogArt.draw(c,kind,canvas.width*.5,canvas.height*.93,{scale,face:1,time,pose:'idle'});
+    window.DogArt.draw(c,kind,canvas.width*.5,canvas.height*.93,{scale,coat,face:1,time,pose:'idle'});
   }
   function choose(id){
     dog=id;if(!story&&!couch&&!intercept&&!rush)write('dog-fight-3.pack-dog',dog);
-    $('dog-name').textContent=roster[dog].name;$('breed').textContent=roster[dog].breed+' · '+roster[dog].style;
+    $('dog-name').textContent=roster[dog].name;
     $('tip').textContent=roster[dog].tip;document.documentElement.style.setProperty('--accent',roster[dog].color);
     for(const b of $('roster').children)b.setAttribute('aria-pressed',String(b.dataset.dog===dog));
-    thumb($('hero'),dog,2.05);room.pick(person());
+    refreshCoats();room.pick(person());
+  }
+  function refreshCoats(){
+    const list=couch?table.seats:room.phase==='lobby'?room.seats:[];
+    const slot=couch?table.edit:Math.max(0,list.findIndex(s=>s.id===room.id));
+    const mirror=list.some((s,i)=>i!==slot && s.source!=='off' && s.dog===dog);
+    heroCoat=seatCoat(list,slot,dog);
+    $('breed').textContent=roster[dog].breed+' · '+(mirror?window.DogArt.coatNames[dog][heroCoat]:roster[dog].style);
+    thumb($('hero'),dog,2.05,heroCoat);
+    for(const button of $('roster').children){
+      const kind=button.dataset.dog,coat=seatCoat(list,slot,kind);
+      if(Number(button.dataset.coat || 0)===coat)continue;
+      button.dataset.coat=String(coat);
+      button.querySelector('img').src=window.DogArt.portrait(kind,coat);
+    }
   }
   function stagePreview(){
     const lastCouchStage=couch && window.DogPack.stageIdsForPlayers(table.lineup().length).includes(roundStage)?roundStage:'viaduct';
@@ -305,7 +320,7 @@
     if(lobby){
       for(const [i,s] of room.seats.entries()){
         const li=document.createElement('li'),label=document.createElement('span'),state=document.createElement('small'),mug=document.createElement('canvas');
-        mug.width=64;mug.height=48;mug.setAttribute('aria-hidden','true');thumb(mug,s.dog,.57);
+        mug.width=64;mug.height=48;mug.setAttribute('aria-hidden','true');thumb(mug,s.dog,.57,seatCoat(room.seats,i));
         const team=teamFor(room.teamPartner,i);li.style.setProperty('--tint',team?teamColors[team]:tints[i]);li.dataset.ready=String(s.ready);
         label.textContent=fighterLabel(s,i);state.textContent=(team?team+' · ':'')+(s.id===room.id?'You · ':'')+(s.ready?'Ready':s.id===0?'Host':'Picking');
         li.append(mug,label,state);$('seats').append(li);
@@ -319,7 +334,7 @@
       $('ready').textContent=me?.ready?'Cancel ready':'Ready';
     }
     stagePreview();
-    if(couch)couchPanel?.refresh();
+    if(couch)couchPanel?.refresh();else refreshCoats();
     if(story){
       const act=currentAct(),complete=chapter===calls.length;
       if(dog!==act.dog)choose(act.dog);
@@ -579,8 +594,14 @@
       stock.className='stock-count';score.append(damage,stock);
       const cue=document.createElement('small');cue.className='return-cue';cue.hidden=true;
       if(localSeats&(1<<i))cue.setAttribute('aria-live','polite');
-      const team=world.team(world.dogs[i]);
-      name.textContent=(team?team[0]+' · ':'')+fighterLabel(s,i);if(team)name.title=team+' team · '+fighterLabel(s,i);tile.style.setProperty('--tint',team?teamColors[team]:tints[s.slot??i]);tile.append(name,cue,score);$('hud').append(tile);}
+      const team=world.team(world.dogs[i]),coat=world.coatFor(i),number='P'+numbers[i],yours=network && i===mine;
+      const mug=document.createElement('span'),face=document.createElement('img'),seatNumber=document.createElement('span');
+      mug.className='fighter-mug';face.alt='';face.src=window.DogArt.portrait(s.dog,coat);
+      seatNumber.textContent=number;mug.append(face,seatNumber);mug.setAttribute('aria-hidden','true');
+      tile.dataset.yours=String(yours);
+      const identity=labels[i]+(team?', '+team+' team':'')+', '+window.DogArt.coatNames[s.dog][coat];
+      tile.setAttribute('role','group');tile.setAttribute('aria-label',identity);tile.title=identity;
+      name.textContent=(team?team[0]+' · ':'')+fighterLabel(s,i);if(team)name.title=team+' team · '+fighterLabel(s,i);tile.style.setProperty('--tint',team?teamColors[team]:tints[s.slot??i]);tile.append(mug,name,cue,score);$('hud').append(tile);}
     $('ring').focus({preventScroll:true});
   }
   function showStandings(battle){
@@ -592,7 +613,7 @@
       rank.textContent=team?team:(tied?'T':'')+place;if(team)rank.dataset.team=team;
       rank.setAttribute('aria-label',team?team+' team, '+(battle.end<0?'draw':'place '+place):(tied?'Tied for place ':'Place ')+place);
       const fighter=row.insertCell(),portrait=document.createElement('canvas'),label=document.createElement('span');
-      portrait.width=50;portrait.height=40;portrait.setAttribute('aria-hidden','true');thumb(portrait,s.dog,.48);
+      portrait.width=50;portrait.height=40;portrait.setAttribute('aria-hidden','true');thumb(portrait,s.dog,.48,battle.coatFor(seat));
       label.textContent=tagFor(s,seat);
       const dog=roster[s.dog].name,yours=net && seat===mine;
       if(dog!==tagFor(s,seat) || yours){
@@ -815,7 +836,7 @@
         if(ballotDialog.open){
           for(const canvas of ballotDialog.querySelectorAll('[data-motion-preview]'))
             window.DogPack.stageTicket(canvas,stageCatalog[canvas.dataset.motionPreview],now/1000);
-        }else if(!world)thumb($('hero'),dog,2.05,now/1000);
+        }else if(!world)thumb($('hero'),dog,2.05,heroCoat,now/1000);
       }
       last=now;requestAnimationFrame(loop);return;
     }

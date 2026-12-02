@@ -11,6 +11,8 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
   function observeMatch(){
     const draw=CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText=function(label,x,y,...rest){
+      if(this.canvas.id==='ring' && this.fillStyle==='#211e32' && /^P[1-4](?: · |$)/.test(label) && window.matchSample?.known.matchFrames>60)
+        window.followedSeat=String(label).slice(0,2);
       if(this.canvas.id==='ring' && String(label).startsWith('YOU · ')){
         const matrix=this.getTransform(),half=this.measureText(label).width*matrix.a/2;
         const center=matrix.a*x+matrix.e;
@@ -174,6 +176,8 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     assert(await host.locator('#arena').isHidden());await host.locator('#ready').click();
     for(const p of pages){await p.waitForFunction(()=>window.matchSample?.known.matchFrames>15);
       assert(await p.locator('#match-clock').isHidden());assert.equal(await p.locator('#hud div').count(),4);assert.equal(await p.evaluate(()=>matchSample.known.layout.id),'signal');}
+    for(const [i,p] of pages.entries())assert(await p.locator('#hud [data-yours=true]').evaluate((el,slot)=>
+      el.querySelector('.fighter-mug span').textContent==='P'+(slot+1) && el.getAttribute('aria-label').startsWith('You, P'+(slot+1)),i));
     const keys=await host.evaluate(()=>FightControls.load(null).keyboard[0]);
     await Promise.all([host,pages[2]].map(p=>p.keyboard.press(keys.grab)));
     await host.waitForFunction(()=>matchSample.known.dogs[0].grip?.target===1 && matchSample.known.dogs[2].grip?.target===3);
@@ -297,8 +301,15 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     await pages[3].locator('[data-vote=canal]').click();
     await host.waitForFunction(()=>document.querySelector('#vote-summary').textContent.includes('Canal Lock'));
     await host.locator('#stage').click();await host.keyboard.press('Escape');assert(await host.locator('#stage').evaluate(b=>document.activeElement===b));
+    await pages[3].locator('[data-dog=fern]').click();
+    for(const p of [host,pages[3]])await p.waitForFunction(()=>document.querySelectorAll('#seats li')[1]?.textContent.includes('Tester 4 · Fern'));
+    await pages[3].waitForFunction(()=>document.querySelector('[data-dog=fern] img').src===DogArt.portrait('fern',1) && document.querySelector('#breed').textContent.includes('Rose'));
     await host.locator('#ready').click();await host.waitForFunction(()=>window.matchSample?.count===2 && matchSample.confirmed>5,{},{timeout:19000});
     for(const p of [host,pages[3]])await p.waitForFunction(()=>window.matchSample?.known.stage==='canal'&&matchSample.known.terrain.length===2);
+    for(const p of [host,pages[3]])assert(await p.locator('#hud .fighter-mug img').evaluateAll(imgs=>imgs.every((img,i)=>img.src===DogArt.portrait('fern',i))));
+    await pages[3].waitForFunction(()=>matchSample.known.matchFrames>65);
+    await pages[3].waitForFunction(()=>window.followedSeat==='P2');
+    await pages[3].screenshot({path:'pack-mirror-online.png'});
     await host.keyboard.down(keys.left);
     try{await Promise.all([host,pages[3]].map(p=>p.locator('#result[open] #standings').waitFor({timeout:65000})));}
     finally{await host.keyboard.up(keys.left);}

@@ -322,6 +322,83 @@
     }
     view.slot=spot.slot;
   }
+  const tagWidths=new Map();
+  function tagWidth(ctx,label){
+    if(!tagWidths.has(label)){
+      if(tagWidths.size>=96)tagWidths.clear();
+      tagWidths.set(label,Math.ceil(ctx.measureText(label).width)+10);
+    }
+    return tagWidths.get(label);
+  }
+  function fighterTags(ctx,world,seats,c,w,h,top,bottom,onlineSeat){
+    const scale=clamp(c.z,.8,1.12),height=18*scale,gap=3;
+    top=Math.max(2,top+2);bottom=Math.min(h-2,bottom-2);
+    if(bottom-top<height+gap)return [];
+    const visible=[];
+    for(const f of world.dogs){
+      if(f.absent)continue;
+      const x=w/2+(f.x-c.x)*c.z,feet=h/2+(f.y-c.y)*c.z,head=feet-f.stats.height*c.z;
+      const middle=(head+feet)/2;
+      if(x<0 || x>w || middle<top || middle>bottom)continue;
+      visible.push({f,x,head,feet});
+    }
+    // Reserve the closest tag position for the local player when several dogs cross.
+    const me=visible.findIndex(d=>d.f.index===onlineSeat);
+    if(me>0)visible.unshift(...visible.splice(me,1));
+    const placed=[];
+    ctx.font='bold 15px monospace';
+    for(const dog of visible){
+      const {f,x,head,feet}=dog,seat=seats[f.index],number=(seat.slot??f.index)+1,numberTag='P'+number;
+      const yours=f.index===onlineSeat,team=world.team(f);
+      const identify=yours && (world.matchFrames<60 || f.stockLift || f.stockGuard>0);
+      const custom=seat.name && seat.name!==numberTag;
+      const crowded=visible.some(o=>o!==dog && Math.abs(o.x-x)<124*scale && Math.abs(o.head-head)<38*scale);
+      const name=identify && custom && !crowded?seat.name:numberTag+(!crowded && custom?' · '+seat.name:'');
+      const label=(identify?'YOU · ':'')+(team?team[0]+' · ':'')+name;
+      const width=Math.min(w-4,tagWidth(ctx,label)*scale),half=width/2;
+      const below=head-9-height<top;
+      const anchor=below?feet+2:head-3-(f.grip?.target===f.index?18*c.z:0);
+      const base=clamp(below?anchor+5:anchor-height-5,top,bottom-height);
+      const left=pos=>clamp(Math.round(pos-half),2,w-width-2);
+      const start=left(x),rowStep=height+gap,away=below?1:-1;
+      let pos=start,y=base;
+      // Keep a cluster on one row where possible. Extra rows are for a crowded screen edge.
+      search:for(const shift of [0,away,-away,away*2,-away*2,away*3,-away*3]){
+        const row=clamp(base+shift*rowStep,top,bottom-height);
+        const neighbors=placed.filter(p=>row<p.y+height+gap && row+height+gap>p.y);
+        const candidates=[start,...neighbors.flatMap(p=>[p.x-width-gap,p.x+p.width+gap])];
+        candidates.sort((a,b)=>Math.abs(a-start)-Math.abs(b-start));
+        for(const candidate of candidates){
+          if(candidate<2 || candidate+width>w-2 || Math.abs(candidate-start)>Math.max(56,width))continue;
+          if(neighbors.every(p=>candidate+width+gap<=p.x+.01 || candidate>=p.x+p.width+gap-.01)){
+            pos=candidate;y=row;break search;
+          }
+        }
+      }
+      placed.push({seat:f.index,label,x:pos,y,width,height,scale,yours,below,anchor,tip:x,
+        tint:team?window.DogPack.teamColors[team]:seatColors[number-1]});
+    }
+    return placed;
+  }
+  function drawFighterTags(ctx,tags){
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    for(const t of tags){
+      const from=clamp(t.tip,t.x+4,t.x+t.width-4),edge=t.below?t.y:t.y+t.height;
+      if(Math.abs(t.tip-from)>5 || Math.abs(t.anchor-edge)>9){
+        ctx.strokeStyle=ink;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(from,edge);ctx.lineTo(t.tip,t.anchor);ctx.stroke();
+        ctx.strokeStyle=t.tint;ctx.lineWidth=1;ctx.stroke();
+      }
+    }
+    for(const t of tags){
+      ctx.fillStyle=t.yours?t.tint:ink;ctx.fillRect(t.x,t.y,t.width,t.height);
+      if(t.yours){
+        const tip=clamp(t.tip,t.x+4,t.x+t.width-4),edge=t.below?t.y:t.y+t.height,dir=t.below?-1:1;
+        ctx.fillRect(tip-4,edge,8,dir*2);ctx.fillRect(tip-2,edge+dir*2,4,dir*2);
+      }
+      ctx.save();ctx.translate(t.x+t.width/2,t.y+t.height/2);ctx.scale(t.scale,t.scale);
+      ctx.fillStyle=t.yours?ink:t.tint;ctx.fillText(t.label,0,0,(t.width-4)/t.scale);ctx.restore();
+    }
+  }
   function scene(ctx,w,h,world,time,seats,flashes,now,markedEdge,localSeats,bottomInset,onlineSeat,fixed,topInset=0,opening=false,radarView){
     const stage=world.layout,alive=world.dogs.filter(f=>!f.absent);
     const c=cameraFrame(world,w,h,now,localSeats,bottomInset,fixed,topInset,opening),z=c.z;
@@ -414,33 +491,6 @@
       window.DogFightView.drawFighter(ctx,f,world,time);
       window.DogFightView.gripLead(ctx,f,f.grip);
     }
-    const tagScale=Math.max(1,.8/z),placed=[];
-    const tagged=onlineSeat!=null && tagScale>1?[...alive].sort((a,b)=>Number(b.index===onlineSeat)-Number(a.index===onlineSeat)):alive;
-    ctx.font='bold 15px monospace';ctx.textAlign='center';
-    for(const f of tagged){
-      const seat=seats[f.index],number=(seat.slot??f.index)+1,head=f.y-f.stats.height;
-      const px=w/2+(f.x-c.x)*z;
-      if(px<0 || px>w)continue;
-      const yours=f.index===onlineSeat && (world.matchFrames<60 || f.stockLift?.ready);
-      const tight=tagScale>1 && alive.some(o=>o!==f && Math.abs(o.x-f.x)*z<90 && Math.abs(o.y-o.stats.height-head)*z<25);
-      const name=tight?'P'+number:seat.name || 'P'+number,team=world.team(f),label=(yours?'YOU · ':'')+(team?team[0]+' · ':'')+name;
-      const tint=team?window.DogPack.teamColors[team]:seatColors[number-1];
-      const width=Math.ceil(ctx.measureText(label).width)+12,half=width*tagScale/2;
-      const x=clamp(f.x,c.x-w/(2*z)+half+2/z,c.x+w/(2*z)-half-2/z);
-      let y=head-21*tagScale-(f.grip?.target===f.index?22:0);
-      if(tagScale>1){
-        // Give the local tag first choice. Nearby tags move up a row only when they actually overlap.
-        while(placed.some(p=>Math.abs(x-p.x)<half+p.half && Math.abs(y-p.y)<20*tagScale))y-=21*tagScale;
-        placed.push({x,y,half});
-      }
-      ctx.save();ctx.translate(x,y);ctx.scale(tagScale,tagScale);
-      ctx.fillStyle=yours?tint:ink;ctx.fillRect(-width/2,-14,width,19);
-      if(yours){
-        const tip=clamp((f.x-x)/tagScale,-width/2+5,width/2-5);
-        ctx.fillRect(tip-5,5,10,3);ctx.fillRect(tip-2,8,4,3);
-      }
-      ctx.fillStyle=yours?ink:tint;ctx.fillText(label,0,0);ctx.restore();
-    }
     for(const d of world.projectiles)window.DogFightView.drawItem(ctx,d);
     for(const hit of flashes){
       const p=Math.max(0,(now-hit.at)/145),r=5+20*p;
@@ -475,6 +525,8 @@
     }
     ctx.restore();
     const bottom=h-Math.max(4,bottomInset||0),markers=groupInsets(world,c,w,h,topInset,bottom,onlineSeat);
+    ctx.save();
+    drawFighterTags(ctx,fighterTags(ctx,world,seats,c,w,h,topInset,bottom,onlineSeat));ctx.restore();
     if(radarView)showGroupRadar(radarView,world,c,w,h,topInset,bottom,markers);
     for(const m of markers){
       const seat=seats[m.f.index],number=(seat.slot??m.f.index)+1;
@@ -527,5 +579,5 @@
     r('#a3aaba',lamp+3,-42,6,3);
     ctx.restore();
   }
-  Object.assign(window.DogPack,{scene,lanternFilm,stageTicket,cameraFrame,groupInsets,radarMarkers,radarSpot});
+  Object.assign(window.DogPack,{scene,lanternFilm,stageTicket,cameraFrame,fighterTags,groupInsets,radarMarkers,radarSpot});
 })();

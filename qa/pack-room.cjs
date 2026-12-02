@@ -1095,6 +1095,39 @@ test('four recovery portraits stay separated along shared edges and inside the u
   }
 });
 
+test('the seat portrait uses the same mirror coat on every frame of a rollback match',()=>{
+  const lineup=[0,1,2,3].map(i=>({slot:i,dog:'fern',source:i===1?'off':'cpu'}));
+  assert.equal(DogPack.seatCoat(lineup,3),2);assert.equal(DogPack.seatCoat(lineup,3,'otis'),0);
+  lineup[1].source='keys0';
+  const match=new PackRollback(lineup,'signal',615,2,()=>{});
+  for(const w of [match.world,match.known])assert.deepEqual(w.dogs.map(f=>w.coatFor(f.index)),[0,1,2,3]);
+  for(let n=0;n<8;n++)assert(match.tick(empty));assert(match.waiting);
+  for(let n=0;n<14;n++)for(const i of [0,1,3])match.receive(i,n,DogOnline.pack({...empty,x:n<5?.7:0},true));
+  for(let n=8;n<14;n++)assert(match.tick(empty));match.confirm();assert.equal(match.confirmed,14);
+  for(const w of [match.world,match.known]){w.knockouts([w.dogs[2]]);assert.equal(w.coatFor(2),2);}
+});
+test('four close fighters retain separate tags at both edges and through the online player’s return',()=>{
+  require('../docs/pack-art.js');
+  const cast=seats.map(s=>({...s,name:'Railway Champion'})),w=new PackBattle(cast,'viaduct',4,3,2);
+  const ctx={measureText:label=>({width:9*label.length})};w.matchFrames=120;
+  for(const [width,height,zoom,top,bottom] of [[320,620,.25,49,480],[844,390,1.12,60,310],[1280,720,1.6,55,620]]){
+    for(const x of [2,width/2,width-2])for(const y of [top+24,(top+bottom)/2,bottom-14]){
+      const camera={x:805,y:430,z:zoom};
+      w.dogs.forEach(f=>Object.assign(f,{x:(x-width/2)/zoom+805,y:(y-height/2)/zoom+430+f.stats.height/2}));
+      const tags=DogPack.fighterTags(ctx,w,cast,camera,width,height,top,bottom,2);
+      assert.equal(tags.length,4);assert.equal(tags[0].seat,2);assert(tags[0].yours && !tags[0].label.includes('YOU'));
+      tags.forEach((t,i)=>{
+        assert(t.label.includes('P'+(t.seat+1)));
+        assert(t.x>=0 && t.x+t.width<=width && t.y>=top && t.y+t.height<=bottom);
+        for(const q of tags.slice(i+1))assert(t.x+t.width<=q.x || q.x+q.width<=t.x || t.y+t.height<=q.y || q.y+q.height<=t.y,JSON.stringify([t,q]));
+      });
+    }
+  }
+  w.dogs[2].stockGuard=1;w.dogs[1].absent=true;w.dogs[3].x=-5000;
+  const tags=DogPack.fighterTags(ctx,w,cast,{x:805,y:430,z:1.6},1280,720,55,620,2);
+  assert.equal(tags.length,2);assert.match(tags[0].label,/^YOU/);
+});
+
 test('offscreen portraits use the live action pose, fighter skin and mirror-match coat',()=>{
   global.matchMedia=()=>({matches:false});require('../docs/render.js');
   const w=new PackBattle([{dog:'fern'},{dog:'otis'},{dog:'fern'},{dog:'otis'}],'viaduct',91),calls=[];
