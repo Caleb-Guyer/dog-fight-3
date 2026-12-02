@@ -114,3 +114,5 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 #rematch-state{margin-top:12px;color:#564839;font-size:.86rem}
 #result #rematch:not([hidden]) + #again{font:600 .88rem/1.1 ui-monospace,monospace;background:transparent;color:var(--ink);border:2px solid #8a795d}
 #result #rematch[aria-pressed=true]{background:#dfd4b9}
+
+#camera-mode{font:inherit;color:inherit;background:transparent;border:0;padding:.35rem .1rem;text-decoration:underline;text-underline-offset:3px}#camera-mode:disabled{opacity:.8}

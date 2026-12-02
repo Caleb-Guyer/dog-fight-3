@@ -78,6 +78,23 @@
   let layout;try{layout=JSON.parse(read('dog-fight-3.controls'));}catch{}
   layout=window.FightControls.load(layout);
   let config;try{config=JSON.parse(read('dog-fight-3.config'));}catch{}
+  const motion=matchMedia('(prefers-reduced-motion: reduce)'),cameraButton=$('camera-mode');
+  let wideCamera=config?.fixedCamera===true;
+  function syncCameraButton(){
+    const wide=wideCamera || motion.matches;
+    cameraButton.textContent='Camera · '+(wide?'Wide':'Follow');
+    cameraButton.setAttribute('aria-pressed',String(wide));
+    cameraButton.disabled=motion.matches;
+    cameraButton.title=motion.matches?'Wide camera for reduced motion':'Keep the whole stage in view';
+  }
+  cameraButton.onclick=()=>{
+    wideCamera=!wideCamera;
+    let latest;
+    try{latest=JSON.parse(read('dog-fight-3.config'));}catch{}
+    write('dog-fight-3.config',JSON.stringify({...latest,fixedCamera:wideCamera}));
+    syncCameraButton();
+  };
+  motion.addEventListener('change',syncCameraButton);syncCameraButton();
   const preferences=window.DogPack.packPreferences(config),readPads=window.FightControls.readPads;
   const table=couch?new window.DogPack.CouchTable([0,1,2,3].map(i=>read('dog-fight-3.tag.'+i))):null;
   let couchPanel,paused=false,menuHeld=new Set();
@@ -121,6 +138,7 @@
       name.textContent='Random stage';
     }else{
       const art=document.createElement('canvas');art.width=256;art.height=112;art.setAttribute('aria-hidden','true');
+      if(id==='signal' || stageCatalog[id].movingPlatform!=null)art.dataset.motionPreview=id;
       window.DogPack.stageTicket(art,stageCatalog[id]);b.append(art);
       name.textContent=stageCatalog[id].name;b.title=stageCatalog[id].description;
     }
@@ -480,7 +498,15 @@
       const down=pad?.buttons[0]?.pressed;if(down&&!padMask)$('roll').click();padMask=down?1:0;
       last=now;requestAnimationFrame(loop);return;
     }
-    if(!world||ended){if(couch&&!world)couchPanel.poll(pads);else if(pad)menuPad(pad);if(!world){countdown();if(!matchMedia('(prefers-reduced-motion: reduce)').matches && Math.floor(now/160)!==Math.floor(last/160))thumb($('hero'),dog,2.05,now/1000);}
+    if(!world||ended){if(couch&&!world)couchPanel.poll(pads);else if(pad)menuPad(pad);if(!world){
+        countdown();
+        if(!motion.matches && Math.floor(now/160)!==Math.floor(last/160)){
+          if(ballotDialog.open){
+            for(const canvas of ballotDialog.querySelectorAll('[data-motion-preview]'))
+              window.DogPack.stageTicket(canvas,stageCatalog[canvas.dataset.motionPreview],now/1000);
+          }else thumb($('hero'),dog,2.05,now/1000);
+        }
+      }
       last=now;requestAnimationFrame(loop);return;}
     debt=Math.min(.09,debt+Math.max(0,now-last)/1000);last=now;
     while(debt>=1/60 && world && !ended){debt-=1/60;
@@ -521,7 +547,7 @@
     const canvas=$('ring'),ratio=Math.min(1,1440/Math.max(1,innerWidth)),w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     while(flashes.length && now-flashes[0].at>145)flashes.shift();
-    scene(ctx,w,h,world,world.time,seats,flashes,now,exercise?.edge,localSeats,arenaBottom*ratio,net?mine:null);
+    scene(ctx,w,h,world,world.time,seats,flashes,now,exercise?.edge,localSeats,arenaBottom*ratio,net?mine:null,wideCamera || motion.matches);
     world.dogs.forEach((f,i)=>{
       const tile=$('hud').children[i],el=tile.lastChild;
       const damage=f.absent?'OUT':Math.round(f.damage)+'%',stock=f.absent?'':f.stocks+'♥';

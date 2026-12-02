@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fighter select · Dog Fight 3</title><link rel="icon" href="./assets/favicon.png"><link rel="stylesheet" href="./pack.css?v=e3e029de3707c856">
+<title>Fighter select · Dog Fight 3</title><link rel="icon" href="./assets/favicon.png"><link rel="stylesheet" href="./pack.css?v=f9c133077070a6a3">
 <script defer src="./runtime/controls.js?v=d68ebb9fa8be70be"></script><script defer src="./runtime/fighters-art.js?v=9272c1d7f88067a2"></script><script defer src="./runtime/engine.js?v=ea33976ce8d917da"></script>
 <script defer src="./runtime/arena-art.js?v=4344ead9d1678257"></script><script defer src="./runtime/render.js?v=b412c8bd04b08c88"></script><script defer src="./vendor/peerjs-1.5.5.min.js"></script><script defer src="./online.js?v=ab84269954e47fa3"></script>
-<script defer src="./pack-battle.js?v=41f30e9f69c9cc4d"></script><script defer src="./pack-grab.js?v=a037a014f8d1fa65"></script><script defer src="./pack-ledge.js?v=75bb1157b8270134"></script><script defer src="./pack-art.js?v=b2080b6baa66b0a4"></script><script defer src="./pack-room.js?v=fefe7a307eb948f7"></script><script defer src="./pack-couch.js?v=da174f2ac67839ab"></script><script defer src="./pack-spacing.js?v=989eb6282bc90e3a"></script><script defer src="./pack-input.js?v=0d2021f116bdd665"></script><script defer src="./pack-play.js?v=b8272ffb6c8a3a65"></script></head>
+<script defer src="./pack-battle.js?v=41f30e9f69c9cc4d"></script><script defer src="./pack-grab.js?v=a037a014f8d1fa65"></script><script defer src="./pack-ledge.js?v=75bb1157b8270134"></script><script defer src="./pack-art.js?v=655a2bcedd188f11"></script><script defer src="./pack-room.js?v=fefe7a307eb948f7"></script><script defer src="./pack-couch.js?v=da174f2ac67839ab"></script><script defer src="./pack-spacing.js?v=989eb6282bc90e3a"></script><script defer src="./pack-input.js?v=0d2021f116bdd665"></script><script defer src="./pack-play.js?v=1c4b1eb18fc9ed00"></script></head>
 <body><main id="select">
 <header><a id="home" href="./index.html">‹ Main menu</a><img src="./assets/wordmark.png" alt="Dog Fight 3"></header>
 <div class="bill"><div><p id="mode">Online versus</p><h1 id="heading">Fighter select</h1></div><label class="tag">Player name <input id="tag" maxlength="16" autocomplete="off" placeholder="Player 1"></label></div>
@@ -26,7 +26,7 @@
 <div id="story" hidden><h3 id="act"></h3><p id="story-copy"></p><button class="gold" id="take-call"></button></div>
 <p id="status" role="status"></p><button id="cancel" class="quiet" hidden>Cancel search</button></div></div>
 <section id="choose" aria-label="Choose your dog"><div id="roster"></div></section>
-<footer><a id="switch-mode" href="./pack.html?solo">Fight the CPU</a><a id="duel" href="./index.html#online/duel">Duel rules &amp; sets</a><a href="./index.html#controls" id="control-link">Controls</a></footer></main>
+<footer><a id="switch-mode" href="./pack.html?solo">Fight the CPU</a><a id="duel" href="./index.html#online/duel">Duel rules &amp; sets</a><a href="./index.html#controls" id="control-link">Controls</a><button id="camera-mode" type="button" aria-pressed="false">Camera · Follow</button></footer></main>
 <section id="arena" hidden aria-label="Fight"><canvas id="ring" width="1200" height="660" aria-label="Arena"></canvas>
 <div id="fight-top"><div><span id="stage-title"></span><small id="stock-report" role="status" hidden></small><small id="ledge-cue" aria-live="polite" hidden></small></div><div><button id="sound" aria-pressed="true">Sound on</button> <button id="couch-pause" hidden>Pause</button> <button id="exit">Leave fight</button></div></div><div id="hud"></div><div id="call" role="status"></div>
 <div id="touch" hidden><div><button data-key="left" aria-label="Move left">◀</button><button data-key="right" aria-label="Move right">▶</button><button data-key="up" aria-label="Aim up">▲</button><button data-key="down" aria-label="Aim down">▼</button></div>
