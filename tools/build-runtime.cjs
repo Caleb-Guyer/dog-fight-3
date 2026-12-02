@@ -42,6 +42,20 @@ async function build() {
       await fs.writeFile(file, code);
     }
   }
+  // A single gzip dictionary serves the three startup stylesheets in cascade order.
+  // Keep the bundle beside the source styles so relative font and image URLs still resolve.
+  const styles = ['style.css', 'dispatch.css', 'screen.css'];
+  const css = (await Promise.all(styles.map(name => fs.readFile(path.join(site, name), 'utf8'))))
+    .map(source => source.replace(/\r\n/g, '\n')).join('\n');
+  const stylePath = path.join(site, 'game.css');
+  const styleTag = /href="\.\/game\.css\?v=[a-z0-9-]+"/g;
+  if (Array.from(index.matchAll(styleTag)).length !== 1) throw Error('Expected the startup stylesheet in index.html');
+  const styleHash = createHash('sha256').update(css).digest('hex').slice(0, 16);
+  index = index.replace(styleTag, 'href="./game.css?v=' + styleHash + '"');
+  if (checkOnly) {
+    if ((await fs.readFile(stylePath, 'utf8')).replace(/\r\n/g, '\n') !== css) throw Error('Rebuild game.css');
+  } else await fs.writeFile(stylePath, css);
+
   // Keep the first menu interactive during download without adding a blocking script request.
   const bootstrap = await fs.readFile(path.join(__dirname, 'home-bootstrap.js'), 'utf8');
   const inline = await minify(bootstrap);
