@@ -320,6 +320,18 @@ async function lastStockPractice(browser,device='keyboard',entry=root+'#arcade/l
     assert.equal(await page.locator('.cup-result .winner p').innerText(),'Fell below the stage at 132% after Knot Poke.');
     if(pad)await press(15);
     await confirm(action('cup-sheet'));
+    // The analysis module arrives over real HTTP even when the match clock is paused.
+    // Wait for that dependency before advancing the animation frames used to search for a reply.
+    if(!await page.evaluate(()=>!!window.FinishTools))
+      await page.locator('script[src*="finish-tools.js"]').waitFor({state:'attached'});
+    await page.evaluate(()=>{
+      if(window.FinishTools)return;
+      const script=document.querySelector('script[src*="finish-tools.js"]');
+      return new Promise((resolve,reject)=>{
+        script.addEventListener('load',()=>window.FinishTools?resolve():reject(Error('FinishTools did not initialize')),{once:true});
+        script.addEventListener('error',()=>reject(Error('FinishTools failed to load')),{once:true});
+      });
+    });
     const defense=page.getByRole('button',{name:'Defend against Knot Poke'});
     for(let i=0;i<45 && !await defense.isVisible();i++)await page.clock.runFor(80);
     assert(await defense.isVisible(),'Expected a playable defense on the scorecard');
