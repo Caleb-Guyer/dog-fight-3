@@ -79,7 +79,8 @@
       const active=table.current,pads=readPads();
       for(const s of table.seats){
         const {b,p,c,name,role}=buttons[s.slot],open=s.source==='off',team=teamFor(table.teamPartner,s.slot);
-        p.textContent='P'+(s.slot+1)+(team?' · '+team:'');p.style.color=team?teamColors[team]:'';
+        p.textContent='P'+(s.slot+1)+(team?' · '+team:'');
+        if(team)b.style.setProperty('--seat',teamColors[team]);else b.style.removeProperty('--seat');
         b.setAttribute('aria-pressed',String(s===active));b.dataset.open=String(open);
         name.textContent=open?'Join':roster[s.dog].name;
         role.textContent=open?'Open seat':s.ready?'Ready':label(s.source);
