@@ -29,7 +29,24 @@
       this.confirmHeld=confirmHeld;
       this.stick=new StrikeStick();this.horizontal=new HorizontalInput();this.flick={};this.guardAim=false;
     }
+    suppressHeld(pad){
+      if(!pad)return;
+      this.blocked={id:pad.id,index:pad.index,
+        buttons:new Set(pad.buttons.flatMap((b,i)=>b?.pressed || b?.value>=.18?[i]:[])),
+        axes:new Set(pad.axes.flatMap((v,i)=>Math.abs(v)>.18?[i]:[]))};
+    }
+    releaseControls(pad){
+      const held=this.blocked;
+      if(!held)return pad;
+      if(!pad || pad.id!==held.id || pad.index!==held.index){this.blocked=null;return pad;}
+      for(const i of held.buttons)if(!pad.buttons[i]?.pressed && !(pad.buttons[i]?.value>=.18))held.buttons.delete(i);
+      for(const i of held.axes)if(Math.abs(pad.axes[i] || 0)<=.18)held.axes.delete(i);
+      if(!held.buttons.size && !held.axes.size){this.blocked=null;return pad;}
+      return {id:pad.id,index:pad.index,buttons:pad.buttons.map((b,i)=>held.buttons.has(i)?null:b),
+        axes:pad.axes.map((v,i)=>held.axes.has(i)?0:v)};
+    }
     read(f,pad,keys,map,options){
+      pad=this.releaseControls(pad);
       if(!pad?.buttons[0]?.pressed)this.confirmHeld=false;
       const mapped=a=>this.confirmHeld && map[a]===0?null:pad?.buttons[map[a]];
       const down=a=>!!keys?.down(a),tap=a=>!!keys?.taps.has(a),button=a=>!!mapped(a)?.pressed;

@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fighter select · Dog Fight 3</title><link rel="icon" href="./assets/favicon.png"><link rel="stylesheet" href="./pack.css?v=3d845d3fb3e25868">
+<title>Fighter select · Dog Fight 3</title><link rel="icon" href="./assets/favicon.png"><link rel="stylesheet" href="./pack.css?v=2ab4267977c33952">
 <script defer src="./runtime/controls.js?v=d68ebb9fa8be70be"></script><script defer src="./runtime/fighters-art.js?v=2d40e3f58264e954"></script><script defer src="./runtime/engine.js?v=86b68c9f87131dff"></script>
 <script defer src="./runtime/arena-art.js?v=4344ead9d1678257"></script><script defer src="./runtime/render.js?v=8a49cdeb0fec12be"></script><script defer src="./vendor/peerjs-1.5.5.min.js"></script><script defer src="./online.js?v=e43f0b42f91aa482"></script>
-<script defer src="./pack-battle.js?v=039a01674ed19b1f"></script><script defer src="./pack-grab.js?v=a037a014f8d1fa65"></script><script defer src="./pack-ledge.js?v=0a479d07514c2fb7"></script><script defer src="./pack-art.js?v=e5f86250bebb9a6e"></script><script defer src="./pack-room.js?v=8b3dc549e4ba0f78"></script><script defer src="./pack-couch.js?v=5f531c0618305a99"></script><script defer src="./pack-spacing.js?v=cc874ce8ab446c34"></script><script defer src="./pack-input.js?v=e4acdbf1f7ed8130"></script><script defer src="./pack-play.js?v=569b36c2ab62dae3"></script></head>
+<script defer src="./pack-battle.js?v=039a01674ed19b1f"></script><script defer src="./pack-grab.js?v=a037a014f8d1fa65"></script><script defer src="./pack-ledge.js?v=0a479d07514c2fb7"></script><script defer src="./pack-art.js?v=e5f86250bebb9a6e"></script><script defer src="./pack-room.js?v=8b3dc549e4ba0f78"></script><script defer src="./pack-couch.js?v=a9e8af78c5875389"></script><script defer src="./pack-spacing.js?v=cc874ce8ab446c34"></script><script defer src="./pack-input.js?v=aec1a6916af105de"></script><script defer src="./pack-play.js?v=ce5c2cad7ab51fb8"></script></head>
 <body><main id="select">
 <header><a id="home" href="./index.html">‹ Main menu</a><img src="./assets/wordmark.png" alt="Dog Fight 3"></header>
 <div class="bill"><div><p id="mode">Online versus</p><h1 id="heading">Fighter select</h1></div><label class="tag">Player name <input id="tag" maxlength="16" autocomplete="off" placeholder="Player 1"></label></div>
@@ -29,11 +29,20 @@
 <p id="status" role="status"></p><button id="cancel" class="quiet" hidden>Cancel search</button></div></div>
 <section id="choose" aria-label="Choose your dog"><div id="roster"></div></section>
 <footer><a id="switch-mode" href="./pack.html?solo">Fight the CPU</a><a id="duel" href="./index.html#online/duel">Duel rules &amp; sets</a><a href="./index.html#controls" id="control-link">Controls</a><button id="camera-mode" type="button" aria-pressed="false">Camera · Follow</button></footer></main>
-<section id="arena" hidden aria-label="Fight"><canvas id="ring" width="1200" height="660" aria-label="Arena"></canvas><canvas id="group-radar" width="160" height="88" hidden role="img" aria-label="Blast radar"></canvas>
-<div id="fight-top"><div><span id="stage-title"></span> <span id="match-clock" role="timer" aria-label="Match clock" hidden></span><small id="stock-report" role="status" hidden></small><small id="ledge-cue" aria-live="polite" hidden></small></div><div><button id="sound" aria-pressed="true">Sound on</button> <button id="couch-pause" hidden>Pause</button> <button id="exit">Leave fight</button></div></div><div id="hud"></div><div id="call" role="status"></div>
+<section id="arena" hidden aria-label="Fight"><canvas id="ring" tabindex="-1" width="1200" height="660" aria-label="Arena"></canvas><canvas id="group-radar" width="160" height="88" hidden role="img" aria-label="Blast radar"></canvas>
+<div id="fight-top">
+  <div class="fight-heading"><div class="fight-title"><span id="stage-title"></span><span id="match-clock" role="timer" aria-label="Match clock" hidden></span></div>
+    <small id="stock-report" role="status" hidden></small><small id="ledge-cue" aria-live="polite" hidden></small></div>
+  <button id="fight-menu" type="button" aria-haspopup="dialog" aria-controls="break" aria-expanded="false">Pause</button>
+</div><div id="hud"></div><div id="call" role="status"></div>
 <div id="touch" hidden><div><button data-key="left" aria-label="Move left">◀</button><button data-key="right" aria-label="Move right">▶</button><button data-key="up" aria-label="Aim up">▲</button><button data-key="down" aria-label="Aim down">▼</button></div>
 <div><button data-key="shield">Shield</button><button data-key="grab">Grab</button><button data-key="smash">Smash</button><button data-key="jump">Jump</button><button data-key="attack">Attack</button><button data-key="special">Special</button></div></div>
-<dialog id="break"><h2 id="break-title">Paused</h2><p id="break-note"></p><button id="resume" class="gold">Resume</button> <button id="back-select">Fighter select</button></dialog><dialog id="result" aria-labelledby="winner"><div class="score-stage"><p id="result-stage"></p><button id="next-stage" type="button" aria-haspopup="dialog" hidden>Change stage</button></div><h2 id="winner" tabindex="-1"></h2><p id="outcome"></p>
+<dialog id="break" aria-labelledby="break-title" aria-describedby="break-note">
+  <h2 id="break-title" tabindex="-1">Paused</h2><p id="break-note" role="status"></p>
+  <button id="resume" class="gold" autofocus>Resume</button>
+  <div class="fight-settings"><button id="sound" aria-pressed="true">Sound on</button><button id="fight-camera" aria-pressed="false">Camera · Follow</button></div>
+  <button id="retry-drill" hidden>Retry drill</button><button id="exit">Fighter select</button>
+</dialog><dialog id="result" aria-labelledby="winner"><div class="score-stage"><p id="result-stage"></p><button id="next-stage" type="button" aria-haspopup="dialog" hidden>Change stage</button></div><h2 id="winner" tabindex="-1"></h2><p id="outcome"></p>
 <table id="standings" aria-label="Final standings" hidden><thead><tr><th>Place</th><th>Fighter</th><th>KOs</th><th>Self-KOs</th></tr></thead><tbody></tbody></table><p id="rematch-state" role="status" hidden></p><button id="rematch" class="gold" hidden>Rematch</button> <button class="gold" id="again"></button></dialog></section>
 <dialog id="stage-ballot" aria-labelledby="ballot-title" aria-describedby="ballot-rule">
 <div class="ballot-head"><h2 id="ballot-title">Stage vote</h2><button id="close-ballot" aria-label="Close stage vote">Close</button></div>
