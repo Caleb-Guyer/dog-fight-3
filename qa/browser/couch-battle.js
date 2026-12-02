@@ -57,6 +57,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     assert.equal(await cards.count(),4);
     assert.match(await p.locator('#ballot-rule').textContent(),/4 fighters · 1 stock/);
     await pulse(1,13);assert.notEqual(await p.evaluate(()=>document.activeElement.dataset.vote),'random');
+    assert(await p.evaluate(()=>getComputedStyle(document.activeElement).outlineStyle==='solid'),'Pad navigation shows focus after using a mouse');
     await pulse(1,1);await p.locator('#stage-ballot').waitFor({state:'hidden'});
     assert.equal(await p.locator('#couch-slots [aria-pressed=true] strong').textContent(),'Clover');
     await p.evaluate(()=>{

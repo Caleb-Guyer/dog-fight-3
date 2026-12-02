@@ -53,7 +53,7 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 .stage-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .stage-grid button{min-width:0;display:grid;grid-template-columns:1fr;gap:3px;text-align:left;align-content:start;background:#343347;border:2px solid #696478;color:#fff2d0;padding:4px 4px 6px}
 .stage-grid button[aria-pressed=true]{border-color:#f6c765;background:#4b3d40}
-.stage-grid button:focus-visible,#close-ballot:focus-visible{outline:3px solid #9ce5ed;outline-offset:1px}
+.stage-grid button:focus,#close-ballot:focus{outline:3px solid #9ce5ed;outline-offset:1px}.couch-game .stage-grid button:focus{background:#4b3d40;border-color:#f6c765}
 .stage-grid button:disabled{opacity:.85}
 .stage-grid canvas{width:100%;aspect-ratio:16/7;height:auto;image-rendering:pixelated}
 .stage-grid strong,.stage-grid small,.stage-feature{padding:0 3px}
