@@ -3,7 +3,8 @@
   const $=id=>document.getElementById(id);
   const {roster,stages,stageCatalog,ballot,cleanName,PackRoom,PackBattle,PackRollback,scene}=window.DogPack;
   const query=new URLSearchParams(location.search), story=query.has('story'), couch=query.has('local'), ledge=query.has('ledge')&&!story&&!couch, grabs=query.has('grabs')&&!story&&!couch&&!ledge;
-  const practice=ledge||grabs,solo=query.has('solo')||story||couch||practice;
+  const intercept=query.has('intercept') && !story && !couch && !ledge && !grabs;
+  const practice=ledge||grabs||intercept,solo=query.has('solo')||story||couch||practice;
   const read=k=>{try{return localStorage.getItem(k);}catch{return null;}};
   const write=(k,v)=>{try{localStorage.setItem(k,v);}catch{}};
   const calls=[
@@ -23,7 +24,7 @@
   const save='dog-fight-3.lantern-shift.v1',saved=Number(read(save));
   let chapter=Number.isInteger(saved)&&saved>=0&&saved<=calls.length?saved:0;
   const currentAct=()=>calls[Math.min(chapter,calls.length-1)];
-  let dog=story?currentAct().dog:read('dog-fight-3.pack-dog')||'pip';if(!Object.hasOwn(roster,dog))dog='pip';
+  let dog=intercept?'noodle':story?currentAct().dog:read('dog-fight-3.pack-dog')||'pip';if(!Object.hasOwn(roster,dog))dog='pip';
   let exercise=null,localSeats=0;
   let world=null,net=null,mine=0,seats=[],roundStage='',intro=0,last=0,debt=0,ended=false;
   const ctx=$('ring').getContext('2d'),flashes=[];
@@ -53,11 +54,16 @@
       report.hidden=false;reportUntil=performance.now()+2300;
       return;
     }
-    if(!['hit','parry','ko','jump','shieldHit','ledgeTrump','pummelHit','grabClash'].includes(type))return;
+    if(type==='sweetSpot' && e.point){
+      const hit=flashes.at(-1);
+      if(hit && hit.x===e.point.x && hit.y===e.point.y)hit.sweet=true;
+      else flashes.push({...e.point,at:performance.now(),sweet:true});
+    }
+    if(!['hit','sweetSpot','parry','ko','jump','shieldHit','ledgeTrump','pummelHit','grabClash'].includes(type))return;
     if(e.point && ['hit','parry','ledgeTrump','pummelHit','grabClash'].includes(type))flashes.push({x:e.point.x,y:e.point.y,at:performance.now(),parry:type==='parry',ledge:type==='ledgeTrump'?e.dir:0});
     if(!audio||audio.state!=='running'||$('sound').getAttribute('aria-pressed')!=='true')return;
     const start=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();
-    const [a,b,d]=type==='ko'?[210,45,.22]:type==='ledgeTrump'?[520,295,.11]:type==='parry'?[640,1040,.11]:type==='jump'?[210,330,.045]:[145,52,.065];
+    const [a,b,d]=type==='sweetSpot'?[625,910,.08]:type==='ko'?[210,45,.22]:type==='ledgeTrump'?[520,295,.11]:type==='parry'?[640,1040,.11]:type==='jump'?[210,330,.045]:[145,52,.065];
     osc.type=type==='parry'?'sine':'triangle';osc.frequency.setValueAtTime(a,start);osc.frequency.exponentialRampToValueAtTime(b,start+d);
     gain.gain.setValueAtTime(.06,start);gain.gain.exponentialRampToValueAtTime(.001,start+d);
     osc.connect(gain);gain.connect(audio.destination);osc.start(start);osc.stop(start+d);osc.onended=()=>{osc.disconnect();gain.disconnect();};
@@ -70,25 +76,31 @@
   const person=()=>({dog,name:cleanName($('tag').value)});
   let layout;try{layout=JSON.parse(read('dog-fight-3.controls'));}catch{}
   layout=window.FightControls.load(layout);
-  const readPads=()=>Array.from(navigator.getGamepads?.()||[]).filter(Boolean);
+  let config;try{config=JSON.parse(read('dog-fight-3.config'));}catch{}
+  const preferences=window.DogPack.packPreferences(config),readPads=window.FightControls.readPads;
   const table=couch?new window.DogPack.CouchTable([0,1,2,3].map(i=>read('dog-fight-3.tag.'+i))):null;
   let couchPanel,paused=false,menuHeld=new Set();
-  const keys2=new Set(),taps2=new Set();
-  const keys=new Set(),touch=new Set(),taps=new Set(),tints=['#ffd580','#9ce5ed','#c8eaa2','#f3aebb'];
+  const keyboards=[new window.DogPack.PackKeys(),new window.DogPack.PackKeys()];
+  let inputsBySeat=[],stallInput=null;
+  function resetInputs(){
+    for(const keyboard of keyboards)keyboard.clear();
+    inputsBySeat=seats.map(()=>new window.DogPack.PackInput());stallInput=null;
+  }
+  const tints=['#ffd580','#9ce5ed','#c8eaa2','#f3aebb'];
   const tagFor=(s,i)=>s.name||'P'+(i+1);
   function thumb(canvas,kind,scale,time=0){
     const c=canvas.getContext('2d');c.clearRect(0,0,canvas.width,canvas.height);c.imageSmoothingEnabled=false;
     window.DogArt.draw(c,kind,canvas.width*.5,canvas.height*.93,{scale,face:1,time,pose:'idle'});
   }
   function choose(id){
-    dog=id;if(!story&&!couch)write('dog-fight-3.pack-dog',dog);
+    dog=id;if(!story&&!couch&&!intercept)write('dog-fight-3.pack-dog',dog);
     $('dog-name').textContent=roster[dog].name;$('breed').textContent=roster[dog].breed+' · '+roster[dog].style;
     $('tip').textContent=roster[dog].tip;document.documentElement.style.setProperty('--accent',roster[dog].color);
     for(const b of $('roster').children)b.setAttribute('aria-pressed',String(b.dataset.dog===dog));
     thumb($('hero'),dog,2.05);room.pick(person());
   }
   function stagePreview(){
-    const id=grabs?'viaduct':ledge?'foundry':story?currentAct().stage:couch?$('couch-stage').value:solo?$('solo-stage').value:room.stage;
+    const id=grabs||intercept?'viaduct':ledge?'foundry':story?currentAct().stage:couch?$('couch-stage').value:solo?$('solo-stage').value:room.stage;
     const lobby=room.phase==='lobby',leaders=lobby?ballot(room.seats).leaders:[];
     const preview=stageCatalog[lobby?(leaders.length===1?leaders[0]:null):id];
     const ticket=$('stage-ticket');ticket.hidden=!preview;
@@ -161,13 +173,13 @@
   });
   function showSelect(){
     exercise=null;$('ledge-cue').hidden=true;paused=false;if($('break').open)$('break').close();
-    if($('result').open)$('result').close();world=net=null;ended=false;keys.clear();touch.clear();taps.clear();keys2.clear();taps2.clear();
+    if($('result').open)$('result').close();world=net=null;ended=false;resetInputs();
     $('select').hidden=false;$('arena').hidden=true;$('call').textContent='';
     const lobby=room.phase==='lobby',busy=room.phase==='connecting';
     $('entry').hidden=solo||lobby||busy;$('room').hidden=solo||!lobby;
     $('couch').hidden=!couch;$('ledge-setup').hidden=!practice;$('offline').hidden=!solo||story||couch||practice;$('story').hidden=!story;$('cancel').hidden=!busy;
-    $('choose').hidden=story;$('duel').hidden=solo||lobby||busy;
-    $('room-title').textContent=story?'After the Night Mail':couch?'Choose a seat':ledge?'Foundry ledge scramble':grabs?'Viaduct grab practice':solo?'Exhibition':lobby?'Fight room':'Matchmaking';
+    $('choose').hidden=story||intercept;$('duel').hidden=solo||lobby||busy;
+    $('room-title').textContent=story?'After the Night Mail':couch?'Choose a seat':intercept?'Meet the rush':ledge?'Foundry ledge scramble':grabs?'Viaduct grab practice':solo?'Exhibition':lobby?'Fight room':'Matchmaking';
     $('seats').replaceChildren();
     if(!lobby && ballotDialog.open)ballotDialog.close();
     if(lobby){
@@ -221,7 +233,7 @@
     $('switch-mode').textContent='Online versus';$('switch-mode').href='./pack.html';
     $('rival').value='otis';if(story){$('home').href='./index.html#adventure';$('home').textContent='‹ Story map';}
   }
-  if(practice){
+  if(practice && !intercept){
     $('mode').textContent=grabs?'Training · Lantern Viaduct':'Training · Lowbell Foundry';$('heading').textContent='Choose your dog';
     $('home').href='./index.html#training/practice';$('home').textContent='‹ Find a drill';$('switch-mode').hidden=true;
     const role=$('ledge-role');
@@ -235,10 +247,24 @@
       'Grab the dog beside you. Tap Attack for a pummel, then choose a direction to throw. The far pair starts with you.';
     $('ledge-role').onchange=brief;brief();$('ledge-start').onclick=startDrill;
   }
+  if(intercept){
+    $('mode').textContent='Training · Lantern Viaduct';$('heading').textContent='Noodle’s rope range';$('switch-mode').hidden=true;
+    $('home').href='./index.html#training/practice';$('home').textContent='‹ Find a drill';
+    $('ledge-roof').parentElement.hidden=true;
+    const role=$('ledge-role');
+    role.replaceChildren(new Option('Stop Pip at the knot','tip'),new Option('Jab inside the rope','inside'));
+    const brief=()=>$('ledge-brief').textContent=role.value==='tip'?
+      'Pip will walk toward you. From a standstill, tap Right + Attack to catch him with the knot.':
+      'Pip starts closer. Center your direction and tap Attack to interrupt him with Ankle Tap.';
+    role.onchange=brief;brief();$('ledge-start').onclick=startDrill;
+  }
   function startDrill(){
     const others=Object.keys(roster).filter(id=>id!==dog);
     const rescue=grabs && $('ledge-role').value==='rescue';
-    if(rescue){
+    if(intercept){
+      start([person(),{dog:'pip',name:'CPU'}],'viaduct',581,0,false);
+      exercise=new window.DogPack.RopeIntercept(world,$('ledge-role').value==='inside');
+    }else if(rescue){
       start([person(),{dog:'brisket',name:'Grabber'},{dog:'noodle',name:'Partner'}],'viaduct',581,0,false);
       exercise=new window.DogPack.ViaductRescue(world);
     }else if(grabs){
@@ -252,12 +278,15 @@
       exercise=new window.DogPack.FoundryPractice(world,$('ledge-role').value,Number($('ledge-roof').value));
     }
     $('ledge-cue').textContent=exercise.cue;$('ledge-cue').hidden=false;
-    $('stage-title').textContent=rescue?'Viaduct rescue':grabs?'Viaduct double grab':window.DogPack.ledgePracticeRoles[exercise.role].title;
+    $('stage-title').textContent=intercept?'Meet the rush':rescue?'Viaduct rescue':grabs?'Viaduct double grab':window.DogPack.ledgePracticeRoles[exercise.role].title;
   }
   function endDrill(outcome){
     ended=true;
     $('result-stage').textContent=$('stage-title').textContent;
-    if(exercise instanceof window.DogPack.ViaductRescue){
+    if(intercept){
+      const [title,note]=exercise.feedback(outcome);
+      $('winner').textContent=title;$('outcome').textContent=note;
+    }else if(exercise instanceof window.DogPack.ViaductRescue){
       $('winner').textContent=outcome==='clear'?'Partner freed':outcome==='thrown'?'Throw got through':'Grip broken';
       $('outcome').textContent=outcome==='clear'?'You interrupted Brisket in '+(exercise.frames/60).toFixed(2)+' seconds.':
         'Close in from behind Brisket and tap Attack as you reach him.';
@@ -275,6 +304,10 @@
         'After the bump, use your air jump to cross the gap.':exercise.caught?'Try a ledge jump or roll past the guard.':'Steer toward the marked lip as you fall.';
     }
     $('again').disabled=false;$('again').textContent='Change drill';$('rematch').hidden=false;$('rematch').textContent='Try again';
+    if(intercept && outcome==='clear'){
+      $('ledge-role').value=exercise.inside?'tip':'inside';$('ledge-role').onchange();
+      $('rematch').textContent=exercise.inside?'Try full reach':'Try close range';
+    }
     $('result').showModal();$('rematch').focus();
   }
   if(couch){
@@ -319,7 +352,7 @@
     world=net?net.world:new PackBattle(seats,stage,seed,couch?Number($('couch-stocks').value):practice?1:3);intro=network?0:72;ended=false;debt=0;last=performance.now();
     $('stock-report').hidden=true;reportUntil=0;$('standings').hidden=true;
     flashes.length=0;(net?net.known:world).emit=impact;
-    keys.clear();touch.clear();taps.clear();keys2.clear();taps2.clear();$('select').hidden=true;$('arena').hidden=false;
+    resetInputs();$('select').hidden=true;$('arena').hidden=false;
     menuHeld=new Set(readPads().filter(p=>p.buttons[9]?.pressed).map(p=>p.index));
     $('couch-pause').hidden=!couch;paused=false;
     $('touch').hidden=(couch&&!seats.some(s=>s.source==='keys0'))||!matchMedia('(pointer:coarse)').matches;
@@ -364,7 +397,7 @@
   $('rematch').onclick=()=>{$('result').close();if(practice)startDrill();else if(story)storyRound();else if(couch)launchCouch();};
   function pause(){
     if(!couch||!world||ended)return;
-    paused=true;debt=0;keys.clear();keys2.clear();taps.clear();taps2.clear();touch.clear();
+    paused=true;debt=0;resetInputs();
     if(!$('break').open)$('break').showModal();
     const lost=table.missing(seats,readPads());
     $('break-title').textContent=lost?'Controller disconnected':'Paused';
@@ -384,27 +417,17 @@
     if(paused)return;
     for(const [i,map] of keyMaps.entries()){
       if(!map[e.code] || (couch?!seats.some(s=>s.source==='keys'+i):i!==0))continue;
-      e.preventDefault();const held=i?keys2:keys,edge=i?taps2:taps;
-      if(!held.has(map[e.code]))edge.add(map[e.code]);held.add(map[e.code]);
+      e.preventDefault();keyboards[i].press(map[e.code]);
     }
   });
-  addEventListener('keyup',e=>{keyMaps.forEach((map,i)=>(i?keys2:keys).delete(map[e.code]));});
-  addEventListener('blur',()=>{keys.clear();touch.clear();taps.clear();keys2.clear();taps2.clear();});
+  addEventListener('keyup',e=>{keyMaps.forEach((map,i)=>keyboards[i].held.delete(map[e.code]));});
+  addEventListener('blur',()=>{resetInputs();});
   for(const b of document.querySelectorAll('[data-key]')){
-    b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);touch.add(b.dataset.key);taps.add(b.dataset.key);};
-    b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>touch.delete(b.dataset.key);
+    b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keyboards[0].press(b.dataset.key,true);};
+    b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keyboards[0].touch.delete(b.dataset.key);
   }
-  const noKeys=new Set();
-  function input(pad,index=0,keyboard=true){
-    const held=keyboard?(index?keys2:keys):noKeys,edge=keyboard?(index?taps2:taps):noKeys;
-    const pressed=a=>held.has(a)||(keyboard&&!index&&touch.has(a))||!!pad?.buttons[layout.pad[index][a]]?.pressed;
-    const axis=(neg,pos,axis)=>pressed(neg)?-1:pressed(pos)?1:Math.abs(pad?.axes[axis]||0)>.17?pad.axes[axis]:0;
-    const x=axis('left','right',0)||(+!!pad?.buttons[15]?.pressed)-(+!!pad?.buttons[14]?.pressed);
-    const y=axis('up','down',1)||(+!!pad?.buttons[13]?.pressed)-(+!!pad?.buttons[12]?.pressed);
-    const ax=axis('aimLeft','aimRight',2),ay=axis('aimUp','aimDown',3);
-    const state={x:pressed('walk')?x*.45:x,y,grabX:x,airDodgeX:x,airDodgeY:y,smashX:ax||x,smashY:ay||y,aimStick:!!(ax||ay),tapped:{}};
-    for(const a of ['jump','attack','special','smash','grab','shield']){state[a]=pressed(a);state.tapped[a]=edge.has(a);}
-    state.shortHop=pressed('hop');if(state.shortHop)state.jump=true;state.shield||=pressed('shieldAlt');return state;
+  function input(pad,index=0,keyboard=true,slot=mine){
+    return inputsBySeat[slot].read(world.dogs[slot],pad,keyboard?keyboards[index]:null,layout.pad[index],preferences[index]);
   }
   let padMask=0,stick=0;
   function menuPad(p){
@@ -438,19 +461,29 @@
     debt=Math.min(.09,debt+Math.max(0,now-last)/1000);last=now;
     while(debt>=1/60&&!ended){debt-=1/60;
       if(intro>0){if(!--intro)$('call').textContent='';continue;}
-      if(net){if(net.tick(input(pad)))taps.clear();}
+      if(net){
+        const local=input(pad);
+        if(net.head-net.confirmed>=8)net.confirm();
+        stallInput??=new window.FightControls.OpeningInput();
+        if(net.head-net.confirmed>=8)stallInput.sample(local,true);
+        else{
+          net.tick(stallInput.take(local));
+          stallInput.sample(local,false);
+        }
+        keyboards[0].consume();
+      }
       else if(exercise){
-        const result=exercise.step(world,input(pad));taps.clear();
+        const result=exercise.step(world,input(pad));keyboards[0].consume();
         if($('ledge-cue').textContent!==exercise.cue)$('ledge-cue').textContent=exercise.cue;
         if(result){endDrill(result);break;}
       }else if(couch){
         const inputs=seats.map((s,i)=>{
           if(s.source==='cpu')return world.cpuSeat(i);
-          if(s.source.startsWith('keys'))return input(null,Number(s.source.slice(-1)));
-          return input(pads.find(p=>'pad'+p.index===s.source),s.slot===1?1:0,false);
+          if(s.source.startsWith('keys'))return input(null,Number(s.source.slice(-1)),true,i);
+          return input(pads.find(p=>'pad'+p.index===s.source),s.slot===1?1:0,false,i);
         });
-        world.frame(inputs);taps.clear();taps2.clear();
-      }else{world.frame([input(pad),...seats.slice(1).map((_,i)=>world.cpuSeat(i+1))]);taps.clear();}
+        world.frame(inputs);for(const keyboard of keyboards)keyboard.consume();
+      }else{world.frame([input(pad),...seats.slice(1).map((_,i)=>world.cpuSeat(i+1))]);keyboards[0].consume();}
       const end=net?net.known.end:world.end;if(end!==null)finish(end);else if(story&&world.dogs[0].absent)finish(-1,true);
     }
     if(reportUntil && now>reportUntil){$('stock-report').hidden=true;reportUntil=0;}

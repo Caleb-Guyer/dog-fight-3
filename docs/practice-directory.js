@@ -6,6 +6,7 @@
       ['Movement','Footwork','footwork', footworkPatterns],
       ['Movement','Wavedash','wave',['back','platform']],
       ['Movement','Platforms','platform',['below','top','hold','ferry','shield-drop','layers']],
+      ['Attack','Ground spacing','poke',['intercept']],
       ['Attack','Combo practice','combo',['example','confirm','throwChase','late','compare','record','defend','mix','tapes','flurry','escapeFlurry','pairs']],
       ['Attack','Aerial spacing','spacing',['approach','retreat','landing','airPower','fastfall','sweet','cancel','footstool','footstoolTech','reverse','wavebounce']],
       ['Attack','Knockdowns','launch',['lock','bait','read','floor-spike','edge-spike']],
@@ -23,6 +24,7 @@
       ['Movement','Free practice','',['reset-training','partner-training']],
     ];
     const practiceAliases = {
+      'poke-intercept':'Noodle Knot Poke Ankle Tap grounded spacing attack rush jab tilt',
       'combo-pairs':'multiplayer four dogs pummel throw grabs pairs',
       'trump-foundry':'group multiplayer crowded ledge recovery bump three dogs furnace',
       'edge-crossing':'furnace roofs gap anti-air aerial landing',
@@ -56,7 +58,7 @@
       'wall-ceiling':'ceiling tech under stage recovery Noodle Pip',
       'wall-spring':'late delayed wall tech jump brace stage spike saved recovery',
     };
-    const practiceTitles = {'edge-crossing':'Guard the crossing','combo-pairs':'Viaduct double grab','trump-foundry':'Foundry ledge scramble','roll-scout':'Teach the guard your ledge roll','reset-training':'Free training', 'shield-drop':'Punish Brisket’s Belly Drop',
+    const practiceTitles = {'poke-intercept':'Meet Pip’s rush','edge-crossing':'Guard the crossing','combo-pairs':'Viaduct double grab','trump-foundry':'Foundry ledge scramble','roll-scout':'Teach the guard your ledge roll','reset-training':'Free training', 'shield-drop':'Punish Brisket’s Belly Drop',
       'shield-strike':'Parry or roll through a strike', 'shield-grab':'Dodge an incoming grab', 'wall-impact':'Tech a heavy impact'};
     function searchWords(value) {
       return value.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -153,6 +155,7 @@
     results.onclick = e => {
       const button = e.target.closest('button');
       if (!button) return;
+      if (button.dataset.exercise==='poke-intercept') { location.href='./pack.html?intercept';return; }
       if (button.dataset.exercise==='combo-pairs') { location.href='./pack.html?grabs';return; }
       if (button.dataset.exercise==='edge-crossing') { location.href='./pack.html?ledge=crossing';return; }
       if (button.dataset.exercise==='trump-foundry') { location.href='./pack.html?ledge';return; }
