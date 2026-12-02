@@ -112,9 +112,9 @@
     if(!playing.length && !ready.length && c?.w===w && c.h===h){c.now=now;return c;}
     // Only give up the shot when an airborne fighter is still in hitstun and about to cross a blast line.
     // A fighter who can steer back, and the final two fighters, stay in frame.
+    const bounds=world.blastBounds();
     let action=playing;
     if(playing.length>=3){
-      const bounds=world.blastBounds();
       const contest=playing.filter(f=>{
         if(f.ground>=0 || !f.tumble || f.tumble.pending || f.stun<=0)return true;
         const horizon=Math.min(.24,f.stun);
@@ -127,8 +127,9 @@
     }
     const tracked=action.length?action:ready.length?ready:live;
     const floor=world.terrain.filter(p=>!p.thin),left=Math.min(...floor.map(p=>p.x1)),right=Math.max(...floor.map(p=>p.x2));
-    const xs=tracked.map(f=>clamp(f.x,left-225,right+225));
-    const heads=tracked.map(f=>clamp(f.y-f.stats.height-33,-150,635)),feet=tracked.map(f=>clamp(f.y,-95,740));
+    const xs=tracked.map(f=>clamp(f.x,bounds.left,bounds.right));
+    const feet=tracked.map(f=>clamp(f.y,bounds.top,bounds.bottom));
+    const heads=tracked.map((f,i)=>feet[i]-f.stats.height-33);
     // Compose around the landing. A short hop stays within the shot already reserved above the deck.
     let lead=0;
     if(playing.length && floor.length){
