@@ -110,14 +110,15 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.locator('#rematch').click();await p.waitForFunction(()=>fight.dogs.every(f=>f.stocks===1));
     assert(await p.locator('#standings').isHidden());assert.equal(await p.locator('#stage-title').innerText(),drawn);
     await p.waitForFunction(()=>fight.matchFrames>2);
-    await p.evaluate(()=>{window.firstSeats=JSON.stringify(fight.seats);fight.knockouts(fight.dogs.slice(0,3));});
+    await p.evaluate(()=>{window.previousFight=fight;window.firstSeats=structuredClone(fight.seats);fight.knockouts(fight.dogs.slice(0,3));});
     await p.locator('#result[open]').waitFor();await p.evaluate(()=>pads.forEach(pad=>pad.axes.fill(0)));
     await p.locator('#next-stage').click();await pulse(1,1);
     await p.locator('#stage-ballot').waitFor({state:'hidden'});assert(await p.locator('#next-stage').evaluate(el=>el===document.activeElement));
     await pulse(1,0);await p.locator('#stage-ballot[open]').waitFor();assert.equal(await p.locator('#ballot-title').innerText(),'Next stage');
-    await p.locator('[data-vote=random]').click();await p.waitForFunction(()=>fight.matchFrames>2 && document.querySelector('#result').open===false);
+    await p.locator('[data-vote=random]').click();await p.waitForFunction(()=>fight!==previousFight && fight.matchFrames>2);
     assert.notEqual(await p.locator('#stage-title').innerText(),drawn);
-    assert(await p.evaluate(()=>firstSeats===JSON.stringify(fight.seats) && fight.dogs.every(f=>f.stocks===1)));
+    assert.deepEqual(await p.evaluate(()=>fight.seats),await p.evaluate(()=>firstSeats));
+    assert.deepEqual(await p.evaluate(()=>fight.dogs.map(f=>f.stocks)),[1,1,1,1]);
 
     await p.locator('#couch-pause').click();await p.locator('#back-select').click();await selectSlot(3);
     await p.locator('#couch-source').selectOption('cpu');await p.locator('#couch-stocks').selectOption('3');await p.locator('#couch-start').click();await p.locator('[data-vote=foundry]').click();
