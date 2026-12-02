@@ -91,6 +91,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     assert(['Lantern Viaduct','Lowbell Foundry','Signal Crossing'].includes(drawn));
     assert.deepEqual(await p.evaluate(()=>fight.dogs.map(f=>[f.skin,f.stocks])),[['fern',1],['otis',1],['noodle',1],['clover',1]]);
     await p.setViewportSize({width:390,height:844});
+    await p.waitForFunction(()=>fight.matchFrames>=24 && !document.querySelector('#call').textContent);
     await p.evaluate(()=>{
       const world=fight,view=DogFightView.recoveryInset,draw=view.draw,frame=world.frame;
       const [fern,otis]=world.dogs;
