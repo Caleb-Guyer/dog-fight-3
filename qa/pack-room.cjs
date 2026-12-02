@@ -1371,3 +1371,94 @@ test('each dog can land on the cage and escape either guard, and taking the cove
     else if(choice==='guard')assert(['caught','covered'].includes(result),result);else assert.equal(result,'timeout');
   }
 });
+
+test('stock clocks rank every seat at the buzzer, settle the last frame first and honor the untimed rule',()=>{
+  for(const stage of Object.keys(stages))for(const count of [2,3,4]){
+    const cast=seats.slice(0,count),w=new PackBattle(cast,stage,115,3,0,3);
+    assert.equal(w.clockFrames,10800);const leader=w.dogs.at(-1);
+    w.dogs.forEach(f=>f.stocks=f===leader?3:1);
+    w.clockFrames=301;const beats=[];w.emit=(name,e)=>{if(name==='clockBeat')beats.push(e.seconds);};
+    for(let i=0;i<301;i++)w.frame(cast.map(()=>empty));
+    assert.deepEqual(beats,[5,4,3,2,1]);assert.equal(w.end,leader.index);assert.equal(w.endReason,'time');
+    assert.deepEqual(w.standings().map(r=>r.place),[1,...Array(count-1).fill(2)]);
+  }
+  const w=new PackBattle(seats,'viaduct',114,2,0,5),f=w.dogs[3];w.clockFrames=1;
+  w.dogs[0].stocks=3;f.stocks=3;Object.assign(f,{ground:-1,x:w.blastBounds().right+80});
+  w.frame(seats.map(()=>empty));assert.equal(f.stocks,2);assert.equal(w.end,0);assert.equal(w.suddenDeath,null);
+  const off=new PackBattle(seats,'signal',8,1,0,0);off.frame(seats.map(()=>empty));assert.equal(off.clockFrames,null);
+  off.knockouts(off.dogs);assert.equal(off.end,-1);
+});
+test('only tied leaders restart at 300 percent and keep regulation placings while the lines close in',()=>{
+  for(const stage of Object.keys(stages)){
+    const w=new PackBattle(seats,stage,11,3,0,7),[,second,third,fourth]=w.dogs;
+    w.dogs[0].stocks=1;w.knockouts([w.dogs[0]]);second.stocks=2;third.stocks=fourth.stocks=3;
+    w.clockFrames=1;w.frame(seats.map(()=>empty));
+    assert.deepEqual(w.dogs.map(f=>f.absent),[true,true,false,false]);
+    assert(w.dogs.slice(2).every(f=>f.damage===300 && f.stocks===1));
+    assert(third.x<fourth.x && third.face===1 && fourth.face===-1);
+    assert.equal(w.stockLosses.length,1);assert.equal(w.suddenDeath.cause,'time');
+    const initial=w.blastBounds();const inputs=seats.map((_,i)=>({...empty,x:i%2?1:-1}));
+    w.frame(inputs);assert.deepEqual(w.dogs.map(f=>f.prev.x),[-1,1,-1,1]);
+    for(let i=0;i<90;i++)w.frame(seats.map(()=>empty));
+    w.suddenDeath.frames=1400;const close=w.blastBounds();
+    assert(close.left>initial.left && close.right<initial.right && close.bottom<initial.bottom && close.top>initial.top);
+    w.creditContact(fourth,third);w.knockouts([fourth]);assert.equal(w.end,2);assert.equal(w.endReason,'sudden');
+    assert.deepEqual(w.standings().map(r=>[r.seat,r.place,r.kos]),[[2,1,1],[3,2,0],[1,3,0],[0,4,0]]);
+  }
+});
+test('team timeouts use total stocks and a simultaneous final KO replays only the fighters still in contention',()=>{
+  const w=new PackBattle(seats,'foundry',91,3,2,3);
+  [1,3,1,1].forEach((n,i)=>w.dogs[i].stocks=n);w.clockFrames=1;w.frame(seats.map(()=>empty));
+  assert.equal(w.team(w.dogs[w.end]),'Blue');assert.equal(w.endReason,'time');
+  const tied=new PackBattle(seats,'signal',13,1,2,3);
+  tied.knockouts([tied.dogs[0]]);tied.dogs[2].stocks=2;tied.clockFrames=1;tied.frame(seats.map(()=>empty));
+  assert.deepEqual(tied.dogs.map(f=>f.stocks),[0,1,1,1]);assert.equal(tied.suddenDeath.round,1);
+  tied.knockouts([tied.dogs[1]]);tied.knockouts([tied.dogs[2],tied.dogs[3]]);
+  assert.equal(tied.end,null);assert.equal(tied.suddenDeath.round,2);
+  assert.deepEqual(tied.dogs.map(f=>f.stocks),[0,0,1,1]);tied.knockouts([tied.dogs[2]]);assert.equal(tied.end,3);
+  assert.deepEqual(tied.standings().map(r=>[r.seat,r.place]),[[1,1],[3,1],[0,2],[2,2]]);
+});
+test('late stock sharing at the buzzer corrects the Sudden Death roster on four rollback peers',()=>{
+  const opening=6,reference=new PackBattle(seats,'viaduct',88,3,2,5),mail=[];
+  const clients=seats.map((_,i)=>new PackRollback(seats,'viaduct',88,i,(n,v)=>{
+    for(let j=0;j<4;j++)if(i!==j)mail.push({at:n+1+(i+j)%5,j,i,n,v});
+  },opening,true,2,5));
+  for(const w of [reference,...clients.flatMap(c=>[c.known,c.world])]){
+    w.dogs[0].stocks=1;w.knockouts([w.dogs[0]]);w.dogs[2].stocks=2;w.dogs[1].stocks=w.dogs[3].stocks=1;w.clockFrames=3;
+  }
+  const deliver=m=>assert(clients[m.j].receive(m.i,m.n,m.v));
+  let wrongPrediction=false;
+  for(let n=0;n<122;n++){
+    // The opening bell waits for all peers before advancing the simulation.
+    const held=n===opening+2;
+    const inputs=seats.map((_,i)=>({...empty,attack:i===0 && held,special:i===0 && held}));
+    const send=mail.filter(m=>m.at===n);send.forEach(deliver);
+    if(n>=opening)reference.frame(inputs.map(v=>DogOnline.unpack(DogOnline.pack(v,true))));
+    clients.forEach((c,i)=>assert(c.tick(inputs[i])));
+    if(n===opening-1){
+      for(const packet of mail.filter(m=>m.n<opening && m.at>=opening)){packet.at=-1;deliver(packet);}
+      clients.forEach(c=>{c.confirm();assert.equal(c.known.clockFrames,3);});
+    }
+    for(const c of clients)if(c.world.suddenDeath && c.world.dogs[0].absent){
+      wrongPrediction=true;assert.equal(c.displayWorld,c.known);
+    }
+  }
+  mail.filter(m=>m.at>=122).forEach(deliver);assert(wrongPrediction);
+  assert(reference.suddenDeath && reference.dogs.every(f=>!f.absent && f.stocks===1));
+  for(const c of clients){c.confirm();assert.equal(c.confirmed,122);for(const w of [c.known,c.world]){
+    assert.deepEqual(w.dogs,reference.dogs);assert.deepEqual(w.suddenDeath,reference.suddenDeath);assert.deepEqual(w.stockLosses,reference.stockLosses);
+  }}
+});
+test('a room clock change clears stale ready votes for two through four seats and negotiates an older client',t=>{
+  t.mock.timers.enable({apis:['setTimeout','Date']});
+  for(const count of [2,3,4]){
+    const sent=[],r=new PackRoom({status(){},lobby(){},start(){}},seats[0]);
+    r.host=true;r.phase='lobby';r.seats=structuredClone(seats.slice(0,count));
+    for(let i=1;i<count;i++)r.peers.set(i,{open:true,teamStock:true,stockClock:true,scorecardStages:true,crowdHits:true,send:m=>sent.push(m)});
+    r.publish();assert(r.canClock);r.ready();const stale=r.teamRevision;
+    r.setMinutes(3);assert.equal(r.deadline,0);assert(r.seats.every(s=>!s.ready));r.message(1,['ready',true,stale]);assert(!r.seats[1].ready);
+    for(let i=0;i<count;i++)r.message(i,['ready',true,r.teamRevision]);assert.equal(sent.findLast(m=>m[0]==='start')[7],3);
+    r.back();r.peers.get(1).stockClock=false;r.publish();assert(!r.canClock);assert.equal(sent.at(-1)[8],null);
+    r.setMinutes(5);assert.equal(r.minutes,3);r.peers.get(1).stockClock=true;r.publish();assert(r.canClock);assert.equal(sent.at(-1)[8],3);
+  }
+});

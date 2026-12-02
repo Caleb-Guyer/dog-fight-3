@@ -5853,7 +5853,9 @@
       if (this.suddenDeath?.intro > 0) {
         this.suddenDeath.intro = Math.max(0, this.suddenDeath.intro - frames);
         this.dogs[0].prev = { ...input1 };
-        if (this.mode === 'local') this.dogs[1].prev = { ...input2 };
+        if (Array.isArray(input2)) {
+          for (let i=1;i<this.dogs.length;i++) this.dogs[i].prev = { ...(input2[i-1] || idleInput) };
+        } else if (this.mode === 'local') this.dogs[1].prev = { ...input2 };
         return;
       }
       const holdingFinish = this.finalHitHold > 0;
@@ -5863,11 +5865,14 @@
       if (this.clockFrames === null || holdingFinish) return;
       const before = this.clockFrames;
       this.clockFrames = Math.max(0, before - frames);
-      if (this.clockFrames <= 300 && this.clockFrames > 0 && this.matchCard && this.end === null) {
+      if (this.clockFrames <= 300 && this.clockFrames > 0 && this.end === null) {
         const seconds = Math.ceil(this.clockFrames / 60);
         if (before > seconds * 60) this.emit('clockBeat', {seconds});
       }
       if (this.clockFrames > 1e-8 || this.end !== null) return;
+      this.finishOnTime();
+    }
+    finishOnTime() {
       const [first,second] = this.matchCard?.points || this.dogs.map(f=>f.stocks);
       if (first === second) this.startSuddenDeath('time');
       else this.finishMatch(first > second ? 0 : 1, 'time');

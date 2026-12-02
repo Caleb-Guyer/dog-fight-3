@@ -36,7 +36,8 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
       if(this.count===4 && this.world.teamPartner && !this.teamFixture){
         this.teamFixture=true;
         for(const w of [this.world,this.known]){
-          const [f,blue,,other]=w.dogs;f.stocks=blue.stocks=other.stocks=1;
+          const [f,blue,ally,other]=w.dogs;f.stocks=blue.stocks=other.stocks=1;
+          if(window.clockRunback){ally.stocks=2;w.clockFrames=65;}
           Object.assign(f,{ground:-1,x:w.blastBounds().right+40,y:365});
         }
       }
@@ -93,6 +94,10 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     await pages[3].locator('#join').click();await host.waitForFunction(()=>document.querySelectorAll('#seats li').length===4);
     const format=host.locator('#room-format');
     await format.selectOption('2');
+    const clock=host.locator('#room-clock');assert.equal(await clock.inputValue(),'7');
+    await clock.selectOption('3');
+    await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelector('#room-clock').value==='3')));
+    assert(await pages[3].locator('#room-clock').isDisabled());
     await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelector('#room-format').value==='2' &&
       document.querySelectorAll('#seats li')[2].innerText.includes('Red'))));
     assert(await pages[1].locator('#room-format').isDisabled());
@@ -114,7 +119,19 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
         document.querySelector('#winner').textContent==='Red team wins',null,{timeout:45000})));
     }finally{for(const p of [pages[1],pages[3]])await p.keyboard.up(teamKeys.right);}
     for(const p of pages)assert.deepEqual(await p.locator('#standings tbody td:first-child').allTextContents(),['Red','Red','Blue','Blue']);
-    await host.locator('#again').click();await format.selectOption('0');
+    for(const p of pages)await p.evaluate(()=>{window.clockRunback=true;});
+    for(const p of pages)await p.locator('#rematch:enabled').click();
+    await Promise.all(pages.map(p=>p.waitForFunction(()=>window.matchSample?.known.suddenDeath && document.querySelector('#match-clock').textContent==='Sudden Death')));
+    for(const p of pages)assert.deepEqual(await p.evaluate(()=>matchSample.known.dogs.filter(f=>!f.absent).map(f=>[f.index,f.stocks,f.damage])),[[1,1,300],[2,1,300],[3,1,300]]);
+    await pages[3].screenshot({path:'pack-room-tiebreak-phone.png'});
+    await host.waitForFunction(()=>matchSample.known.suddenDeath.frames>=18);
+    for(const p of [pages[1],pages[3]])await p.keyboard.down(teamKeys.right);
+    try{await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelector('#result').open &&
+      document.querySelector('#winner').textContent==='Red team wins' && matchSample.known.endReason==='sudden',null,{timeout:45000})));}
+    finally{for(const p of [pages[1],pages[3]])await p.keyboard.up(teamKeys.right);}
+    for(const p of pages)await p.evaluate(()=>{window.clockRunback=false;});
+    await host.locator('#again').click();await format.selectOption('0');await clock.selectOption('0');
+    await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelector('#room-clock').value==='0')));
     await Promise.all(pages.map(p=>p.waitForFunction(()=>!document.querySelector('#room-format-row').hidden && document.querySelector('#room-format').value==='0')));
     for(const p of pages)await p.evaluate(()=>{window.matchSample=null;});
     for(const [i,p] of pages.entries()){
@@ -140,7 +157,7 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     for(const p of pages.slice(1))await p.locator('#ready').click();
     assert(await host.locator('#arena').isHidden());await host.locator('#ready').click();
     for(const p of pages){await p.waitForFunction(()=>window.matchSample?.known.matchFrames>15);
-      assert.equal(await p.locator('#hud div').count(),4);assert.equal(await p.evaluate(()=>matchSample.known.layout.id),'signal');}
+      assert(await p.locator('#match-clock').isHidden());assert.equal(await p.locator('#hud div').count(),4);assert.equal(await p.evaluate(()=>matchSample.known.layout.id),'signal');}
     const keys=await host.evaluate(()=>FightControls.load(null).keyboard[0]);
     await Promise.all([host,pages[2]].map(p=>p.keyboard.press(keys.grab)));
     await host.waitForFunction(()=>matchSample.known.dogs[0].grip?.target===1 && matchSample.known.dogs[2].grip?.target===3);

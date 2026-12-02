@@ -131,7 +131,11 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 .team-format[hidden]{display:none}
 #room-format-row{margin:4px 0;font-size:.84rem}
 #room-format:disabled{opacity:1;color:inherit}
-.couch-rules{grid-template-columns:minmax(0,1fr) 4.5rem}
+.couch-rules{grid-template-columns:repeat(2,minmax(0,1fr))}
+.couch-rules .team-format{grid-column:1/-1}
+#room-clock-row{font-size:.84rem}
+#match-clock{display:inline-block;vertical-align:middle;padding:2px 6px;background:#242333;color:var(--paper);font:bold clamp(13px,1.6vw,19px)/1.2 ui-monospace,monospace;white-space:nowrap}
+#match-clock.last-seconds{color:#ffc28d}
 .couch-rules #couch-start{grid-column:1/-1}
 #standings td[data-team=Red]{color:#813821}
 #standings td[data-team=Blue]{color:#28566a}

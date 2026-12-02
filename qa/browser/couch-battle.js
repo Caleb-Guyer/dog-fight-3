@@ -145,6 +145,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
 
     await p.locator('#couch-pause').click();await p.locator('#back-select').click();
     await p.locator('#couch-format').selectOption('2');await p.locator('#couch-stocks').selectOption('3');
+    assert.equal(await p.locator('#couch-clock').inputValue(),'7');await p.locator('#couch-clock').selectOption('5');
     assert.match(await p.locator('#couch-slots [data-slot="2"]').innerText(),/P3 · Red/);
     for(const width of [320,390]){
       await p.setViewportSize({width,height:844});
@@ -168,6 +169,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.screenshot({path:'pack-team-select-phone.png',fullPage:true});
     await p.locator('#couch-start').click();assert.match(await p.locator('#ballot-rule').textContent(),/borrow/);
     await p.locator('[data-vote=viaduct]').click();await p.waitForFunction(()=>fight.teamPartner===2 && fight.matchFrames>2);
+    assert.equal(await p.locator('#match-clock').textContent(),'5:00');
     await p.evaluate(()=>{fight.dogs[0].stocks=1;fight.knockouts([fight.dogs[0]]);});
     await p.waitForFunction(()=>fight.dogs[0].shareArmed && document.querySelector('#hud .return-cue').textContent==='Attack + Special');
     await p.keyboard.down(layout[0].attack);await p.keyboard.down(layout[0].special);
@@ -182,7 +184,13 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.screenshot({path:'pack-team-score.png'});await p.setViewportSize({width:1280,height:720});
     await p.locator('#next-stage').click();await p.locator('[data-vote=signal]').click();
     await p.waitForFunction(()=>fight.layout?.id==='signal' && fight.teamPartner===2 && fight.dogs.every(f=>f.stocks===3) && fight.matchFrames>2);
-    await p.locator('#couch-pause').click();await p.locator('#back-select').click();await selectSlot(3);
+    await p.locator('#couch-pause').click();
+    const pausedClock=await p.evaluate(()=>fight.clockFrames);await p.waitForTimeout(180);assert.equal(await p.evaluate(()=>fight.clockFrames),pausedClock);
+    await p.locator('#resume').click();
+    await p.evaluate(()=>{[1,3,1,1].forEach((s,i)=>fight.dogs[i].stocks=s);fight.clockFrames=2;});
+    await p.locator('#result[open]').waitFor();assert.equal(await p.locator('#winner').textContent(),'Blue team wins');
+    assert.match(await p.locator('#outcome').textContent(),/Time expired · 4 stocks to 2/);
+    await p.locator('#again').click();await selectSlot(3);
     await p.locator('#couch-format').selectOption('0');
     await p.locator('#couch-source').selectOption('cpu');await p.locator('#couch-stocks').selectOption('3');await p.locator('#couch-start').click();await p.locator('[data-vote=foundry]').click();
     await p.waitForFunction(()=>fight.seats[3].source==='cpu'&&fight.matchFrames>10);
@@ -192,6 +200,15 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.keyboard.press(layout[1].jump);await p.waitForFunction(()=>document.querySelectorAll('#hud .return-cue')[1].textContent==='Protected');
     assert(await p.evaluate(()=>!!fight.dogs[0].stockLift));
     await p.keyboard.press(layout[0].down);await p.waitForFunction(()=>document.querySelector('#hud .return-cue').textContent==='Protected');
+    await p.evaluate(()=>{[1,3,1,3].forEach((s,i)=>fight.dogs[i].stocks=s);fight.clockFrames=2;});
+    await p.waitForFunction(()=>document.querySelector('#call').textContent==='Sudden Death');
+    assert.deepEqual(await p.evaluate(()=>fight.dogs.filter(f=>!f.absent).map(f=>[f.index,f.damage])),[[1,300],[3,300]]);
+    await p.setViewportSize({width:390,height:844});await p.screenshot({path:'pack-clock-tiebreak.png'});
+    await p.waitForFunction(()=>fight.suddenDeath.frames>24);
+    await p.evaluate(()=>Object.assign(fight.dogs[3],{x:fight.blastBounds().right+100,ground:-1}));
+    await p.locator('#result[open]').waitFor();assert.match(await p.locator('#outcome').textContent(),/Sudden Death/);
+    assert.deepEqual(await p.locator('#standings tbody td:first-child').allTextContents(),['1','2','T3','T3']);
+    await p.setViewportSize({width:1280,height:720});
     await p.evaluate(()=>localStorage.setItem('dog-fight-3.lantern-shift.v1','2'));
     await p.goto(root+'pack.html?story');
     await p.locator('#take-call').waitFor();

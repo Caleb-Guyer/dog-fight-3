@@ -33,11 +33,13 @@
     return stages.signal.terrain.map((p,i)=>i===1 || i===2?{...p,y:p.y+(i===1?shift:-shift)}:p);
   }
   const teamColors={Red:'#ffa78b',Blue:'#95dbea'};
+  const stockMinutes=[0,3,5,7];
+  const validMinutes=value=>stockMinutes.includes(value);
   const validPartner=n=>Number.isInteger(n) && n>=0 && n<=3;
   const teamFor=(partner,index)=>partner?(index===0 || index===partner?'Red':'Blue'):null;
   const cleanName = value => typeof value==='string' ? value.normalize('NFKC').replace(/[^\p{L}\p{N} ._-]/gu,'').trim().replace(/\s+/g,' ').slice(0,16) : '';
   class PackBattle extends Battle {
-    constructor(seats,stage,seed,stocks=3,partner=0){
+    constructor(seats,stage,seed,stocks=3,partner=0,minutes=0){
       if(!stageIdsForPlayers(seats.length).includes(stage))throw new RangeError('Stage unavailable for this player count');
       const layout=stage==='signal'?{...stages.signal,terrain:signalTerrain(0)}:stages[stage];
       super({p1:roster[seats[0].dog].base,p2:roster[seats[1].dog].base,mode:'local',stage:layout?'nightmail':stage,layout,
@@ -48,15 +50,23 @@
       this.heldSeats=0;
       this.matchCard=null;
       this.stockLosses=[];
-      this.clockFrames=null;
+      this.minutes=validMinutes(minutes)?minutes:0;
+      this.clockFrames=this.minutes?this.minutes*3600:null;
+      this.timePlaces=null;
       this.dogs=seats.map((s,i)=>newFighter(roster[s.dog].base,i));
       this.dogs.forEach(f=>{f.stocks=stocks;this.spawn(f,false);});
-      if(this.teamPartner){
-        const marks=[...this.layout.spawns].sort((a,b)=>a.x-b.x);
-        const bySide=[...this.dogs].sort((a,b)=>Number(this.team(a)==='Blue')-Number(this.team(b)==='Blue'));
-        bySide.forEach((f,i)=>{const mark=marks[i];f.x=mark.x;f.ground=mark.ground;f.y=this.terrain[f.ground].y;f.face=i<2?1:-1;});
-      }
+      if(this.teamPartner)this.lineUp(this.dogs);
       this.brains=this.dogs.map(()=>structuredClone(this.bot));
+    }
+    lineUp(contenders){
+      if(!this.layout)return;
+      const all=[...this.layout.spawns].sort((a,b)=>a.x-b.x);
+      const marks=contenders.length===2?all.slice(1,3):contenders.length===3?[all[0],all[1],all[3]]:all;
+      const bySide=[...contenders].sort((a,b)=>Number(this.team(a)==='Blue')-Number(this.team(b)==='Blue'));
+      bySide.forEach((f,i)=>{
+        const mark=marks[i];f.x=mark.x;f.ground=mark.ground;f.y=this.terrain[f.ground].y;
+        f.face=this.teamPartner?(this.team(f)==='Red'?1:-1):(f.x<this.stageWidth/2?1:-1);
+      });
     }
     spawn(f,ko,lane=f.index){
       super.spawn(f,ko,undefined,lane);
@@ -217,11 +227,43 @@
         else rows[loss.by].kos++;
         if(loss.place)rows[loss.seat].place=loss.place;
       }
+      for(const row of rows)if(this.timePlaces?.[row.seat]>1)row.place=this.timePlaces[row.seat];
       if(this.teamPartner && this.end!==null){
         const winner=this.end>=0?this.team(this.dogs[this.end]):null;
         for(const row of rows)row.place=!winner || this.team(this.dogs[row.seat])===winner?1:2;
       }
       return rows.sort((a,b)=>a.place-b.place || a.seat-b.seat);
+    }
+    finishOnTime(){
+      const live=this.dogs.filter(f=>!f.absent);
+      let leaders;
+      if(this.teamPartner){
+        const total={Red:0,Blue:0};
+        for(const f of live)total[this.team(f)]+=f.stocks;
+        if(total.Red!==total.Blue){
+          const winning=total.Red>total.Blue?'Red':'Blue';
+          this.finishMatch(live.find(f=>this.team(f)===winning).index,'time');return;
+        }
+        leaders=live;
+      }else{
+        this.timePlaces=this.dogs.map(f=>f.absent?null:1+live.filter(other=>other.stocks>f.stocks).length);
+        leaders=live.filter(f=>this.timePlaces[f.index]===1);
+      }
+      if(leaders.length===1)this.finishMatch(leaders[0].index,'time');
+      else this.tiebreak(leaders,'time');
+    }
+    tiebreak(contenders,cause){
+      super.startSuddenDeath(cause);
+      this.suddenDeath.contenders=contenders.reduce((mask,f)=>mask | (1<<f.index),0);
+      for(const f of this.dogs){
+        f.absent=!contenders.includes(f);
+        if(f.absent)Object.assign(f,{stocks:0,x:-4096,y:0,ground:-1,respawning:Infinity,invuln:Infinity});
+        f.shareArmed=false;
+      }
+      this.suddenDeath.ceiling=Math.min(...this.terrain.map(p=>p.y))-128;
+      this.suddenDeath.floor=Math.max(...this.terrain.filter(p=>!p.thin).map(p=>p.y))+94;
+      this.lineUp(contenders);this.brains=this.dogs.map(()=>structuredClone(this.bot));
+      this.emit('tiebreak',{});
     }
     knockouts(out){
       const lanes=this.returnLanes(out),losses=[];
@@ -240,8 +282,11 @@
       this.stockLosses.push(...losses);
       if(losses.length)this.emit('stockReport',{losses});
       const left=this.dogs.filter(f=>!f.absent);
-      if(left.length===1 || this.teamPartner && left.length && left.every(f=>this.team(f)===this.team(left[0])))this.finishMatch(left[0].index,'ko');
-      if(!left.length){this.end=-1;this.endReason='draw';}
+      if(left.length===1 || this.teamPartner && left.length && left.every(f=>this.team(f)===this.team(left[0])))this.finishMatch(left[0].index,this.suddenDeath?'sudden':'ko');
+      if(!left.length){
+        if(this.minutes)this.tiebreak(out,'doubleKO');
+        else{this.end=-1;this.endReason='draw';}
+      }
     }
     signalClimb(f,foe){
       const brain=this.brains[f.index],[track,west,east,bridge]=this.terrain;
@@ -391,9 +436,9 @@
   // Every peer advances its own fighter immediately. The second world advances only
   // when every seat's real input for that frame has arrived over the reliable channel.
   class PackRollback {
-    constructor(seats,stage,seed,mine,send,openingFrames=0,crowdHits=true,partner=0){
-      this.world=new PackBattle(seats,stage,seed,3,partner);
-      this.known=new PackBattle(seats,stage,seed,3,partner);
+    constructor(seats,stage,seed,mine,send,openingFrames=0,crowdHits=true,partner=0,minutes=0){
+      this.world=new PackBattle(seats,stage,seed,3,partner,minutes);
+      this.known=new PackBattle(seats,stage,seed,3,partner,minutes);
       this.world.crowdHits=this.known.crowdHits=seats.length>=3 && crowdHits;
       this.mine=mine;this.send=send;this.count=seats.length;
       this.openingFrames=openingFrames;this.head=0;this.confirmed=0;this.rows=new Map();this.predicted=new Map();
@@ -405,6 +450,12 @@
       const row=this.rows.get(frame)||Array(this.count).fill(null);
       if(row[seat])return false;
       row[seat]=frame<this.openingFrames?pack(idleInput):value.slice();this.rows.set(frame,row);return true;
+    }
+    get displayWorld(){
+      const ahead=this.world.suddenDeath,confirmed=this.known.suddenDeath;
+      if((this.world.end!==null && this.known.end===null) ||
+          ahead?.round!==confirmed?.round || ahead?.contenders!==confirmed?.contenders)return this.known;
+      return this.world;
     }
     get waiting(){
       return this.head-this.confirmed>=8 || (this.head===this.openingFrames && this.confirmed<this.openingFrames);
@@ -440,5 +491,5 @@
       this.predicted.set(n,row);this.run(this.world,row,n);this.head++;this.confirm();return true;
     }
   }
-  window.DogPack={roster,teamFor,teamColors,validPartner,stages,stageCatalog,signalTerrain,stageIdsForPlayers,onlineStageIds:stageIdsForPlayers,cleanName,PackBattle,PackRollback,idleInput};
+  window.DogPack={roster,stockMinutes,validMinutes,teamFor,teamColors,validPartner,stages,stageCatalog,signalTerrain,stageIdsForPlayers,onlineStageIds:stageIdsForPlayers,cleanName,PackBattle,PackRollback,idleInput};
 })();

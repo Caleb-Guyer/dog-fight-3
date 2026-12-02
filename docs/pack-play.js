@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $=id=>document.getElementById(id);
-  const {roster,stages,stageCatalog,teamFor,teamColors,ballot,duelDraw,cleanName,PackRoom,PackBattle,PackRollback,scene}=window.DogPack;
+  const {roster,stages,stageCatalog,stockMinutes,teamFor,teamColors,ballot,duelDraw,cleanName,PackRoom,PackBattle,PackRollback,scene}=window.DogPack;
   const query=new URLSearchParams(location.search), story=query.has('story'), couch=query.has('local'), ledge=query.has('ledge')&&!story&&!couch, grabs=query.has('grabs')&&!story&&!couch&&!ledge;
   const intercept=query.has('intercept') && !story && !couch && !ledge && !grabs;
   const rush=query.has('rush') && !story && !couch && !ledge && !grabs && !intercept;
@@ -50,6 +50,9 @@
   document.addEventListener('keydown',unlock,{once:true});
   let reportUntil=0;
   function impact(type,e){
+    if(type==='tiebreak'){
+      $('stock-report').hidden=true;reportUntil=0;flashes.length=0;return;
+    }
     if(type==='shareStock'){
       const report=$('stock-report');report.textContent=tagFor(seats[e.f.index],e.f.index)+' borrowed a stock from '+tagFor(seats[e.donor.index],e.donor.index);
       report.hidden=false;reportUntil=performance.now()+2300;return;
@@ -68,12 +71,12 @@
       else flashes.push({...e.point,at:performance.now(),sweet:true});
     }
     if(type==='attackClash')flashes.push({type,x:e.point.x,y:e.point.y,face:e.face,breakthrough:e.winner!==null,projectile:e.projectile,at:performance.now()});
-    if(!['attackClash','hit','sweetSpot','parry','ko','jump','block','ledgeTrump','pummelHit','grabClash'].includes(type))return;
+    if(!['clockBeat','attackClash','hit','sweetSpot','parry','ko','jump','block','ledgeTrump','pummelHit','grabClash'].includes(type))return;
     if(e.point && ['hit','block','parry','ledgeTrump','pummelHit','grabClash'].includes(type))flashes.push({x:e.point.x,y:e.point.y,at:performance.now(),parry:type==='parry',block:type==='block'?e.face:0,ledge:type==='ledgeTrump'?e.dir:0});
     if(!audio||audio.state!=='running'||$('sound').getAttribute('aria-pressed')!=='true')return;
     const start=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();
     const pitch=e.projectile?1130:880;
-    const [a,b,d]=type==='attackClash'?[pitch,pitch*.72,.055]:type==='sweetSpot'?[625,910,.08]:type==='ko'?[210,45,.22]:type==='ledgeTrump'?[520,295,.11]:type==='block'?[210,80,.055]:type==='parry'?[640,1040,.11]:type==='jump'?[210,330,.045]:[145,52,.065];
+    const [a,b,d]=type==='clockBeat'?[580,440,.07]:type==='attackClash'?[pitch,pitch*.72,.055]:type==='sweetSpot'?[625,910,.08]:type==='ko'?[210,45,.22]:type==='ledgeTrump'?[520,295,.11]:type==='block'?[210,80,.055]:type==='parry'?[640,1040,.11]:type==='jump'?[210,330,.045]:[145,52,.065];
     osc.type=type==='attackClash'?'square':type==='parry'?'sine':'triangle';osc.frequency.setValueAtTime(a,start);osc.frequency.exponentialRampToValueAtTime(b,start+d);
     gain.gain.setValueAtTime(type==='attackClash'?.032:.06,start);gain.gain.exponentialRampToValueAtTime(.001,start+d);
     osc.connect(gain);gain.connect(audio.destination);osc.start(start);osc.stop(start+d);osc.onended=()=>{osc.disconnect();gain.disconnect();};
@@ -231,11 +234,19 @@
       $('ballot-rule').textContent='The stage with the most votes wins. Ties are drawn at random.';
       updateBallot();
     }
+    const minutes=couch?Number($('couch-clock').value):room.canClock?room.minutes:0;
+    if(minutes)$('ballot-rule').textContent+=' · '+minutes+' min';
     if(couch?table.teamPartner:room.teamPartner)$('ballot-rule').textContent+=' · Attack + Special borrows a spare stock when out.';
     const selected=ballotDialog.querySelector('[aria-pressed="true"]:enabled') ||
       (ended && ballotDialog.querySelector('[data-vote="'+roundStage+'"]:enabled'));
     (selected||ballotDialog.querySelector('[data-vote]:enabled')||$('close-ballot')).focus();
   }
+  for(const id of ['couch-clock','room-clock']){
+    const select=$(id);
+    for(const minutes of stockMinutes)select.add(new Option(minutes?minutes+' min':'Off',String(minutes)));
+    select.value='7';
+  }
+  $('room-clock').onchange=e=>room.setMinutes(Number(e.target.value));
   for(const id of ['couch-format','room-format']){
     const select=$(id);select.add(new Option('Free-for-all','0'));
     for(const partner of [1,2,3])select.add(new Option('2v2 · P1 + P'+(partner+1),String(partner)));
@@ -287,6 +298,8 @@
         label.textContent=fighterLabel(s,i);state.textContent=(team?team+' · ':'')+(s.id===room.id?'You · ':'')+(s.ready?'Ready':s.id===0?'Host':'Picking');
         li.append(mug,label,state);$('seats').append(li);
       }
+      $('room-clock-row').hidden=!room.canClock;$('room-clock').disabled=!room.host;
+      $('room-clock').value=String(room.canClock?room.minutes:0);
       $('room-format-row').hidden=!room.canTeams;$('room-format').disabled=!room.host;
       $('room-format-label').textContent=room.host?'Format':'Host’s format';$('room-format').value=String(room.teamPartner);
       $('address').textContent=room.code;updateBallot();
@@ -501,8 +514,8 @@
     $('next-stage').hidden=true;$('rematch-state').hidden=true;$('rematch').disabled=false;$('rematch').removeAttribute('aria-pressed');$('rematch').removeAttribute('aria-busy');
     seats=list.map(s=>({...s}));mine=slot;roundStage=stage;
     localSeats=couch?seats.reduce((mask,s,i)=>s.source==='cpu'?mask:mask|(1<<i),0):1<<mine;
-    net=network?new PackRollback(seats,stage,seed,mine,(n,v)=>room.frame(n,v),openingFrames,room.crowdHits,room.teamPartner):null;
-    world=net?net.world:new PackBattle(seats,stage,seed,couch?Number($('couch-stocks').value):practice?1:3,couch?table.teamPartner:0);intro=network?0:openingFrames;ended=false;debt=0;last=performance.now();
+    net=network?new PackRollback(seats,stage,seed,mine,(n,v)=>room.frame(n,v),openingFrames,room.crowdHits,room.teamPartner,room.canClock?room.minutes:0):null;
+    world=net?net.world:new PackBattle(seats,stage,seed,couch?Number($('couch-stocks').value):practice?1:3,couch?table.teamPartner:0,couch?Number($('couch-clock').value):0);intro=network?0:openingFrames;ended=false;debt=0;last=performance.now();
     $('stock-report').hidden=true;reportUntil=0;$('standings').hidden=true;
     flashes.length=0;(net?net.known:world).emit=impact;
     resetInputs();$('select').hidden=true;$('arena').hidden=false;
@@ -553,6 +566,15 @@
       $('winner').textContent=team+' team wins';
       $('outcome').textContent=allies.map(f=>tagFor(seats[f.index],f.index)).join(' & ')+' · '+left+(left===1?' stock left':' stocks left');
     }
+    if(finalBattle.endReason==='time'){
+      const winningTeam=finalBattle.team(finalBattle.dogs[end]);
+      const winners=finalBattle.dogs.filter(f=>winningTeam?finalBattle.team(f)===winningTeam:f.index===end);
+      const rivals=finalBattle.dogs.filter(f=>!winners.includes(f)),sum=(total,f)=>total+f.stocks;
+      const won=winners.reduce(sum,0),next=winningTeam?rivals.reduce(sum,0):Math.max(...rivals.map(f=>f.stocks));
+      const names=winningTeam?winners.map(f=>tagFor(seats[f.index],f.index)).join(' & '):roster[seats[end].dog].name;
+      $('outcome').textContent=names+' · Time expired · '+won+(won===1?' stock':' stocks')+' to '+next;
+    }
+    if(finalBattle.endReason==='sudden')$('outcome').textContent='Sudden Death · '+$('outcome').textContent;
     if(!practice && !story)showStandings(finalBattle);
     $('stock-report').hidden=true;reportUntil=0;
     if(story&&win){$('outcome').textContent=calls[chapter].clear;chapter++;write(save,chapter);}
@@ -706,7 +728,7 @@
         }
         const remaining=net.openingFrames-net.head;
         const label=remaining>0?String(Math.ceil(remaining/24)):net.confirmed<net.openingFrames?'1':remaining>=-18?'Go!':'';
-        if($('call').textContent!==label)$('call').textContent=label;
+        if(!net.known.suddenDeath && $('call').textContent!==label)$('call').textContent=label;
         keyboards[0].consume();
       }
       else if(exercise){
@@ -715,19 +737,28 @@
         if(result){endDrill(result);break;}
       }else if(couch){
         world.frame(seats.map((s,i)=>couchInput(s,i,pads)));
-        if(world.matchFrames>=18 && $('call').textContent)$('call').textContent='';
+        if(!world.suddenDeath && world.matchFrames>=18 && $('call').textContent)$('call').textContent='';
         for(const keyboard of keyboards)keyboard.consume();
       }else{world.frame([input(pad),...seats.slice(1).map((_,i)=>world.cpuSeat(i+1))]);keyboards[0].consume();}
       const end=net?net.known.end:world.end;if(end!==null)finish(end);else if(story&&world.dogs[0].absent)finish(-1,true);
     }
     if(!world){requestAnimationFrame(loop);return;}
+    const confirmed=net?net.known:world,clock=$('match-clock');
+    const seconds=Math.ceil((confirmed.clockFrames || 0)/60),sudden=confirmed.suddenDeath;
+    const clockText=sudden?'Sudden Death':confirmed.clockFrames===null?'':Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+    if(clock.textContent!==clockText){clock.textContent=clockText;clock.hidden=!clockText;clock.classList.toggle('last-seconds',!!sudden || seconds<=5);}
+    if(sudden && !ended){
+      const call=sudden.intro?'Sudden Death':sudden.frames<18?'Go!':'';
+      if($('call').textContent!==call)$('call').textContent=call;
+    }
     if(reportUntil && now>reportUntil){$('stock-report').hidden=true;reportUntil=0;}
     const canvas=$('ring'),ratio=Math.min(1,1440/Math.max(1,innerWidth)),w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     while(flashes.length && now-flashes[0].at>145)flashes.shift();
-    scene(ctx,w,h,world,world.time,seats,flashes,now,exercise?.edge,localSeats,arenaBottom*ratio,net?mine:null,wideCamera || motion.matches,arenaTop*ratio,
+    const displayed=net?net.displayWorld:world;
+    scene(ctx,w,h,displayed,displayed.time,seats,flashes,now,exercise?.edge,localSeats,arenaBottom*ratio,net?mine:null,wideCamera || motion.matches,arenaTop*ratio,
       seats.length>2 && !practice && (intro>0 || !!net && net.confirmed<net.openingFrames));
-    world.dogs.forEach((f,i)=>{
+    displayed.dogs.forEach((f,i)=>{
       const tile=$('hud').children[i],el=tile.lastChild;
       const damage=f.absent?'OUT':Math.round(f.damage)+'%',stock=f.absent?'':f.stocks+'♥';
       if(el.firstChild.textContent!==damage)el.firstChild.textContent=damage;
@@ -735,7 +766,7 @@
         el.lastChild.textContent=stock;el.lastChild.setAttribute('aria-label',f.stocks===1?'1 stock':f.stocks+' stocks');
       }
       const cue=el.previousElementSibling;
-      const status=f.absent?(world.donor(f) && (localSeats&(1<<i))?'Attack + Special':''):f.stockLift?f.stockLift.ready?(localSeats&(1<<i)?'Move / jump':'On lift'):'Returning':f.stockGuard>0?'Protected':'';
+      const status=f.absent?(displayed.donor(f) && (localSeats&(1<<i))?'Attack + Special':''):f.stockLift?f.stockLift.ready?(localSeats&(1<<i)?'Move / jump':'On lift'):'Returning':f.stockGuard>0?'Protected':'';
       if(cue.textContent!==status){cue.textContent=status;cue.hidden=!status;cue.classList.toggle('borrow-cue',f.absent && !!status);}
       if(status){
         const frames=f.stockLift?window.DogFight.liftReserve(f.stockLift.time):f.stockGuard*60;
