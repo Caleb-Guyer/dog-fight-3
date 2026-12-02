@@ -13,24 +13,24 @@
     return {id,name,description,length,terrain,spawns,returnToSpawn:true,walls,sky,far,steel,trim};
   }
   const stages={
-    viaduct:arena('viaduct','Lantern Viaduct','Open bridge with a low perch at either end.',1610,
-      [platform(160,1450,490,false),platform(252,514,389),platform(1096,1358,389)],
+    viaduct:arena('viaduct','Lantern Viaduct','A single stone span with long, uninterrupted dash lanes.',1610,
+      [platform(160,1450,490,false)],
       [615,995,350,1260],'#253951','#3d5365','#365257','#f8ba64'),
-    foundry:arena('foundry','Lowbell Foundry','Two furnace roofs with a grate over the gap.',1610,
-      [platform(165,734,492,false),platform(876,1445,472,false),platform(702,917,378)],
+    foundry:arena('foundry','Lowbell Foundry','A grate bridges two furnace roofs. A high loading bay overlooks the west roof.',1610,
+      [platform(165,734,492,false),platform(876,1445,472,false),platform(702,917,378),platform(245,448,366)],
       [612,1000,345,1265],'#372d47','#5c4052','#754c48','#ffad68'),
-    signal:arena('signal','Signal Crossing','Two signal lifts trade height above the tracks.',1650,
-      [platform(225,1425,496,false),platform(398,625,375),platform(1025,1252,375)],
+    signal:arena('signal','Signal Crossing','Ride the signal lifts to the footbridge high over the tracks.',1650,
+      [platform(225,1425,496,false),platform(398,625,375),platform(1025,1252,375),platform(628,1022,291)],
       [660,990,425,1225],'#36475d','#536d74','#454d5b','#efbb66')
   };
   const signalTravel=58;
-  stages.signal.returnCeilings=stages.signal.terrain.map(p=>p.thin?p.y-signalTravel:null);
+  stages.signal.returnCeilings=stages.signal.terrain.map((p,i)=>i===1 || i===2?p.y-signalTravel:null);
   const duels=Object.fromEntries(Object.entries(window.DogFight.arenas).map(([id,stage])=>[id,{...stage,id}]));
   const stageCatalog={...stages,...duels};
   const onlineStageIds=count=>Object.keys(count>2?stages:stageCatalog);
   function signalTerrain(time){
     const shift=signalTravel*Math.sin(time*Math.PI/3.6);
-    return stages.signal.terrain.map((p,i)=>i?{...p,y:p.y+(i===1?shift:-shift)}:p);
+    return stages.signal.terrain.map((p,i)=>i===1 || i===2?{...p,y:p.y+(i===1?shift:-shift)}:p);
   }
   const cleanName = value => typeof value==='string' ? value.normalize('NFKC').replace(/[^\p{L}\p{N} ._-]/gu,'').trim().replace(/\s+/g,' ').slice(0,16) : '';
   class PackBattle extends Battle {
@@ -42,6 +42,7 @@
       this.seats=seats.map(s=>({...s}));
       this.heldSeats=0;
       this.matchCard=null;
+      this.stockLosses=[];
       this.clockFrames=null;
       this.dogs=seats.map((s,i)=>newFighter(roster[s.dog].base,i));
       this.dogs.forEach(f=>{f.stocks=stocks;this.spawn(f,false);});
@@ -49,7 +50,7 @@
     }
     spawn(f,ko,lane=f.index){
       super.spawn(f,ko,undefined,lane);
-      f.contactTime=0;
+      f.contactTime=0;f.lastContact=null;
       const seat=this.seats?.[f.index];
       if(!seat)return;
       f.skin=seat.dog;
@@ -178,16 +179,34 @@
       assign(0,0,0,0,0);
       return best;
     }
+    creditContact(target,owner){
+      if(owner && owner!==target && this.dogs[owner.index]===owner)
+        target.lastContact={by:owner.index,frame:this.matchFrames};
+    }
+    standings(){
+      const rows=this.dogs.map(f=>({seat:f.index,place:1,kos:0,selfKOs:0,stocks:f.stocks}));
+      for(const loss of this.stockLosses){
+        if(loss.by===null)rows[loss.seat].selfKOs++;
+        else rows[loss.by].kos++;
+        if(loss.place)rows[loss.seat].place=loss.place;
+      }
+      return rows.sort((a,b)=>a.place-b.place || a.seat-b.seat);
+    }
     knockouts(out){
-      const lanes=this.returnLanes(out);
+      const lanes=this.returnLanes(out),losses=[];
+      const stillIn=this.dogs.filter(f=>!f.absent && !(out.includes(f) && f.stocks===1)).length;
       for(const f of out){
+        const hit=f.lastContact,by=hit && this.matchFrames-hit.frame<=600?hit.by:null;
         this.loseStock(f);
+        losses.push({seat:f.index,by,frame:this.matchFrames,place:f.stocks===0?stillIn+1:null});
         if(f.stocks>0)this.spawn(f,true,lanes[f.index]??f.index);
         else{
           if(f.grip)this.breakGrapple(false,f.grip);
           Object.assign(f,{absent:true,contactTime:0,x:-4096,y:0,ground:-1,attack:null,respawning:Infinity,invuln:Infinity});
         }
       }
+      this.stockLosses.push(...losses);
+      if(losses.length)this.emit('stockReport',{losses});
       const left=this.dogs.filter(f=>!f.absent);
       if(left.length===1)this.finishMatch(left[0].index,'ko');
       if(!left.length){this.end=-1;this.endReason='draw';}
