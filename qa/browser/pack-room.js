@@ -152,6 +152,20 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
       }));
       assert(fits,'Four stock counters fit at '+width+' pixels');
     }
+    // Render the same offscreen exchange from each joined seat without altering the rollback match.
+    for(const [slot,p] of pages.entries()){
+      const labels=await p.evaluate(()=>{
+        const {seats}=matchSample.world,seat=matchSample.mine,world=new DogPack.PackBattle(seats,'viaduct',37);
+        const canvas=document.createElement('canvas');canvas.width=390;canvas.height=844;
+        const ctx=canvas.getContext('2d'),fill=ctx.fillText.bind(ctx),footers=[];
+        ctx.fillText=(label,...args)=>{if(ctx.textBaseline==='middle')footers.push(label);fill(label,...args);};
+        for(const f of world.dogs)Object.assign(f,{ground:-1,x:-80,y:510+f.index*5,face:1});
+        DogPack.scene(ctx,390,844,world,0,seats,[],0,null,1<<seat,160,seat,true,84);
+        return footers;
+      });
+      assert.equal(labels.length,4);assert.equal(labels.filter(label=>label.startsWith('YOU')).length,1);
+      assert(labels.includes('YOU · P'+(slot+1)),labels);
+    }
     await pages[2].waitForFunction(()=>matchSample.known.dogs[2].ground>=0 && !matchSample.known.dogs[2].attack);
     await pages[2].keyboard.press(keys.aimUp);
     await Promise.all(pages.map(p=>p.waitForFunction(()=>window.sawTilt)));

@@ -3117,7 +3117,7 @@
     drawEdgePortrait(ctx, f, x, y, time, world) {
       const [state, phase] = pose(f, world?.end ?? null, f.grip && world?.dogs[f.grip.owner]);
       const moving = f.tumble || f.wallAction || f.airDodge;
-      window.DogArt.draw(ctx, f.kind, x, y + 20, {
+      window.DogArt.draw(ctx, f.skin || f.kind, x, y + 20, {
         coat:world.coatFor(f.index),
         face:f.wallAction ? -f.wallAction.dir : f.reaction?.face || f.face, scale:.53,
         time:moving ? reduced.matches ? .2 : moving.time : time, pose:state, phase,
@@ -3159,6 +3159,59 @@
       }
     }
   }
+  function recoveryLip(f,terrain) {
+    if (f.ground>=0 || f.ledge) return null;
+    let nearest=null, best=Infinity;
+    for (const floor of terrain) {
+      if (floor.thin) continue;
+      if (f.x>=floor.x1 && f.x<=floor.x2 && f.y<=floor.y+5) return null;
+      const inward=f.x<(floor.x1+floor.x2)/2?1:-1;
+      const x=inward===1?floor.x1:floor.x2;
+      const distance=(x-f.x)**2+(floor.y-f.y)**2;
+      if (distance<best) {
+        best=distance;
+        nearest={x,y:floor.y,inward};
+      }
+    }
+    return nearest;
+  }
+
+  const cardWidth=90, cardHeight=62, footer=16;
+  function drawInset(view,ctx,world,marker,time,label,color,fontSize=11) {
+    const f=marker.f, lip=recoveryLip(f,world.terrain);
+    let feetX=cardWidth/2, feetY=39;
+    ctx.save();
+    ctx.translate(Math.round(marker.px-cardWidth/2),Math.round(marker.py-cardHeight/2));
+    ctx.fillStyle='#252337';
+    ctx.fillRect(0,0,cardWidth,cardHeight);
+    ctx.fillStyle='#3a3b50';
+    ctx.fillRect(2,2,cardWidth-4,cardHeight-footer-2);
+    ctx.save();
+    ctx.beginPath();ctx.rect(2,2,cardWidth-4,cardHeight-footer-2);ctx.clip();
+    if (lip) {
+      const dx=lip.x-f.x, dy=lip.y-f.y;
+      // Keep room for ears above the paws and the platform face below its lip.
+      const scale=Math.min(.52,50/Math.max(1,Math.abs(dx)),(dy>0?11:20)/Math.max(1,Math.abs(dy)));
+      feetX=Math.round(feetX-dx*scale/2);
+      feetY=Math.round(36-Math.max(0,dy*scale)*.75);
+      const x=Math.round(feetX+dx*scale), y=Math.round(feetY+dy*scale);
+      const left=lip.inward===1?x:0, right=lip.inward===1?cardWidth:x;
+      ctx.fillStyle='#74605a';ctx.fillRect(left,y,right-left,9);
+      ctx.fillStyle='#e4bd86';ctx.fillRect(left,y,right-left,3);
+      ctx.fillStyle='#9fe4d7';ctx.fillRect(lip.inward===1?x:x-3,y,3,6);
+    }
+    ctx.translate(feetX,feetY);
+    ctx.scale(.72,.72);
+    view.drawEdgePortrait(ctx,f,0,-20,time,world);
+    ctx.restore();
+    ctx.fillStyle=color;
+    ctx.fillRect(2,cardHeight-footer,cardWidth-4,footer-2);
+    ctx.fillStyle='#252337';
+    ctx.font='bold '+fontSize+'px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(label,cardWidth/2,cardHeight-footer/2-1,cardWidth-8);
+    ctx.restore();
+  }
+
   function drawItem(ctx, d) {
     if (d.reflected) {
       const dir = Math.sign(d.vx) || 1;
@@ -3255,6 +3308,7 @@
     card.battle=battle;card.hits=hits;card.life=f.stocks;card.round=round;
   }
   window.DogFightView = {
+    recoveryInset:{width:cardWidth,height:cardHeight,draw:drawInset},
     hitMeter,
     drawPodium,
     FightView,

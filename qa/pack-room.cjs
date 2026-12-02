@@ -1044,3 +1044,51 @@ test('rooms keep the previous release’s same-stage rematch when one browser la
   assert.equal(r.phase,'fight');assert.equal(games.at(-1)[1],'signal');
   r.back();r.peers.get(3).scorecardStages=true;r.publish();assert.equal(r.canVoteNext,true);
 });
+
+test('four recovery portraits stay separated along shared edges and inside the unobstructed arena',()=>{
+  global.DogArt={draw(){}};global.matchMedia=()=>({matches:false});
+  require('../docs/render.js');require('../docs/pack-art.js');
+  for(const [width,height,top,bottom] of [[320,640,94,445],[390,844,82,650],[844,390,84,224],[356,286,83,175],[1920,750,54,660]]){
+    const w=new PackBattle(seats,'foundry',77),cam={x:width/2,y:height/2,z:1};
+    for(const f of w.dogs)Object.assign(f,{respawning:0,stockLift:null,ground:-1});
+    for(const [x,y] of [[-44,top-17],[width+37,bottom+22],[width/2,top-3],[width/2,bottom+23]]){
+      for(const f of w.dogs)Object.assign(f,{x,y:y+f.stats.height/2});
+      const state=JSON.stringify(w.dogs);
+      const markers=DogPack.groupInsets(w,cam,width,height,top,bottom,3);
+      assert.deepEqual(markers.map(m=>m.f.index),[3,0,1,2]);assert.equal(JSON.stringify(w.dogs),state);
+      const boxes=markers.map(m=>({x:m.px,y:m.py,w:90*m.scale,h:62*m.scale}));
+      for(const [i,a] of boxes.entries()){
+        assert(a.x-a.w/2>=0 && a.x+a.w/2<=width && a.y-a.h/2>=top && a.y+a.h/2<=bottom);
+        for(const b of boxes.slice(i+1))assert(Math.abs(a.x-b.x)>=(a.w+b.w)/2 || Math.abs(a.y-b.y)>=(a.h+b.h)/2);
+      }
+    }
+    for(const [i,f] of w.dogs.entries()){
+      f.x=[width*.082,-3,width*.83,width*.046][i];
+      f.y=(i?bottom+110:top-110)+f.stats.height/2;
+    }
+    const shallow=DogPack.groupInsets(w,cam,width,height,top,bottom,0);
+    for(const [i,a] of shallow.entries())for(const b of shallow.slice(i+1))
+      assert(Math.abs(a.px-b.px)>=90*a.scale || Math.abs(a.py-b.py)>=62*a.scale);
+    const [off,guard,lift,out]=w.dogs;
+    Object.assign(off,{x:-5,y:top+69+off.stats.height/2});
+    Object.assign(guard,{x:16,y:top+94,ground:0});
+    lift.stockLift={ready:true};out.stocks=0;
+    const [m,...extra]=DogPack.groupInsets(w,cam,width,height,top,bottom,0);
+    assert.equal(m.f,off);assert.equal(extra.length,0);
+    assert(m.px-45*m.scale>guard.x+guard.stats.width || m.py+31*m.scale<=guard.y-guard.stats.height-22 || m.py-31*m.scale>=guard.y+5);
+    off.x=width/2;assert.equal(DogPack.groupInsets(w,cam,width,height,top,bottom,0).length,0);
+    off.x=-5;off.respawning=1;assert.equal(DogPack.groupInsets(w,cam,width,height,top,bottom,0).length,0);
+  }
+});
+
+test('offscreen portraits use the live action pose, fighter skin and mirror-match coat',()=>{
+  global.matchMedia=()=>({matches:false});require('../docs/render.js');
+  const w=new PackBattle([{dog:'fern'},{dog:'otis'},{dog:'fern'},{dog:'otis'}],'viaduct',91),calls=[];
+  global.DogArt={draw(ctx,skin,x,y,options){calls.push([skin,options.coat,options.pose,options.face]);}};
+  for(const [i,f] of w.dogs.entries()){
+    Object.assign(f,{ground:-1,face:i%2?-1:1,vy:180});
+    DogFightView.FightView.prototype.drawEdgePortrait({},f,0,0,1,w);
+  }
+  assert.deepEqual(calls.map(([skin,coat])=>[skin,coat]),[['fern',0],['otis',0],['fern',1],['otis',1]]);
+  assert(calls.every(([, ,pose,face],i)=>pose===DogFightView.thumbnailTools.pose(w.dogs[i],null)[0] && pose!=='idle' && face===w.dogs[i].face));
+});

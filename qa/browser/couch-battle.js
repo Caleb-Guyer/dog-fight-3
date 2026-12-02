@@ -90,6 +90,28 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     const drawn=await p.locator('#stage-title').innerText();
     assert(['Lantern Viaduct','Lowbell Foundry','Signal Crossing'].includes(drawn));
     assert.deepEqual(await p.evaluate(()=>fight.dogs.map(f=>[f.skin,f.stocks])),[['fern',1],['otis',1],['noodle',1],['clover',1]]);
+    await p.setViewportSize({width:390,height:844});
+    await p.evaluate(()=>{
+      const world=fight,view=DogFightView.recoveryInset,draw=view.draw,frame=world.frame;
+      const [fern,otis]=world.dogs;
+      const saved=[fern,otis].map(f=>({x:f.x,y:f.y,ground:f.ground,face:f.face}));
+      window.recoveryLabels=[];
+      world.frame=()=>{};
+      for(const [i,f] of [fern,otis].entries())Object.assign(f,{x:-85,y:525+i*8,ground:-1,face:1});
+      view.draw=function(renderer,ctx,match,marker,time,label,color,size){
+        const m=ctx.getTransform(),y=m.f;
+        recoveryLabels.push({label,skin:marker.f.skin,top:y-view.height*m.d/2,bottom:y+view.height*m.d/2});
+        return draw.call(this,renderer,ctx,match,marker,time,label,color,size);
+      };
+      window.restoreRecoveryShot=()=>{
+        [fern,otis].forEach((f,i)=>Object.assign(f,saved[i]));world.frame=frame;view.draw=draw;
+      };
+    });
+    await p.waitForFunction(()=>recoveryLabels.some(m=>m.label==='P1 Fern') && recoveryLabels.some(m=>m.label==='P2 Otis'));
+    assert(await p.evaluate(()=>recoveryLabels.every(m=>m.top>=document.querySelector('#fight-top').getBoundingClientRect().bottom &&
+      m.bottom<=document.querySelector('#hud').getBoundingClientRect().top)));
+    await p.screenshot({path:'pack-recovery-insets-phone.png'});
+    await p.evaluate(()=>restoreRecoveryShot());await p.setViewportSize({width:1280,height:720});
     const layout=await p.evaluate(()=>FightControls.load(null).keyboard);
     await p.keyboard.down(layout[0].right);await p.keyboard.down(layout[1].left);
     await p.evaluate(()=>{pads[0].axes[0]=-.65;pads[1].axes[0]=.8;});

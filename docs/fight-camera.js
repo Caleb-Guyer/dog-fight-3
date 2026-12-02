@@ -112,60 +112,8 @@
       view.cy = clamp(view.cy, Math.max(a.y,b.y)-halfH+32, Math.min(a.y-a.stats.height,b.y-b.stats.height)+halfH-48);
     }
   }
-  function recoveryLip(f,terrain) {
-    if (f.ground>=0 || f.ledge) return null;
-    let nearest=null, best=Infinity;
-    for (const floor of terrain) {
-      if (floor.thin) continue;
-      if (f.x>=floor.x1 && f.x<=floor.x2 && f.y<=floor.y+5) return null;
-      const inward=f.x<(floor.x1+floor.x2)/2?1:-1;
-      const x=inward===1?floor.x1:floor.x2;
-      const distance=(x-f.x)**2+(floor.y-f.y)**2;
-      if (distance<best) {
-        best=distance;
-        nearest={x,y:floor.y,inward};
-      }
-    }
-    return nearest;
-  }
-
-  const cardWidth=90, cardHeight=62, footer=16;
-  function drawInset(view,ctx,world,marker,time,label,color) {
-    const f=marker.f, lip=recoveryLip(f,world.terrain);
-    let feetX=cardWidth/2, feetY=39;
-    ctx.save();
-    ctx.translate(Math.round(marker.px-cardWidth/2),Math.round(marker.py-cardHeight/2));
-    ctx.fillStyle='#252337';
-    ctx.fillRect(0,0,cardWidth,cardHeight);
-    ctx.fillStyle='#3a3b50';
-    ctx.fillRect(2,2,cardWidth-4,cardHeight-footer-2);
-    ctx.save();
-    ctx.beginPath();ctx.rect(2,2,cardWidth-4,cardHeight-footer-2);ctx.clip();
-    if (lip) {
-      const dx=lip.x-f.x, dy=lip.y-f.y;
-      // Keep room for ears above the paws and the platform face below its lip.
-      const scale=Math.min(.52,50/Math.max(1,Math.abs(dx)),(dy>0?11:20)/Math.max(1,Math.abs(dy)));
-      feetX=Math.round(feetX-dx*scale/2);
-      feetY=Math.round(36-Math.max(0,dy*scale)*.75);
-      const x=Math.round(feetX+dx*scale), y=Math.round(feetY+dy*scale);
-      const left=lip.inward===1?x:0, right=lip.inward===1?cardWidth:x;
-      ctx.fillStyle='#74605a';ctx.fillRect(left,y,right-left,9);
-      ctx.fillStyle='#e4bd86';ctx.fillRect(left,y,right-left,3);
-      ctx.fillStyle='#9fe4d7';ctx.fillRect(lip.inward===1?x:x-3,y,3,6);
-    }
-    ctx.translate(feetX,feetY);
-    ctx.scale(.72,.72);
-    view.drawEdgePortrait(ctx,f,0,-20,time,world);
-    ctx.restore();
-    ctx.fillStyle=color;
-    ctx.fillRect(2,cardHeight-footer,cardWidth-4,footer-2);
-    ctx.fillStyle='#252337';
-    ctx.font='bold 11px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillText(label+' '+f.stats.name,cardWidth/2,cardHeight-footer/2-1,cardWidth-8);
-    ctx.restore();
-  }
-
   function edgeInsets(view,ctx,world,markers,width,height,time,labels,colors,zoom) {
+    const {width:cardWidth,height:cardHeight,draw}=window.DogFightView.recoveryInset;
     // Measure in display pixels even when the arena renders at a different resolution.
     const unit=Math.min(width/(view.displayWidth || width),width/(cardWidth*2+16),height/(cardHeight*2+16));
     const w=width/unit,h=height/unit;
@@ -198,7 +146,7 @@
       first[axis]=mid-half;second[axis]=mid+half;
     }
     ctx.save();ctx.scale(unit,unit);
-    for (const m of markers) drawInset(view,ctx,world,m,time,labels[m.f.index],colors[m.f.index]);
+    for (const m of markers) draw(view,ctx,world,m,time,labels[m.f.index]+' '+m.f.stats.name,colors[m.f.index]);
     ctx.restore();
   }
   window.FightCamera={frame,edgeInsets};

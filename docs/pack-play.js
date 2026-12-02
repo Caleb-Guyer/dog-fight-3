@@ -31,14 +31,15 @@
   let world=null,net=null,mine=0,seats=[],roundStage='',intro=0,last=0,debt=0,ended=false;
   const ctx=$('ring').getContext('2d'),flashes=[];
   // Read overlays when their size changes. Camera calculations otherwise stay independent of DOM layout.
-  let arenaBottom=0;
+  let arenaBottom=0,arenaTop=0;
   const watchOverlay=new ResizeObserver(()=>{
     if(!$('arena').hidden){
       const top=($('touch').hidden?$('hud'):$('touch')).getBoundingClientRect().top;
       arenaBottom=Math.max(0,innerHeight-top+6);
+      arenaTop=$('fight-top').getBoundingClientRect().bottom+4;
     }
   });
-  for(const id of ['arena','hud','touch'])watchOverlay.observe($(id));
+  for(const id of ['arena','hud','touch','fight-top'])watchOverlay.observe($(id));
   let audio=null;
   function unlock(){
     if(!audio){try{audio=new AudioContext();}catch{return;}}
@@ -681,7 +682,7 @@
     const canvas=$('ring'),ratio=Math.min(1,1440/Math.max(1,innerWidth)),w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     while(flashes.length && now-flashes[0].at>145)flashes.shift();
-    scene(ctx,w,h,world,world.time,seats,flashes,now,exercise?.edge,localSeats,arenaBottom*ratio,net?mine:null,wideCamera || motion.matches);
+    scene(ctx,w,h,world,world.time,seats,flashes,now,exercise?.edge,localSeats,arenaBottom*ratio,net?mine:null,wideCamera || motion.matches,arenaTop*ratio);
     world.dogs.forEach((f,i)=>{
       const tile=$('hud').children[i],el=tile.lastChild;
       const damage=f.absent?'OUT':Math.round(f.damage)+'%',stock=f.absent?'':f.stocks+'♥';
