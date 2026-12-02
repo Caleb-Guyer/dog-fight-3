@@ -65,6 +65,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     assert.equal(await p.locator('#sound').getAttribute('aria-pressed'),'false');
     await p.keyboard.press('Escape');await p.locator('#ring:focus').waitFor();
     await p.emulateMedia({reducedMotion:'no-preference'});
+    await p.waitForFunction(()=>!matchMedia('(prefers-reduced-motion: reduce)').matches);
     await p.locator('#fight-menu').click();await p.locator('#fight-camera:enabled').click();
     assert.equal(await p.locator('#fight-camera').innerText(),'Camera · Wide');
     await p.locator('#exit').click();await p.locator('#couch-source:focus').waitFor();

@@ -692,7 +692,7 @@
   }
   function openFightMenu(lost){
     if(!world || ended || fightMenu.open)return;
-    setMenuNotice(lost);
+    syncCameraButton();setMenuNotice(lost);
     if(!net){debt=0;redrawPause=true;}
     resetInputs();scorePads.clear();
     for(const p of readPads())scorePads.set(p.index,menuState(p));

@@ -360,18 +360,21 @@
       const anchor=below?feet+2:head-3-(f.grip?.target===f.index?18*c.z:0);
       const base=clamp(below?anchor+5:anchor-height-5,top,bottom-height);
       const left=pos=>clamp(Math.round(pos-half),2,w-width-2);
-      const start=left(x),rowStep=height+gap,away=below?1:-1;
+      const start=left(x);
       let pos=start,y=base;
-      // Keep a cluster on one row where possible. Extra rows are for a crowded screen edge.
-      search:for(const shift of [0,away,-away,away*2,-away*2,away*3,-away*3]){
-        const row=clamp(base+shift*rowStep,top,bottom-height);
-        const neighbors=placed.filter(p=>row<p.y+height+gap && row+height+gap>p.y);
-        const candidates=[start,...neighbors.flatMap(p=>[p.x-width-gap,p.x+p.width+gap])];
-        candidates.sort((a,b)=>Math.abs(a-start)-Math.abs(b-start));
-        for(const candidate of candidates){
-          if(candidate<2 || candidate+width>w-2 || Math.abs(candidate-start)>Math.max(56,width))continue;
-          if(neighbors.every(p=>candidate+width+gap<=p.x+.01 || candidate>=p.x+p.width+gap-.01)){
-            pos=candidate;y=row;break search;
+      const clear=(p,left,row)=>left+width+gap<=p.x+.01 || left>=p.x+p.width+gap-.01 ||
+        row+height+gap<=p.y+.01 || row>=p.y+p.height+gap-.01;
+      if(placed.some(p=>!clear(p,start,base))){
+        // Try the edges of the actual plates. Dogs on different platforms rarely share a grid row.
+        const rows=[base,...placed.flatMap(p=>[p.y-height-gap,p.y+p.height+gap])];
+        rows.sort((a,b)=>Math.abs(a-base)-Math.abs(b-base) || (below?b-a:a-b));
+        search:for(const row of rows){
+          if(row<top || row+height>bottom)continue;
+          const candidates=[start,...placed.flatMap(p=>[p.x-width-gap,p.x+p.width+gap])];
+          candidates.sort((a,b)=>Math.abs(a-start)-Math.abs(b-start));
+          for(const candidate of candidates){
+            if(candidate<2 || candidate+width>w-2 || Math.abs(candidate-start)>Math.max(56,width))continue;
+            if(placed.every(p=>clear(p,candidate,row))){pos=candidate;y=row;break search;}
           }
         }
       }
