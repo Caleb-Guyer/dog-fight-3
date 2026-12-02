@@ -175,7 +175,72 @@
     }
     c.now=now;cameras.set(world,c);return c;
   }
-  function scene(ctx,w,h,world,time,seats,flashes,now,markedEdge,localSeats,bottomInset,onlineSeat,fixed){
+  const seatColors=['#ffd580','#9ce5ed','#c8eaa2','#f3aebb'];
+
+  function groupInsets(world,c,w,h,top,bottom,onlineSeat){
+    const markers=[];
+    if(world.end!==null || bottom<=top)return markers;
+    const screenX=f=>w/2+(f.x-c.x)*c.z;
+    const screenY=f=>h/2+(f.y-f.stats.height*.5-c.y)*c.z;
+    const playing=f=>f.stocks>0 && !f.absent && !f.stockLift && !f.respawning;
+    for(const f of world.dogs){
+      if(!playing(f))continue;
+      const x=screenX(f),y=screenY(f);
+      if(x<0 || x>w || y<top || y>bottom)markers.push({f,x,y});
+    }
+    if(!markers.length)return markers;
+    const inset=window.DogFightView.recoveryInset,gap=5;
+    // Four cards can share a horizontal rail even on a narrow phone.
+    const scale=Math.min(.88,(w-5*gap)/(inset.width*4),(bottom-top-2*gap)/inset.height);
+    if(scale<=0)return [];
+    const hw=inset.width*scale/2,hh=inset.height*scale/2;
+    const left=hw+gap,right=w-hw-gap,upper=top+hh+gap,lower=bottom-hh-gap;
+    const guards=[];
+    for(const f of world.dogs){
+      if(!playing(f) || markers.some(m=>m.f===f))continue;
+      const x=screenX(f),feet=h/2+(f.y-c.y)*c.z,span=Math.max(22,f.stats.width*c.z);
+      guards.push({left:x-span,right:x+span,top:feet-f.stats.height*c.z-22,bottom:feet+5});
+    }
+    // The online player's card gets first choice of its spot along the frame.
+    markers.sort((a,b)=>Number(b.f.index===onlineSeat)-Number(a.f.index===onlineSeat));
+    const occupied=[];
+    let needsRow=false;
+    for(const m of markers){
+      const aimX=clamp(m.x,left,right),aimY=clamp(m.y,upper,lower);
+      let best=Infinity;
+      function trySpot(x,y){
+        x=clamp(x,left,right);y=clamp(y,upper,lower);
+        const covers=r=>x+hw>r.left && x-hw<r.right && y+hh>r.top && y-hh<r.bottom;
+        const distance=(x-aimX)**2+(y-aimY)**2;
+        const penalty=guards.filter(covers).length+8*occupied.filter(covers).length;
+        const cost=distance+penalty*(w*w+h*h+1);
+        if(cost<best){best=cost;m.px=x;m.py=y;}
+      }
+      trySpot(aimX,aimY);
+      if(best>0){
+        const xs=[aimX,left,right],ys=[aimY,upper,lower];
+        for(const r of [...occupied,...guards]){
+          xs.push(r.left-hw-gap,r.right+hw+gap);ys.push(r.top-hh-gap,r.bottom+hh+gap);
+        }
+        for(const x of xs){trySpot(x,upper);trySpot(x,lower);}
+        for(const y of ys){trySpot(left,y);trySpot(right,y);}
+      }
+      if(best>=8*(w*w+h*h+1))needsRow=true;
+      m.scale=scale;
+      occupied.push({left:m.px-hw-gap/2,right:m.px+hw+gap/2,top:m.py-hh-gap/2,bottom:m.py+hh+gap/2});
+    }
+    if(needsRow){
+      // In a shallow window both rails may overlap. Pack the cards left to right without losing their order.
+      const stride=2*hw+gap,ordered=[...markers].sort((a,b)=>a.x-b.x || a.y-b.y || a.f.index-b.f.index);
+      let next=left;
+      for(const [i,m] of ordered.entries()){
+        m.px=clamp(m.px,next,right-(ordered.length-1-i)*stride);next=m.px+stride;
+      }
+    }
+    return markers;
+  }
+
+  function scene(ctx,w,h,world,time,seats,flashes,now,markedEdge,localSeats,bottomInset,onlineSeat,fixed,topInset=0){
     const stage=world.layout,alive=world.dogs.filter(f=>!f.absent);
     const c=cameraFrame(world,w,h,now,localSeats,bottomInset,fixed),z=c.z;
     ctx.imageSmoothingEnabled=false;
@@ -273,7 +338,7 @@
       const yours=f.index===onlineSeat && (world.matchFrames<60 || f.stockLift?.ready);
       const tight=tagScale>1 && alive.some(o=>o!==f && Math.abs(o.x-f.x)*z<90 && Math.abs(o.y-o.stats.height-head)*z<25);
       const name=tight?'P'+number:seat.name || 'P'+number,label=yours?'YOU · '+name:name;
-      const tint=['#ffd580','#9ce5ed','#c8eaa2','#f3aebb'][number-1];
+      const tint=seatColors[number-1];
       const width=Math.ceil(ctx.measureText(label).width)+12,half=width*tagScale/2;
       const x=clamp(f.x,c.x-w/(2*z)+half+2/z,c.x+w/(2*z)-half-2/z);
       let y=head-21*tagScale-(f.grip?.target===f.index?22:0);
@@ -320,16 +385,18 @@
       for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.fillRect(Math.round(hit.x+Math.cos(a)*r)-3,Math.round(hit.y+Math.sin(a)*r)-3,6,6);}
     }
     ctx.restore();
-    for(const f of alive){
-      const px=w/2+(f.x-c.x)*z,py=h/2+(f.y-f.stats.height/2-c.y)*z;
-      const bottom=h-Math.min(h*.38,Math.max(40,bottomInset||0));
-      if(px>=0&&px<=w&&py>=0&&py<=bottom)continue;
-      const x=clamp(px,26,w-26),y=clamp(py,55,bottom-18);
-      ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(py-y,px-x));
-      ctx.fillStyle=ink;ctx.fillRect(-10,-10,20,20);
-      ctx.fillStyle=['#ffd580','#9ce5ed','#c8eaa2','#f3aebb'][seats[f.index].slot??f.index];
-      ctx.beginPath();ctx.moveTo(17,0);ctx.lineTo(6,-7);ctx.lineTo(6,7);ctx.fill();ctx.rotate(-Math.atan2(py-y,px-x));
-      ctx.font='bold 13px monospace';ctx.textAlign='center';ctx.fillText(''+((seats[f.index].slot??f.index)+1),0,4);ctx.restore();
+    for(const m of groupInsets(world,c,w,h,topInset,h-Math.max(4,bottomInset||0),onlineSeat)){
+      const seat=seats[m.f.index],number=(seat.slot??m.f.index)+1;
+      const color=seatColors[number-1],label=m.f.index===onlineSeat?'YOU · P'+number:'P'+number+' '+window.DogPack.roster[seat.dog].name;
+      const {recoveryInset,FightView}=window.DogFightView;
+      ctx.save();ctx.translate(Math.round(m.px),Math.round(m.py));ctx.scale(m.scale,m.scale);
+      recoveryInset.draw(FightView.prototype,ctx,world,{f:m.f,px:0,py:0},time,label,color,14);
+      // Point back at the dog even when two portraits have to separate along one edge.
+      const dx=m.x-m.px,dy=m.y-m.py;
+      const rim=Math.min(recoveryInset.width/(2*Math.abs(dx)),recoveryInset.height/(2*Math.abs(dy)));
+      ctx.translate(Math.round(dx*rim),Math.round(dy*rim));ctx.rotate(Math.atan2(dy,dx));
+      ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(5,0);ctx.lineTo(-2,-4);ctx.lineTo(-2,4);ctx.fill();
+      ctx.restore();
     }
   }
   function lanternFilm(canvas,act,seconds){
@@ -369,5 +436,5 @@
     r('#a3aaba',lamp+3,-42,6,3);
     ctx.restore();
   }
-  Object.assign(window.DogPack,{scene,lanternFilm,stageTicket,cameraFrame});
+  Object.assign(window.DogPack,{scene,lanternFilm,stageTicket,cameraFrame,groupInsets});
 })();
