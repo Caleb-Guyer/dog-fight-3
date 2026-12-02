@@ -515,7 +515,7 @@
     $('again').textContent=story?'Back to dispatch':'Fighter select';
     $('rematch').hidden=!net&&!couch&&!(story&&!win);$('rematch').textContent=story?'Retry mission':'Rematch';
     $('again').disabled=false;
-    $('next-stage').hidden=!(net||couch);$('next-stage').disabled=false;$('next-stage').textContent=net?'Vote for stage':'Change stage';
+    $('next-stage').hidden=!(couch || (net && room.canVoteNext));$('next-stage').disabled=false;$('next-stage').textContent=net?'Vote for stage':'Change stage';
     if(net)updateRematch();
     presentResult(net?$('winner'):$('rematch').hidden?$('again'):$('rematch'));
     if(net)room.reportFinish(end);

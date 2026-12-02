@@ -71,9 +71,9 @@ test('a guest retries its lobby invite once when the data channel drops and igno
   const r=new PackRoom({status(){},lobby(){}},seats[2],makePeer),ticket=r.ticket;
   try{
     r.open('join','ABC234');peers[0].emit('open');const original=r.link;
-    original.emit('data',['welcome',1,12]);original.emit('close');original.emit('error',new Error('old connection'));
+    original.emit('data',['welcome',1,11]);original.emit('close');original.emit('error',new Error('old connection'));
     assert.equal(r.phase,'connecting');assert.equal(r.code,'ABC234');assert.equal(peers.length,2);assert.equal(r.ticket,ticket);
-    peers[1].emit('open');assert.equal(connects,2);r.link.emit('data',['welcome',1,12]);
+    peers[1].emit('open');assert.equal(connects,2);r.link.emit('data',['welcome',1,11]);
     r.link.emit('data',['lobby',seats,'signal',0]);assert.equal(r.phase,'lobby');assert.equal(r.stage,'signal');
   }finally{r.close();}
 });
@@ -738,7 +738,7 @@ test('the guest accepts votes and a new seed only for its own confirmed round an
   const peer={connect:()=>c},r=new PackRoom({status(){},lobby(){},start:(...args)=>starts.push(args),results(){}},seats[3]);
   r.peer=peer;r.id=3;r.host=false;r.phase='lobby';r.dial(peer,()=>{});
   const list=[seats[0],seats[3]];
-  c.emit('data',['start',list,'canal',43]);assert.equal(r.stage,'canal');assert.equal(r.seats.length,2);
+  c.emit('data',['start',list,'canal',43,'scorecard-stages-1']);assert.equal(r.stage,'canal');assert.equal(r.seats.length,2);
   c.emit('data',['results',43,1,[null,null,null,null],0]);assert.equal(r.phase,'fight');r.reportFinish(0);
   assert.deepEqual(sent.at(-1),['finish',43,0]);c.emit('data',['results',43,2,[null,null,null,null],0]);assert.equal(r.phase,'fight');
   c.emit('data',['results',43,0,[null,null,null,null],0]);r.toggleRematch();assert.deepEqual(sent.at(-1),['rematch',43,true,0]);
@@ -1009,7 +1009,7 @@ test('guests wait for their vote acknowledgment and discard ready input for supe
   c.open=true;c.send=m=>sent.push(m);
   const peer={connect:()=>c},r=new PackRoom({status(){},lobby(){},start:(...args)=>starts.push(args),results(){}},seats[3]);
   r.peer=peer;r.id=3;r.phase='lobby';r.dial(peer,()=>{});
-  c.emit('data',['start',[seats[0],seats[3]],'canal',43]);r.reportFinish(1);
+  c.emit('data',['start',[seats[0],seats[3]],'canal',43,'scorecard-stages-1']);r.reportFinish(1);
   const blank=[null,null,null,null],ours=[null,null,null,'nightmail'];
   c.emit('data',['results',43,0,blank,0,null]);r.voteNext('nightmail');assert(r.sendingVote);
   r.toggleRematch();assert.deepEqual(sent.at(-1),['next-vote',43,'nightmail']);
@@ -1022,4 +1022,25 @@ test('guests wait for their vote acknowledgment and discard ready input for supe
   c.emit('data',['runback',43,47,'bad-map']);assert.equal(starts.length,1);
   c.emit('data',['runback',43,47,'picnic']);assert.equal(starts.length,2);assert.equal(starts[1][1],'picnic');
   assert.equal(starts[1][3],1);assert.equal(r.game,2);
+});
+
+test('rooms keep the previous release’s same-stage rematch when one browser lacks the stage ballot',()=>{
+  const {EventEmitter}=require('node:events'),c=new EventEmitter(),sent=[],starts=[];
+  c.open=true;c.send=m=>sent.push(m);
+  const peer={connect:()=>c},guest=new PackRoom({status(){},lobby(){},start:(...a)=>starts.push(a),results(){}},seats[3]);
+  guest.peer=peer;guest.phase='lobby';guest.id=3;guest.dial(peer,()=>{});
+  c.emit('data',['start',[seats[0],seats[3]],'canal',43]);assert.equal(guest.canVoteNext,false);
+  guest.reportFinish(0);c.emit('data',['results',43,0]);assert.equal(guest.phase,'results');
+  const before=sent.length;guest.voteNext('signal');assert.equal(sent.length,before);
+  guest.toggleRematch();assert.deepEqual(sent.at(-1),['rematch',43,true]);
+  c.emit('data',['results',43,8]);assert.equal(guest.pendingRematch,null);
+  c.emit('data',['runback',43,44]);assert.equal(guest.game,2);assert.equal(starts[1][1],'canal');
+
+  const {r,starts:games}=resultRoom([0,3]);r.phase='lobby';
+  r.peers.set(3,{open:true,send(){}});r.publish();assert.equal(r.canVoteNext,false);
+  r.begin(r.seats,'signal',51);r.reportFinish(1);r.message(3,['finish',51,1]);
+  r.message(3,['next-vote',51,'canal']);assert(r.nextVotes.every(v=>v===null));
+  r.message(3,['rematch',51,true]);r.toggleRematch();
+  assert.equal(r.phase,'fight');assert.equal(games.at(-1)[1],'signal');
+  r.back();r.peers.get(3).scorecardStages=true;r.publish();assert.equal(r.canVoteNext,true);
 });
