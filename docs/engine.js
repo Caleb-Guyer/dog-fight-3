@@ -2968,7 +2968,7 @@
       if(memory?.landingHabit)this.bot.landingHabit=memory.landingHabit;
       if(memory?.coveredLanding)this.bot.coveredLanding=memory.coveredLanding;
     }
-    spawn(f, fromKO, useLift = this.mode !== 'training' || !!this.stockPractice) {
+    spawn(f, fromKO, useLift = this.mode !== 'training' || !!this.stockPractice, lane = f.index) {
       if (this.bot.runoff && (f.index===1 || this.bot.runoff.phase!=='home')) this.bot.runoff=null;
       if (this.matchCard) this.matchCard.players[f.index].lastHit = null;
       if (fromKO && (this.mode === 'solo' || this.warmupPartner==='spar')) {
@@ -3015,7 +3015,7 @@
       }
       if (fromKO) {
         if (previous) f.prev = previous;
-        if (useLift) this.beginStockReturn(f);
+        if (useLift) this.beginStockReturn(f,lane);
         else {
           f.invuln = 1.55;
           f.respawning = 0.42;
@@ -3039,8 +3039,9 @@
       let clearance = floor.y - 146;
       for (const [i, p] of this.terrain.entries())
         if (x >= p.x1 && x <= p.x2) {
-          clearance = Math.min(clearance, p.y - 78);
-          if (p.y < this.terrain[landing].y && !this.movingSurfaces?.includes(i)) landing = i;
+          const travelTop=this.layout?.returnCeilings?.[i];
+          clearance = Math.min(clearance, (travelTop ?? p.y) - 78);
+          if (travelTop==null && p.y < this.terrain[landing].y && !this.movingSurfaces?.includes(i)) landing = i;
         }
       const y = clearance;
       f.stockLift = { x, y, landing, time: 0, ready: false, exit: null };
