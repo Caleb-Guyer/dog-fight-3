@@ -61,6 +61,13 @@ function cupInput(world, tick) {
   const center = (floor.x1 + floor.x2) / 2;
   const edge = direction > 0 ? floor.x2 : floor.x1;
   if (fighter.kind === 'brisket') {
+    if(rival.kind==='noodle' && fighter.ground>=0 && !fighter.ledge && !fighter.grip){
+      // Block the falling rope, then grab a close landing out of shield.
+      const fallingCast=rival.attack?.moveId==='noodleCast' ||
+        (rival.ground<0 && rival.vy>0 && rival.face===-direction && dy>=-58 && dy<0);
+      if(fallingCast && distance<150 && Math.abs(dy)<80)return {shield:true};
+      if(fighter.shield && distance<80 && Math.abs(dy)<65)return {x:direction,grab:true};
+    }
     // Leave room to brake a Shoulder Charge. Cover the edge with a jab instead.
     const runway = (edge - fighter.x) * direction;
     if (!fighter.ledge && gap(floor) === 0 && fighter.ground >= 0 && runway < 160)
