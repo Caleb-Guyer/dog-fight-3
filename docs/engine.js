@@ -2844,6 +2844,14 @@
         this.spawn(f, false);
         if (versus && config.lastStockStart) { f.stocks = 1; f.damage = 125; }
       }
+      if(config.smashOpening && this.mode==='solo' && this.stage==='nightmail' &&
+          this.dogs.some(f=>f.kind==='pip') && this.dogs.some(f=>f.kind==='brisket')){
+        const floor=this.terrain[0];
+        for(const f of this.dogs){
+          const pip=f.kind==='pip';
+          Object.assign(f,{x:pip?720:785,y:floor.y,ground:0,face:pip?1:-1,damage:pip?0:120});
+        }
+      }
       if (config.fetchStart && this.fetch && versus && !this.suddenDeath) {
         const f=this.dogs[0];
         this.ball={x:f.x+f.face*42,y:f.y-12,vx:0,vy:0,age:0,hits:2,owner:-1};
@@ -4523,16 +4531,19 @@
         lab.trace.push([target.x, y]);
       if (report.outcome) lab.revision++;
     }
-    resetFootworkPractice(pattern = 'bait', dir = 1, slow = true, worn = false) {
+    resetFootworkPractice(pattern = 'bait', dir = 1, slow = true, worn = false, exchange = 'reach') {
+      const closeClash = pattern === 'power' && (exchange === 'smash' || exchange === 'jab');
+      const answerKick = closeClash && exchange === 'jab';
+      const waitAtLight = this.footworkPractice?.waitAtLight ?? true;
       const pauseOnWindup = this.footworkPractice?.pauseOnWindup ?? true;
       this.resetTraining();
       const originalDogs = this.dogs;
       const discRole = pattern === 'reflect' ? 'bark' : pattern === 'returnFire' ? 'cast' : '';
       const boost = pattern === 'boostGrab' || pattern === 'boostPivot';
       const dashSmash = pattern === 'boostSmash';
-      const playerKind = {crawl:'noodle', returnFire:'clover', reflect:'pip', power:'pip', armor:'brisket', armorGrab:'pip'}[pattern];
+      const playerKind = {crawl:'noodle', returnFire:'clover', reflect:'pip', power:answerKick?'brisket':'pip', armor:'brisket', armorGrab:'pip'}[pattern];
       const player = playerKind ? newFighter(playerKind, 0) : originalDogs[0];
-      const kind = { bait: 'brisket', match: player.kind, power: 'brisket', disc: 'clover', brake: 'pip',
+      const kind = { bait: 'brisket', match: player.kind, power: answerKick?'pip':'brisket', disc: 'clover', brake: 'pip',
         center: originalDogs[1].kind, brace: originalDogs[1].kind, pivot: player.kind, antiAir: originalDogs[1].kind, angleHigh: originalDogs[1].kind,
         angleLow: originalDogs[1].kind, cancelDash: originalDogs[1].kind, cancelTurn: originalDogs[1].kind,
         crawl:'clover', reflect:'clover', returnFire:'pip', dashShield:'brisket', armor:'pip', armorGrab:'brisket' }[pattern];
@@ -4540,7 +4551,7 @@
       this.dogs = [player, dummy];
       const floor = this.terrain[0], center = (floor.x1 + floor.x2) / 2;
       const box = grabs[dummy.kit.grab].box, jab = moves[player.kit.ground[0]];
-      const gap = discRole ? 254 : ({crawl:180, disc:225, power:135, armor:58, armorGrab:58}[pattern] ?? (jab.box[0] + jab.box[2]) * 2 - 14);
+      const gap = discRole ? 254 : ({crawl:180, disc:225, power:closeClash?65:135, armor:58, armorGrab:58}[pattern] ?? (jab.box[0] + jab.box[2]) * 2 - 14);
       dummy.x = pattern === 'bait' ? center + 45 : center + dir * gap / 2;
       let mark = pattern === 'bait' ? dummy.x - box[0] - box[2] - player.stats.width + 5 : center;
       player.x = pattern === 'bait' ? mark - 27 : center - dir * gap / 2;
@@ -4618,9 +4629,10 @@
         dummy.x += shift;
       }
       const discBeat = { pip: 60, brisket: 64, noodle: 65, clover: 62 };
-      const sendAt = {disc:discBeat[bodyType(player.kind)], power:74, armor:79, armorGrab:69}[pattern] ?? 75;
+      const sendAt = {disc:discBeat[bodyType(player.kind)], power:closeClash?(answerKick?73:75):74, armor:79, armorGrab:69}[pattern] ?? 75;
       this.footworkPractice = { phase: 'ready', pattern, dir, slow: pattern !== 'bait' && slow,
         mark, originalDogs, tell: 0, beat: 0, sent: false, sendAt, outcome: '' };
+      if (closeClash) Object.assign(this.footworkPractice,{exchange,waitAtLight});
       if (discRole) this.footworkPractice.discRole = discRole;
       if (pattern==='brace') {
         this.footworkPractice.startX=player.x;
@@ -4783,6 +4795,7 @@
         if (!drill.sent && frame >= drill.sendAt) {
           drill.sent = true;
           drill.phase = 'swing';
+          if(drill.exchange==='jab')return {...idleInput,smash:true};
           const button = drill.pattern === 'disc' ? 'special' : 'attack';
           return { ...idleInput, tapped: { [button]: true } };
         }
@@ -4808,9 +4821,17 @@
       else if (drill.phase === 'opening' && !a) this.finishFootwork('late');
       return idleInput;
     }
-    gradeFootwork(target, projectile = false) {
+    gradeFootwork(target, projectile = false, moveId) {
       const drill = this.footworkPractice;
       if (!drill || drill.phase === 'done') return;
+      if(drill.exchange){
+        if(moveId==='brisketCheck' && (target.smashCharge?.moveId==='pipBoltKick' ||
+            target.attack?.moveId==='pipBoltKick' && target.attack.time<target.attack.start))
+          this.finishFootwork('interruptedKick');
+        else if(moveId==='pipBoltKick' || moveId==='brisketCheck')this.finishFootwork(target.index===0?'hitTaken':'hitFirst');
+        else this.finishFootwork('otherHit');
+        return;
+      }
       if (drill.pattern==='brace' || drill.pattern==='center') {
         this.finishFootwork(this.dogs[0].attack?.grabAttempt?'caughtRunner':'hitFirst');
         return;
@@ -6108,6 +6129,20 @@
           footwork.consumeAttack = !!input1.attack;
           input1 = { ...input1, attack: false, tapped: { ...input1.tapped, attack: false } };
         }
+      }
+      // Wait before the next simulation tick so a first attempt can land on the cue.
+      if(footwork?.waitAtLight && footwork.beat===3 && footwork.phase==='count' && !footwork.playedCue){
+        const f=this.dogs[0];
+        if(!(input1.attack || input1.tapped?.attack || input1.smash || input1.tapped?.smash || input1.shield || f.attack || f.smashCharge))return;
+        footwork.playedCue=true;
+      }
+      if(footwork?.waitAtLight && footwork.exchange==='smash' && footwork.playedCue && footwork.phase==='count' &&
+          this.dogs[0].smashCharge && input1.smash){
+        if(!footwork.releaseCue){
+          footwork.releaseCue=true;
+          this.emit('footworkCue',{f:this.dogs[0],phase:'releaseKick'});
+        }
+        return;
       }
       const chase = this.chasePractice;
       if (chase?.phase === 'ready') {
@@ -9225,6 +9260,7 @@
       this.emit('attackClash', { f: a, target: b, point, winner: winner?.index ?? null, face, projectile });
       const drill = this.footworkPractice;
       if (drill?.phase !== 'swing') return;
+      if(drill.exchange && ![a,b].some(f=>f.attack?.moveId==='pipBoltKick'))return this.finishFootwork('otherHit');
       if (projectile && drill.pattern === 'disc') this.finishFootwork(winner === b ? 'overpowered' : 'batted');
       else if (drill.pattern === 'match' || drill.pattern === 'power')
         this.finishFootwork(winner ? winner.index === 0 ? 'brokeThrough' : 'overpowered' : 'matched');
@@ -9787,7 +9823,7 @@
       else if (this.shieldPractice?.brokenSlot === target.index && this.shieldPractice.phase === 'awake')
         this.guardBreakCue(target, 'lateHit', this.shieldPractice.frames, this.shieldPractice.struggles, moveId);
       target.heldRecoveryJump = false;
-      this.gradeFootwork(target,projectile);
+      this.gradeFootwork(target,projectile,moveId);
       const floorAtHit = target.floorAction;
       this.rememberTechPunish(target);
       if(chase?.role==='readTech' && target.index===chase.slot && floorAtHit?.techChoice)this.finishChase('caught');

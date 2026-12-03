@@ -1005,16 +1005,17 @@
   };
   const dialogPresses=new Set();
   let movePreview=null,refreshCardPin=null,refreshController=null;
+  function loadSheet(sheet){
+    if($(sheet+'-sheet'))return;
+    const link=document.createElement('link');
+    link.id=sheet+'-sheet';link.rel='stylesheet';link.href='./'+sheet+'.css?v=clash-practice-1';
+    link.onerror=()=>link.remove();document.head.append(link);
+  }
   function showDialog(kind, title, html, close = true) {
     arenaPreview=null;refreshCardPin=null;refreshController=null;
     if(dialogType==='rumble')window.PadFeedback?.stop();
-    const replay = kind.startsWith('finish-') || ['match-card','record-card','records','result','online-result','ko-replays'].includes(kind);
-    const sheet = replay ? 'replays' : kind === 'practice' ? 'practice-menu' : null;
-    if(sheet && !$(sheet+'-sheet')){
-      const link=document.createElement('link');
-      link.id=sheet+'-sheet';link.rel='stylesheet';link.href='./'+sheet+'.css?v=cup-results-1';
-      link.onerror=()=>link.remove();document.head.append(link);
-    }
+    if(kind.startsWith('finish-') || ['match-card','record-card','records','result','online-result','ko-replays'].includes(kind))loadSheet('replays');
+    if(kind==='practice')loadSheet('practice-menu');
     movePreview=null;
     dialogPresses.clear();
     if (page === 'dispatch-story' && film) setFilmPaused(true);
@@ -2094,6 +2095,7 @@
     cupAttempt = cupRound;
     music?.restart();
     practiceFight = visit || null;
+    if(config.mode==='training' && config.lesson===undefined && !config.warmupPartner)loadSheet('practice-menu');
     const rehearsal = !!visit && (config.mode==='solo' || config.mode==='local' && !!visit.returnStart);
     trainingMoment = null;
     $('moment-retry').disabled = true;
@@ -3681,7 +3683,8 @@
     }
     else if (footwork) {
       world.resetFootworkPractice(pattern,pattern==='bait'?1:direction ?? world.footworkPractice?.dir ?? 1,
-        world.footworkPractice?.pattern!=='bait'?world.footworkPractice?.slow ?? true:true,study ?? world.footworkPractice?.worn ?? false);
+        world.footworkPractice?.pattern!=='bait'?world.footworkPractice?.slow ?? true:true, pattern==='brace' && (study ?? world.footworkPractice?.worn ?? false),
+        pattern==='power' ? study ?? (world.footworkPractice?.pattern==='power' ? world.footworkPractice.exchange || 'reach' : 'smash') : undefined);
       footworkCues=[];
       if(!window.PracticeDirectory)loadFootworkCues(world,world.footworkPractice);
     }
@@ -3966,10 +3969,19 @@
     $('footwork-' + pattern).onclick = () => drill('footwork', false, pattern);
   $('footwork-side').onclick = () => drill('footwork', false, world.footworkPractice.pattern, -world.footworkPractice.dir);
   $('footwork-worn').onclick = () => drill('footwork',false,'brace',world.footworkPractice.dir,!world.footworkPractice.worn);
+  $('clash-fight').onclick=()=>{
+    if(practiceFight || !world?.footworkPractice?.exchange || !world.footworkPractice.outcome)return;
+    const [p1,p2]=world.dogs.map(f=>f.kind);
+    startMatch({mode:'solo',p1,p2,stage:'nightmail',cpuLevel:'rival',stockCount:3,minutes:7,fetch:false,
+      coats:[savedCoat(0,p1),savedCoat(1,p2)],smashOpening:true},undefined,42);
+  };
+  $('clash-retry').onclick=()=>$('footwork-power').click();
+  $('clash-role').onchange=()=>drill('footwork',false,'power',world.footworkPractice.dir,$('clash-role').value);
   $('footwork-pause').onclick = () => {
     const d = world.footworkPractice;
-    d.pauseOnWindup = !d.pauseOnWindup;
-    $('footwork-pause').setAttribute('aria-pressed', String(d.pauseOnWindup));
+    const option=d.exchange?'waitAtLight':'pauseOnWindup';
+    d[option]=!d[option];
+    $('footwork-pause').setAttribute('aria-pressed',String(d[option]));
     $('game').focus({preventScroll:true});
   };
   $('footwork-slow').onclick = () => {
@@ -4207,7 +4219,7 @@
   let campaign = yardChapter;
   const dispatchSources={
     SoloEvents:'solo-events.js?v=impact-tech-1',
-    PracticeFeedback:'practice-feedback.js?v=tap-jump-2', DogOnline:'online.js?v=combat-revision-2',
+    PracticeFeedback:'practice-feedback.js?v=clash-practice-1', DogOnline:'online.js?v=combat-revision-2',
     LessonGuide:'lesson-guide.js?v=button-check-1',
     YardScore:'score.js?v=shared-roster-1',
     StageMusic:'stage-music.js?v=1',
@@ -4225,7 +4237,7 @@
     DispatchCovers:'dispatch-covers.js?v=disc-range-1', DispatchFilm:'dispatch-film.js?v=film-area-1',
     DispatchActors:'dispatch-actors.js?v=missions-1', YardArt:'yard-art.js?v=letter-lift-1',
     DispatchBridge:'dispatch-bridge.js?v=missions-1', DispatchRun:'dispatch-run.js?v=stock-share-1', DispatchView:'dispatch-view.js?v=cup-intro-1',
-    ParcelPunt:'parcel-punt.js?v=shared-roster-1', DispatchSuspend:'dispatch-suspend.js?v=cup-save-1', PracticeDirectory:'practice-directory.js?v=lantern-return',
+    ParcelPunt:'parcel-punt.js?v=shared-roster-1', DispatchSuspend:'dispatch-suspend.js?v=cup-save-1', PracticeDirectory:'practice-directory.js?v=clash-practice-1',
   };
   const dispatchLoads=new Map();
   let versusStylesheet, versusStyled=false;
@@ -6908,11 +6920,11 @@
       afterStory = null;
       startMatch({...settings, mode:'training', p1:'pip', p2:'brisket', stage:'nightmail', fetch:false});
       drill('combo', false, 'mix');
-    } else if (hash === '#training/haymaker' || hash === '#training/catch-haymaker') {
+    } else if (hash === '#training/haymaker' || hash === '#training/catch-haymaker' || hash === '#training/smash-clash') {
       leaveOnline();
       afterStory = null;
       startMatch({...settings, mode:'training', p1:'brisket', p2:'pip', stage:'nightmail', fetch:false});
-      drill('footwork', false, hash === '#training/haymaker' ? 'armor' : 'armorGrab');
+      drill('footwork', false, hash === '#training/smash-clash' ? 'power' : hash === '#training/haymaker' ? 'armor' : 'armorGrab');
     } else if (hash === '#training/dash-shield' || hash === '#training/hold-center' || hash === '#training/brace') {
       leaveOnline();
       afterStory = null;
