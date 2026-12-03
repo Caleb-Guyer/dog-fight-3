@@ -836,7 +836,7 @@
     move:'Cross center stage on foot',platform:'Jump and land on a bench',jab:'Land the first jab',
     tilt:'Connect with a down tilt',air:'Hit Brisket with an aerial',guard:'Block or parry a hit',
     throw:'Grab through a shield and throw',special:'Land Double Pounce',
-    return:'Recover from offstage',stock:'Take a stock with a charged side smash'
+    return:'Recover from offstage',stock:'Take a stock with a side smash'
   };
   class FieldCard {
     constructor(saved){this.marks={};Object.assign(this,saved);}
@@ -862,7 +862,7 @@
         if(id===k.tilts.down)this.mark('tilt',frame);
         if(Object.values(k.air).includes(id))this.mark('air',frame);
         if(id===k.specials.side)this.mark('special',frame);
-        this.smashAt=id===k.smashes.side && pip.attack?.power>=.15?frame:null;
+        this.smashAt=id===k.smashes.side?frame:null;
       }
       if(name==='ko' && e.f===w.dogs[1]){
         const last=w.matchCard.players[1].lastHit;

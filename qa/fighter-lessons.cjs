@@ -107,7 +107,7 @@ test('the field card recognizes all ten techniques from combat events and preser
     card.mark(info.id,frame+120);assert.equal(card.marks[info.id],frame);
   }
 });
-test('the field card rejects an unshielded grab, a new stock spawned after a fall, and a knockout from an uncharged swing',()=>{
+test('the field card recognizes a quick smash knockout and rejects an unshielded grab and a respawn after a fall',()=>{
   for(const id of ['throw','return','stock']){
     const card=new window.FighterSchool.FieldCard(),world=new Battle({mode:'local',p1:'pip',p2:'brisket',stage:'nightmail',fetch:false},
       (name,e)=>card.contact(name,e,world));
@@ -123,7 +123,8 @@ test('the field card rejects an unshielded grab, a new stock spawned after a fal
       if(id==='return' && world.dogs[0].stocks<3)saw=true;
       if(id==='stock' && world.dogs[1].stocks<3)saw=true;
     }
-    assert(saw,id+' produced the counterexample');assert.equal(card.marks[id],undefined,id);
+    assert(saw,id+' produced the outcome');
+    if(id==='stock')assert(card.marks.stock>0);else assert.equal(card.marks[id],undefined,id);
   }
 });
 const demos=lessons.map((l,i)=>[l.id,i,Lesson,'pip','brisket',l.id==='platform'?'picnic':'nightmail']);

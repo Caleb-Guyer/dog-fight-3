@@ -178,11 +178,16 @@ async function play(browser, device) {
       await page.keyboard.down('a');
       for(let i=0;i<12 && !await page.locator('.school-result').isVisible();i++)await page.clock.runFor(4000);
       await page.keyboard.up('a');
-      await press('.school-result summary');
+      assert.equal(await page.locator('.school-result details').getAttribute('open'),null);
+      const still=page.locator('.school-stock-film canvas');await still.waitFor();
+      assert(await still.evaluate(c=>new Set(new Uint32Array(c.getContext('2d').getImageData(0,0,c.width,c.height).data.buffer)).size>12));
+      assert.match(await page.locator('#last-stock-location').innerText(),/Pip at \d+% · Bottom blast line/);
       assert.equal(await page.locator('[data-do=watch-finish]').textContent(),'Replay my last stock');
       await press('[data-do=watch-finish]');await page.locator('#clip-frame').waitFor();
+      assert.equal(await page.locator('[data-do=clip-back]').innerText(),'Back to results');
       await press('[data-do=clip-back]');
       assert.equal(await page.locator('#dialog-title').textContent(),'First fight finished');
+      assert.equal(await page.evaluate(()=>document.activeElement.dataset.do),'watch-finish');
     }
     await page.goto('http://127.0.0.1:8080/?study#tutorial/launch-lab');
     const x=page.locator('[data-axis=x]'),y=page.locator('[data-axis=y]');

@@ -1134,7 +1134,7 @@
         if(r.from==='standings'){
           showResult();$('dialog-body').querySelector('[data-latest-fall="'+r.slot+'"]')?.focus();return;
         }
-        if(r.finish && r.from==='result'){showResult();return;}
+        if(r.finish && r.from==='result'){showResult();document.querySelector('.school-stock-film')?.focus();return;}
         if(r.from==='card'){
           showMatchCard();
           $('dialog-body').querySelector('[data-card-ko="'+r.clip.first+'"][data-ko-slot="'+r.slot+'"]')?.focus();
@@ -2221,8 +2221,9 @@
       loadDispatch('DispatchSuspend').catch(()=>{});
     }
     if(config.sparring && !visit)spar=resume?.spar || new window.FighterSchool.Sparring(world);
+    const reviewCard=config.reviewTicket && records.get(config.reviewTicket)?.card;
     if (config.lesson !== undefined) world.lesson = config.fighterCourse ?
-      window.FighterSchool.makeTrial(config.lesson,world,storage,config.closeRope) : new window.FightSchool.Lesson(config.lesson,world,config.schoolReview);
+      window.FighterSchool.makeTrial(config.lesson,world,storage,config.closeRope) : new window.FightSchool.Lesson(config.lesson,world,reviewCard && window.FightRecords.throwLosses(reviewCard,0)>=2);
     if(world.lesson && !world.lesson.course && settings.guidedLessons)prepareGuide(world.lesson,world.terrain);
     view.keyHelp=!online.match && (!!world.lesson || (world.mode==='solo' && !keyboardBasicsDone));
     updateKeyLegend();
@@ -2545,9 +2546,14 @@
         const button=document.createElement('button');
         button.className='utility';button.dataset.do='watch-finish';
         button.textContent=schoolLoss?'Replay my last stock':'Watch finish';
-        if(watch)watch.append(button);else stats.before(button);
+        const clip=schoolLoss && clips.findLast(c=>c.losses.some(l=>l.slot===0 && !l.remaining));
+        if(clip){
+          canvas.replaceWith(button);victoryShot=null;
+          button.className='school-stock-film';
+          button.onclick=e=>{e.stopPropagation();showFinishReplay(null,{clip,slot:0,from:'result',finish:true,result});};
+          loadDispatch('MatchReview').then(()=>window.MatchReview.stockPreview(button,clip)).catch(()=>{});
+        }else if(watch)watch.append(button);else stats.before(button);
         if(schoolLoss){
-          const clip=clips.findLast(c=>c.losses.some(l=>l.slot===0));
           if(clip?.losses.some(l=>l.slot===0 && l.lastHit)){
             const coach=document.createElement('button');
             coach.className='utility';coach.id='result-chance';coach.textContent='Coach my last KO';
@@ -2633,7 +2639,7 @@
     if(ko)$('clip-escape').onclick=()=>startFinishTrial(Math.max(0,tape.length-90),loss.slot,review);
     if(review?.moment)$('dialog-body').querySelector('[data-do=clip-back]').textContent='Back to full match';
     if(review?.stockBreak)$('dialog-body').querySelector('[data-do=clip-back]').textContent='Back to next stock';
-    if(review?.from==='standings')$('dialog-body').querySelector('[data-do=clip-back]').textContent='Back to results';
+    if(review?.from==='standings' || review?.finish && review.from==='result')$('dialog-body').querySelector('[data-do=clip-back]').textContent='Back to results';
     if(review?.clinic || review?.launchLab)$('dialog-body').querySelector('[data-do=clip-back]').textContent='Back to Fight School';
     for(const b of $('dialog-body').querySelectorAll('[data-clip-recovery]'))
       b.onclick=()=>recoverySheet({...review,slot:Number(b.dataset.clipRecovery),fromClip:true});
@@ -3420,7 +3426,7 @@
     }
     if (action==='clip-back') return exitDialog();
     const review=e.target.closest('[data-school-review]');
-    if (review && matchConfig?.schoolFinal) return startLesson(schoolLessons.findIndex(l=>l.id===review.dataset.schoolReview),true);
+    if (review && matchConfig?.schoolFinal) return startLesson(schoolLessons.findIndex(l=>l.id===review.dataset.schoolReview),true,corner?.ticket);
     const saved = e.target.closest('[data-resume-id]');
     if (saved && dialogType==='saved-games') return resumeSavedGame(saved.dataset.resumeId);
     if (action==='school-cup') return cupSheet('pip');
@@ -4220,10 +4226,10 @@
   const dispatchSources={
     SoloEvents:'solo-events.js?v=impact-tech-1',
     PracticeFeedback:'practice-feedback.js?v=clash-practice-1', DogOnline:'online.js?v=combat-revision-2',
-    LessonGuide:'lesson-guide.js?v=button-check-1',
+    LessonGuide:'lesson-guide.js?v=quick-finish-1',
     YardScore:'score.js?v=shared-roster-1',
     StageMusic:'stage-music.js?v=1',
-    RecoveryCoach:'recovery-coach.js?v=cup-fall-1', MatchReview:'match-review.js?v=cup-scorecard-1',
+    RecoveryCoach:'recovery-coach.js?v=cup-fall-1', MatchReview:'match-review.js?v=stock-film-1',
     StockCall:'stock-call.js?v=finish-call-1', BellBreak:'bell-break.js?v=shared-roster-1',
     FightCamera:'fight-camera.js?v=recovery-inset-1',
     FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
@@ -4233,7 +4239,7 @@
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=shared-roster-1',
     ComboLab:'combo-lab.js?v=combat-revision-2', FinishTools:'finish-tools.js?v=cup-defense-1',
-    MoveGuide:'move-guide.js?v=fighter-tilts-1', FighterSchool:'fighter-lessons.js?v=fighter-tilts-1',
+    MoveGuide:'move-guide.js?v=fighter-tilts-1', FighterSchool:'fighter-lessons.js?v=quick-finish-1',
     DispatchCovers:'dispatch-covers.js?v=disc-range-1', DispatchFilm:'dispatch-film.js?v=film-area-1',
     DispatchActors:'dispatch-actors.js?v=missions-1', YardArt:'yard-art.js?v=letter-lift-1',
     DispatchBridge:'dispatch-bridge.js?v=missions-1', DispatchRun:'dispatch-run.js?v=stock-share-1', DispatchView:'dispatch-view.js?v=cup-intro-1',
@@ -5160,7 +5166,7 @@
     $('school-next').textContent=matchConfig.schoolReview?'Rematch Brisket':
       lesson.index===schoolLessons.length-1 && unfinishedLesson()<0?'Play first match':'Next lesson';
   }
-  function startLesson(index,schoolReview=false) {
+  function startLesson(index,schoolReview=false,ticket) {
     leaveOnline();
     afterStory=null;
     if(!schoolReview)schoolSave.index=index;
@@ -5168,7 +5174,7 @@
     saveSchool();
     startMatch({...settings,mode:'local',stage:schoolLessons[index].id==='platform'?'picnic':'nightmail',
       p1:'pip',p2:'brisket',fetch:false,minutes:0,lesson:index,schoolReview,
-      reviewTicket:schoolReview && schoolSave.rematch?.id===schoolLessons[index].id ? schoolSave.rematch.ticket : null});
+      reviewTicket:ticket || (schoolReview && schoolSave.rematch?.id===schoolLessons[index].id ? schoolSave.rematch.ticket : null)});
     delete $('school-coach').dataset.key;
     renderSchool(getPads());
   }
@@ -5402,7 +5408,7 @@
   $('school-example').onclick=()=>replaySchoolLesson(true);
   $('school-recording').onclick=openLessonRecording;
   $('school-guide').onclick=toggleGuide;
-  $('school-retry').onclick=()=>matchConfig.tryout || matchConfig.specialStudy || matchConfig.cornerLesson?replaySchoolLesson(false):world.lesson.course?startFighterLesson(world.lesson.course,world.lesson.index):startLesson(world.lesson.index,matchConfig.schoolReview);
+  $('school-retry').onclick=()=>matchConfig.tryout || matchConfig.specialStudy || matchConfig.cornerLesson?replaySchoolLesson(false):world.lesson.course?startFighterLesson(world.lesson.course,world.lesson.index):startLesson(world.lesson.index,matchConfig.schoolReview,matchConfig.reviewTicket);
   $('school-list').onclick=openLessonList;
   $('home-guide').onclick = () => showMoves(settings.p1);
   $('home-options').onclick = showOptions;

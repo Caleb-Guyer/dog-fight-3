@@ -79,6 +79,26 @@ test('Pip stays airborne at the second jump and keeps the exact charge until the
   for(let i=0;i<100;i++)r.tick();
   assert(r.events.includes('hit'));assert(r.events.includes('ko'));assert(r.lesson.done);
 });
+test('a one-frame smash release clears the finisher with guided timing on or off',()=>{
+  for(const guide of [true,false])for(const hold of [1,5]){
+    const {w,lesson,tick}=guided('stock');
+    if(!guide)lesson.guide=null;
+    for(let i=0;i<hold;i++)tick({x:1,smash:true});
+    for(let i=0;i<100;i++)tick();
+    assert.equal(w.dogs[1].stocks,2);assert.equal(w.matchCard.losses[0].lastHit.id,w.dogs[0].kit.smashes.side);
+    assert(lesson.done);assert(!lesson.missed);
+  }
+});
+test('a later jab or an expired hit cannot earn credit for a side-smash finish',()=>{
+  for(const cause of ['jab','expired']){
+    const {w,lesson}=guided('stock'),[pip,rival]=w.dogs;
+    lesson.contact('hit',{f:rival,owner:pip,moveId:pip.kit.smashes.side});
+    if(cause==='jab')lesson.contact('hit',{f:rival,owner:pip,moveId:pip.kit.ground[0]});
+    else for(let frame=0;frame<601;frame++)lesson.afterStep(w);
+    rival.y=1000;w.knockouts([rival]);
+    assert(lesson.missed);assert(!lesson.done);
+  }
+});
 test('a partial chord or a competing button leaves both fighters and the clock in place',()=>{
   const {w,guide,tick}=guided('air'),[p,r]=w.dogs;
   for(let i=0;i<60;i++)tick({jump:true});

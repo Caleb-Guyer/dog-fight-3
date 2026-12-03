@@ -128,6 +128,8 @@ A cartoon platform fighter for one or two players. Play **The Last Dispatch** st
 
 ## Play
 
+In [Take a stock](https://caleb-guyer.github.io/dog-fight-3/#tutorial/guided/stock), aim toward Brisket and tap Smash for an immediate kick, or hold and release to charge. Either earns the knockout if the kick takes his stock. After losing the first stock match, select **Replay my last stock** on the results screen to watch your own final exchange.
+
 At fighter select, **Match options → Try fighters** lets you play each dog’s signature move and offstage recovery before picking for the highlighted seat. Use P1 controls throughout the tryout. In **Rooftop shuttle**, cross the gold post, reverse, and cross the mint start line on the roof. The clock starts on your first input. Each dog keeps its best time on this device, and a moving marker shows where the fastest saved dog was on the same frame. Choose **Tryout card** to switch dogs, then **Pick** to bring your choice back to the match you set up. [Try all four dogs](https://caleb-guyer.github.io/dog-fight-3/#solo/tryouts)
 
 **Clover’s Disc Range** is on her fighter tryout card. Break the three plates from the chalk on the Picnic Table bench in six throws. Hold toward the plates and press Smash to start Line Drive. Keep forward held and add Up or Down during the windup to aim, then release Smash. More charge gives the disc enough range for the far plate. Watch the example for all three throws, or set a best using the fewest throws and then the fastest time. [Play Disc Range](https://caleb-guyer.github.io/dog-fight-3/#arcade/disc-range)

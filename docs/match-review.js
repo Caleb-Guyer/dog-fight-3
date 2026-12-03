@@ -33,6 +33,21 @@
     if(card.reason==='ko' && losses[first].frame===losses.at(-1).frame)return {first,text:name+' won the last-stock exchange'+when+'.'};
     return {first,text:name+' took the lead'+when+' and held it for the rest of the match.'};
   }
+  function stockPreview(button,clip){
+    if(!button.isConnected)return;
+    const loss=clip.losses.find(l=>l.slot===0 && !l.remaining),tape=clip.tape;
+    const since=loss.frame-(loss.lastHit?.frame ?? -Infinity);
+    const lead=since>=0 && since<=90?Math.max(1,since-2):36;
+    const frame=Math.max(0,tape.length-lead);
+    const shot=document.createElement('canvas');
+    shot.width=320;shot.height=180;shot.setAttribute('aria-hidden','true');
+    const battle=tape.playback(frame).battle,view=new window.DogFightView.FightView();
+    view.shakeEnabled=false;view.draw(shot,battle,0,battle.time);
+    button.prepend(shot);
+    const line=document.createElement('p');line.id='last-stock-location';
+    line.textContent='Pip at '+Math.floor(loss.damage)+'% · '+loss.zone[0].toUpperCase()+loss.zone.slice(1)+' blast line';
+    button.nextElementSibling.append(line);button.setAttribute('aria-describedby',line.id);
+  }
   function resultHighlight(anchor,battle,open){
     if(!anchor.isConnected)return;
     const {matchCard:card}=battle;
@@ -964,5 +979,5 @@
       status.hidden=true;status.textContent='';
     }catch{if(card.isConnected)status.textContent='The replay is unavailable on this device. Your match stats are saved.';}
   }
-  window.MatchReview={pairedFilm,decidingExchange,resultHighlight,sampleFight,schoolKnockout,rematchStudy,openFilm,enableStudy,defenseReport,defenseCue,defenseActions,recordList,cardHTML,save,attach,pack,restore,resumeTape,MatchFilm,watchFilm,StockRetry,koList};
+  window.MatchReview={stockPreview,pairedFilm,decidingExchange,resultHighlight,sampleFight,schoolKnockout,rematchStudy,openFilm,enableStudy,defenseReport,defenseCue,defenseActions,recordList,cardHTML,save,attach,pack,restore,resumeTape,MatchFilm,watchFilm,StockRetry,koList};
 })();

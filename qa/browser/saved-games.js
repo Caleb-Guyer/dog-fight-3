@@ -90,7 +90,7 @@ async function graduation(browser) {
   assert.equal(await page.locator('#dialog-title').textContent(),'First fight finished');
   assert.match(await page.locator('#dialog-body').textContent(),/3 stocks below the stage/);
   const report=page.locator('.school-result'), summary=report.locator('summary');
-  assert.deepEqual(await report.getByRole('button').and(report.locator('button')).allTextContents(),['Practice recovery','Rematch Brisket']);
+  assert.deepEqual(await report.locator('.school-result-actions button').allTextContents(),['Practice recovery','Rematch Brisket']);
   assert.equal(await page.evaluate(()=>document.activeElement.dataset.schoolReview),'return');
   await summary.click();await report.locator('[data-do=match-card]').click();await page.locator('[data-do=card-back]').click();
   assert.equal(await page.evaluate(()=>document.activeElement.dataset.do),'match-card');
