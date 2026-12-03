@@ -293,7 +293,7 @@
     if(minutes)$('ballot-rule').textContent+=' · '+minutes+' min';
     if(couch?table.teamPartner:room.teamPartner)$('ballot-rule').textContent+=' · Attack + Special borrows a spare stock when out.';
     const selected=ballotDialog.querySelector('[data-vote][aria-pressed="true"]:enabled') ||
-      (ended && ballotDialog.querySelector('[data-vote="'+roundStage+'"]:enabled'));
+      (ended?ballotDialog.querySelector('[data-vote="'+roundStage+'"]:enabled'):null);
     if(!$('stage-families').hidden){
       const choice=ballotDialog.querySelector('[data-vote][aria-pressed="true"]') || selected;
       showStageFamily(choice?.closest('[data-family]')?.dataset.family || 'duel');
