@@ -200,17 +200,18 @@
   }
   const cameras=new WeakMap();
   const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
-  function cameraFrame(world,w,h,now,localSeats=0,bottomInset=0,fixed=false,topInset=0,opening=false){
+  function cameraFrame(world,w,h,now,localSeats=0,bottomInset=0,fixed=false,topInset=0,opening=false,cameraKey=world){
     const above=Math.min(h*.30,Math.max(Math.min(52,h*.13),topInset)),below=Math.min(h*.38,Math.max(Math.min(85,h*.17),bottomInset)),usableH=h-above-below;
     if(fixed || opening){
       // Frame the complete stage and leave space below both ledges for a recovery.
       const top=20,bottom=650,z=Math.min(w/world.stageWidth,usableH/(bottom-top));
       const shot={x:world.stageWidth/2,y:(top+bottom)/2+(below-above)/(2*z),z,now,w,h,holdUntil:now};
-      cameras.set(world,shot);
+      cameras.set(cameraKey,shot);
       return shot;
     }
     const live=world.dogs.filter(f=>!f.absent),playing=live.filter(f=>!f.stockLift && !f.respawning);
-    let c=cameras.get(world);
+    let c=cameras.get(cameraKey);
+    const lastLanding=c?.lastLanding || [];
     const ready=live.filter(f=>(localSeats&(1<<f.index)) && f.stockLift?.ready);
     if(!playing.length && !ready.length && c?.w===w && c.h===h){c.now=now;return c;}
     // Only give up the shot when an airborne fighter is still in hitstun and about to cross a blast line.
@@ -243,7 +244,14 @@
           if(dx<distance){nearest=p;distance=dx;}
         }
         // Keep a tower duel or a fight in the catch cage composed around its own landing.
-        const support=world.terrain[f.ground] || lowerShelf(f,world.terrain) || world.terrain.find(p=>p.thin && f.x>=p.x1 && f.x<=p.x2 && p.y>=f.y && p.y-f.y<145);
+        if(f.ground>=0)lastLanding[f.index]=f.ground;
+        const lane=lastLanding[f.index],lastPlatform=world.terrain[lane];
+        // A high jump over a lift or cabin still lands on it. Keep following the actual moving deck.
+        const aboveLast=lastPlatform?.thin && !(f.drop>0 && f.dropPlatform===lane) &&
+          f.y<=lastPlatform.y+2 && f.x>=lastPlatform.x1-6 && f.x<=lastPlatform.x2+6;
+        const support=world.terrain[f.ground] || lowerShelf(f,world.terrain) ||
+          world.terrain.find((p,i)=>p.thin && !(f.drop>0 && f.dropPlatform===i) &&
+            f.x>=p.x1 && f.x<=p.x2 && p.y>=f.y && p.y-f.y<145) || (aboveLast && lastPlatform);
         if(support)nearest=support;
         xs.push(clamp(f.x,nearest.x1+35,nearest.x2-35));
         feet.push(nearest.y+20);heads.push(nearest.y-220);
@@ -276,7 +284,7 @@
       c.x=clamp(c.x,maxX+40-halfW,minX-40+halfW);
       c.y=clamp(c.y,maxY+below/c.z-halfH,minY-above/c.z+halfH);
     }
-    c.now=now;cameras.set(world,c);return c;
+    c.now=now;c.lastLanding=lastLanding;cameras.set(cameraKey,c);return c;
   }
   const seatColors=['#ffd580','#9ce5ed','#c8eaa2','#f3aebb'];
 
@@ -491,9 +499,9 @@
       ctx.fillStyle=t.yours?ink:t.tint;ctx.fillText(t.label,0,0,(t.width-4)/t.scale);ctx.restore();
     }
   }
-  function scene(ctx,w,h,world,time,seats,flashes,now,markedEdge,localSeats,bottomInset,onlineSeat,fixed,topInset=0,opening=false,radarView){
+  function scene(ctx,w,h,world,time,seats,flashes,now,markedEdge,localSeats,bottomInset,onlineSeat,fixed,topInset=0,opening=false,radarView,cameraKey=world){
     const stage=world.layout,alive=world.dogs.filter(f=>!f.absent);
-    const c=cameraFrame(world,w,h,now,localSeats,bottomInset,fixed,topInset,opening),z=c.z;
+    const c=cameraFrame(world,w,h,now,localSeats,bottomInset,fixed,topInset,opening,cameraKey),z=c.z;
     ctx.imageSmoothingEnabled=false;
     if(stage)cover(ctx,backdrop(stage),w,h);
     ctx.save();ctx.translate(w/2-c.x*z,h/2-c.y*z);ctx.scale(z,z);
@@ -635,16 +643,54 @@
       ctx.restore();
     }
   }
-  function lanternFilm(canvas,act,seconds){
+  function wharfFilm(ctx,reach,time,ending){
+    const ease=n=>{n=clamp(n,0,1);return n*n*(3-2*n);};
+    const r=(color,x,y,w,h)=>{ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h);};
+    const pier=(x1,x2)=>wharfDeck(ctx,{x1,x2,y:0},0,time);
+    const cast=(id,x,y,face,pose='idle')=>animal(ctx,id,Math.round(x),Math.round(y),{pose,time,face,scale:1});
+    const parcel=(x,y,opened)=>{
+      if(opened){
+        r('#d7a779',x-16,y-3,32,3);r('#ae765c',x-20,y-8,8,5);r('#efcc91',x+13,y-7,8,5);
+      }else{
+        r(ink,x-11,y-17,22,17);r('#d8ad78',x-9,y-15,18,13);r('#b9574a',x-2,y-15,4,14);
+        r('#f0ce97',x-8,y-13,5,2);
+      }
+    };
+    if(!ending){
+      const push=ease((time-1.6)/2.5),boat=-90+push*56,hop=clamp((time-.6)/1,0,1);
+      const pip=-169+ease(time/.6)*24+hop*92+push*56;
+      const feet=-Math.sin(hop*Math.PI)*37+hop*8;
+      pier(-reach,-115);pier(116,reach);wharfDeck(ctx,{x1:boat,x2:boat+140,y:8},2,time);
+      cast('fern',boat+101,8,-1);cast('brisket',150,0,-1);cast('clover',224,0,-1);
+      cast('pip',pip,feet,1,hop>0&&hop<1?'jump':time<.6?'run':'idle');parcel(pip+17,feet-20,false);
+    }else{
+      const arrival=ease(time/2),boat=-223+arrival*113,handoff=ease((time-2.1)/.85);
+      pier(55,reach);wharfDeck(ctx,{x1:boat,x2:boat+157,y:7},2,time);
+      cast('fern',boat+48,7,1);cast('pip',boat+129+handoff*44,7-7*handoff,1);
+      cast('otis',138,0,-1,time>3.5?'win':'idle');
+      if(time<3.2)parcel(boat+147+handoff*57, -18+handoff*6,false);
+      else{
+        parcel(96,0,true);
+        const lift=ease((time-3.2)/.65),ring=Math.sin(Math.max(0,time-3.85)*7)*Math.exp(-Math.max(0,time-4)*.6);
+        ctx.save();ctx.translate(111,-6-40*lift);ctx.rotate(ring*.4);
+        r('#714d38',-2,-6,5,7);r('#ffdc81',-5,0,10,3);r('#df9e4d',-8,3,16,8);
+        r('#ffe298',-11,10,22,4);r('#9e6a4c',-2,14,5,4);ctx.restore();
+      }
+    }
+  }
+  function lanternFilm(canvas,act,seconds,ending=false,captionInset=0){
     const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,bridge=act===0;
-    const dawn=act===2,map=window.DogPack.stages[bridge?'viaduct':dawn?'signal':'foundry'];
+    const dawn=act===2,map=window.DogPack.stages[act===3?'wharf':bridge?'viaduct':dawn?'signal':'foundry'];
     const bg=backdrop(map),scale=Math.max(w/bg.width,h/bg.height);
     ctx.imageSmoothingEnabled=false;ctx.drawImage(bg,(w-bg.width*scale)/2,(h-bg.height*scale)/2,bg.width*scale,bg.height*scale);
     // Only the scenery extends on ultrawide. Both actors stand inside the same safe frame.
-    const z=Math.min(w/540,h/340),floor=h*.60,center=w*.5;
+    const approach=ending?clamp(seconds/2,0,1):0;
+    const safeH=Math.max(1,h-captionInset),z=Math.min(w/(540-180*approach),h/(340-35*approach),safeH/170);
+    const floor=Math.min(h*.6,safeH*.66+z*17),center=w*.5-approach*38*z;
     ctx.save();ctx.translate(center,floor);ctx.scale(z,z);
     const r=(c,x,y,ww,hh)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),ww,hh);};
-    const reach=Math.ceil(w/z/2);
+    const reach=Math.ceil(Math.max(w-center,center)/z);
+    if(act===3){wharfFilm(ctx,reach,seconds,ending);ctx.restore();return;}
     if(bridge||dawn){
       const x=-330+(seconds*32)%760;
       for(let j=0;j<3;j++){
