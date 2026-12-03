@@ -282,6 +282,10 @@
     const back=ended?'Back to results':couch?'Back to fighter select':'Close stage vote';
     $('close-ballot').textContent=ended||couch?'Back':'Close';$('close-ballot').setAttribute('aria-label',back);
     if(couch){
+      // Both stations may confirm on the same frame. Require a fresh press in the gallery.
+      const pads=readPads();
+      table.syncPads(pads);
+      if(ended)for(const pad of pads)scorePads.set(pad.index,menuState(pad));
       const count=table.lineup().length,stocks=Number($('couch-stocks').value);
       $('ballot-title').textContent=ended?'Next stage':'Choose stage';
       $('ballot-rule').textContent=count+' fighters · '+stocks+(stocks===1?' stock':' stocks')+' each';

@@ -58,8 +58,11 @@ async function arcadeKeys(browser,site,capture=false){
     await page.locator('#couch-slots [data-slot="0"]').click();const tag=page.locator('#couch-tag');await tag.fill('Bee');
     await pulse(14);assert.equal(await tag.inputValue(),'Bee');assert.equal(await page.locator('#couch-edit').textContent(),'P1');
     await tag.press('Tab');assert.equal(await page.evaluate(()=>localStorage.getItem('dog-fight-3.tag.0')),'Bee');
-    await page.locator('#couch-slots [data-slot="0"]').focus();await press('b');await pulse(0);
-    await page.locator('#stage-ballot[open]').waitFor();await pulse(1);
+    await page.locator('#couch-slots [data-slot="0"]').focus();await pulse(0);
+    // The controller confirms again at the same moment P1 locks in with the keyboard.
+    await page.evaluate(()=>Object.assign(pad.buttons[0],{pressed:true,value:1}));
+    await press('b');await page.clock.runFor(100);await page.locator('#stage-ballot[open]').waitFor();
+    await padButton(0,false);await pulse(1);
     await page.setViewportSize({width:390,height:844});await page.clock.runFor(60);
     if(capture)await page.screenshot({path:'pack-couch-keyboard-phone.png'});
     for(const chip of await page.locator('.roster-seats i').all()){
