@@ -2606,34 +2606,13 @@
         ()=>startFinishTrial(Math.max(0,tape.length-45),review.slot,review));
       seekClip(atFrame??0);wireClip();return;
     }
-    const returning=review?.returning;
-    const result=review?.result || online.match?.confirmedWorld || world, ko=review && !review.finish && !returning;
-    const loss=!review?.instant && (((ko || returning) && (review.clip.losses.find(l=>l.slot===review.slot) || review.clip.losses[0])) || result.matchCard.losses.findLast(l=>l.slot!==result.end));
-    const id=loss?.lastHit?.id;
-    const label=(moves[id] || specials[id] || smashes[id] || pummels[id] || throws[id])?.label;
-    const recoveries=ko?review.clip.losses.filter(l=>l.zone==='bottom' && (result.mode==='local' || l.slot===0)):[];
-    const detail=review?.moment?'Match frame '+review.frame:review?.instant?'Last '+(tape.length/60).toFixed(1)+' seconds':!ko && result.endReason==='time'?'Time expired':label?'Last hit · '+label:
-      id==='ball'?'Last hit · Tennis ball':loss?.zone?'Knockout · '+loss.zone+' blast line':'Knockout';
-    const caption=ko?cardTime(loss.frame)+' · '+knockoutLabel(review.clip,result)+' · ':'';
-    const stageClinic=['wall','heavy','ceiling'].includes(review?.clinic);
-    showDialog('finish-replay',review?.launchLab?'Launch steering lab':review?.moment?review.moment.title:stageClinic?'Stage tech clinic':review?.clinic==='ledge'?'Ledge clinic':review?.clinic?'Landing clinic':review?.instant?'Instant replay':returning?'Stock return':ko?'KO replay':'Finish replay','<p class="clip-caption">'+
-      (returning?stageName(result.stage,result.form)+' · '+cardTime(review.clip.losses[0].frame)+' · After the knockout':caption+stageName(result.stage,result.form)+' · '+detail)+
-      '</p><canvas id="clip-arena" width="640" height="360" role="img" aria-label="Replay of the exchange"></canvas>'+
-      '<div class="clip-status"><span id="clip-scores"></span><output id="clip-frame" aria-live="off"></output></div>'+
-      '<input id="clip-seek" type="range" min="0" max="'+tape.length+'" value="0" aria-label="Replay frame">'+
-      '<div id="clip-moments" class="dialog-actions" role="group" aria-label="Jump to a replay moment" hidden></div>'+
-      '<div class="dialog-actions"><button class="primary" id="clip-toggle">Pause</button>'+
-      '<button class="utility" id="clip-step">Step 1 frame</button><button class="utility" id="clip-speed">Speed · ½×</button></div>'+
-      '<div class="dialog-actions">'+(result.mode==='solo' && !review?'<button class="utility" id="clip-practice">Play from here</button>':'')+
-      (ko?'<button class="primary" id="clip-escape" aria-describedby="clip-escape-start">Try to save P'+(loss.slot+1)+'</button>':'')+
-      (review?.clip.returnTape?.length?'<button class="utility" id="clip-return">'+(returning?'Watch knockout':'Watch stock return')+'</button>':'')+
-      recoveries.map((l,i)=>'<button class="utility" '+(i===0?'id="clip-coach" ':'')+'data-clip-recovery="'+l.slot+'">'+
-        (result.mode==='local'?'Practice P'+(l.slot+1)+'’s recovery':'Practice this recovery')+'</button>').join('')+
-      '<button class="utility" id="clip-exchange"'+(returning?' disabled':'')+'>'+(returning?'Play the return':'Practice exchange')+'</button><button class="utility" id="clip-export">Make GIF</button><button class="utility" data-do="clip-back">'+
-      (review?.instant?'Back to pause':review?['card','archive'].includes(review.from)?'Back to match stats':'Back to KO replays':'Back to results')+'</button></div>'+
-      (ko?'<p id="clip-escape-start">Start before the knockout and try to keep that stock.</p>':returning?
-        '<p>When the lift turns mint, tap Down, a side, or Jump. Leaving early gives you more protection.</p>':'')+
-      '<output id="clip-export-status" aria-live="polite"></output>');
+    if(!window.MatchReview){
+      const back=review?.clinic || review?.launchLab?closeRecoveryClinic:review?.from==='archive'?()=>backToSavedCard(review):
+        review?.from==='card'?showMatchCard:review?.from==='pause' || review?.instant?showPause:world?.end==null?schoolList:showResult;
+      return waitForDispatch('Finish replay',()=>loadDispatch('MatchReview'),()=>showFinishReplay(atFrame,review),back);
+    }
+    const result=review?.result || online.match?.confirmedWorld || world;
+    const {ko,loss,stageClinic,returning}=window.MatchReview.replayPanel(tape,review,result,{showDialog,stageName,cardTime,knockoutLabel});
     clipScreen=screen();
     if($('clip-return'))$('clip-return').onclick=()=>showFinishReplay(null,{...review,returning:!returning});
     if(ko)$('clip-escape').onclick=()=>startFinishTrial(Math.max(0,tape.length-90),loss.slot,review);
@@ -2650,29 +2629,8 @@
       try{
         await loadDispatch('FinishTools');
         if(signal.aborted)return;
-        if(returning)review.recordedReturn=window.FinishTools.returnTrace();
-        clipScreen.syncInputs=window.FinishTools.install({tape,signal,stage:stageName(result.stage,result.form),shake:settings.shake,root:$('dialog-body'),
-          follow:returning?review.recordedReturn:null,stageClinic:stageClinic && review.clinic,chooseClinic:replayClinic,
-          ledgeFocus:review?.ledgeFocus,returnTape:review?.clip?.returnTape,practiceLedge:ledge=>startFinishTrial(ledge.mark.frame,ledge.mark.slot,{
-            ...(review || {finish:true,from:'result',clip:{tape,losses:[]},result}),ledge,replayFrame:ledge.mark.frame}),
-          holdFocus:review?.holdFocus,practiceHold:(hold,originalHold)=>startFinishTrial(hold.frame,hold.slot,{
-            ...(review || {finish:true,from:'result',clip:{tape,losses:[]},result}),hold,originalHold,replayFrame:hold.frame}),
-          clinic:review?.landingFocus || review?.moment || (stageClinic?{surface:review.clinic==='ceiling'?'ceiling':'wall'}:review?.clinic===true),practiceLanding:(landing,start,guided,options)=>startFinishTrial(start,landing.slot,{
-            ...(review || {finish:true,from:'result',clip:{tape,losses:[]},result}),landing,guided,replayFrame:landing.frame,landingFocus:{...options,slot:landing.slot,at:landing.frame}}),
-          retryMoment:review?.instant?(frame,slot,contact)=>startFinishTrial(frame,slot,{...review,replayFrame:contact}):null,
-          coachDefense:ko?contact=>secondChance({...review,slot:contact.slot,chanceClip:true},contact):null,
-          launchStudy:review?.launchStudy,attachAimReader:reader=>{clipScreen.aimReader=reader;},
-          rescueLaunch:ko?launch=>recoverySheet({...review,launch,slot:launch.slot,fromClip:true,
-            launchStudy:launch.chosenAim?{...launch,aim:launch.chosenAim}:review.launchStudy}):null,
-          twoPlayers:result.mode==='local',initialSeat:review?.slot ?? loss?.slot ?? 0,frame:()=>clipScreen.player.frame,
-          slot:loss?.slot,practiceLaunch:(frame,slot,study)=>startFinishTrial(frame,slot,study?{
-            ...(review || {finish:true,from:'result',clip:{tape,losses:[]},result}),launchStudy:study,launchInput:tape.launchInput(study.frame,slot,study.aim)
-          }:review),escapeReady:ko?mark=>{
-            $('clip-escape-start').textContent=mark.label+' · frame '+mark.frame;
-            $('clip-escape').onclick=()=>startFinishTrial(mark.frame,loss.slot,review);
-          }:undefined,
-          filename:'dog-fight-3-'+result.dogs.map(d=>d.kind).join('-vs-')+'-'+result.stage+(ko || returning?(returning?'-return-':'-ko-')+(review.clip.first+1):'')+'.gif',
-          jump:frame=>{if(!signal.aborted){clipScreen.playing=false;seekClip(frame);}}});
+        window.FinishTools.attachReplayTools(clipScreen,result,loss,stageClinic,ko,{stage:stageName(result.stage,result.form),shake:settings.shake,
+          root:$('dialog-body'),replayClinic,startFinishTrial,secondChance,recoverySheet,seekClip});
         button.textContent='Make GIF';
         $('clip-exchange').disabled=false;
         $('clip-export-status').textContent='';
@@ -3919,7 +3877,7 @@
     if(active && !world.comboPractice)drill('combo',false,'example');
     window.ComboLab.shelf(hash,active?world:null,showDialog,back,(card,source,slot)=>{
       leaveOnline();afterStory=null;
-      startMatch({...settings,...card.config,combatRevision:card.config.combatRevision??1,fighterTilts:!!card.config.fighterTilts,signatureDashes:!!card.config.signatureDashes,tugKnot:!!card.config.tugKnot,ropeTips:!!card.config.ropeTips,dropAerials:!!card.config.dropAerials,heldAerials:!!card.config.heldAerials,dashSmash:!!card.config.dashSmash,impactTech:!!card.config.impactTech,risingCatch:!!card.config.risingCatch,wallSpring:!!card.config.wallSpring,groundSpace:!!card.config.groundSpace,mode:'training',fetch:false},undefined,undefined,null,{visit:active?practiceFight:null});
+      startMatch({...settings,...card.config,combatRevision:card.config.combatRevision??1,fighterAerials:!!card.config.fighterAerials,fighterTilts:!!card.config.fighterTilts,signatureDashes:!!card.config.signatureDashes,tugKnot:!!card.config.tugKnot,ropeTips:!!card.config.ropeTips,dropAerials:!!card.config.dropAerials,heldAerials:!!card.config.heldAerials,dashSmash:!!card.config.dashSmash,impactTech:!!card.config.impactTech,risingCatch:!!card.config.risingCatch,wallSpring:!!card.config.wallSpring,groundSpace:!!card.config.groundSpace,mode:'training',fetch:false},undefined,undefined,null,{visit:active?practiceFight:null});
       window.ComboLab.restore(world,card);
       drill('combo',false,source,'stand',slot);
       if(world.comboPractice.slow!==card.slow)$('combo-slow').click();
@@ -4225,11 +4183,11 @@
   let campaign = yardChapter;
   const dispatchSources={
     SoloEvents:'solo-events.js?v=impact-tech-1',
-    PracticeFeedback:'practice-feedback.js?v=clash-practice-1', DogOnline:'online.js?v=combat-revision-2',
+    PracticeFeedback:'practice-feedback.js?v=clash-practice-1', DogOnline:'online.js?v=fighter-aerials-1',
     LessonGuide:'lesson-guide.js?v=quick-finish-1',
     YardScore:'score.js?v=shared-roster-1',
     StageMusic:'stage-music.js?v=1',
-    RecoveryCoach:'recovery-coach.js?v=cup-fall-1', MatchReview:'match-review.js?v=stock-film-1',
+    RecoveryCoach:'recovery-coach.js?v=cup-fall-1', MatchReview:'match-review.js?v=replay-panel-1',
     StockCall:'stock-call.js?v=finish-call-1', BellBreak:'bell-break.js?v=shared-roster-1',
     FightCamera:'fight-camera.js?v=recovery-inset-1',
     FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
@@ -4238,8 +4196,8 @@
     VersusRulebook:'versus-rules.js?v=shared-roster-1',
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=shared-roster-1',
-    ComboLab:'combo-lab.js?v=combat-revision-2', FinishTools:'finish-tools.js?v=cup-defense-1',
-    MoveGuide:'move-guide.js?v=fighter-tilts-1', FighterSchool:'fighter-lessons.js?v=quick-finish-1',
+    ComboLab:'combo-lab.js?v=fighter-aerials-1', FinishTools:'finish-tools.js?v=replay-panel-1',
+    MoveGuide:'move-guide.js?v=fighter-aerials-1', FighterSchool:'fighter-lessons.js?v=fighter-aerials-1',
     DispatchCovers:'dispatch-covers.js?v=disc-range-1', DispatchFilm:'dispatch-film.js?v=film-area-1',
     DispatchActors:'dispatch-actors.js?v=missions-1', YardArt:'yard-art.js?v=letter-lift-1',
     DispatchBridge:'dispatch-bridge.js?v=missions-1', DispatchRun:'dispatch-run.js?v=stock-share-1', DispatchView:'dispatch-view.js?v=cup-intro-1',

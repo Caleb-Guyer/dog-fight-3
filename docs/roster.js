@@ -23,6 +23,27 @@
   function strike(label,frames,box,dmg,base,growth,angle,extra={}){
     return {label,frames,box,dmg,base,growth,angle,...extra};
   }
+  function aerial(kind,side,id,move,land,landingWindow){
+    timeMove(move);
+    moves[id]={...move,land,landingWindow};
+    kits[kind].air[side]=id;
+  }
+  aerial('fern','neutral','fernSplitStep',strike('Split Step',[3,5,10],[0,-23,39,19],5,95,2.1,53,
+    {stun:.29}),3,[2,11]);
+  aerial('fern','back','fernAnchorLeg',strike('Anchor Leg',[6,4,14],[-48,-34,35,15],7,161,3.75,36,
+    {sweetSpot:{label:'Heel tip',box:[-72,-34,12,10],bonus:3,launch:1.18,angle:23}}),6,[4,16]);
+  aerial('fern','up','fernHurdleClear',strike('Hurdle Clear',[4,3,15],[7,-77,24,25],3,78,1.25,86,
+    {setupHit:true,secondPose:'fernTrailHeel',second:{start:9/60,active:3/60,box:[-3,-93,25,28],dmg:6,base:154,growth:3.25,angle:80}}),5,[3,15]);
+  aerial('fern','down','fernHookedHeel',strike('Hooked Heel',[5,5,14],[20,-3,25,23],6,107,2.05,63,
+    {pull:true,stun:.29}),5,[3,15]);
+  aerial('otis','neutral','otisGateSwing',strike('Gate Swing',[8,10,18],[0,-36,61,24],10,176,3.85,38,
+    {late:{start:12/60,active:6/60,box:[0,-28,52,21],dmg:6,base:116,growth:2.7,angle:57}}),9,[5,23]);
+  aerial('otis','back','otisCoalShove',strike('Coal Shove',[10,5,20],[-51,-37,44,24],14,226,4.75,31,
+    {hard:true}),11,[6,24]);
+  aerial('otis','up','otisBellClapper',strike('Bell Clapper',[8,6,18],[0,-88,41,36],10,184,3.85,83,
+    {around:true,sweetSpot:{label:'Bell crown',box:[0,-114,18,12],bonus:3,launch:1.13,angle:90}}),8,[4,19]);
+  aerial('otis','down','otisDropWeight',strike('Drop Weight',[11,8,20],[0,4,32,28],13,218,4.3,-78,
+    {meteor:18,late:{start:14/60,active:5/60,box:[4,-3,40,20],dmg:8,base:155,growth:3.2,angle:36}}),13,[5,27]);
   moves.fernHurdle=strike('Hurdle Kick',[5,4,15],[36,-40,27,28],7,197,2.45,76,
     {dashAttack:true,carry:.91,brake:2170,jumpCancel:true,link:2});
   moves.otisHeelBrake=strike('Heel Brake',[8,3,27],[39,-37,32,27],4,89,1.3,30,{
