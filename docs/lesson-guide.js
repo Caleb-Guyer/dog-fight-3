@@ -40,9 +40,9 @@
       {say:'Steer right toward the marked ledge. Keep holding right to climb if Pip catches it.',keys:['right'],hold:true}
     ],
     stock:[
-      {say:'Hold right and Smash to charge Pip’s kick.',keys:['right','smash'],hold:true,
+      {say:'Aim right and tap Smash for a quick kick, or hold Smash to charge.',keys:['right','smash'],hold:true,release:'smash',
         ready:w=>w.dogs[0].smashCharge?.side==='side' && w.dogs[0].charge>=.48},
-      {say:'The kick is charged. Release Smash to send Brisket past the boundary.',keys:['!smash']}
+      {say:'Release Smash to kick Brisket toward the right blast line.',keys:['!smash']}
     ]
   };
   const directions={right:i=>i.x>.35,left:i=>i.x<-.35,up:i=>i.y<-.35,down:i=>i.y>.35,
@@ -62,6 +62,7 @@
     }
     get step(){return this.steps[this.index];}
     allows(input){
+      if(this.step.release && this.frames && !matches(input,this.step.release))this.next();
       const s=this.step;
       if(this.running && !s.hold)return true;
       let mask=0;
@@ -78,8 +79,11 @@
       this.frames++;
       const s=this.step;
       if(this.index+1<this.steps.length && (s.ready?s.ready(world):this.frames>=s.frames)){
-        this.index++;this.frames=0;this.mask=0;this.running=false;this.extra=undefined;this.revision++;
+        this.next();
       }
+    }
+    next(){
+      this.index++;this.frames=0;this.mask=0;this.running=false;this.extra=undefined;this.revision++;
     }
     render(task,bindings,label){
       task.textContent=this.step.say;

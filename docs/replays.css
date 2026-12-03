@@ -83,6 +83,9 @@ dialog:is([data-view='finish-stock-film'],[data-view='finish-rematch']) { width:
 body:has(#dialog[open] .school-result) :is(#match .match-top,#hud,#dispatch-hud,#dispatch-orders,#countdown,.topbar,.touch-pad) { visibility:hidden; }
 .school-result .winner { align-items:center; }
 .school-result .winner .victory-shot { width:clamp(92px,23vw,146px); }
+.school-stock-film { display:grid; flex:0 0 auto; width:clamp(120px,28vw,186px); gap:4px; background:var(--ink); color:#f6ce78; border:2px solid var(--ink); padding:0 0 4px; text-align:center; font:700 clamp(10px,2.7vw,14px)/1.3 var(--mono,monospace); }
+.school-stock-film canvas { display:block; width:100%; height:auto; image-rendering:pixelated; }
+.school-stock-film:focus-visible { outline:3px solid #be482c; outline-offset:3px; }
 .school-result .winner h3 { margin:0; font:clamp(23px,4vw,36px)/1 var(--pixel); }
 .school-result .winner p { margin:6px 0 0; }
 .school-verdict { margin:16px 0; line-height:1.45; }

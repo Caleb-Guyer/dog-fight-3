@@ -12,7 +12,7 @@
     ['throw','Throw a shielding rival','Tap Grab beside Brisket’s shield. Once Pip holds him, tap Right to throw. You can tap Attack to pummel first.','Your throw beat the shield. Try a different direction for a different follow-up.'],
     ['special','Use a special','Face Brisket, hold Right and tap Special for Pip’s Double Pounce. Hit him with the pounce.','Your side special connected. Every dog has four directional specials.'],
     ['return','Recover to the stage','Pip is off the left edge. Use Up + Special and steer right to land on the roof. If you catch the edge, tap Jump or move toward the roof to climb.','You made it back onstage. Save your air jump and Up Special for the return trip.'],
-    ['stock','Take a stock','Brisket is at 155% near the right edge. Face him, hold Right + Smash, then release Smash to launch him beyond the boundary.','That knockout cost Brisket a stock. Take all three to win a stock fight.'],
+    ['stock','Take a stock','Brisket is at 155% near the right edge. Face him and tap Right + Smash to send him offstage. Hold Smash before releasing for a stronger kick.','That knockout cost Brisket a stock. Take all three to win a stock fight.'],
   ].map(([id,title,task,success])=>({id,title,task,success}));
 
   class Lesson {
@@ -38,7 +38,7 @@
         x:i?rivalX:x,y:floor.y,face:i?-1:1,ground:0,vx:0,vy:0,invuln:0,stockGuard:0
       });
       if (this.id === 'return') Object.assign(pip,{ground:-1,y:floor.y+44,jumps:1,coyote:0});
-      if (this.id === 'stock') brisket.damage=155;
+      if (this.id === 'stock') { brisket.damage=155; this.finisher=pip.kit.smashes.side; }
     }
     canStep(input) {
       if (this.done || this.missed) return false;
@@ -60,16 +60,19 @@
     contact(name,e) {
       if (this.done || this.missed) return;
       const player=e.f?.index===0, target=e.f?.index===1;
+      if(this.id==='stock'){
+        if(name==='hit' && target)this.finishWindow=e.owner?.index===0 && e.moveId===this.finisher?601:0;
+        if(name==='grabCatch' && e.target?.index===1)this.finishWindow=0;
+      }
       if(this.counterGrab && name==='grabCatch' && e.target.index===0)this.missed=true;
       else if (name==='ko') {
-        if (target && this.id==='stock' && this.launched) this.done=true;
+        if (target && this.id==='stock' && this.finishWindow>0) this.done=true;
         else this.missed=true;
       } else if (name==='block' && player && this.id==='guard') this.done=true;
       else if (name==='throwRelease' && player && this.id==='throw') this.done=true;
       else if (name==='ledge' && player && this.id==='return') this.caught=true;
       else if (name==='hit' && target && e.owner?.index===0) {
         const f=e.owner, move=e.moveId;
-        if (this.id==='stock' && move===f.kit.smashes.side) this.launched=f.attack?.power>=.15;
         if ((this.id==='jab' && move===f.kit.ground[0]) ||
             (this.id==='tilt' && move===f.kit.tilts.down) ||
             (this.id==='air' && Object.values(f.kit.air).includes(move)) ||
@@ -77,6 +80,7 @@
       }
     }
     afterStep(world) {
+      if(this.finishWindow>0)this.finishWindow--;
       if(!this.example)this.guide?.advance(world);
       const f=world.dogs[0];
       if(this.counterGrab && !this.done){
@@ -112,7 +116,7 @@
     grab:['throw','Brisket is shielding','Get within paw’s reach and tap {grab} to catch him through his shield.'],
     perch:['platform-below','Brisket is below you','Tap {down} to drop through the bench. Once your paws pass through, aim {down} and tap {attack}.'],
     perchGrab:['throw','Shield below','Tap {down} to drop beside Brisket. Keep your paws free and tap {grab} as you land.'],
-    finish:['stock','At the edge','Face the edge. Hold {side} + {smash}, then release {smash} to launch Brisket.'],
+    finish:['stock','At the edge','Aim {side} and tap {smash}. Hold it longer for a stronger launch.'],
     jump:['return','Air jump available','Steer {side} toward the ledge and tap {jump} for height.'],
     rise:['return','Recover with Fence Hopper','Aim {up} + {special}, then steer {side} toward the ledge.'],
     hop:['return','Second hop available','Release {special}. Aim {up} and tap {special} again while steering {side}.'],
@@ -247,7 +251,7 @@
     const [pip,brisket]=card.players;
     if (brisket.hits && !pip.blocks && !pip.parries) return {id:'guard',button:'Practice blocking',reason:'Brisket landed '+brisket.hits+(brisket.hits===1?' hit':' hits')+'. Practice blocking his swing.'};
     if (!pip.hits) return {id:'jab',button:'Practice jabs',reason:'Pip finished without landing a hit. Try a jab when Brisket is within paw’s reach.'};
-    return {id:'stock',button:'Practice knockouts',reason:'Practice charging a side smash to finish a stock near the edge.'};
+    return {id:'stock',button:'Practice knockouts',reason:'Practice finishing a stock near the edge with a side smash.'};
   }
   function reviewLoss(entry,lesson){
     if(entry?.mode!=='school' || entry.winner!==1 || !entry.replay || entry.card.players[0].kind!=='pip' || entry.card.players[1].kind!=='brisket')return -1;
