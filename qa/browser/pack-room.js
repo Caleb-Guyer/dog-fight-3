@@ -293,7 +293,15 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     await pages[1].locator('#leave').click();await host.waitForFunction(()=>document.querySelectorAll('#seats li').length===2);
     await pages[3].locator('#stage').click();
     assert.equal(await pages[3].locator('#stage-ballot [data-vote]').count(),11);
-    await pages[3].locator('[data-vote=random-duel]').click();
+    const voter=pages[3];
+    await voter.locator('[data-filter=large]').click();
+    assert.equal(await voter.locator('.stage-grid[data-family=large] button:visible').count(),4);
+    assert(await voter.locator('[data-vote=canal]').isHidden());
+    await voter.locator('[data-vote=wharf]').click();await host.waitForFunction(()=>document.querySelector('#vote-summary').textContent.includes('Saltwind Wharf'));
+    await voter.locator('#stage').click();assert(await voter.locator('[data-vote=wharf]').isVisible());
+    await voter.locator('[data-filter=duel]').click();
+    assert.equal(await voter.locator('.stage-grid[data-family=duel] button:visible').count(),5);
+    await voter.locator('[data-vote=random-duel]').click();
     await host.waitForFunction(()=>document.querySelector('#vote-summary').textContent.includes('Random duel stage'));
     await host.locator('#stage').click();assert.equal(await host.locator('[data-vote=random-duel] .voter-pins').innerText(),'P2');
     await host.keyboard.press('Escape');await pages[3].locator('#stage').click();

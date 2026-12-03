@@ -309,7 +309,59 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.locator('#rematch').click();await p.waitForFunction(()=>storyFight.dogs[0].stocks===3);
     await p.evaluate(()=>{const rivals=storyFight.dogs.slice(1);for(const f of rivals)f.stocks=1;storyFight.knockouts(rivals);});
     await p.locator('#result[open]').waitFor();await p.locator('#again').click();
-    await p.reload();await p.locator('#act').waitFor();assert.equal(await p.locator('#act').textContent(),'Shift complete');
+    await p.reload();await p.locator('#story-act').waitFor();assert.equal(await p.locator('#act').textContent(),'First Boat Home');
+    assert.equal(await p.locator('#story-act option').count(),4);
+    assert.equal(await p.locator('#dog-name').textContent(),'Pip');
+    await p.evaluate(()=>{
+      const frame=DogPack.PackBattle.prototype.frame;
+      DogPack.PackBattle.prototype.frame=function(...args){window.storyFight=this;return frame.apply(this,args);};
+    });
+    await p.setViewportSize({width:2560,height:1080});await p.emulateMedia({reducedMotion:'no-preference'});
+    await p.locator('#take-call').click();await p.locator('#film[open]').waitFor();
+    const first=await p.locator('#reel').evaluate(c=>c.toDataURL());
+    await p.waitForFunction(old=>document.querySelector('#reel').toDataURL()!==old,first);
+    await p.emulateMedia({reducedMotion:'reduce'});await p.screenshot({path:'pack-wharf-intro.png'});
+    await p.keyboard.press('Escape');assert(await p.locator('#take-call').evaluate(b=>document.activeElement===b));
+    await p.locator('#take-call').click();await p.locator('#roll').click();
+    await p.waitForFunction(()=>window.storyFight?.matchFrames>1);
+    assert.deepEqual(await p.evaluate(()=>storyFight.dogs.map(f=>[f.skin,f.stocks,storyFight.team(f)])),[
+      ['pip',3,'Red'],['fern',3,'Red'],['brisket',3,'Blue'],['clover',3,'Blue']
+    ]);
+    const eliminate=indices=>p.evaluate(ids=>{
+      const dogs=ids.map(i=>storyFight.dogs[i]);dogs.forEach(f=>f.stocks=1);storyFight.knockouts(dogs);
+    },indices);
+    const controls=await p.evaluate(()=>FightControls.load(null).keyboard[0]);
+    await eliminate([0]);await p.waitForFunction(()=>storyFight.dogs[0].shareArmed);
+    await p.keyboard.down(controls.attack);await p.keyboard.down(controls.special);
+    try{await p.waitForFunction(()=>!storyFight.dogs[0].absent && storyFight.dogs[1].stocks===2);}
+    finally{await p.keyboard.up(controls.special);await p.keyboard.up(controls.attack);}
+    await eliminate([0,1]);await p.locator('#result[open]').waitFor();
+    assert.equal(await p.evaluate(()=>localStorage.getItem('dog-fight-3.lantern-shift.v1')),'3');
+    await p.locator('#rematch').click();await p.waitForFunction(()=>storyFight.dogs[0].stocks===3);
+    await eliminate([0]);await p.waitForFunction(()=>storyFight.dogs[0].shareArmed);
+    await eliminate([2,3]);await p.locator('#film[open]').waitFor();
+    assert.equal(await p.locator('#speaker').innerText(),'Otis');assert(!(await p.locator('#result').isVisible()));
+    assert.equal(await p.evaluate(()=>localStorage.getItem('dog-fight-3.lantern-shift.v1')),'4');
+    await p.setViewportSize({width:390,height:844});await p.screenshot({path:'pack-wharf-ending.png'});
+    await p.setViewportSize({width:844,height:390});await p.screenshot({path:'pack-wharf-ending-landscape.png'});
+    await p.locator('#roll').click();await p.locator('#result[open]').waitFor();
+    assert.match(await p.locator('#winner').innerText(),/red team wins/i);await p.locator('#again').click();
+    assert.equal(await p.locator('#room-title').innerText(),'Shift complete');
+    await p.locator('#story-act').selectOption('0');await p.locator('#take-call').click();await p.locator('#roll').click();
+    await p.waitForFunction(()=>storyFight.stage==='viaduct' && storyFight.matchFrames>1);
+    await eliminate([1]);await p.locator('#result[open]').waitFor();
+    assert.equal(await p.evaluate(()=>localStorage.getItem('dog-fight-3.lantern-shift.v1')),'4');
+    await p.evaluate(()=>localStorage.removeItem('dog-fight-3.lantern-shift.v1'));
+    await p.goto(root+'pack.html?story=wharf');await p.locator('#take-call').click();await p.locator('#roll').click();
+    await p.evaluate(()=>{
+      const frame=DogPack.PackBattle.prototype.frame;
+      DogPack.PackBattle.prototype.frame=function(...args){window.storyFight=this;return frame.apply(this,args);};
+    });
+    await p.waitForFunction(()=>window.storyFight?.stage==='wharf');await eliminate([2,3]);
+    await p.locator('#film[open]').waitFor();await p.keyboard.press('Escape');await p.locator('#result[open]').waitFor();
+    assert.equal(await p.evaluate(()=>localStorage.getItem('dog-fight-3.lantern-shift.v1')),null);
+    await p.goto(root+'pack.html?story');assert.equal(await p.locator('#act').innerText(),'The missing lantern');
+    await p.setViewportSize({width:1280,height:720});
     await p.goto(root+'index.html#training/practice');
     await p.locator('#practice-query').fill('Lantern return');await p.locator('[data-exercise=ledge-lantern]').click();
     await p.locator('[data-dog=pip]').click();await p.locator('#ledge-start').click();

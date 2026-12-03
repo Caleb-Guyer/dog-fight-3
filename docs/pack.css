@@ -183,3 +183,18 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 @media(min-width:681px){
   #stage-cards .stage-grid:has(>[data-vote=wharf]){grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+
+#story-list select{max-width:100%;font:1.3rem Cabinet,monospace}
+#film #film-caption{padding:1rem max(5vw,18px) max(1rem,env(safe-area-inset-bottom));display:grid;gap:5px;justify-items:start}
+#film-caption #speaker,#film-caption h2,#film-caption button{margin:0}
+#film-caption #speaker{padding-top:8px}
+@media(min-width:580px){
+  #film #film-caption{grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:1.5rem}
+  #film-caption h2{grid-column:1;max-width:38ch}
+  #film-caption button{grid-column:2;grid-row:1 / 3;align-self:center}
+}
+
+#stage-families{display:flex;gap:2px;border-bottom:2px solid #786b61;margin-bottom:.6rem}
+#stage-families button{background:transparent;border:0;border-bottom:3px solid transparent;color:var(--muted);font:1.2rem Cabinet,monospace;padding:.45rem .7rem}
+#stage-families button[aria-pressed=true]{border-bottom-color:var(--gold);color:var(--gold)}
+.stage-grid[data-family]{margin-top:.6rem}

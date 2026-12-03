@@ -1737,3 +1737,24 @@ test('overlapping radar numbers separate, and the map moves out of the way of a 
     assert.equal(DogPack.radarSpot(w,cam,width,height,50,height-85,[],next.slot).slot,next.slot);
   }
 });
+
+test('a high jump above the signal cabin keeps its landing through a rollback display switch',()=>{
+  global.DogArt={draw(){}};require('../docs/pack-art.js');
+  for(const [w,h] of [[1280,720],[844,390],[390,844]]){
+    const net=new PackRollback(seats,'signal',317,0,()=>{}),roof=net.world.terrain[3];
+    for(const view of [net.world,net.known])for(const dog of view.dogs){
+      Object.assign(dog,{ground:3,x:roof.x1+65+dog.index*25,y:roof.y});
+    }
+    const frame=(view,n)=>DogPack.cameraFrame(view,w,h,n*1000/60,1,80,false,55,false,net);
+    const first=frame(net.world,0),startZoom=first.z;
+    for(let n=1;n<=90;n++){
+      const view=n<45?net.world:net.known;
+      for(const dog of view.dogs){dog.ground=-1;dog.y=roof.y-165;}
+      const camera=frame(view,n);
+      assert.strictEqual(camera,first);
+      assert(camera.z>startZoom*.82,'camera opened to include the empty rail deck');
+      const feet=h/2+(roof.y-camera.y)*camera.z,head=h/2+(view.dogs[0].y-65-camera.y)*camera.z;
+      assert(feet<=h-80 && head>=55);
+    }
+  }
+});

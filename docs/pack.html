@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fighter select · Dog Fight 3</title><link rel="icon" href="./assets/favicon.png"><link rel="stylesheet" href="./pack.css?v=d9ce9f74e5609db8">
+<title>Fighter select · Dog Fight 3</title><link rel="icon" href="./assets/favicon.png"><link rel="stylesheet" href="./pack.css?v=038adb8f55248f44">
 <script defer src="./runtime/controls.js?v=d68ebb9fa8be70be"></script><script defer src="./runtime/fighters-art.js?v=2d40e3f58264e954"></script><script defer src="./runtime/engine.js?v=86b68c9f87131dff"></script>
 <script defer src="./runtime/arena-art.js?v=4344ead9d1678257"></script><script defer src="./runtime/render.js?v=8a49cdeb0fec12be"></script><script defer src="./vendor/peerjs-1.5.5.min.js"></script><script defer src="./online.js?v=e43f0b42f91aa482"></script>
-<script defer src="./pack-battle.js?v=8dda0319ce0af06b"></script><script defer src="./pack-grab.js?v=a037a014f8d1fa65"></script><script defer src="./pack-ledge.js?v=0a479d07514c2fb7"></script><script defer src="./pack-art.js?v=ddeb78232dff3dfa"></script><script defer src="./pack-room.js?v=c3e5653d911ab20a"></script><script defer src="./pack-couch.js?v=be10fcd62a908eae"></script><script defer src="./pack-spacing.js?v=cc874ce8ab446c34"></script><script defer src="./pack-input.js?v=aec1a6916af105de"></script><script defer src="./pack-play.js?v=4849fdd998201553"></script></head>
+<script defer src="./pack-battle.js?v=8dda0319ce0af06b"></script><script defer src="./pack-grab.js?v=a037a014f8d1fa65"></script><script defer src="./pack-ledge.js?v=0a479d07514c2fb7"></script><script defer src="./pack-art.js?v=49730472e59a0aed"></script><script defer src="./pack-room.js?v=c3e5653d911ab20a"></script><script defer src="./pack-couch.js?v=be10fcd62a908eae"></script><script defer src="./pack-spacing.js?v=cc874ce8ab446c34"></script><script defer src="./pack-input.js?v=aec1a6916af105de"></script><script defer src="./pack-play.js?v=39093a378c6d099a"></script></head>
 <body><main id="select">
 <header><a id="home" href="./index.html">‹ Main menu</a><img src="./assets/wordmark.png" alt="Dog Fight 3"></header>
 <div class="bill"><div><p id="mode">Online versus</p><h1 id="heading">Fighter select</h1></div><label class="tag">Player name <input id="tag" maxlength="16" autocomplete="off" placeholder="Player 1"></label></div>
@@ -25,7 +25,7 @@
 <label><span id="roof-label">Starting roof</span> <select id="ledge-roof"><option value="0">Left furnace</option><option value="1">Right furnace</option></select></label>
 <p id="ledge-brief"></p><button class="gold" id="ledge-start">Start drill</button></section>
 <div id="offline" hidden><label>Stage <select id="solo-stage"></select></label><label>Opponent <select id="rival"></select></label><button id="spar" class="gold">Fight</button></div>
-<div id="story" hidden><h3 id="act"></h3><p id="story-copy"></p><button class="gold" id="take-call"></button></div>
+<div id="story" hidden><label id="story-list" hidden>Dispatch <select id="story-act"></select></label><h3 id="act"></h3><p id="story-copy"></p><button class="gold" id="take-call"></button></div>
 <p id="status" role="status"></p><button id="cancel" class="quiet" hidden>Cancel search</button></div></div>
 <section id="choose" aria-label="Choose your dog"><div id="roster"></div></section>
 <footer><a id="switch-mode" href="./pack.html?solo">Fight the CPU</a><a id="duel" href="./index.html#online/duel">Duel rules &amp; sets</a><a href="./index.html#controls" id="control-link">Controls</a><button id="camera-mode" type="button" aria-pressed="false">Camera · Follow</button></footer></main>
@@ -46,7 +46,7 @@
 <table id="standings" aria-label="Final standings" hidden><thead><tr><th>Place</th><th>Fighter</th><th>KOs</th><th>Self-KOs</th></tr></thead><tbody></tbody></table><p id="rematch-state" role="status" hidden></p><button id="rematch" class="gold" hidden>Rematch</button> <button class="gold" id="again"></button></dialog></section>
 <dialog id="stage-ballot" aria-labelledby="ballot-title" aria-describedby="ballot-rule">
 <div class="ballot-head"><h2 id="ballot-title">Stage vote</h2><button id="close-ballot" aria-label="Close stage vote">Close</button></div>
-<p id="ballot-rule">The stage with the most votes wins. Ties are drawn at random.</p><div id="stage-cards"></div>
+<p id="ballot-rule">The stage with the most votes wins. Ties are drawn at random.</p><div id="stage-families" role="group" aria-label="Browse stages" hidden><button type="button" data-filter="duel" aria-pressed="true">Duel stages</button><button type="button" data-filter="large" aria-pressed="false">Large stages</button></div><div id="stage-cards"></div>
 </dialog>
-<dialog id="film" aria-labelledby="line"><canvas id="reel" aria-hidden="true"></canvas><div><p id="speaker"></p><h2 id="line"></h2><button id="roll" class="gold">Fight</button></div></dialog>
+<dialog id="film" aria-labelledby="line"><canvas id="reel" aria-hidden="true"></canvas><div id="film-caption"><p id="speaker"></p><h2 id="line"></h2><button id="roll" class="gold">Fight</button></div></dialog>
 </body></html>
