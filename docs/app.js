@@ -1008,7 +1008,7 @@
   function loadSheet(sheet){
     if($(sheet+'-sheet'))return;
     const link=document.createElement('link');
-    link.id=sheet+'-sheet';link.rel='stylesheet';link.href='./'+sheet+'.css?v=clash-practice-1';
+    link.id=sheet+'-sheet';link.rel='stylesheet';link.href='./'+sheet+'.css?v='+(sheet==='replays'?'stock-film-1':'clash-practice-1');
     link.onerror=()=>link.remove();document.head.append(link);
   }
   function showDialog(kind, title, html, close = true) {

@@ -67,6 +67,11 @@ async function firstKeys(browser,site,capture=false){
     await page.reload();await page.goto(site+'?bindings#controls');
     assert.equal(await attack.textContent(),'B');
     assert.equal(await page.getByRole('button',{name:'Jump with W · On'}).getAttribute('aria-pressed'),'true');
+    await page.goto(site+'?quick-finish#tutorial/guided/stock');
+    await tick(240);await page.getByText('Aim right and tap Smash for a quick kick, or hold Smash to charge.',{exact:true}).waitFor();
+    await page.keyboard.down('d');await page.keyboard.down('i');await tick(18);
+    await page.keyboard.up('i');await page.keyboard.up('d');await tick(1600);
+    assert.equal(await page.locator('#school-coach').getAttribute('data-state'),'passed');
     assert.deepEqual(errors,[]);
   }finally{await page.close();}
 }

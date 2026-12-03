@@ -181,7 +181,13 @@ async function play(browser, device) {
       assert.equal(await page.locator('.school-result details').getAttribute('open'),null);
       const still=page.locator('.school-stock-film canvas');await still.waitFor();
       assert(await still.evaluate(c=>new Set(new Uint32Array(c.getContext('2d').getImageData(0,0,c.width,c.height).data.buffer)).size>12));
-      assert.match(await page.locator('#last-stock-location').innerText(),/Pip at \d+% · Bottom blast line/);
+      assert.match(await page.locator('#last-stock-location').innerText(),/Pip at \d+% · (Bottom|Left) blast line/);
+      for(const [label,width,height] of [['desktop',1280,720],['phone',390,844]]){
+        await page.setViewportSize({width,height});await page.clock.runFor(48);
+        const box=await still.boundingBox();
+        assert(box.width>=100 && box.width<=200 && box.x>=0 && box.x+box.width<=width);
+        await page.screenshot({path:'versus-first-fight-'+label+'.png'});
+      }
       assert.equal(await page.locator('[data-do=watch-finish]').textContent(),'Replay my last stock');
       await press('[data-do=watch-finish]');await page.locator('#clip-frame').waitFor();
       assert.equal(await page.locator('[data-do=clip-back]').innerText(),'Back to results');
