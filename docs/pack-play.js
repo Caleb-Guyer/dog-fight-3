@@ -56,11 +56,27 @@
     }
   });
   for(const id of ['arena','hud','touch','fight-top'])watchOverlay.observe($(id));
-  let audio=null;
+  let config;try{config=JSON.parse(read('dog-fight-3.config'));}catch{}
+  const volume=Number.isFinite(config?.volume)?Math.max(0,Math.min(100,config.volume)):75;
+  let soundOn=typeof config?.sound==='boolean'?config.sound:read('dog-fight-3.pack-sound')!=='off';
+  let audio=null,mix=null;
   function unlock(){
-    if(!audio){try{audio=new AudioContext();}catch{return;}}
+    if(!soundOn || !volume)return;
+    if(!audio){
+      const Context=window.AudioContext || window.webkitAudioContext;
+      if(!Context)return;
+      try{
+        audio=new Context();
+        // Four simultaneous contacts can reach the output on the same confirmed frame.
+        mix=audio.createDynamicsCompressor();mix.threshold.value=-9;mix.knee.value=4;
+        mix.ratio.value=10;mix.attack.value=.002;mix.release.value=.08;mix.connect(audio.destination);
+      }catch{return;}
+    }
     if(audio.state==='suspended')audio.resume().catch(()=>{});
   }
+  function tone(...notes){window.FightAudio.voice(audio,mix,volume/75,...notes);}
+  const audible=new Set(['clockBeat','attackClash','hit','sweetSpot','parry','ko','jump','block','ledgeTrump',
+    'pummelHit','grabClash','smashReady','smashRelease','break','shieldPoke']);
   document.addEventListener('pointerdown',unlock,{once:true});
   document.addEventListener('keydown',unlock,{once:true});
   let reportUntil=0;
@@ -86,26 +102,28 @@
       else flashes.push({...e.point,at:performance.now(),sweet:true});
     }
     if(type==='attackClash')flashes.push({type,x:e.point.x,y:e.point.y,face:e.face,breakthrough:e.winner!==null,projectile:e.projectile,at:performance.now()});
-    if(!['clockBeat','attackClash','hit','sweetSpot','parry','ko','jump','block','ledgeTrump','pummelHit','grabClash'].includes(type))return;
+    if(!audible.has(type))return;
+    if(type==='ko' && e.zone)flashes.push({type,x:e.x,y:e.y,zone:e.zone,seat:e.f.index,at:performance.now()});
     if(type==='hit' && e.emphatic)flashes.push({...e.point,at:performance.now(),heavy:true,face:e.face,power:e.power});
     else if(e.point && ['hit','block','parry','ledgeTrump','pummelHit','grabClash'].includes(type))flashes.push({x:e.point.x,y:e.point.y,at:performance.now(),parry:type==='parry',block:type==='block'?e.face:0,ledge:type==='ledgeTrump'?e.dir:0});
-    if(!audio||audio.state!=='running'||$('sound').getAttribute('aria-pressed')!=='true')return;
-    const start=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();
-    const pitch=e.projectile?1130:880;
-    const [a,b,d]=type==='clockBeat'?[580,440,.07]:type==='attackClash'?[pitch,pitch*.72,.055]:type==='sweetSpot'?[625,910,.08]:type==='ko'?[210,45,.22]:type==='ledgeTrump'?[520,295,.11]:type==='block'?[210,80,.055]:type==='parry'?[640,1040,.11]:type==='jump'?[210,330,.045]:type==='hit' && e.emphatic?[185,34,.115]:[145,52,.065];
-    osc.type=type==='attackClash'?'square':type==='parry'?'sine':'triangle';osc.frequency.setValueAtTime(a,start);osc.frequency.exponentialRampToValueAtTime(b,start+d);
-    gain.gain.setValueAtTime(type==='attackClash'?.032:.06,start);gain.gain.exponentialRampToValueAtTime(.001,start+d);
-    osc.connect(gain);gain.connect(audio.destination);osc.start(start);osc.stop(start+d);osc.onended=()=>{osc.disconnect();gain.disconnect();};
+    if(soundOn && volume && mix && audio.state==='running')window.FightAudio.cue(tone,type,e);
   }
-  $('sound').setAttribute('aria-pressed',String(read('dog-fight-3.pack-sound')!=='off'));
-  $('sound').onclick=()=>{unlock();const on=$('sound').getAttribute('aria-pressed')!=='true';
-    $('sound').setAttribute('aria-pressed',String(on));$('sound').textContent=on?'Sound on':'Sound off';write('dog-fight-3.pack-sound',on?'on':'off');};
-  $('sound').textContent=$('sound').getAttribute('aria-pressed')==='true'?'Sound on':'Sound off';
+  function soundButton(){
+    $('sound').setAttribute('aria-pressed',String(soundOn));
+    $('sound').textContent=soundOn?'Sound on':'Sound off';
+  }
+  soundButton();
+  $('sound').onclick=()=>{
+    soundOn=!soundOn;soundButton();
+    if(soundOn)unlock();
+    let latest;try{latest=JSON.parse(read('dog-fight-3.config'));}catch{}
+    write('dog-fight-3.config',JSON.stringify({...latest,sound:soundOn}));
+    write('dog-fight-3.pack-sound',soundOn?'on':'off');
+  };
   const nameKey='dog-fight-3.tag.0';$('tag').value=cleanName(read(nameKey));
   const person=()=>({dog,name:cleanName($('tag').value)});
   let layout;try{layout=JSON.parse(read('dog-fight-3.controls'));}catch{}
   layout=window.FightControls.load(layout);
-  let config;try{config=JSON.parse(read('dog-fight-3.config'));}catch{}
   const motion=matchMedia('(prefers-reduced-motion: reduce)'),cameraButton=$('camera-mode');
   let wideCamera=config?.fixedCamera===true;
   function syncCameraButton(){
@@ -1017,7 +1035,8 @@
     if(reportUntil && now>reportUntil){$('stock-report').hidden=true;reportUntil=0;}
     const canvas=$('ring'),ratio=Math.min(1,1440/Math.max(1,innerWidth)),w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-    while(flashes.length && now-flashes[0].at>145)flashes.shift();
+    for(let i=flashes.length-1;i>=0;i--)
+      if(now-flashes[i].at>(flashes[i].type==='ko'?360:145))flashes.splice(i,1);
     const displayed=net?net.displayWorld:world;
     scene(ctx,w,h,displayed,displayed.time,seats,flashes,now,exercise?.edge,localSeats,arenaBottom*ratio,net?mine:null,wideCamera || motion.matches,arenaTop*ratio,
       seats.length>2 && !practice && (intro>0 || !!net && net.confirmed<net.openingFrames),ended?null:radarView,net || world,confirmed);

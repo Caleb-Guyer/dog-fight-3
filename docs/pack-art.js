@@ -693,6 +693,7 @@
     }
     for(const d of world.projectiles)window.DogFightView.drawItem(ctx,d);
     for(const hit of flashes){
+      if(hit.type==='ko')continue;
       const p=Math.max(0,(now-hit.at)/145),r=5+20*p;
       if(hit.type==='attackClash'){
         window.DogFightView.drawEffect(ctx,{...hit,life:1-p,max:1});continue;
@@ -731,6 +732,23 @@
     if(focus)for(const f of alive)if(confirmedFinisher(f,confirmed))finalHitArrow(ctx,f,f.tumble.finalAim || f.prev);
     ctx.restore();
     const bottom=h-Math.max(4,bottomInset||0),markers=groupInsets(world,c,w,h,topInset,bottom,onlineSeat);
+    for(const hit of flashes)if(hit.type==='ko'){
+      const number=seats[hit.seat]?.slot??hit.seat;
+      const unit=Math.max(2,Math.round(Math.min(w,bottom-topInset)/160)),inset=unit*6;
+      const vertical=hit.zone==='top' || hit.zone==='bottom';
+      const x=vertical?clamp(w/2+(hit.x-c.x)*z,inset,w-inset):hit.zone==='left'?inset:w-inset;
+      const y=vertical?(hit.zone==='top'?topInset+inset:bottom-inset):clamp(h/2+(hit.y-c.y)*z,topInset+inset,bottom-inset);
+      // A short, seat-colored burst stays inside the playable area even when the blast line is off camera.
+      ctx.save();ctx.translate(Math.round(x),Math.round(y));
+      ctx.rotate(({left:Math.PI,top:-Math.PI/2,bottom:Math.PI/2})[hit.zone] || 0);
+      ctx.scale(unit,unit);ctx.globalAlpha=clamp((360-(now-hit.at))/160,0,1);
+      for(const [tint,width] of [[ink,3],[seatColors[number],2],['#fff3cc',1]]){
+        ctx.fillStyle=tint;
+        ctx.fillRect(-11,-width,15,width*2);
+        for(const side of [-1,1])for(let i=0;i<3;i++)ctx.fillRect(-7+i*2,side*(4-i)-width,3,width*2);
+      }
+      ctx.restore();
+    }
     ctx.save();
     drawFighterTags(ctx,fighterTags(ctx,world,seats,c,w,h,topInset,bottom,onlineSeat));ctx.restore();
     if(radarView)showGroupRadar(radarView,world,c,w,h,topInset,bottom,markers);
