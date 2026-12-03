@@ -1,5 +1,7 @@
 # Dog Fight 3
 
+[Try the bench jump in Fight School](https://caleb-guyer.github.io/dog-fight-3/#tutorial/guided/platform). Tap Jump once and let Pip land to mark the height of a short hop. Hold the same button to clear the bench, or press and hold it again near the top of a short hop to reach the bench with an air jump.
+
 Tap and release **Jump** (Space by default) within six input frames for a short hop. Hold Jump for a full jump, or tap Jump and Attack together for a rising aerial. The dedicated short-hop binding is optional. A clean smash finishing hit beats an overlapping opening jab when it deals at least two more damage. Its extra launch builds between 40% and 140% damage after the hit. Shields, dodges and hits during charge still give defenders ways to answer it.
 
 [Play the smash clash](https://caleb-guyer.github.io/dog-fight-3/#training/smash-clash). Tap Attack to start the count. On the third light, tap Smash as Pip to beat Brisket’s jab. Choose Brisket to try interrupting the kick yourself. Turn off **Pause at cue** to take the same exchange at your own timing. Afterward, **3 stocks · Brisket at 120%** starts a Night Mail match against the Rival CPU. Brisket opens near the edge and respawns at 0% after a knockout.
@@ -456,7 +458,7 @@ In **Pick your landing**, jump straight up from the chalk on Bandstand. Tap Down
 
 Choose **Hold the top** for a drill on Moonbell Bandstand with your selected dogs. Tap Attack to start the climb. The challenger jumps onto the right wing, then comes up through the high platform with their own up air. Try shielding it once. Repeat the drill and tap Down + Attack as the challenger jumps off the wing to intercept them. Returning to free practice or a different setup restores your arena.
 
-Your dog crouches for three frames before a grounded jump. Release Jump during the crouch for a short hop. Hold Jump through it for a full jump. Press Attack with Jump or during the crouch to launch a short-hop aerial in the direction you aimed. To attack on the way down, jump first and press Attack later. Jump a second time in midair, then use Up + Special to recover. Down + Jump drops through a raised platform.
+Your dog crouches for three frames before a grounded jump. Release Jump within six input frames for a short hop. Hold it longer for a full jump. Press Attack with Jump or during the crouch to launch a short-hop aerial in the direction you aimed. To attack on the way down, jump first and press Attack later. Jump a second time in midair, then use Up + Special to recover. Down + Jump drops through a raised platform.
 
 **Short hop on demand.** Tap your usual Jump button for a low takeoff, or use the dedicated Short hop button. Tap Attack alongside Jump for an immediate rising aerial. On touch, use **Hop**. In the air it uses your normal remaining jump. Try a full jump in Landing hits, choose Landing hits again, then hold Hop. Compare the two measured heights and the chalk marks at each apex. [Play the jump comparison](https://caleb-guyer.github.io/dog-fight-3/#training/short-hops)
 

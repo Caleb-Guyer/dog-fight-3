@@ -2224,7 +2224,7 @@
     const reviewCard=config.reviewTicket && records.get(config.reviewTicket)?.card;
     if (config.lesson !== undefined) world.lesson = config.fighterCourse ?
       window.FighterSchool.makeTrial(config.lesson,world,storage,config.closeRope) : new window.FightSchool.Lesson(config.lesson,world,reviewCard && window.FightRecords.throwLosses(reviewCard,0)>=2);
-    if(world.lesson && !world.lesson.course && settings.guidedLessons)prepareGuide(world.lesson,world.terrain);
+    if(world.lesson && !world.lesson.course && (settings.guidedLessons || world.lesson.id==='platform'))prepareGuide(world.lesson,world.terrain);
     view.keyHelp=!online.match && (!!world.lesson || (world.mode==='solo' && !keyboardBasicsDone));
     updateKeyLegend();
     const openingFrames = leadInFrames || (config.mode === 'solo' && config.openingFrames);
@@ -4184,7 +4184,7 @@
   const dispatchSources={
     SoloEvents:'solo-events.js?v=impact-tech-1',
     PracticeFeedback:'practice-feedback.js?v=clash-practice-1', DogOnline:'online.js?v=fighter-aerials-1',
-    LessonGuide:'lesson-guide.js?v=quick-finish-1',
+    LessonGuide:'lesson-guide.js?v=bench-jump-1',
     YardScore:'score.js?v=shared-roster-1',
     StageMusic:'stage-music.js?v=1',
     RecoveryCoach:'recovery-coach.js?v=cup-fall-1', MatchReview:'match-review.js?v=replay-panel-1',
@@ -4197,7 +4197,7 @@
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=shared-roster-1',
     ComboLab:'combo-lab.js?v=fighter-aerials-1', FinishTools:'finish-tools.js?v=replay-panel-1',
-    MoveGuide:'move-guide.js?v=fighter-aerials-1', FighterSchool:'fighter-lessons.js?v=fighter-aerials-1',
+    MoveGuide:'move-guide.js?v=fighter-aerials-1', FighterSchool:'fighter-lessons.js?v=bench-jump-1',
     DispatchCovers:'dispatch-covers.js?v=disc-range-1', DispatchFilm:'dispatch-film.js?v=film-area-1',
     DispatchActors:'dispatch-actors.js?v=missions-1', YardArt:'yard-art.js?v=letter-lift-1',
     DispatchBridge:'dispatch-bridge.js?v=missions-1', DispatchRun:'dispatch-run.js?v=stock-share-1', DispatchView:'dispatch-view.js?v=cup-intro-1',
@@ -5026,10 +5026,17 @@
     if(tip.hidden)tip.hidden=false;
   }
   function prepareGuide(lesson,terrain){
-    const attach=()=>{if(!lesson.example)lesson.guide=new window.LessonGuide.Guide(lesson.id,terrain);};
+    const guided=settings.guidedLessons;
+    const attach=()=>{
+      if(lesson.example)return;
+      if(lesson.id==='platform'){
+        lesson.bench=new window.LessonGuide.BenchJump(terrain);
+        if(guided)lesson.guide=lesson.bench;
+      }else lesson.guide=new window.LessonGuide.Guide(lesson.id,terrain);
+    };
     if(window.LessonGuide)return attach();
-    lesson.guideLoading=true;
-    loadDispatch('LessonGuide').then(attach,()=>{lesson.guideError=true;}).finally(()=>{lesson.guideLoading=false;});
+    lesson.guideLoading=guided;
+    loadDispatch('LessonGuide').then(attach,()=>{lesson.guideError=guided;}).finally(()=>{lesson.guideLoading=false;});
   }
   function toggleGuide(){
     const lesson=page==='match'?world?.lesson:null;
@@ -5045,7 +5052,7 @@
     const state=example?(lesson.done || lesson.missed?'example-ended':'example'):lesson.missed?'retry':lesson.done?'passed':
       lesson.guide?'guided':lesson.guideLoading?'loading-guide':'playing';
     const names=padNames(0,seatPad(0,pads));
-    const key=lesson.id+'/'+state+'/'+device+'/'+(device===1?names[0]+names[8]:'')+'/'+(example?example.index:lesson.guide?.revision ?? lesson.note ?? '');
+    const key=lesson.id+'/'+state+'/'+device+'/'+(device===1?names[0]+names[8]:'')+'/'+(example?example.index:(lesson.bench || lesson.guide)?.revision ?? lesson.note ?? '');
     if ($('school-coach').dataset.key===key) return;
     $('school-coach').dataset.key=key;
     $('school-coach').dataset.state=state;
@@ -5081,7 +5088,7 @@
       return;
     }
     $('school-task').textContent=lesson.missed?(info.miss || (lesson.course?'Retry to practice the technique from the starting position.':'The stock ended. Retry to return to the starting position.')):
-      lesson.done?info.success:lesson.note || info.task;
+      lesson.done?lesson.bench?.success || info.success:lesson.bench?.step.say || lesson.note || info.task;
     $('school-bindings').textContent=lesson.done ? (device===1?names[0]+' to continue':device===0?'Enter to continue':'') :
       lesson.missed?'':lesson.course?window.FighterSchool.hint(info,device,keyFor,padFor):schoolHint(info.id,device);
     $('school-next').hidden=!lesson.done;
@@ -5097,7 +5104,7 @@
       if(lesson.id==='platform' || lesson.id==='jab'){
         const action=lesson.id==='jab'?'attack':'jump';
         const verb=lesson.guide?.step?.keys.includes('!'+action)?'Release':action==='attack'?'Attack':'Jump';
-        lesson.inputCue=device===2 && verb===label(action)?verb:verb+' · '+label(action);
+        lesson.inputCue=lesson.bench && !lesson.bench.step.keys.length?'':device===2 && verb===label(action)?verb:verb+' · '+label(action);
       }
     }
     if(matchConfig.cornerLesson){
