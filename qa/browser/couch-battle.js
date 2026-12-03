@@ -100,6 +100,8 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
       proto.frame=function(inputs){window.fight=this;window.lastInputs=inputs.map(v=>v.x);return frame.call(this,inputs);};
     });
     await pulse(1,9);await p.locator('[data-vote=random]:focus').waitFor();
+    const eligible=await p.locator('#stage-ballot [data-vote]:not([data-vote=random]) strong').allTextContents();
+    assert.deepEqual([...eligible].sort(),['Lantern Viaduct','Lowbell Foundry','Saltwind Wharf','Signal Crossing','Thistle Steps']);
     await p.screenshot({path:'pack-couch-stages.png'});
     await padDown(1,0,true);
     await p.waitForFunction(()=>window.fight?.dogs.length===4 && fight.matchFrames>=5);
@@ -113,7 +115,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await pulse(1,1);await p.locator('#ring:focus').waitFor();
     await p.waitForFunction(n=>fight.matchFrames>n,pausedFrames);
     const drawn=await p.locator('#stage-title').innerText();
-    assert(['Lantern Viaduct','Lowbell Foundry','Signal Crossing','Saltwind Wharf'].includes(drawn));
+    assert(eligible.includes(drawn),'Random stage must come from the four-player ballot: '+drawn);
     assert.deepEqual(await p.evaluate(()=>fight.dogs.map(f=>[f.skin,f.stocks])),[['fern',1],['otis',1],['noodle',1],['clover',1]]);
     await p.setViewportSize({width:390,height:844});
     await p.waitForFunction(()=>fight.matchFrames>=24 && !document.querySelector('#call').textContent);
