@@ -14,6 +14,7 @@ async function main() {
     executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
   try {
     await play(browser,kind,site);
+    if(kind==='brisket')await require('./couch-keys.js').arcadeKeys(browser,site);
     if (kind !== 'pip') return;
     await require('./boat-boarding.js').boarding(browser,site,true);
     await require('./special-studies.js').downAirs(browser,'keyboard',site,['fern','otis']);

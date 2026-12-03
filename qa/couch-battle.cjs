@@ -46,6 +46,20 @@ test('signature aerials respect the rules stored in each fight and after each re
     }
   }
 });
+test('each station owns its roster cursor and every human readies before the automatic stage pick',()=>{
+  const t=new CouchTable(),[a,b]=t.seats;
+  t.rosterAction(a,'ArrowRight',6);assert.equal(a.dog,b.dog);
+  assert(t.rosterAction(a,'choose',6));assert(!t.everyoneReady([]));
+  assert(!t.rosterAction(a,'ArrowRight',6));t.rosterAction(b,'ArrowDown',3);
+  assert.notEqual(a.dog,b.dog);assert.equal(t.edit,1);
+  t.rosterAction(b,'choose',3);assert(t.everyoneReady([]));
+  t.rosterAction(a,'back',3);assert(!t.everyoneReady([]));
+  const before=a.dog;assert(!t.rosterAction(a,'ArrowDown',6));assert.equal(a.dog,before);
+  t.setSource(0,'pad0');const pad={index:0,axes:[0,0],buttons:Array.from({length:17},()=>({pressed:false}))};
+  let starts=0;pad.buttons[0].pressed=true;t.poll([pad],()=>{},()=>starts++);
+  assert.equal(starts,1);assert(!t.everyoneReady([]));t.poll([pad],()=>{},()=>starts++);assert.equal(starts,1);
+  t.setSource(0,'cpu');assert(t.everyoneReady([]));
+});
 test('four pads join separate seats, can switch dogs and release seats to keyboard or CPU',()=>{
   const table=new CouchTable(['Birch','Ash','Rowan','Elm']);
   const pads=Array.from({length:4},(_,index)=>({index,axes:[0,0],buttons:Array.from({length:17},()=>({pressed:false}))}));

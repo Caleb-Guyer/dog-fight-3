@@ -202,3 +202,9 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 #stage-families button{background:transparent;border:0;border-bottom:3px solid transparent;color:var(--muted);font:1.2rem Cabinet,monospace;padding:.45rem .7rem}
 #stage-families button[aria-pressed=true]{border-bottom-color:var(--gold);color:var(--gold)}
 .stage-grid[data-family]{margin-top:.6rem}
+
+#couch-slots [data-ready=true] span{color:#a9debd;font-weight:bold}
+.couch-game #roster .roster-card{position:relative;padding-bottom:13px}
+.roster-seats{position:absolute;bottom:-3px;left:4px;display:flex;gap:2px;pointer-events:none}
+.roster-seats i{background:#ffd580;color:#252337;font:700 10px/13px monospace;padding:0 2px}
+.roster-seats [data-slot="1"]{background:#9ce5ed}.roster-seats [data-slot="2"]{background:#c8eaa2}.roster-seats [data-slot="3"]{background:#f3aebb}
