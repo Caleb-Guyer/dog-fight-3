@@ -11,17 +11,17 @@
     <title>Dog Fight 3 · Backyard Brawl</title>
     <link rel="icon" href="./assets/favicon.png" type="image/png" />
     <link rel="preload" href="./assets/brawl-pixel.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./game.css?v=48c2ca86cc431685" />
+    <link rel="stylesheet" href="./game.css?v=b8f4b2ec708b31f3" />
     <script defer id="menu-controls" src="./runtime/controls.js?v=d68ebb9fa8be70be"></script>
     <script defer src="./runtime/fighters-art.js?v=a6fadb3af0117054"></script>
     <script defer src="./runtime/arena-art.js?v=4344ead9d1678257"></script>
-    <script defer src="./runtime/engine.js?v=10fc3406725e15e5"></script>
+    <script defer src="./runtime/engine.js?v=1645e6172e7e183b"></script>
     <script defer src="./runtime/fight-records.js?v=1a24146ca0cd4dd5"></script>
     <script defer src="./runtime/fight-school.js?v=fcbbdd674e04a663"></script>
     <script defer src="./runtime/arcade.js?v=0efc68ed004a983e"></script>
     <script defer src="./runtime/render.js?v=8a49cdeb0fec12be"></script>
     <script defer src="./runtime/dispatch-script.js?v=e9d9c8905564cb08"></script>
-    <script defer src="./runtime/app.js?v=8f8fe53db0cac231"></script>
+    <script defer src="./runtime/app.js?v=ae8a0792e002b02c"></script>
   </head>
   <body class="menu-screen">
     <header class="topbar">
@@ -587,6 +587,15 @@
             <button id="footwork-worn" type="button" class="utility" aria-pressed="false" hidden>Start with a worn shield</button>
             <button id="footwork-match" type="button" class="utility" aria-pressed="false">Clash jabs</button>
             <button id="footwork-power" type="button" class="utility" aria-pressed="false">Break through</button>
+            <span id="clash-options" hidden>
+              <button id="clash-retry" class="utility" type="button">Retry exchange</button>
+              <button id="clash-fight" class="utility" type="button" hidden>3 stocks · Brisket at 120%</button>
+              <label>Exchange <select id="clash-role">
+                <option value="smash">Pip · Quick smash</option>
+                <option value="jab">Brisket · Interrupt the kick</option>
+                <option value="reach">Pip · Charged at reach</option>
+              </select></label>
+            </span>
             <button id="footwork-armor" type="button" class="utility" aria-pressed="false">Punch through a jab</button>
             <button id="footwork-armorGrab" type="button" class="utility" aria-pressed="false">Catch Haymaker</button>
             <button id="footwork-disc" type="button" class="utility" aria-pressed="false">Bat the disc</button>

@@ -1439,10 +1439,15 @@
         $('footwork-' + id).setAttribute('aria-pressed', String(practice.pattern === id));
       $('footwork-side').hidden = $('footwork-slow').hidden = pattern === 'bait';
       $('footwork-slow').setAttribute('aria-pressed', String(practice.slow));
-      $('footwork-pause').hidden = practice.pauseOnWindup === undefined;
+      $('footwork-patterns').toggleAttribute('data-close-clash',!!practice.exchange);
+      $('clash-options').hidden = pattern!=='power';
+      $('clash-fight').hidden=true;
+      if(pattern==='power')$('clash-role').value=practice.exchange || 'reach';
+      $('footwork-pause').hidden = practice.pauseOnWindup === undefined && !practice.exchange;
+      $('footwork-pause').textContent = practice.exchange ? 'Wait on the third light' : 'Pause at windup';
       $('footwork-worn').hidden = pattern!=='brace';
       $('footwork-worn').setAttribute('aria-pressed',String(!!practice.worn));
-      $('footwork-pause').setAttribute('aria-pressed', String(!!practice.pauseOnWindup));
+      $('footwork-pause').setAttribute('aria-pressed', String(!!(practice.waitAtLight ?? practice.pauseOnWindup)));
       $('footwork-status').dataset.result = 'ready';
       $('footwork-status').textContent = {
         brake: 'Brake at the chalk', pivot: 'Catch the chase', antiAir: 'Catch the landing',
@@ -1450,7 +1455,7 @@
         angleHigh: 'Tag the hop', angleLow: 'Clip the recovery',
         cancelDash:'Catch the hop from a run', cancelTurn:'Turn away, then swing back',
         boostGrab:'Shield just beyond dash-grab range', boostPivot:'Rival behind your run',boostSmash:'Catch the hop with an up smash',
-        bait: 'Bait Bear Hug', match: 'Clash jabs', power: 'Bolt Kick vs. Body Check', disc: 'Bat Round Trip',
+        bait: 'Bait Bear Hug', match: 'Clash jabs', power: practice.exchange==='jab'?'Interrupt Bolt Kick':'Bolt Kick vs. Body Check', disc: 'Bat Round Trip',
         reflect:'Pip · tap Attack to start', returnFire:'Clover · tap neutral Special',
         crawl:'Noodle · get under Round Trip',
         armor:'Brisket · punch through a jab', armorGrab:'Pip · catch the shoulder',
@@ -1476,7 +1481,9 @@
         pivot: 'Run ' + (practice.dir > 0 ? 'right' : 'left') + ' to the chalk with the rival on your heels. Press back and tap Attack together to catch them during your skid.',
         bait: 'Dash right to the chalk, then reverse. When Brisket misses his grab, dash back in and tap Attack. Choose Footwork practice to retry.',
         match: 'Tap Attack to start the count. On the third chalk light, tap Attack again to meet the other dog’s jab.',
-        power: 'You’re Pip. Tap Attack to start and immediately hold Smash. Release on the third light to kick through Brisket’s Body Check.',
+        power: practice.exchange==='jab' ? 'Tap Attack to start. On the third light, tap Attack again to catch Pip winding up. A late jab meets the kick.' :
+          practice.exchange==='smash' ? 'Tap Attack to start. On the third light, tap and release Smash to kick through Brisket’s jab.' :
+          'You’re Pip. Tap Attack to start and immediately hold Smash. Release on the third light to kick through Brisket’s Body Check.',
         armor:'Tap Attack to start, then hold Smash. Release on the third light. Pip will jab as Brisket plants his feet.',
         armorGrab:'Tap Attack to start the count. Try a jab on the third light. Retry and tap Grab on the same beat to catch Brisket.',
         disc: 'Tap Attack to start. Clover throws Round Trip. On the third light, ' + discInput + ' to bat the disc away.',

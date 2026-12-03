@@ -143,6 +143,13 @@ jobs:
           server_pid=$!
           trap 'kill "$server_pid"' EXIT
           NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/dash-back.js
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: smash-clash
+          path: smash-clash-phone.png
+          retention-days: 3
+          if-no-files-found: ignore
   menu-navigation:
     runs-on: ubuntu-24.04
     timeout-minutes: 6

@@ -38,6 +38,42 @@ async function play(browser,device,publicSite) {
     }
     await page.clock.install({time:new Date('2030-01-01T00:00:00Z')});
     await page.clock.pauseAt(new Date('2030-01-01T00:00:05Z'));
+    async function testClash(site){
+      await page.goto(site+'#training/smash-clash');
+      const status=page.locator('#footwork-status'),role=page.locator('#clash-role');
+      await role.waitFor();
+      assert.equal(await role.inputValue(),'smash');
+      async function pulse(action,ms){
+        await hold(action,true);await page.clock.runFor(ms);await hold(action,false);
+      }
+      async function count(){
+        await pulse('attack',95);await page.clock.runFor(3100);
+      }
+      await count();assert.equal(await status.textContent(),'Tap Smash now',device);
+      await hold('smash',true);await page.clock.runFor(550);
+      assert.equal(await status.textContent(),'Release Smash',device);
+      await hold('smash',false);await page.clock.runFor(850);
+      assert.equal(await status.textContent(),'Bolt Kick won the clash',device);
+      assert(await page.locator('#clash-fight').isVisible());
+      if(touch && !publicSite)await page.screenshot({path:'smash-clash-phone.png'});
+      await choose('#clash-retry');assert(await page.locator('#clash-fight').isHidden());
+      await role.selectOption('jab');await count();
+      assert.equal(await status.textContent(),'Jab now',device);
+      await pulse('attack',85);await page.clock.runFor(900);
+      assert.equal(await status.textContent(),'Jab interrupted the windup',device);
+      await page.evaluate(()=>{
+        const step=DogFight.Battle.prototype.step;
+        DogFight.Battle.prototype.step=function(...args){
+          if(this.mode==='solo' && !window.clashMatch)window.clashMatch=[this.cpuLevel,this.clockFrames,
+            this.dogs.map(f=>[f.kind,f.stocks,f.damage])];
+          return step.apply(this,args);
+        };
+      });
+      await choose('#clash-fight');await page.clock.runFor(4700);
+      assert.deepEqual(await page.evaluate(()=>clashMatch),['rival',7*60*60,[['brisket',3,120],['pip',3,0]]]);
+      assert(await page.locator('#training-tools').isHidden());
+    }
+    await testClash(publicSite || 'http://127.0.0.1:8080/');
     async function cornerFight(site,role){
       await page.goto(site+'?'+role+'#solo/dash-back/'+role);await page.locator('#match').waitFor();
       await page.evaluate(()=>{

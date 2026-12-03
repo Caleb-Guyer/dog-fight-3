@@ -77,3 +77,49 @@ test('late guard inputs roll back the shove and reconcile both peers to the loca
     p.net.confirm(p.world);assert.deepEqual(state(p.world),state(ref));
   }
 });
+
+test('close clash practice scores the real swing, startup interruption and late jab from either side',()=>{
+  function play(role,action,delay,hold,guide,dir){
+    const hits=[],w=new Battle({mode:'training',p1:'clover',p2:'noodle',stage:'nightmail'},
+      (event,e)=>{if(event==='hit')hits.push(e.moveId);},seededRandom(19));
+    w.resetFootworkPractice('power',dir,false,false,role);
+    const d=w.footworkPractice,start=72+delay+(guide?40:0);
+    d.waitAtLight=guide;
+    for(let n=0;n<start+hold+48;n++){
+      const input={...idleInput,attack:n===0,quickAttack:true};
+      if(n>=start && n<start+hold)input[action]=true;
+      w.step(dt,input,idleInput);
+      if(guide && n>=75 && n<start){
+        assert.equal(d.beat,3);
+        assert.equal(Math.round(d.tell*60),72);
+      }
+    }
+    const result=[d.outcome,hits[0],w.dogs.map(f=>f.damage)];
+    w.resetTraining();assert.deepEqual(w.dogs.map(f=>f.kind),['clover','noodle']);
+    return result;
+  }
+  for(const dir of [-1,1]){
+    assert.deepEqual(play('smash','smash',0,1,false,dir),['brokeThrough','pipBoltKick',[0,12]]);
+    assert.deepEqual(play('smash','smash',0,22,true,dir),['brokeThrough','pipBoltKick',[0,12]]);
+    assert.deepEqual(play('smash','smash',2,5,false,dir),['interruptedKick','brisketCheck',[7,0]]);
+    assert.deepEqual(play('jab','attack',0,6,true,dir),['interruptedKick','brisketCheck',[0,7]]);
+    assert.deepEqual(play('jab','attack',2,1,false,dir),['overpowered','pipBoltKick',[12,0]]);
+    assert.equal(play('smash','attack',0,1,true,dir)[0],'otherHit');
+  }
+});
+test('the three-stock runback puts only the opening Brisket at finishing percent and replays faithfully',()=>{
+  for(const p1 of ['pip','brisket']){
+    const p2=p1==='pip'?'brisket':'pip',w=new Battle({mode:'solo',stage:'nightmail',p1,p2,cpuLevel:'rival',
+      minutes:7,stockCount:3,fetch:false,smashOpening:true},undefined,seededRandom(42));
+    const heavy=w.dogs.find(f=>f.kind==='brisket'),pip=w.dogs[1-heavy.index];
+    assert.deepEqual([heavy.x,pip.x,heavy.damage,pip.damage,w.dogs.map(f=>f.stocks)],[785,720,120,0,[3,3]]);
+    assert(!w.footworkPractice && !w.spawnDamage);
+    const tape=new window.DogFight.FinishTape(true);
+    for(let n=0;n<180;n++){
+      const input={...idleInput,smash:n===0,attack:n%35===15,quickAttack:true};
+      tape.record(w,input,idleInput);w.step(dt,input,idleInput);
+    }
+    assert.deepEqual(tape.playback(180).battle.dogs,w.dogs);
+    w.spawn(heavy,true);assert.equal(heavy.damage,0);
+  }
+});

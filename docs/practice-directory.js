@@ -43,6 +43,7 @@
       'footwork-center':'push weight roll jump crossup shoulder ground spacing', 'footwork-crawl':'Noodle Clover duck boomerang projectile skip serve', 'footwork-antiAir':'anti-air',
       'footwork-angleHigh':'up angled forward tilt', 'footwork-angleLow':'down angled forward tilt',
       'footwork-reflect':'Pip bark projectile Clover', 'footwork-returnFire':'Clover Pip projectile reflect',
+      'footwork-power':'Pip Bolt Kick quick smash charged jab interrupt startup clash Brisket Body Check',
       'footwork-armor':'Brisket Haymaker armor', 'footwork-armorGrab':'Brisket armor grab',
       'footwork-cancelDash':'attack cancel', 'footwork-cancelTurn':'attack cancel',
       'spacing-landing':'short hop full jump flick', 'spacing-fastfall':'fast fall shield',
@@ -336,6 +337,27 @@
         dashHit: 'That was your dash attack. Retry and let go of forward for a beat before aiming and tapping Attack.',
         plantedHit: 'You connected after planting your paws. Tap Attack earlier in the skid to carry speed into the swing.',
         overshot: 'Retry and start your tilt as your lead paw reaches the chalk.',
+      }[state];
+      return;
+    }
+    if (world.footworkPractice.exchange) {
+      const jab=world.footworkPractice.exchange==='jab';
+      $('clash-fight').hidden=!e.outcome || !$('return-fight').hidden;
+      status.textContent={
+        count:'Beat '+e.beat,go:jab?'Jab now':'Tap Smash now',releaseKick:'Release Smash',
+        brokeThrough:'Bolt Kick won the clash',overpowered:'Jab lost the clash',
+        hitFirst:jab?'Jab landed first':'Kick landed first',hitTaken:jab?'Kick landed first':'Jab landed first',
+        interruptedKick:'Jab interrupted the windup',otherHit:'Different move',
+        matched:'Both swings recoiled',missedSwing:'No contact',
+      }[state];
+      if(e.outcome)$('recovery-tip').textContent={
+        interruptedKick:jab?'Your jab hit before the kick became active. Turn off the third-light pause and try a later jab.':'Brisket touched Pip during the windup. Start the kick earlier or release it sooner.',
+        otherHit:jab?'Retry with Attack and leave the directions released for Body Check.':'Retry with a tap of Smash and leave the directions released for Bolt Kick.',
+        brokeThrough:'Pip’s kick was active when the jab arrived. Try the exchange as Brisket.',
+        overpowered:'Your jab met the active kick. Retry and jab as Pip starts to move.',
+        hitFirst:jab?'Your jab reached Pip first. Turn off the third-light pause and try waiting a beat.':'You caught Brisket before the jab met your kick.',
+        hitTaken:jab?'Pip reached you first. On the third light, tap Attack.':'Brisket reached you first. Tap and release Smash sooner.',
+        matched:'Both swings stopped when their hitboxes met.',missedSwing:'Retry and take the swing on the third light.',
       }[state];
       return;
     }
