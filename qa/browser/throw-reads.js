@@ -175,13 +175,22 @@ async function play(browser, device) {
     if(device==='keyboard'){
       await page.goto('http://127.0.0.1:8080/?school-replay#tutorial/first-match');
       await page.locator('#game').waitFor();
+      await page.evaluate(()=>{
+        const record=DogFight.Battle.prototype.loseStock;
+        DogFight.Battle.prototype.loseStock=function(dog){
+          const value=record.call(this,dog);
+          if(dog.index===0 && this.end===null && dog.stocks===0)window.testLastFall=this.matchCard?.losses.at(-1);
+          return value;
+        };
+      });
       await page.keyboard.down('a');
       for(let i=0;i<12 && !await page.locator('.school-result').isVisible();i++)await page.clock.runFor(4000);
       await page.keyboard.up('a');
       assert.equal(await page.locator('.school-result details').getAttribute('open'),null);
       const still=page.locator('.school-stock-film canvas');await still.waitFor();
       assert(await still.evaluate(c=>new Set(new Uint32Array(c.getContext('2d').getImageData(0,0,c.width,c.height).data.buffer)).size>12));
-      assert.match(await page.locator('#last-stock-location').innerText(),/Pip at \d+% · (Bottom|Left) blast line/);
+      const fall=await page.evaluate(()=>window.testLastFall);
+      assert.equal(await page.locator('#last-stock-location').innerText(),'Pip at '+Math.floor(fall.damage)+'% · '+fall.zone[0].toUpperCase()+fall.zone.slice(1)+' blast line');
       for(const [label,width,height] of [['desktop',1280,720],['phone',390,844]]){
         await page.setViewportSize({width,height});await page.clock.runFor(48);
         const box=await still.boundingBox();

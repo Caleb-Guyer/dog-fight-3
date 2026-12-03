@@ -180,7 +180,7 @@ async function personalKnockout(browser){
     await page.keyboard.up('a');
     await page.locator('[data-school-review="return"]').waitFor();
     const report=page.locator('.school-result');
-    assert.equal(await report.getByRole('button').and(report.locator('button')).count(),2);
+    assert.deepEqual(await report.getByRole('button').and(report.locator('button')).allTextContents(),['Replay my last stock','Practice recovery','Rematch Brisket']);
     const bounds=await report.locator('summary').boundingBox();
     assert(bounds.y>=0 && bounds.y+bounds.height<=844);
     await page.waitForFunction(()=>getComputedStyle(document.querySelector('.touch-pad')).visibility==='hidden');
