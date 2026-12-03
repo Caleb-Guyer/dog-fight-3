@@ -49,6 +49,11 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
         // Give all four isolated clients the same repeatable starting positions.
         for(const world of [this.world,this.known])for(const [i,f] of world.dogs.entries())
           Object.assign(f,{x:[565,615,1045,1095][i],face:i%2?-1:1,invuln:0,respawning:0,damage:i%2?80:0});
+        window.heardPummels=[];const cue=FightAudio.cue;
+        FightAudio.cue=function(tone,type,e){
+          if(type==='pummelHit')heardPummels.push([e.f.index,e.target.index]);
+          return cue(tone,type,e);
+        };
         window.pairEvents=[];window.independentHold=false;const emit=this.known.emit;
         this.known.emit=(type,e)=>{
           if(['grabCatch','pummelHit','throwRelease'].includes(type))pairEvents.push([type,e.f.index,e.target.index,e.direction||'']);
@@ -202,6 +207,8 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     }finally{await pages[2].keyboard.up(keys.up);}
     for(const p of pages){
       assert(await p.evaluate(()=>window.independentHold));
+      const sound=await p.evaluate(()=>({heard:heardPummels,confirmed:pairEvents.filter(e=>e[0]==='pummelHit').map(e=>e.slice(1,3))}));
+      assert(sound.confirmed.length>0);assert.deepEqual(sound.heard,sound.confirmed);
       const throws=await p.evaluate(()=>pairEvents.filter(e=>e[0]==='throwRelease').sort((a,b)=>a[1]-b[1]));
       assert.deepEqual(throws,[['throwRelease',0,1,'down'],['throwRelease',2,3,'up']]);
     }

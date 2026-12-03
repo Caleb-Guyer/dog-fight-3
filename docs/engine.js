@@ -10543,7 +10543,7 @@
       });
       this.projectiles = this.projectiles.filter((d) => d.owner !== f.index);
       this.emit('ko', { f, x: f.x, y: f.y, stageWidth: this.stageWidth, remaining: f.stocks,
-        zone:this.matchCard?.losses.at(-1)?.zone, scored:!!this.matchCard });
+        zone:this.matchCard?.losses.at(-1)?.zone || blastZone(f.x,f.y,this.blastBounds()), scored:!!this.matchCard });
     }
     knockouts(out) {
       if (this.wallPractice?.runner && out.includes(this.dogs[0])) this.finishWallReturn(this.dogs[0], 'out');
