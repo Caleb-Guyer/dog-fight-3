@@ -42,7 +42,7 @@
     stock:[
       {say:'Aim right and tap Smash for a quick kick, or hold Smash to charge.',keys:['right','smash'],hold:true,release:'smash',
         ready:w=>w.dogs[0].smashCharge?.side==='side' && w.dogs[0].charge>=.48},
-      {say:'Release Smash to kick Brisket toward the right blast line.',keys:['!smash']}
+      {say:'The kick is charged. Release Smash to kick toward the right blast line.',motion:'Pip kicks toward the right blast line.',keys:['!smash']}
     ]
   };
   const directions={right:i=>i.x>.35,left:i=>i.x<-.35,up:i=>i.y<-.35,down:i=>i.y>.35,
@@ -86,7 +86,7 @@
       this.index++;this.frames=0;this.mask=0;this.running=false;this.extra=undefined;this.revision++;
     }
     render(task,bindings,label){
-      task.textContent=this.step.say;
+      task.textContent=(this.running && this.step.motion) || this.step.say;
       const status=document.createElement('strong');
       status.textContent=(this.steps.length>1?'Step '+(this.index+1)+'/'+this.steps.length+' · ':'')+
         (this.running?'In motion':'Waiting for you');
