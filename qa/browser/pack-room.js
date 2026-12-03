@@ -294,6 +294,10 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     await pages[3].locator('#stage').click();
     assert.equal(await pages[3].locator('#stage-ballot [data-vote]').count(),11);
     const voter=pages[3];
+    assert(await voter.locator('#stage-cards').evaluate(grid=>{
+      const choice=grid.querySelector('[data-vote][aria-pressed="true"]') || grid.querySelector('[data-vote=random]');
+      return document.activeElement===choice;
+    }));
     await voter.locator('[data-filter=large]').click();
     assert.equal(await voter.locator('.stage-grid[data-family=large] button:visible').count(),4);
     assert(await voter.locator('[data-vote=canal]').isHidden());
