@@ -6,6 +6,7 @@
   const lantern=ledge && query.get('ledge')==='lantern';
   const intercept=query.has('intercept') && !story && !couch && !ledge && !grabs;
   const rush=query.has('rush') && !story && !couch && !ledge && !grabs && !intercept;
+  const reel=intercept && ['guide','speed','defend'].includes(query.get('intercept'));
   const crossfire=query.has('crossfire') && !story && !couch && !ledge && !grabs && !intercept && !rush;
   const practice=ledge||grabs||intercept||rush||crossfire;
   const bell=query.has('bell') && !couch && !story && !practice;
@@ -39,7 +40,7 @@
   let cleared=readProgress(),chapter=Math.min(cleared,calls.length-1),nextChapter=null;
   if(wharfDispatch)chapter=calls.length-1;
   const currentAct=()=>calls[chapter];
-  let dog=rush?(query.get('rush')==='otis'?'otis':'fern'):intercept?'noodle':story?currentAct().dog:read('dog-fight-3.pack-dog')||'pip';if(!Object.hasOwn(roster,dog))dog='pip';
+  let dog=rush?(query.get('rush')==='otis'?'otis':'fern'):intercept?(query.get('intercept')==='defend'?'pip':'noodle'):story?currentAct().dog:read('dog-fight-3.pack-dog')||'pip';if(!Object.hasOwn(roster,dog))dog='pip';
   const openingFrames=72;
   let exercise=null,localSeats=0;
   let world=null,net=null,mine=0,seats=[],roundStage='',intro=0,last=0,debt=0,ended=false;
@@ -346,7 +347,7 @@
     $('entry').hidden=solo||lobby||busy;$('room').hidden=solo||!lobby;
     $('couch').hidden=!couch;$('ledge-setup').hidden=!practice&&!bell;$('offline').hidden=!solo||story||couch||practice||bell;$('story').hidden=!story;$('cancel').hidden=!busy;
     $('choose').hidden=story||intercept||rush;$('duel').hidden=solo||lobby||busy;
-    $('room-title').textContent=story?'After the Night Mail':couch?'Choose a seat':bell?'Beat the bell':crossfire?'Cover both sides':rush?'Running attacks':intercept?'Meet the rush':lantern?'Lantern return':ledge?'Foundry ledge scramble':grabs?'Viaduct grab practice':solo?'Exhibition':lobby?'Fight room':'Matchmaking';
+    $('room-title').textContent=story?'After the Night Mail':couch?'Choose a seat':bell?'Beat the bell':crossfire?'Cover both sides':rush?'Running attacks':reel?'Slip Lead into Loop Lift':intercept?'Meet the rush':lantern?'Lantern return':ledge?'Foundry ledge scramble':grabs?'Viaduct grab practice':solo?'Exhibition':lobby?'Fight room':'Matchmaking';
     $('seats').replaceChildren();
     if(!lobby && ballotDialog.open)ballotDialog.close();
     if(lobby){
@@ -457,11 +458,24 @@
     $('home').href='./index.html#training/practice';$('home').textContent='‹ Find a drill';
     $('ledge-roof').parentElement.hidden=true;
     const role=$('ledge-role');
-    role.replaceChildren(new Option('Stop Pip at the knot','tip'),new Option('Jab inside the rope','inside'));
-    const brief=()=>$('ledge-brief').textContent=role.value==='tip'?
-      'Pip will walk toward you. From a standstill, tap Right + Attack to catch him with the knot.':
-      'Pip starts closer. Center your direction and tap Attack to interrupt him with Ankle Tap.';
-    role.onchange=brief;brief();$('ledge-start').onclick=startDrill;
+    if(reel){
+      role.replaceChildren(new Option('Guided combo','guide'),new Option('Full-speed combo','speed'),new Option('Defend the landing','defend'));
+      role.value=query.get('intercept');
+      role.onchange=()=>{
+        choose(role.value==='defend'?'pip':'noodle');
+        $('heading').textContent=role.value==='defend'?'Play as Pip':'Play as Noodle';
+        $('ledge-brief').textContent=role.value==='defend'?'Noodle casts early. Let the rope hit, then hold Shield before Loop Lift lands.':
+          'Short-hop forward air pulls Pip toward you. Land and catch him with up tilt before he can shield.'+
+          (role.value==='guide'?' The fight waits at both attack inputs.':'');
+      };
+      role.onchange();$('ledge-start').onclick=startDrill;
+    }else{
+      role.replaceChildren(new Option('Stop Pip at the knot','tip'),new Option('Jab inside the rope','inside'));
+      const brief=()=>$('ledge-brief').textContent=role.value==='tip'?
+        'Pip will walk toward you. From a standstill, tap Right + Attack to catch him with the knot.':
+        'Pip starts closer. Center your direction and tap Attack to interrupt him with Ankle Tap.';
+      role.onchange=brief;brief();$('ledge-start').onclick=startDrill;
+    }
   }
   if(rush){
     $('mode').textContent='Training · Lantern Viaduct';$('heading').textContent='Running attacks';
@@ -495,6 +509,10 @@
     }else if(rush){
       const rivals=dog==='fern'?[{dog:'brisket',name:'Brisket'}]:[{dog:'pip',name:'Pip'},{dog:'clover',name:'Clover'}];
       start([person(),...rivals],'viaduct',581,0,false);exercise=new window.DogPack.RunningAttackDrill(world);
+    }else if(reel){
+      const mode=$('ledge-role').value,rival=mode==='defend'?'noodle':'pip';
+      start([person(),{dog:rival,name:roster[rival].name}],'viaduct',581,0,false);
+      exercise=new window.DogPack.SlipLeadDrill(world,mode);
     }else if(intercept){
       start([person(),{dog:'pip',name:'CPU'}],'viaduct',581,0,false);
       exercise=new window.DogPack.RopeIntercept(world,$('ledge-role').value==='inside');
@@ -518,7 +536,7 @@
       exercise=new window.DogPack.FoundryPractice(world,$('ledge-role').value,Number($('ledge-roof').value));
     }
     $('ledge-cue').textContent=exercise.cue;$('ledge-cue').hidden=false;
-    $('stage-title').textContent=lantern?'Lantern return':crossfire?'Cover both sides':rush?(dog==='fern'?'Hurdle Kick':'Heel Brake'):intercept?'Meet the rush':rescue?'Viaduct rescue':grabs?'Viaduct double grab':window.DogPack.ledgePracticeRoles[exercise.role].title;
+    $('stage-title').textContent=lantern?'Lantern return':crossfire?'Cover both sides':rush?(dog==='fern'?'Hurdle Kick':'Heel Brake'):reel?(exercise.defend?'Defend the landing':'Slip Lead into Loop Lift'):intercept?'Meet the rush':rescue?'Viaduct rescue':grabs?'Viaduct double grab':window.DogPack.ledgePracticeRoles[exercise.role].title;
   }
   function endDrill(outcome){
     ended=true;
@@ -551,7 +569,9 @@
       $('ledge-roof').value=String(1-exercise.guarded);
       $('rematch').textContent='Swap roofs';
     }
-    if(intercept && outcome==='clear'){
+    if(reel && exercise.mode==='guide' && outcome==='clear'){
+      $('ledge-role').value='speed';$('ledge-role').onchange();$('rematch').textContent='Try at full speed';
+    }else if(intercept && !reel && outcome==='clear'){
       $('ledge-role').value=exercise.inside?'tip':'inside';$('ledge-role').onchange();
       $('rematch').textContent=exercise.inside?'Try full reach':'Try close range';
     }
