@@ -1444,7 +1444,7 @@
       $('clash-fight').hidden=true;
       if(pattern==='power')$('clash-role').value=practice.exchange || 'reach';
       $('footwork-pause').hidden = practice.pauseOnWindup === undefined && !practice.exchange;
-      $('footwork-pause').textContent = practice.exchange ? 'Wait on the third light' : 'Pause at windup';
+      $('footwork-pause').textContent = practice.exchange ? 'Pause at cue' : 'Pause at windup';
       $('footwork-worn').hidden = pattern!=='brace';
       $('footwork-worn').setAttribute('aria-pressed',String(!!practice.worn));
       $('footwork-pause').setAttribute('aria-pressed', String(!!(practice.waitAtLight ?? practice.pauseOnWindup)));
