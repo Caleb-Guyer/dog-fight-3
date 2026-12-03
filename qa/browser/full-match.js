@@ -313,8 +313,8 @@ async function match(browser,device){
       await page.clock.runFor(21000);
       assert.equal(await page.locator('#dialog-title').textContent(),'Stock saved!');
       await choose('[data-do=trial-results]');await page.clock.runFor(900);await page.locator('#film-defense [data-study]').waitFor();
-      const koFrame=await page.evaluate(async()=>(await MatchReview.sampleFight()).film.data.falls[0].at);
-      assert.equal(Number(await seek.inputValue()),koFrame,'return to the knockout after saving the sample stock');
+      const koFrame=await page.locator('#film-knockouts [data-stock-slot="0"]').first().getAttribute('data-stock-at');
+      assert.equal(await seek.inputValue(),koFrame,'return to the knockout after saving the sample stock');
     }
     assert.deepEqual(errors,[]);
   }finally{await page.close();}

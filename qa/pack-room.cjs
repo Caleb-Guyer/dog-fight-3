@@ -1932,3 +1932,39 @@ test('a fresh Bolt Kick finishes Brisket at 120 percent without increasing its z
   const old=hit(120,1,1),fresh=hit(120,1,2);assert(!old.ko && fresh.ko && fresh.speed>old.speed*1.14);
   assert.equal(fresh.damage,old.damage);assert(hit(120,61,2).speed>fresh.speed);
 });
+
+test('the timing of Brisket’s jab decides whether it interrupts or loses to a quick Bolt Kick',()=>{
+  function exchange(revision,jabFrame){
+    const clashes=[];
+    const w=new DogFight.Battle({mode:'local',stage:'nightmail',p1:'pip',p2:'brisket',combatRevision:revision},(event,hit)=>{
+      if(event==='attackClash')clashes.push(hit.winner);
+    });
+    w.dogs.forEach((f,i)=>Object.assign(f,{x:600+i*65,ground:0,y:w.terrain[0].y,face:i?-1:1}));
+    for(let n=0;n<55;n++)w.step(1/60,{...empty,smash:n===0},{...empty,attack:n===jabFrame,quickAttack:true});
+    return [clashes,w.dogs.map(f=>f.damage)];
+  }
+  assert.deepEqual(exchange(2,0),[[],[7,0]]);
+  assert.deepEqual(exchange(1,2),[[null],[0,0]]);
+  assert.deepEqual(exchange(2,2),[[0],[0,12]]);
+});
+test('all six fighters can tap ordinary Jump for up to six frames and follow it with an aerial',()=>{
+  for(const dog of Object.keys(roster)){
+    const heights=[];
+    for(let hold=1;hold<=7;hold++){
+      const w=new DogFight.Battle({mode:'local',stage:'nightmail',p1:dog,p2:'pip'}),f=w.dogs[0];
+      const floor=f.y;
+      let height=0;
+      for(let n=0;n<60;n++){
+        w.step(1/60,{...empty,jump:n<hold,attack:n===8,quickAttack:true},empty);
+        if(n===8){
+          assert.equal(f.attack?.airSide,'neutral',dog);
+          assert.equal(!!f.attack?.shortHop,hold<=6,dog+' '+hold);
+        }
+        height=Math.max(height,floor-f.y);
+      }
+      heights.push(height);
+    }
+    assert(Math.max(...heights.slice(0,6))-Math.min(...heights.slice(0,6))<3,dog+' tap height');
+    assert(heights[6]>heights[0]*2,dog+' full jump');
+  }
+});
