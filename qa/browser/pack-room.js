@@ -37,6 +37,7 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     proto.tick=function(...a){
       if(this.count===4 && this.world.teamPartner && !this.teamFixture){
         this.teamFixture=true;
+        window.openingStocks=[this.world,this.known].map(w=>w.dogs.map(f=>f.stocks));
         for(const w of [this.world,this.known]){
           const [f,blue,ally,other]=w.dogs;f.stocks=blue.stocks=other.stocks=1;
           if(window.clockRunback){ally.stocks=2;w.clockFrames=65;}
@@ -100,6 +101,8 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     await pages[3].locator('#join').click();await host.waitForFunction(()=>document.querySelectorAll('#seats li').length===4);
     const format=host.locator('#room-format');
     await format.selectOption('2');
+    const stocks=host.locator('#room-stocks');assert.equal(await stocks.inputValue(),'3');
+    assert(await pages[3].locator('#room-stocks').isDisabled());
     const clock=host.locator('#room-clock');assert.equal(await clock.inputValue(),'7');
     await clock.selectOption('3');
     await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelector('#room-clock').value==='3')));
@@ -108,6 +111,8 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
       document.querySelectorAll('#seats li')[2].innerText.includes('Red'))));
     assert(await pages[1].locator('#room-format').isDisabled());
     await host.locator('#ready').click();await pages[1].waitForFunction(()=>document.querySelector('#status').textContent.includes('Fight starts'));
+    await stocks.selectOption('5');await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelector('#room-stocks').value==='5' &&
+      !document.querySelector('#seats [data-ready=true]'))));
     await format.selectOption('3');await pages[1].waitForFunction(()=>document.querySelector('#room-format').value==='3' &&
       !document.querySelector('#seats [data-ready=true]'));await format.selectOption('2');
     await host.locator('#stage').click();await host.locator('[data-vote=garden]').click();
@@ -116,11 +121,12 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     await Promise.all(pages.map(p=>p.waitForFunction(()=>window.matchSample?.known.teamPartner===2 && matchSample.known.dogs[0].shareArmed)));
     for(const p of pages)assert(await p.evaluate(()=>matchSample.known.layout.id==='garden' && matchSample.world.layout.id==='garden' &&
       matchSample.known.combatRevision===2 && matchSample.known.fighterTilts));
+    for(const p of pages)assert.deepEqual(await p.evaluate(()=>openingStocks),[Array(4).fill(5),Array(4).fill(5)]);
     await host.screenshot({path:'pack-garden-teams.png'});
     const teamKeys=await host.evaluate(()=>FightControls.load(null).keyboard[0]);
     await host.keyboard.down(teamKeys.attack);await host.keyboard.down(teamKeys.special);
     try{
-      await Promise.all(pages.map(p=>p.waitForFunction(()=>matchSample.known.dogs[0].stocks===1 && matchSample.known.dogs[2].stocks===2)));
+      await Promise.all(pages.map(p=>p.waitForFunction(()=>matchSample.known.dogs[0].stocks===1 && matchSample.known.dogs[2].stocks===4)));
     }finally{await host.keyboard.up(teamKeys.special);await host.keyboard.up(teamKeys.attack);}
     await host.keyboard.press('Escape');await host.locator('#resume:focus').waitFor();
     assert.equal(await host.locator('#break-note').innerText(),'The fight continues online.');
@@ -152,7 +158,7 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
       document.querySelector('#winner').textContent==='Red team wins' && matchSample.known.endReason==='sudden',null,{timeout:45000})));}
     finally{for(const p of [pages[1],pages[3]])await p.keyboard.up(teamKeys.right);}
     for(const p of pages)await p.evaluate(()=>{window.clockRunback=false;});
-    await host.locator('#again').click();await format.selectOption('0');await clock.selectOption('0');
+    await host.locator('#again').click();await format.selectOption('0');await clock.selectOption('0');await stocks.selectOption('3');
     await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelector('#room-clock').value==='0')));
     await Promise.all(pages.map(p=>p.waitForFunction(()=>!document.querySelector('#room-format-row').hidden && document.querySelector('#room-format').value==='0')));
     for(const p of pages)await p.evaluate(()=>{window.matchSample=null;});

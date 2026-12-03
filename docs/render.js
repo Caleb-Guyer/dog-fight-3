@@ -2354,6 +2354,10 @@
     else if (!e.behind)
       spark(ctx, e.x, e.y, row === undefined ? radius : radius * 0.38, e.color, p, e.type === 'burst');
   }
+  function confirmedFinisher(f,confirmed){
+    return confirmed.end===null && f.tumble?.pending && f.tumble.finalHit &&
+      confirmed.dogs[f.index]?.tumble?.pending && confirmed.dogs[f.index].tumble.finalHit;
+  }
   function finalHitArrow(ctx, f, input) {
     const raw = Math.hypot(f.vx,f.vy);
     if (!raw) return;
@@ -2661,9 +2665,7 @@
       const koTest = world.freshnessPractice?.koTest;
       const survival = world.survivalPractice;
       const steady = reduced.matches || this.shakeEnabled === false;
-      const finishers = confirmed.end === null && !survival?.preview ? world.dogs.filter(f =>
-        f.tumble?.pending && f.tumble.finalHit && confirmed.dogs[f.index]?.tumble?.pending &&
-        confirmed.dogs[f.index].tumble.finalHit) : [];
+      const finishers = survival?.preview ? [] : world.dogs.filter(f=>confirmedFinisher(f,confirmed));
       const focus = finishers[0];
       if (focus) this.finishReturn = .24;
       else this.finishReturn = Math.max(0,this.finishReturn-dt);
@@ -3324,7 +3326,7 @@
     }
   }
   window.DogFightView = {
-    drawBlastLines,drawRadar,
+    confirmedFinisher,finalHitArrow,finalHitBackdrop,drawBlastLines,drawRadar,
     recoveryInset:{width:cardWidth,height:cardHeight,draw:drawInset},
     hitMeter,
     drawPodium,

@@ -1609,6 +1609,26 @@ test('a room clock change clears stale ready votes for two through four seats an
   }
 });
 
+test('stock choices reach both rollback worlds, reset a ready countdown and fall back for an older guest',()=>{
+  for(const count of [2,3,4]){
+    const sent=[],r=new PackRoom({start(){},status(){},lobby(){}},seats[0]);
+    r.host=true;r.phase='lobby';r.seats=structuredClone(seats.slice(0,count));r.stage=count===2?'picnic':'viaduct';
+    for(let i=1;i<count;i++)r.peers.set(i,{open:true,stockClock:true,stockChoice:true,send:m=>sent.push(m)});
+    r.publish();assert.equal(r.stocks,3);assert(r.canStocks);
+    r.ready();const stale=r.teamRevision;assert(r.deadline>0);
+    r.setStocks(4);assert.equal(r.stocks,3);r.setStocks(1);assert.equal(r.deadline,0);
+    r.message(1,['ready',true,stale]);assert(!r.seats[1].ready);assert.equal(sent.at(-1)[11],1);
+    for(let i=0;i<count;i++)r.message(i,['ready',true,r.teamRevision]);
+    const start=sent.findLast(m=>m[0]==='start');assert.equal(start[10],1);
+    for(const n of [1,2,3,5]){
+      const net=new PackRollback(r.seats,r.stage,73,0,()=>{},0,true,0,7,true,2,n);
+      for(const w of [net.world,net.known])assert.deepEqual(w.dogs.map(f=>f.stocks),Array(count).fill(n));
+    }
+    r.back();r.peers.get(1).stockChoice=false;r.publish();assert(!r.canStocks);assert.equal(r.stocks,3);
+    r.setStocks(5);assert.equal(r.stocks,3);assert.equal(sent.at(-1)[11],null);
+    r.peers.get(1).stockChoice=true;r.publish();assert(r.canStocks);assert.equal(r.stocks,3);
+  }
+});
 test('in the last ten seconds the dog chases the stock leader, answers a nearby rival, and holds a safe roof when ahead',()=>{
   const w=new PackBattle(seats,'viaduct',37,1,0,3),[f,near,leader,other]=w.dogs;
   [f.x,near.x,leader.x,other.x]=[650,420,1080,1390];
@@ -1933,6 +1953,24 @@ test('a fresh Bolt Kick finishes Brisket at 120 percent without increasing its z
   assert.equal(fresh.damage,old.damage);assert(hit(120,61,2).speed>fresh.speed);
 });
 
+test('four couch seats can short hop and full hop while a clash resolves at the other end of the stage',()=>{
+  const cast=['fern','clover','pip','brisket'].map(dog=>({dog}));
+  for(const jab of [0,2]){
+    const w=new PackBattle(cast,'viaduct',23),winners=[];
+    w.emit=(name,e)=>{if(name==='attackClash')winners.push(e.winner);};
+    for(const [i,f] of w.dogs.entries())Object.assign(f,{x:[300,400,850,915][i],face:i%2?-1:1,y:w.terrain[0].y,ground:0,invuln:0});
+    for(let frame=0;frame<55;frame++){
+      w.frame([{...empty,jump:frame<4,attack:frame===8},{...empty,jump:frame<10,attack:frame===8},
+        {...empty,smash:frame===0},{...empty,attack:frame===jab,quickAttack:true}]);
+      if(frame===8){
+        assert.equal(w.dogs[0].attack.airSide,'neutral');assert(w.dogs[0].attack.shortHop);
+        assert.equal(w.dogs[1].attack.airSide,'neutral');assert(!w.dogs[1].attack.shortHop);
+      }
+    }
+    assert.deepEqual(winners,jab===2?[2]:[]);
+    assert.deepEqual(w.dogs.map(f=>f.damage),jab===2?[0,0,0,12]:[0,0,7,0]);
+  }
+});
 test('the timing of Brisket’s jab decides whether it interrupts or loses to a quick Bolt Kick',()=>{
   function exchange(revision,jabFrame){
     const clashes=[];

@@ -164,7 +164,27 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.locator('#rematch').click();await p.waitForFunction(()=>fight.dogs.every(f=>f.stocks===1));
     assert(await p.locator('#standings').isHidden());assert.equal(await p.locator('#stage-title').innerText(),drawn);
     await p.waitForFunction(()=>fight.matchFrames>2);
-    await p.evaluate(()=>{window.previousFight=fight;window.firstSeats=structuredClone(fight.seats);fight.knockouts(fight.dogs.slice(0,3));});
+    await p.keyboard.down(layout[0].down);
+    try{
+      await p.evaluate(()=>{
+        window.previousFight=fight;window.firstSeats=structuredClone(fight.seats);
+        fight.knockouts(fight.dogs.slice(1,3));
+        const target=fight.dogs[0],owner=fight.dogs[3],edge=Math.max(...fight.terrain.map(floor=>floor.x2));
+        Object.assign(owner,{x:edge-50,y:470,face:1,invuln:0});
+        Object.assign(target,{x:edge-5,y:450,ground:-1,damage:210,invuln:0});
+        const draw=DogFightView.finalHitArrow;
+        DogFightView.finalHitArrow=function(ctx,f,aim){
+          draw(ctx,f,aim);
+          if(f===target && aim.y>0 && !window.steerShot)window.steerShot=ctx.canvas.toDataURL();
+        };
+        fight.hit(target,owner,19,260,5,0,'heavy',1,{x:target.x,y:target.y-26});
+        if(!DogFightView.confirmedFinisher(target,fight))throw Error('Expected a real last-stock threat');
+        if(DogFightView.confirmedFinisher(target,{end:null,dogs:[{tumble:null}]}))throw Error('Unconfirmed threat rendered');
+      });
+      await p.waitForFunction(()=>!!window.steerShot);
+      require('node:fs').writeFileSync('pack-last-stock-aim.png',Buffer.from((await p.evaluate(()=>steerShot)).split(',')[1],'base64'));
+      await p.evaluate(()=>{if(!fight.dogs[0].absent)fight.knockouts([fight.dogs[0]]);});
+    }finally{await p.keyboard.up(layout[0].down);}
     await p.locator('#result[open]').waitFor();await p.evaluate(()=>pads.forEach(pad=>pad.axes.fill(0)));
     await p.locator('#next-stage').click();await pulse(1,1);
     await p.locator('#stage-ballot').waitFor({state:'hidden'});assert(await p.locator('#next-stage').evaluate(el=>el===document.activeElement));
