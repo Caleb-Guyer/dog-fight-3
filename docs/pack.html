@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fighter select · Dog Fight 3</title><link rel="icon" href="./assets/favicon.png"><link rel="stylesheet" href="./pack.css?v=e63c626d48d02a6b">
+<title>Fighter select · Dog Fight 3</title><link rel="icon" href="./assets/favicon.png"><link rel="stylesheet" href="./pack.css?v=3f8fa97df1ac44b5">
 <script defer src="./runtime/controls.js?v=d68ebb9fa8be70be"></script><script defer src="./runtime/fighters-art.js?v=a6fadb3af0117054"></script><script defer src="./runtime/engine.js?v=1645e6172e7e183b"></script>
-<script defer src="./runtime/arena-art.js?v=4344ead9d1678257"></script><script defer src="./runtime/render.js?v=8a49cdeb0fec12be"></script><script defer src="./vendor/peerjs-1.5.5.min.js"></script><script defer src="./online.js?v=22208bead5accb00"></script>
-<script defer src="./pack-battle.js?v=7e22af2986189f41"></script><script defer src="./pack-grab.js?v=a037a014f8d1fa65"></script><script defer src="./pack-ledge.js?v=0a479d07514c2fb7"></script><script defer src="./pack-art.js?v=7f3eae3b9874b480"></script><script defer src="./pack-room.js?v=f0e3f05837ef6615"></script><script defer src="./pack-couch.js?v=be10fcd62a908eae"></script><script defer src="./pack-spacing.js?v=39b4e202c26d7a1d"></script><script defer src="./pack-input.js?v=aec1a6916af105de"></script><script defer src="./pack-play.js?v=5110e0e4fa2b60e7"></script></head>
+<script defer src="./runtime/arena-art.js?v=4344ead9d1678257"></script><script defer src="./runtime/render.js?v=a2d6e8905cd73771"></script><script defer src="./vendor/peerjs-1.5.5.min.js"></script><script defer src="./online.js?v=22208bead5accb00"></script>
+<script defer src="./pack-battle.js?v=d75672afc8639d90"></script><script defer src="./pack-grab.js?v=a037a014f8d1fa65"></script><script defer src="./pack-ledge.js?v=0a479d07514c2fb7"></script><script defer src="./pack-art.js?v=37227f385995a22d"></script><script defer src="./pack-room.js?v=0be68172fdaf611b"></script><script defer src="./pack-couch.js?v=be10fcd62a908eae"></script><script defer src="./pack-spacing.js?v=39b4e202c26d7a1d"></script><script defer src="./pack-input.js?v=aec1a6916af105de"></script><script defer src="./pack-play.js?v=f70f1507f287a758"></script></head>
 <body><main id="select">
 <header><a id="home" href="./index.html">‹ Main menu</a><img src="./assets/wordmark.png" alt="Dog Fight 3"></header>
 <div class="bill"><div><p id="mode">Online versus</p><h1 id="heading">Fighter select</h1></div><label class="tag">Player name <input id="tag" maxlength="16" autocomplete="off" placeholder="Player 1"></label></div>
@@ -14,12 +14,12 @@
 <form id="join-form"><label for="code">Room code or invite</label><div><input id="code" autocapitalize="characters" autocomplete="off" spellcheck="false"><button id="join">Join</button></div></form></div>
 <div id="room" hidden><div class="roomline"><strong id="address"></strong><button id="copy">Copy invite</button></div>
 <label class="team-format" id="room-format-row" hidden><span id="room-format-label">Format</span> <select id="room-format"></select></label>
-<label class="team-format" id="room-clock-row" hidden>Time limit <select id="room-clock"></select></label>
+<div class="room-limits"><label id="room-stocks-row" hidden>Stocks <select id="room-stocks"></select></label><label class="team-format" id="room-clock-row" hidden>Time limit <select id="room-clock"></select></label></div>
 <div class="stage-line"><button id="stage" aria-haspopup="dialog">Vote for a stage</button><span id="vote-summary" aria-live="polite"></span></div>
 <button class="gold" id="ready">Ready</button><button class="quiet" id="leave">Leave room</button></div>
 <section id="couch" hidden><div id="couch-slots" aria-label="Fighter seats"></div>
 <fieldset class="seat-edit"><legend id="couch-edit">P1</legend><label>Controls <select id="couch-source"></select></label><label>Player name <input id="couch-tag" maxlength="16" autocomplete="off"></label></fieldset>
-<div class="couch-rules"><label class="team-format">Format <select id="couch-format"></select></label><label>Stocks <select id="couch-stocks"><option>1</option><option>2</option><option selected>3</option><option>5</option></select></label><label>Time limit <select id="couch-clock"></select></label><button id="couch-start" class="gold" aria-haspopup="dialog">Choose stage</button></div>
+<div class="couch-rules"><label class="team-format">Format <select id="couch-format"></select></label><label>Stocks <select id="couch-stocks"></select></label><label>Time limit <select id="couch-clock"></select></label><button id="couch-start" class="gold" aria-haspopup="dialog">Choose stage</button></div>
 <p class="pad-hint">Start to join · D-pad to pick a dog · Start again for stages</p></section>
 <section id="ledge-setup" hidden><label>Exercise <select id="ledge-role"><option value="take">Take the ledge</option><option value="escape">Recover after a bump</option><option value="crossing">Guard the crossing</option><option value="cage">Hold the cage</option><option value="exit">Find the open roof</option></select></label>
 <label><span id="roof-label">Starting roof</span> <select id="ledge-roof"><option value="0">Left furnace</option><option value="1">Right furnace</option></select></label>

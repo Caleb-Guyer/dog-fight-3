@@ -51,6 +51,7 @@
   }
   const movingTerrain={signal:signalTerrain,wharf:wharfTerrain};
   const teamColors={Red:'#ffa78b',Blue:'#95dbea'};
+  const stockCounts=[1,2,3,5];
   const stockMinutes=[0,3,5,7];
   const validMinutes=value=>stockMinutes.includes(value);
   const validPartner=n=>Number.isInteger(n) && n>=0 && n<=3;
@@ -559,9 +560,9 @@
   // Every peer advances its own fighter immediately. The second world advances only
   // when every seat's real input for that frame has arrived over the reliable channel.
   class PackRollback {
-    constructor(seats,stage,seed,mine,send,openingFrames=0,crowdHits=true,partner=0,minutes=0,fighterTilts=true,combatRevision=2){
-      this.world=new PackBattle(seats,stage,seed,3,partner,minutes,fighterTilts,combatRevision);
-      this.known=new PackBattle(seats,stage,seed,3,partner,minutes,fighterTilts,combatRevision);
+    constructor(seats,stage,seed,mine,send,openingFrames=0,crowdHits=true,partner=0,minutes=0,fighterTilts=true,combatRevision=2,stocks=3){
+      this.world=new PackBattle(seats,stage,seed,stocks,partner,minutes,fighterTilts,combatRevision);
+      this.known=new PackBattle(seats,stage,seed,stocks,partner,minutes,fighterTilts,combatRevision);
       this.world.crowdHits=this.known.crowdHits=seats.length>=3 && crowdHits;
       this.mine=mine;this.send=send;this.count=seats.length;
       this.openingFrames=openingFrames;this.head=0;this.confirmed=0;this.rows=new Map();this.predicted=new Map();
@@ -614,5 +615,5 @@
       this.predicted.set(n,row);this.run(this.world,row,n);this.head++;this.confirm();return true;
     }
   }
-  window.DogPack={roster,seatCoat,stockMinutes,validMinutes,teamFor,teamColors,validPartner,stages,stageCatalog,signalTerrain,wharfTerrain,stageIdsForPlayers,onlineStageIds:stageIdsForPlayers,cleanName,PackBattle,PackRollback,idleInput};
+  window.DogPack={roster,seatCoat,stockCounts,stockMinutes,validMinutes,teamFor,teamColors,validPartner,stages,stageCatalog,signalTerrain,wharfTerrain,stageIdsForPlayers,onlineStageIds:stageIdsForPlayers,cleanName,PackBattle,PackRollback,idleInput};
 })();

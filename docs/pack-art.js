@@ -594,7 +594,7 @@
       ctx.fillStyle=t.yours?ink:t.tint;ctx.fillText(t.label,0,0,(t.width-4)/t.scale);ctx.restore();
     }
   }
-  function scene(ctx,w,h,world,time,seats,flashes,now,markedEdge,localSeats,bottomInset,onlineSeat,fixed,topInset=0,opening=false,radarView,cameraKey=world){
+  function scene(ctx,w,h,world,time,seats,flashes,now,markedEdge,localSeats,bottomInset,onlineSeat,fixed,topInset=0,opening=false,radarView,cameraKey=world,confirmed=world){
     const stage=world.layout,alive=world.dogs.filter(f=>!f.absent);
     const c=cameraFrame(world,w,h,now,localSeats,bottomInset,fixed,topInset,opening,cameraKey),z=c.z;
     ctx.imageSmoothingEnabled=false;
@@ -682,6 +682,9 @@
       ctx.fillStyle='#a8e6dc';ctx.fillRect(x-3,y-5,6,15);
       ctx.fillRect(left?x:x-17,y-5,17,4);
     }
+    const {confirmedFinisher,finalHitArrow,finalHitBackdrop}=window.DogFightView;
+    const focus=alive.find(f=>confirmedFinisher(f,confirmed));
+    if(focus)finalHitBackdrop(ctx,c.x-w/(2*z),c.y-h/(2*z),w/z,h/z,focus,fixed,1);
     const holders=world.grapple?alive.filter(f=>f.grip?.owner===f.index):[];
     for(const f of alive)if(!holders.includes(f))window.DogFightView.drawFighter(ctx,f,world,time);
     for(const f of holders){
@@ -707,6 +710,11 @@
         }
         continue;
       }
+      if(hit.heavy){
+        window.DogFightView.drawEffect(ctx,{type:'impact',x:hit.x,y:hit.y,face:hit.face,life:1-p,max:1,
+          size:62*(.65+.35*(hit.power ?? 1)),color:'#f4c76a'});
+        if(!hit.sweet)continue;
+      }
       if(hit.sweet){
         const x=Math.round(hit.x),y=Math.round(hit.y),arm=Math.round(9*(1-p))+2,reach=Math.round(r+4);
         ctx.fillStyle='#fff5b9';
@@ -720,6 +728,7 @@
       ctx.fillStyle=hit.parry?'#b3f8ef':'#ffd781';
       for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.fillRect(Math.round(hit.x+Math.cos(a)*r)-3,Math.round(hit.y+Math.sin(a)*r)-3,6,6);}
     }
+    if(focus)for(const f of alive)if(confirmedFinisher(f,confirmed))finalHitArrow(ctx,f,f.tumble.finalAim || f.prev);
     ctx.restore();
     const bottom=h-Math.max(4,bottomInset||0),markers=groupInsets(world,c,w,h,topInset,bottom,onlineSeat);
     ctx.save();
