@@ -542,6 +542,26 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.clock.runFor(700);assert.equal(await p.locator('#winner').innerText(),'At full reach');
     await p.locator('#rematch').click();await waitCue('Center your direction');await p.keyboard.press(keys.attack);
     await p.clock.runFor(700);assert.equal(await p.locator('#winner').innerText(),'Clean jab');
+    await p.goto(root+'index.html#training/practice');await p.locator('#practice-query').fill('Slip Lead into Loop Lift');
+    await p.locator('[data-exercise=combo-reel]').click();assert.equal(await p.locator('#dog-name').innerText(),'Noodle');
+    await p.clock.install({time:new Date('2031-01-02Z')});await p.clock.pauseAt(new Date('2031-01-02T00:00:05Z'));
+    await p.locator('#ledge-start').click();await p.clock.runFor(1400);await p.keyboard.press(keys.jump);
+    await waitCue('Aim Right');await p.clock.runFor(450);
+    await p.screenshot({path:'pack-slip-lead-guide.png'});
+    await p.keyboard.down(keys.right);await p.keyboard.press(keys.attack);await p.keyboard.up(keys.right);
+    await waitCue('Aim Up');await p.clock.runFor(450);
+    await p.keyboard.down(keys.up);await p.keyboard.press(keys.attack);await p.keyboard.up(keys.up);
+    await p.clock.runFor(900);
+    assert.equal(await p.locator('#winner').innerText(),'Slip Lead into Loop Lift');
+    assert.equal(await p.locator('#rematch').innerText(),'Try at full speed');
+    await p.locator('#rematch').click();assert(await p.locator('#result').isHidden());
+    await p.goto(root+'index.html#training/practice');await p.locator('#practice-query').fill('Defend the landing');
+    await p.locator('[data-exercise=escape-reel]').click();assert.equal(await p.locator('#dog-name').innerText(),'Pip');
+    await p.clock.install({time:new Date('2031-01-03Z')});await p.clock.pauseAt(new Date('2031-01-03T00:00:05Z'));
+    await p.locator('#ledge-start').click();await waitCue('Hold Shield');
+    const guardButton=await p.evaluate(()=>FightControls.load(null).pad[0].shield);
+    await padDown(0,guardButton,true);await p.clock.runFor(900);await padDown(0,guardButton,false);
+    assert.equal(await p.locator('#winner').innerText(),'Found the gap');
     // Enter both new drills from the directory and play the moves with normal keyboard bindings.
     for(const kind of ['fern','otis']){
       await p.goto(root+'index.html#training/practice');

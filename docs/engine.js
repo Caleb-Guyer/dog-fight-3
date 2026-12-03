@@ -12090,8 +12090,47 @@
       return this.wallSpring && this.cpuLevel==='rival' && foe.ground<0 && !foe.ledge && !foe.stun &&
         Math.abs(foe.x-f.x)<125 && Math.abs(foe.y-f.y)<145;
     }
+    cpuSlipLead(f,foe,dt) {
+      const brain=this.bot, floor=this.terrain[foe.ground];
+      if(f.stun || f.grip || f.shield || f.dodge || f.stockLift || f.floorAction || f.ledge ||
+          foe.absent || protectionTime(foe) || foe.shield || foe.dodge){
+        brain.slipTarget=null;
+        return null;
+      }
+      // Remember the opponent actually reeled in. In doubles a second fighter may be closer on landing.
+      if(f.attack?.moveId==='noodleCast' && f.attack.connected && f.attack.hitTargets?.has(foe) && foe.stun>0){
+        brain.slipTarget={seat:foe.index,until:this.time+.42};
+      }
+      const confirm=brain.slipTarget;
+      if(confirm){
+        if(confirm.seat!==foe.index || confirm.until<this.time || foe.stun<=0)brain.slipTarget=null;
+        else if(f.ground>=0 && !f.attack && !f.command && !f.run && f.charge<0){
+          const tilt=moves.noodleLoopLift,wait=Math.max(0,f.landingLag-dt)+tilt.start;
+          const x=(foe.x-f.x+(foe.vx-f.vx)*wait)*f.face;
+          if(foe.stun+dt>=wait && Math.abs(x-tilt.box[0])<tilt.box[2]+foe.stats.width &&
+              Math.abs(f.y-foe.y)<90){
+            if(f.landingLag>3/60+1e-8)return idleInput;
+            brain.slipTarget=null;
+            return {...idleInput,aimStick:true,tiltMode:true,smashY:-1,tapped:{aimStick:true}};
+          }
+        }
+      }
+      if(!floor || f.ground>=0 || f.attack || f.vy<=0 || !controlsFall(f) || f.command ||
+          f.airDodge || f.smashCharge || f.y>=floor.y || foe.attack || f.charge>=0)return null;
+      const cast=moves.noodleCast,landing=timeToFloor(f,floor.y-f.y);
+      if(landing>16/60 || landing<cast.start-dt || this.floorAhead(f,16/60)!==foe.ground)return null;
+      const landX=f.x+f.vx*landing,range=(foe.x+foe.vx*cast.start-landX)*f.face;
+      if(landX<floor.x1+f.stats.width || landX>floor.x2-f.stats.width || range<58 ||
+          range>cast.box[0]+cast.box[2]+foe.stats.width-10)return null;
+      if(landing>cast.start+dt)return idleInput;
+      return {...idleInput,aimStick:true,smashX:f.face,tapped:{aimStick:true}};
+    }
     cpu(dt, f = this.dogs[1], foe = this.dogs[0]) {
       const brain = this.bot;
+      if(f.kind==='noodle' && this.cpuLevel!=='rookie' && f.landingFollowUntil<=this.time){
+        const lead=this.cpuSlipLead(f,foe,dt);
+        if(lead)return lead;
+      }
       const hurdle=f.attack?.moveId==='fernHurdle' && f.attack.connected && f.attack.hitTargets?.has(foe);
       if(hurdle && this.cpuLevel!=='rookie' && foe.stun>0){
         const ahead=(foe.x-f.x)*f.face;

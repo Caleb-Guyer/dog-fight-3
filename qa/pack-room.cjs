@@ -1758,3 +1758,92 @@ test('a high jump above the signal cabin keeps its landing through a rollback di
     }
   }
 });
+
+test('Noodle waits for a low cast and lifts a reeled target before shield in duels and crowds',()=>{
+  for(const dir of [-1,1])for(const extra of [[],['brisket','fern']]){
+    const cast=['noodle','pip',...extra].map(dog=>({dog}));
+    const w=new PackBattle(cast,'viaduct',581),[f,r]=w.dogs,deck=w.terrain[0],log=[];
+    Object.assign(f,{x:800,y:deck.y,face:dir,ground:0,invuln:0});
+    Object.assign(r,{x:800+99*dir,y:deck.y,face:-dir,ground:0,invuln:0});
+    for(const dog of w.dogs.slice(2))dog.x=dir>0?300:1300;
+    w.emit=(type,e)=>{if(type==='hit' || type==='block')log.push([type,e.moveId,e.f.index]);};
+    for(let n=0;n<52;n++){
+      const own=n===0?{...empty,jump:true,shortHop:true}:n<20?empty:w.cpuSeat(0);
+      w.frame([own,{...empty,shield:log.length>0},...extra.map(()=>empty)]);
+    }
+    assert.deepEqual(log,[['hit','noodleCast',1],['hit','noodleLoopLift',1]]);
+    Object.assign(f,{x:deck.x1+2,y:deck.y-36,ground:-1,vx:-90,vy:180,attack:null,command:null});
+    Object.assign(r,{x:deck.x1+88,y:deck.y,ground:0,stun:0});
+    assert.equal(w.cpuSlipLead(f,r,1/60),null,'unsafe landing at the lip');
+  }
+});
+test('the normal solo CPU recognizes the clean falling rope on either side, at Arcade and Rival levels',()=>{
+  for(const cpuLevel of ['arcade','rival'])for(const dir of [-1,1]){
+    const log=[],w=new DogFight.Battle({mode:'solo',stage:'nightmail',p1:'pip',p2:'noodle',cpuLevel},
+      (type,e)=>{if(type==='hit' || type==='block')log.push([type,e.moveId]);},DogFight.seededRandom(581));
+    const [r,f]=w.dogs,deck=w.terrain[0];
+    Object.assign(r,{x:600+99*dir,y:deck.y,ground:0,face:-dir,invuln:0});
+    Object.assign(f,{x:600,y:deck.y-50,vy:17,ground:-1,face:dir,invuln:0});
+    for(let n=0;n<36;n++)w.step(1/60,{...empty,shield:log.length>0});
+    assert.deepEqual(log,[['hit','noodleCast'],['hit','noodleLoopLift']]);
+  }
+});
+test('guided rope practice waits for each real attack, and Pip can defend only an open gap',()=>{
+  require('../docs/pack-spacing.js');
+  function attempt(mode,early=false,shield=true){
+    const defend=mode==='defend',w=new PackBattle((defend?['pip','noodle']:['noodle','pip']).map(dog=>({dog})),'viaduct',581);
+    const drill=new DogPack.SlipLeadDrill(w,mode);
+    let cast=false,lift=false,paused=[0,0],result;
+    for(let n=0;n<250 && !result;n++){
+      let input=n===2 && !defend?{...empty,jump:true,shortHop:true}:empty;
+      if(defend)input={...empty,shield:shield && (early || drill.first)};
+      else if(!cast && (mode==='guide'?drill.cue.startsWith('Aim Right') && paused[0]>=23:n===(early?24:29))){
+        input={...empty,x:1,quickAttack:true,attack:true,tapped:{attack:true}};cast=true;
+      }else if(!lift && drill.first && (mode==='guide'?drill.cue.startsWith('Aim Up') && paused[1]>=23:
+          w.dogs[0].ground>=0 && w.dogs[0].landingLag<=3/60)){
+        input={...empty,y:-1,quickAttack:true,attack:true,tapped:{attack:true}};lift=true;
+      }
+      const frame=w.matchFrames;result=drill.step(w,input);
+      if(w.matchFrames===frame)paused[Number(drill.first)]++;
+    }
+    if(mode==='guide')assert(paused.every(n=>n>=23));
+    return result;
+  }
+  assert.equal(attempt('guide'),'clear');assert.equal(attempt('speed'),'clear');
+  assert.equal(attempt('speed',true),'blocked');
+  assert.equal(attempt('defend'),'defended');assert.equal(attempt('defend',false,false),'caught');
+  assert.equal(attempt('defend',true),'guarded');
+});
+test('late inputs in four-player rollback preserve both the landing combo and a shieldable early cast',()=>{
+  const cast=['noodle','pip','clover','fern'].map(dog=>({dog}));
+  for(const early of [false,true]){
+    const base=new PackBattle(cast,'viaduct',581),mail=[],log=[];
+    const clients=cast.map((_,i)=>new PackRollback(cast,'viaduct',581,i,(n,v)=>{
+      clients.forEach((_,j)=>{if(i!==j)mail.push({j,i,n,v,at:n+1+(i+j)%4});});
+    }));
+    for(const w of [base,...clients.flatMap(c=>[c.known,c.world])]){
+      w.dogs.forEach((f,i)=>Object.assign(f,{x:[800,899,350,1300][i],y:w.terrain[0].y,ground:0,face:i===1?-1:1,invuln:0}));
+    }
+    base.emit=(type,e)=>{if(type==='hit'||type==='block')log.push([type,e.moveId]);};
+    function deliver(now){for(let k=mail.length-1;k>=0;k--)if(mail[k].at<=now){
+      const {i,j,n,v}=mail.splice(k,1)[0];assert(clients[j].receive(i,n,v));
+    }}
+    let lifted=false;
+    for(let n=0;n<68;n++){
+      deliver(n);
+      const f=base.dogs[0],swing=early?22:27;
+      let own=empty;
+      if(!n)own={...empty,jump:true,shortHop:true};
+      else if(n===swing)own={...empty,x:1,attack:true,quickAttack:true,tapped:{attack:true}};
+      else if(!lifted && log.length && f.ground===0 && f.landingLag<=3/60){
+        own={...empty,y:-1,attack:true,quickAttack:true,tapped:{attack:true}};lifted=true;
+      }
+      const inputs=[own,{...empty,shield:log.length>0},empty,empty];
+      base.frame(inputs.map(i=>DogOnline.unpack(DogOnline.pack(i,true))));
+      clients.forEach((c,i)=>assert(c.tick(inputs[i])));
+    }
+    deliver(Infinity);
+    assert.deepEqual(log,[['hit','noodleCast'],[early?'block':'hit','noodleLoopLift']]);
+    for(const c of clients){c.confirm();assert.equal(c.confirmed,68);assert.deepEqual(c.known.dogs,base.dogs);assert.deepEqual(c.world.dogs,base.dogs);}
+  }
+});

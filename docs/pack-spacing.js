@@ -42,6 +42,74 @@
       return [result==='caught'?'Pip got through':'Try the approach again',this.inside?'Hold your ground and tap Attack as Pip reaches your paws.':'Let Pip approach. Aim toward him and tap Attack before he reaches you.'];
     }
   }
+  class SlipLeadDrill {
+    constructor(world,mode){
+      this.mode=mode;this.defend=mode==='defend';this.frames=0;this.airborne=false;
+      this.released=false;this.swing=false;this.lift=false;this.first=false;
+      const [f,r]=world.dogs,deck=world.terrain[0];
+      Object.assign(f,{x:750,y:deck.y,ground:0,face:1,invuln:0});
+      Object.assign(r,{x:849,y:deck.y,ground:0,face:-1,invuln:0});
+      this.cue=this.defend?'Noodle will jump from your right. Let the rope catch you.':'Tap Jump for a short hop. Leave the direction centered.';
+      const emit=world.emit;
+      world.emit=(type,e)=>{
+        emit(type,e);
+        const target=world.dogs[this.defend?0:1],caster=world.dogs[this.defend?1:0];
+        if(this.outcome || e.f!==target || e.owner!==caster)return;
+        if(type==='hit'){
+          if(e.moveId==='noodleCast')this.first=true;
+          else this.outcome=this.first && e.moveId==='noodleLoopLift'?(this.defend?'caught':'clear'):'other';
+        }else if(type==='block' || type==='parry'){
+          this.outcome=this.first?(this.defend?'defended':'blocked'):'guarded';
+        }
+      };
+    }
+    step(world,input){
+      const [player,rival]=world.dogs,n=this.frames++;
+      const f=this.defend?rival:player;
+      if(f.ground<0)this.airborne=true;
+      const attack=input.tapped?.attack || input.attack,stick=input.aimStick;
+      if(!attack && !stick)this.released=true;
+      if(this.defend){
+        let opponent=idleInput;
+        if(n===55)opponent={...idleInput,jump:true,shortHop:true};
+        if(n===77)opponent={...idleInput,aimStick:true,smashX:-1,tapped:{aimStick:true}};
+        if(this.first && !this.lift && f.ground>=0 && f.landingLag<=3/60){
+          this.lift=true;opponent={...idleInput,aimStick:true,tiltMode:true,smashY:-1,tapped:{aimStick:true}};
+        }
+        if(this.first)this.cue='Hold Shield through the landing.';
+        world.frame([input,opponent]);
+      }else{
+        const guide=this.mode==='guide';
+        if(!this.first && !this.swing && f.ground<0 && f.vy>0 && world.floorAhead(f,8/60)>=0){
+          this.cue='Aim Right and tap Attack for Slip Lead.';
+          if(guide && !(this.released && (attack || stick)))return null;
+        }
+        if(f.ground<0 && (attack || stick)){this.swing=true;this.released=false;}
+        if(this.first && !this.lift){
+          const ready=f.ground>=0 && f.landingLag<=3/60;
+          this.cue=ready?'Aim Up and tap Attack for Loop Lift.':'Release Attack as the rope pulls Pip in.';
+          if(ready && guide && !(this.released && (attack || stick)))return null;
+          if(ready && (attack || stick))this.lift=true;
+        }
+        world.frame([input,this.first?{...idleInput,shield:true}:idleInput]);
+        if(!this.first && this.airborne && f.ground>=0 && !this.outcome)this.outcome='miss';
+      }
+      if(!this.outcome && (world.end!==null || (!this.defend && this.first && !rival.stun &&
+          !rival.contactTime && !world.hitStop && !f.attack && !f.command && !f.landingLag) ||
+          n>(this.defend?180:900) && this.mode!=='guide'))this.outcome='late';
+      if(this.outcome && this.finishFrame===undefined)this.finishFrame=n+18;
+      return n>=this.finishFrame?this.outcome:null;
+    }
+    feedback(outcome){
+      if(outcome==='clear')return ['Slip Lead into Loop Lift','Both hits landed before Pip could bring up his shield.'];
+      if(outcome==='defended')return ['Found the gap','You took the rope hit and defended the lift on your first opening.'];
+      if(outcome==='guarded')return ['First hit defended','Let Slip Lead connect, then hold Shield for the follow-up.'];
+      if(this.defend && outcome==='late')return ['Try the shield gap','Stand in range. Once the rope catches Pip, hold Shield through the landing.'];
+      if(outcome==='caught')return ['Caught by the lift','Hold Shield as soon as the rope pulls you in.'];
+      if(outcome==='blocked' || outcome==='late' && this.first)return ['Pip could shield','Cast the rope lower in the hop, then tap Up + Attack as your paws land.'];
+      return ['Try the falling cast','Tap Jump, release it, then aim toward Pip and tap Attack on the way down.'];
+    }
+  }
   class RunningAttackDrill {
     constructor(world){
       this.fern=world.seats[0].dog==='fern';
@@ -142,5 +210,5 @@
       world.dogs.forEach((dog,i)=>{dog.x=marks[i];dog.face=i===1?-1:1;});
     }
   }
-  Object.assign(window.DogPack,{RopeIntercept,RunningAttackDrill,CrossfireDrill,setBellFinish});
+  Object.assign(window.DogPack,{RopeIntercept,SlipLeadDrill,RunningAttackDrill,CrossfireDrill,setBellFinish});
 })();
