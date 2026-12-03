@@ -55,7 +55,15 @@ async function play(browser,device,publicSite) {
       await hold('smash',false);await page.clock.runFor(850);
       assert.equal(await status.textContent(),'Bolt Kick won the clash',device);
       assert(await page.locator('#clash-fight').isVisible());
-      if(touch && !publicSite)await page.screenshot({path:'smash-clash-phone.png'});
+      if(touch){
+        const controls=['#clash-role','#clash-retry','#clash-fight','#footwork-pause','#footwork-slow','#footwork-side'];
+        for(const id of controls){
+          const r=await page.locator(id).boundingBox();
+          assert(r && r.x>=0 && r.x+r.width<=391 && r.y+r.height<=845,device+' visible '+id+' '+JSON.stringify(r));
+        }
+        assert(await page.locator('#training-charge').isHidden());
+        if(!publicSite)await page.screenshot({path:'smash-clash-phone.png'});
+      }
       await choose('#clash-retry');assert(await page.locator('#clash-fight').isHidden());
       await role.selectOption('jab');await count();
       assert.equal(await status.textContent(),'Jab now',device);

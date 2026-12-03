@@ -181,3 +181,24 @@ dialog[data-view='practice'] #dialog-body {
 #training-tools:has(> #footwork-patterns[data-close-clash]:not([hidden])) #footwork-patterns { order: -1; }
 #clash-options:not([hidden]) { order: -1; }
 #footwork-patterns:not([data-close-clash]) #clash-retry { display: none; }
+
+#match:has(#footwork-patterns[data-close-clash]:not([hidden])) :is(#training-move,#training-charge,#training-combo) {
+  display: none;
+}
+@media (max-width: 560px) and (min-height: 500px) {
+  #training-tools #footwork-patterns[data-close-clash]:not([hidden]) {
+    display: grid;
+    flex: 0 0 min(100%, 440px);
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: stretch;
+    gap: 4px;
+  }
+  #footwork-patterns[data-close-clash] #clash-options { display: contents; }
+  #clash-options label { grid-column: 1 / 3; grid-row: 1; display: flex; align-items: center; gap: 4px; }
+  #clash-options select { min-width: 0; flex: 1; }
+  #clash-retry { grid-column: 3; grid-row: 1; }
+  #footwork-patterns[data-close-clash] #footwork-pause { grid-column: 1; grid-row: 2; }
+  #footwork-patterns[data-close-clash] #footwork-slow { grid-column: 2; grid-row: 2; }
+  #footwork-patterns[data-close-clash] #footwork-side { grid-column: 3; grid-row: 2; }
+  #clash-fight { grid-column: 1 / -1; grid-row: 3; }
+}
