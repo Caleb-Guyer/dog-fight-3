@@ -50,16 +50,19 @@
       if(!pad?.buttons[0]?.pressed)this.confirmHeld=false;
       const mapped=a=>this.confirmHeld && map[a]===0?null:pad?.buttons[map[a]];
       const down=a=>!!keys?.down(a),tap=a=>!!keys?.taps.has(a),button=a=>!!mapped(a)?.pressed;
-      const left=down('left'),right=down('right'),up=down('up') || !!pad?.buttons[12]?.pressed;
-      const below=down('down') || !!pad?.buttons[13]?.pressed;
+      // A complete press and release between ticks still supplies one directional sample.
+      const sampled=a=>down(a) || tap(a);
+      const left=sampled('left'),right=sampled('right'),up=sampled('up') || !!pad?.buttons[12]?.pressed;
+      const below=sampled('down') || !!pad?.buttons[13]?.pressed;
       const padLeft=!!pad?.buttons[14]?.pressed,padRight=!!pad?.buttons[15]?.pressed;
       const padX=this.horizontal.samplePad(pad,padLeft,padRight);
       const digitalX=left || right || padLeft || padRight,digitalY=up || below;
-      const x=left || right?keys.horizontal('left','right',keys.last):digitalX?padX:movementAxis(pad?.axes[0]);
+      const keyX=left && right?keys.last:Number(right)-Number(left);
+      const x=left || right?keyX:digitalX?padX:movementAxis(pad?.axes[0]);
       const y=digitalY?Number(below)-Number(up):movementAxis(pad?.axes[1]);
       const saved=keys?.aim,aim=saved?.attack || saved?.special || saved?.grab;
       const rawX=x || (!digitalX && aim?.x) || 0,rawY=y || (!digitalY && aim?.y) || 0;
-      const walk=down('walk'),ground=f.ground>=0;
+      const walk=sampled('walk'),ground=f.ground>=0;
       const side=rawX*(walk && (digitalX || aim?.x)?64/127:1),vertical=rawY*(walk && (digitalY || aim?.y)?64/127:1);
       const squeeze=Math.max(mapped('shield')?.value || 0,mapped('shieldAlt')?.value || 0);
       const shield=down('shield') || tap('shield') || button('shield') || button('shieldAlt') || ground && squeeze>=.18;

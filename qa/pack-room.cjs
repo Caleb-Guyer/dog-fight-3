@@ -696,6 +696,73 @@ test('CPUs board either lift and fight an opponent holding the Signal footbridge
 require('../docs/controls.js');require('../docs/pack-input.js');require('../docs/pack-spacing.js');
 const {PackInput,PackKeys,packPreferences,RopeIntercept}=DogPack;
 const padMap=FightControls.load(null).pad[0];
+test('between-tick directions survive the drop and dodge on every seat through rollback',()=>{
+  for(const count of [2,4]){
+    const cast=seats.slice(0,count),stage=count===2?'picnic':'signal',seed=689;
+    const base=new PackBattle(cast,stage,seed),mail=[];
+    const peers=cast.map((_,i)=>new PackRollback(cast,stage,seed,i,(frame,value)=>mail.push({i,frame,value})));
+    for(const world of [base,...peers.flatMap(p=>[p.world,p.known])]){
+      const p=world.terrain[1];
+      world.dogs.forEach((f,i)=>Object.assign(f,{ground:1,x:p.x1+(p.x2-p.x1)*(i+.5)/count,y:p.y,invuln:0}));
+    }
+    const ports=cast.map(()=>new PackInput()),keys=cast.map(()=>new PackKeys()),opts=packPreferences(null)[0];
+    for(let n=0;n<25;n++){
+      const pair=cast.map((_,i)=>{
+        const key=keys[i],touch=!!(i%2);
+        const chord=n===0?['down','jump']:n===4?[i%2?'right':'left','shield']:[];
+        for(const a of chord)key.press(a,touch);
+        (touch?key.touch:key.held).clear();
+        const cmd=ports[i].read(base.dogs[i],null,key,padMap,opts);key.consume();return cmd;
+      });
+      if(n===1)assert(pair.every(input=>!input.y && !input.jump));
+      if(n===5)assert(pair.every(input=>!input.x && !input.shield));
+      for(const m of mail.filter(m=>m.frame===n-4))for(const [j,p] of peers.entries())
+        if(j!==m.i)assert(p.receive(m.i,m.frame,m.value));
+      peers.forEach((p,i)=>assert(p.tick(pair[i])));
+      base.frame(pair.map(input=>DogOnline.unpack(DogOnline.pack(input,true))));
+      if(n===0)assert(base.dogs.every(f=>f.ground<0 && f.dropPlatform===1 && f.vy>0));
+      if(n===4)assert(base.dogs.every(f=>f.airDodge?.type==='directionalAirDodge'));
+      if(n===8)assert(base.dogs.every((f,i)=>Math.sign(f.vx)===(i%2?1:-1)));
+    }
+    for(const m of mail.filter(m=>m.frame>=21))for(const [j,p] of peers.entries())
+      if(j!==m.i)assert(p.receive(m.i,m.frame,m.value));
+    for(const p of peers){
+      p.confirm();assert.equal(p.confirmed,25);
+      for(const world of [p.known,p.world])assert.deepEqual(world.dogs,base.dogs);
+    }
+  }
+});
+test('all six dogs keep their duel jump height and falling aerial in the room simulation',()=>{
+  for(const kind of Object.keys(roster))for(const hold of [1,4,6,12]){
+    const duel=new DogFight.Battle({mode:'local',stage:'nightmail',p1:kind,p2:'brisket',fetch:false});
+    const room=new PackBattle([{dog:kind},{dog:'brisket'}],'nightmail',5);
+    const keys=new PackKeys(),port=new PackInput(),opts=packPreferences(null)[0];
+    for(const w of [duel,room]){w.dogs[0].x=480;w.dogs[1].x=900;}
+    let sawAerial=false;
+    for(let n=0;n<65;n++){
+      if(n===0)keys.press('jump');
+      if(n===hold)keys.held.delete('jump');
+      if(n===22){keys.press('right');keys.press('attack');keys.held.clear();}
+      const cmd=port.read(room.dogs[0],null,keys,padMap,opts);keys.consume();
+      room.frame([DogOnline.unpack(DogOnline.pack(cmd,true)),empty]);
+      duel.step(1/60,{...empty,jump:n<hold,x:n===22?1:0,attack:n===22,quickAttack:true},empty);
+      const [p,q]=[duel.dogs[0],room.dogs[0]];
+      assert.deepEqual([q.y,q.vy,q.shortHopFlight,q.attack?.moveId],[p.y,p.vy,p.shortHopFlight,p.attack?.moveId],kind+' @'+n);
+      if(n===10)assert.equal(q.shortHopFlight,hold<=6);
+      if(q.attack?.moveId===q.kit.air.forward){sawAerial=true;assert.equal(!!q.attack.shortHop,hold<=6);}
+    }
+    assert(sawAerial,kind);
+  }
+});
+test('the last horizontal tap wins for one tick, opposing vertical inputs cancel and Walk keeps its pace',()=>{
+  const f=new PackBattle(seats,'signal',14).dogs[0],keys=new PackKeys(),port=new PackInput();
+  const read=()=>port.read(f,null,keys,padMap,packPreferences(null)[0]);
+  keys.press('right');keys.consume();keys.press('left',true);keys.press('walk',true);
+  keys.press('down');keys.press('up',true);keys.touch.clear();keys.held.delete('down');
+  const tap=read();assert.equal(tap.x,-64/127);assert.equal(tap.y,0);
+  keys.consume();assert.equal(read().x,1);assert.equal(read().y,0);
+  keys.clear();assert.equal(read().x,0);
+});
 test('a quick forward Attack starts Noodle’s tilt on press, and a released touch chord keeps its aim',()=>{
   function swing(options,shortTouch){
     const w=new PackBattle([{dog:'noodle'},{dog:'pip'}],'viaduct',40),[f,foe]=w.dogs;

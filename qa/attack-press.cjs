@@ -30,6 +30,19 @@ test('the opening window keeps the last deliberate chord, live jump drift and th
   const override=opening.take(input({special:true,y:1}));assert(override.tapped.special && !override.grab);
 });
 
+test('a platform drop buffered before GO keeps Down while a fresh direction or fighter action can supersede it',()=>{
+  const buffer=new window.FightControls.OpeningInput(),drop=input({jump:true,y:1});
+  function buffered(current){
+    buffer.sample(idleInput,false);buffer.sample(drop,true);buffer.sample(idleInput,true);
+    return buffer.take(current);
+  }
+  const w=new Battle(cfg),f=w.dogs[0],bench=w.terrain[1];
+  Object.assign(f,{ground:1,x:(bench.x1+bench.x2)/2,y:bench.y});
+  act(w,buffered(input({x:-1})));assert.equal(f.dropPlatform,1);assert(f.vy>0);
+  assert.equal(buffered(input({y:-1})).y,-1);
+  const jab=buffered(input({attack:true}));assert(jab.attack && !jab.jump && !jab.y);
+  assert.equal(buffer.take(idleInput),idleInput);
+});
 test('both seats can open with a first-frame tilt or short-hop aerial and confirm it through late remote inputs',()=>{
   for(const kind of Object.keys(fighters)){
     const config={...cfg,p1:kind,p2:kind},ref=new Battle(config,undefined,seededRandom(7));

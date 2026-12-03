@@ -15,6 +15,7 @@ async function main() {
   try {
     await play(browser,kind,site);
     if (kind !== 'pip') return;
+    await require('./boat-boarding.js').boarding(browser,site,true);
     await require('./special-studies.js').downAirs(browser,'keyboard',site,['fern','otis']);
     await require('./first-keys.js').firstKeys(browser,site);
     await require('./attack-reach.js').attackReach(browser,site,'keyboard');

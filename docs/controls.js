@@ -148,9 +148,9 @@
       this.pending=this.previous=null;
       if(tapped)return {...input,tapped};
       if(!pending)return input;
-      // Preserve a released move's aim and chords for one tick. A jump alone uses live drift.
+      // Keep live drift on a buffered jump. Down + Jump also carries the platform-drop direction.
       if(!openingMoves.some(key=>pending[key] || pending.tapped[key])){
-        return {...input,jump:input.jump || pending.jump,shortHop:input.shortHop || pending.shortHop,
+        return {...input,y:input.y || Math.max(0,pending.y || 0),jump:input.jump || pending.jump,shortHop:input.shortHop || pending.shortHop,
           tapped:{...input.tapped,jump:true}};
       }
       return pending;

@@ -6,6 +6,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
 (async()=>{
   const browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
   try{
+    for(const touch of [false,true])await require('./boat-boarding.js').boarding(browser,root,touch);
     const p=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:'reduce'});
     const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack);});p.setDefaultTimeout(10000);
     await p.addInitScript(()=>{
