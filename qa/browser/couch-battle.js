@@ -348,7 +348,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     assert.match(await p.locator('#winner').innerText(),/red team wins/i);await p.locator('#again').click();
     assert.equal(await p.locator('#room-title').innerText(),'Shift complete');
     await p.locator('#story-act').selectOption('0');await p.locator('#take-call').click();await p.locator('#roll').click();
-    await p.waitForFunction(()=>storyFight.stage==='viaduct' && storyFight.matchFrames>1);
+    await p.waitForFunction(()=>storyFight.layout?.id==='viaduct' && storyFight.matchFrames>1);
     await eliminate([1]);await p.locator('#result[open]').waitFor();
     assert.equal(await p.evaluate(()=>localStorage.getItem('dog-fight-3.lantern-shift.v1')),'4');
     await p.evaluate(()=>localStorage.removeItem('dog-fight-3.lantern-shift.v1'));
@@ -357,7 +357,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
       const frame=DogPack.PackBattle.prototype.frame;
       DogPack.PackBattle.prototype.frame=function(...args){window.storyFight=this;return frame.apply(this,args);};
     });
-    await p.waitForFunction(()=>window.storyFight?.stage==='wharf');await eliminate([2,3]);
+    await p.waitForFunction(()=>window.storyFight?.layout?.id==='wharf');await eliminate([2,3]);
     await p.locator('#film[open]').waitFor();await p.keyboard.press('Escape');await p.locator('#result[open]').waitFor();
     assert.equal(await p.evaluate(()=>localStorage.getItem('dog-fight-3.lantern-shift.v1')),null);
     await p.goto(root+'pack.html?story');assert.equal(await p.locator('#act').innerText(),'The missing lantern');

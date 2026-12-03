@@ -661,18 +661,18 @@
       const pip=-169+ease(time/.6)*24+hop*92+push*56;
       const feet=-Math.sin(hop*Math.PI)*37+hop*8;
       pier(-reach,-115);pier(116,reach);wharfDeck(ctx,{x1:boat,x2:boat+140,y:8},2,time);
-      cast('fern',boat+101,8,-1);cast('brisket',150,0,-1);cast('clover',200,0,-1);
+      cast('fern',boat+101,8,-1);cast('brisket',150,0,-1);cast('clover',224,0,-1);
       cast('pip',pip,feet,1,hop>0&&hop<1?'jump':time<.6?'run':'idle');parcel(pip+17,feet-20,false);
     }else{
       const arrival=ease(time/2),boat=-223+arrival*113,handoff=ease((time-2.1)/.85);
       pier(55,reach);wharfDeck(ctx,{x1:boat,x2:boat+157,y:7},2,time);
-      cast('fern',boat+48,7,1);cast('pip',boat+129+handoff*28,7-7*handoff,1);
-      cast('otis',94,0,-1,time>3.5?'win':'idle');
-      if(time<3.2)parcel(boat+147+handoff*30, -18+handoff*6,false);
+      cast('fern',boat+48,7,1);cast('pip',boat+129+handoff*44,7-7*handoff,1);
+      cast('otis',138,0,-1,time>3.5?'win':'idle');
+      if(time<3.2)parcel(boat+147+handoff*57, -18+handoff*6,false);
       else{
-        parcel(72,0,true);
+        parcel(96,0,true);
         const lift=ease((time-3.2)/.65),ring=Math.sin(Math.max(0,time-3.85)*7)*Math.exp(-Math.max(0,time-4)*.6);
-        ctx.save();ctx.translate(73,-6-40*lift);ctx.rotate(ring*.4);
+        ctx.save();ctx.translate(111,-6-40*lift);ctx.rotate(ring*.4);
         r('#714d38',-2,-6,5,7);r('#ffdc81',-5,0,10,3);r('#df9e4d',-8,3,16,8);
         r('#ffe298',-11,10,22,4);r('#9e6a4c',-2,14,5,4);ctx.restore();
       }
@@ -684,11 +684,12 @@
     const bg=backdrop(map),scale=Math.max(w/bg.width,h/bg.height);
     ctx.imageSmoothingEnabled=false;ctx.drawImage(bg,(w-bg.width*scale)/2,(h-bg.height*scale)/2,bg.width*scale,bg.height*scale);
     // Only the scenery extends on ultrawide. Both actors stand inside the same safe frame.
-    const safeH=Math.max(1,h-captionInset),z=Math.min(w/540,h/340,safeH/170);
-    const floor=Math.min(h*.6,safeH*.66+z*17),center=w*.5;
+    const approach=ending?clamp(seconds/2,0,1):0;
+    const safeH=Math.max(1,h-captionInset),z=Math.min(w/(540-180*approach),h/(340-35*approach),safeH/170);
+    const floor=Math.min(h*.6,safeH*.66+z*17),center=w*.5-approach*38*z;
     ctx.save();ctx.translate(center,floor);ctx.scale(z,z);
     const r=(c,x,y,ww,hh)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),ww,hh);};
-    const reach=Math.ceil(w/z/2);
+    const reach=Math.ceil(Math.max(w-center,center)/z);
     if(act===3){wharfFilm(ctx,reach,seconds,ending);ctx.restore();return;}
     if(bridge||dawn){
       const x=-330+(seconds*32)%760;
