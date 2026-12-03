@@ -282,6 +282,10 @@
     const back=ended?'Back to results':couch?'Back to fighter select':'Close stage vote';
     $('close-ballot').textContent=ended||couch?'Back':'Close';$('close-ballot').setAttribute('aria-label',back);
     if(couch){
+      // Both stations may confirm on the same frame. Require a fresh press in the gallery.
+      const pads=readPads();
+      table.syncPads(pads);
+      if(ended)for(const pad of pads)scorePads.set(pad.index,menuState(pad));
       const count=table.lineup().length,stocks=Number($('couch-stocks').value);
       $('ballot-title').textContent=ended?'Next stage':'Choose stage';
       $('ballot-rule').textContent=count+' fighters · '+stocks+(stocks===1?' stock':' stocks')+' each';
@@ -353,6 +357,10 @@
     exercise=null;$('ledge-cue').hidden=true;closeFightMenu();
     if($('result').open){
       if(ballotDialog.open)ballotDialog.close();$('result').close();
+    }
+    if(couch && world){
+      for(const seat of table.seats)seat.ready=false;
+      table.syncPads(readPads());
     }
     world=net=null;ended=false;resetInputs();
     $('select').hidden=false;$('arena').hidden=true;$('call').textContent='';
@@ -600,7 +608,7 @@
       const lost=table.missing(table.lineup(),readPads());
       $('status').textContent=lost?'Reconnect the controller for '+lost.name+', or change its seat.':'';
       if(lost && ballotDialog.open)ballotDialog.close();
-    },readPads,saveName:(i,n)=>write('dog-fight-3.tag.'+i,n),launch:openStages});
+    },readPads,bindings:layout.keyboard,saveName:(i,n)=>write('dog-fight-3.tag.'+i,n),launch:openStages});
   }else if(!solo){$('switch-mode').href='./index.html#solo';}
   function launchCouch(choice){
     const list=table.lineup(),pool=window.DogPack.stageIdsForPlayers(list.length);
@@ -673,7 +681,7 @@
     closeFightMenu();resetInputs(true);$('select').hidden=true;$('arena').hidden=false;
     menuHeld=new Set(readPads().filter(p=>p.buttons[9]?.pressed).map(p=>p.index));
     menuButton.textContent=network?'Menu':'Pause';menuButton.classList.toggle('online',network);
-    menuButton.title=(network?'Fight menu':'Pause fight')+' (Esc / Start)';
+    menuButton.title=(network?'Fight menu':'Pause fight')+(couch?' (Esc / P / Start)':' (Esc / Start)');
     $('exit').textContent=network?'Leave room':practice||bell?'Change drill':story?'Back to dispatch':'Fighter select';
     $('retry-drill').hidden=!practice&&!bell;
     $('touch').hidden=(couch&&!seats.some(s=>s.source==='keys0'))||!matchMedia('(pointer:coarse)').matches;
@@ -809,8 +817,8 @@
     if(!net){debt=0;last=performance.now();}
     $('ring').focus({preventScroll:true});
   }
-  function moveMenuFocus(dir){
-    const buttons=[...fightMenu.querySelectorAll('button')].filter(b=>!b.hidden&&!b.disabled);
+  function moveMenuFocus(dir,dialog=fightMenu){
+    const buttons=[...dialog.querySelectorAll('button:enabled')].filter(b=>b.getClientRects().length);
     const i=buttons.indexOf(document.activeElement);
     buttons[i<0?(dir>0?0:buttons.length-1):(i+dir+buttons.length)%buttons.length]?.focus();
   }
@@ -821,7 +829,9 @@
   $('result').oncancel=e=>e.preventDefault();
   $('again').onclick=()=>{if(net){room.fighterSelect();return;}
     if(story && nextChapter!==null){chapter=nextChapter;nextChapter=null;}
-    showSelect();if(story)$('take-call').focus();};
+    showSelect();if(story)$('take-call').focus();
+    else if(couch)$('couch-slots').children[table.edit].focus();
+  };
   $('exit').onclick=()=>{
     if(net){room.close();$('status').textContent='You left the room.';}
     showSelect();
@@ -831,9 +841,26 @@
     $(couch?'couch-source':practice||bell?'ledge-start':story?'take-call':solo?'spar':'quick').focus();
   };
   const keyMaps=layout.keyboard.map(row=>Object.fromEntries(Object.entries(row).map(([a,k])=>[k,a])));
+  const menuActions={left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown',attack:'choose',special:'back'};
+  if(couch)addEventListener('keydown',e=>{
+    if(e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input,select,textarea,[contenteditable=true]'))return;
+    const seat=table.seats.find(s=>s.source.startsWith('keys') && menuActions[keyMaps[Number(s.source.slice(-1))][e.code]]);
+    if(!seat || world && !ended && !fightMenu.open)return;
+    const action=menuActions[keyMaps[Number(seat.source.slice(-1))][e.code]];
+    e.preventDefault();e.stopPropagation();
+    if(e.repeat)return;
+    if(ballotDialog.open)return couchStageInput(action);
+    if(!world)return couchPanel.key(seat,action);
+    if(action==='choose'){
+      document.activeElement?.click();
+      if(!world)document.querySelector('#couch-slots [data-slot="'+seat.slot+'"]')?.focus();
+    }else if(action==='back'){
+      if(ended)$('again').click();else resume();
+    }else moveMenuFocus(action==='ArrowUp' || action==='ArrowLeft'?-1:1,ended?$('result'):fightMenu);
+  },true);
   addEventListener('keydown',e=>{
-    if(!world||ended)return;
-    if(e.code==='Escape'){
+    if(e.defaultPrevented||!world||ended)return;
+    if(e.code==='Escape' || couch && e.code==='KeyP'){
       e.preventDefault();if(!e.repeat){if(fightMenu.open)resume();else openFightMenu(table?.missing(seats,readPads()));}return;
     }
     if(fightMenu.open){
@@ -903,8 +930,9 @@
   }
   function loop(now){
     const pads=readPads(),pad=pads[0];
+    const playingPads=couch && world?pads.filter(p=>seats.some(s=>s.source==='pad'+p.index)):pads;
     if(world && !ended){
-      const startDown=new Set(pads.filter(p=>p.buttons[9]?.pressed).map(p=>p.index));
+      const startDown=new Set(playingPads.filter(p=>p.buttons[9]?.pressed).map(p=>p.index));
       const press=[...startDown].some(i=>!menuHeld.has(i));menuHeld=startDown;
       const lost=table?.missing(seats,pads) || null;
       if(lost && !fightMenu.open)openFightMenu(lost);
@@ -913,7 +941,7 @@
         (lost?$('break-title'):$('resume')).focus();
       }else if(press){if(fightMenu.open)resume();else openFightMenu();}
       if(fightMenu.open){
-        for(const p of pads){if(!fightMenu.open)break;menuPad(p);}
+        for(const p of playingPads){if(!fightMenu.open)break;menuPad(p);}
         if(!world){last=now;requestAnimationFrame(loop);return;}
         if(fightMenu.open && !net){
           last=now;debt=0;
@@ -932,7 +960,7 @@
     if(!world || ended){
       if(couch && !world)couchPanel.poll(pads,ballotDialog.open?couchStageInput:null);
       else if(couch && ended){
-        for(const p of pads){if(!ended)break;menuPad(p);}
+        for(const p of playingPads){if(!ended)break;menuPad(p);}
       }else if(pad)menuPad(pad);
       if(!world)countdown();
       if(!motion.matches && Math.floor(now/160)!==Math.floor(last/160)){

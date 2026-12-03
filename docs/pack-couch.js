@@ -42,7 +42,24 @@
       this.previous.clear();
       for(const pad of pads)this.previous.set(pad.index,this.samplePad(pad));
     }
-    poll(pads,onChange,onStart,onStage){
+    everyoneReady(pads){
+      return this.canStart(pads) && this.seats.every(s=>s.source==='off' || s.source==='cpu' || s.ready);
+    }
+    rosterAction(seat,action,columns){
+      if(action==='choose' || action==='back'){
+        seat.ready=action==='choose';seat.untouched=false;
+      }else{
+        if(seat.ready)return false;
+        const stride={ArrowLeft:-1,ArrowRight:1,ArrowUp:-columns,ArrowDown:columns}[action];
+        if(!stride)return false;
+        const next=(kinds.indexOf(seat.dog)+stride+kinds.length)%kinds.length;
+        if(kinds[next]===seat.dog)return false;
+        this.choose(kinds[next],seat);
+      }
+      this.edit=seat.slot;
+      return true;
+    }
+    poll(pads,onChange,onStart,onStage,columns=()=>3){
       for(const pad of pads){
         const old=this.previous.get(pad.index)||{},state=this.samplePad(pad);
         const {held,x,y}=state;
@@ -51,9 +68,9 @@
         const dx=press(15)?1:press(14)?-1:x!==old.x?x:0;
         const dy=press(13)?1:press(12)?-1:y!==old.y?y:0;
         let seat=this.seats.find(s=>s.source==='pad'+pad.index);
+        const action=press(1)?'back':press(0)?'choose':dx>0?'ArrowRight':dx<0?'ArrowLeft':dy>0?'ArrowDown':dy<0?'ArrowUp':'';
         if(onStage){
           if(!seat)continue;
-          const action=press(1)?'back':press(0)?'choose':dx>0?'ArrowRight':dx<0?'ArrowLeft':dy>0?'ArrowDown':dy<0?'ArrowUp':'';
           if(action)onStage(action);
           continue;
         }
@@ -64,37 +81,55 @@
         }
         if(!seat)continue;
         if(press(9)&&this.canStart(pads)){onStart();return;}
-        if(press(1)){seat.ready=false;this.edit=seat.slot;onChange();continue;}
-        if(press(0)){seat.ready=true;this.edit=seat.slot;onChange();continue;}
-        if(seat.ready)continue;
-        if(dx||dy){this.choose(kinds[(kinds.indexOf(seat.dog)+(dx||dy*3)+kinds.length)%kinds.length],seat);this.edit=seat.slot;onChange();}
+        if(action && this.rosterAction(seat,action,dx || dy?columns():0)){
+          onChange();
+          if(action==='choose' && this.everyoneReady(pads)){onStart();return;}
+        }
       }
       for(const i of this.previous.keys())if(!pads.some(p=>p.index===i))this.previous.delete(i);
     }
   }
-  function mount({table,thumb,select,launch,readPads,saveName}){
+  function mount({table,thumb,select,launch,readPads,saveName,bindings}){
     const el=id=>document.getElementById(id), panel=el('couch-slots');
-    let connected='';
+    let connected='',nameSlot=null;
+    const tag=el('couch-tag'),columns=()=>getComputedStyle(el('roster')).gridTemplateColumns.split(' ').length;
     const names={keys0:'Keyboard 1',keys1:'Keyboard 2',cpu:'CPU',off:'Open'};
     const label=source=>names[source]||'Pad '+(Number(source.slice(3))+1);
+    const cards=new Map(Array.from(el('roster').children,card=>{
+      const markers=document.createElement('span');markers.className='roster-seats';markers.setAttribute('aria-hidden','true');
+      card.append(markers);return [card.dataset.dog,markers];
+    }));
     const buttons=table.seats.map(seat=>{
       const b=document.createElement('button'),p=document.createElement('small'),c=document.createElement('canvas'),name=document.createElement('strong'),role=document.createElement('span');
       b.type='button';b.dataset.slot=seat.slot;c.width=88;c.height=62;p.textContent='P'+(seat.slot+1);
       b.append(p,c,name,role);panel.append(b);
       b.onclick=()=>{table.edit=seat.slot;refresh();};
-      return {b,p,c,name,role};
+      const marker=document.createElement('i');marker.dataset.slot=seat.slot;marker.textContent='P'+(seat.slot+1);
+      return {b,p,c,name,role,marker};
     });
     function refresh(){
+      if(nameSlot!==null)table.edit=nameSlot;
       const active=table.current,pads=readPads();
       for(const s of table.seats){
-        const {b,p,c,name,role}=buttons[s.slot],open=s.source==='off',team=teamFor(table.teamPartner,s.slot);
+        const {b,p,c,name,role,marker}=buttons[s.slot],open=s.source==='off',team=teamFor(table.teamPartner,s.slot);
         p.textContent='P'+(s.slot+1)+(team?' · '+team:'');
         if(team)b.style.setProperty('--seat',teamColors[team]);else b.style.removeProperty('--seat');
         b.setAttribute('aria-pressed',String(s===active));b.dataset.open=String(open);
         name.textContent=open?'Join':roster[s.dog].name;
-        role.textContent=open?'Open seat':s.ready?'Ready':label(s.source);
+        if(open || s.source==='cpu')marker.remove();
+        else if(marker.parentNode!==cards.get(s.dog))cards.get(s.dog).append(marker);
+        const keySeat=s.source.startsWith('keys');
+        b.dataset.ready=String(s.ready);
+        role.textContent=open?'Open seat':s.ready?'✓ Ready':keySeat?window.FightControls.keyName(bindings[Number(s.source.slice(-1))].attack)+' to lock':label(s.source);
+        b.setAttribute('aria-label','P'+(s.slot+1)+' · '+(open?'Open seat':roster[s.dog].name+' · '+label(s.source)+(s.ready?' · Ready':'')));
         c.style.visibility=open?'hidden':'visible';if(!open)thumb(c,s.dog,.77,seatCoat(table.seats,s.slot));
       }
+      const pad=pads.find(p=>'pad'+p.index===active.source),keys=bindings[Number(active.source.slice(-1))];
+      const padLabels=window.FightControls.padLegend(pad);
+      const hint=active.source.startsWith('keys')?
+        [window.FightControls.keyName(keys.left)+' / '+window.FightControls.keyName(keys.right),window.FightControls.keyName(keys.attack),window.FightControls.keyName(keys.special)]:
+        pad?['D-pad',padLabels[0],padLabels[1]]:null;
+      el('couch-hint').textContent=(hint?'P'+(active.slot+1)+' · '+hint[0]+' pick · '+hint[1]+' ready · '+hint[2]+' change. ':'')+'Start on a controller to join.';
       const source=el('couch-source');source.replaceChildren();
       const choices=['keys0','keys1',...pads.map(p=>'pad'+p.index),'cpu','off'];
       if(!choices.includes(active.source))choices.push(active.source);
@@ -102,16 +137,34 @@
       source.value=active.source;
       el('couch-format').value=String(table.teamPartner);
       el('couch-edit').textContent='P'+(active.slot+1);
-      el('couch-tag').value=active.name;el('couch-tag').placeholder='P'+(active.slot+1);
+      if(nameSlot===null)tag.value=active.name;
+      tag.placeholder='P'+(active.slot+1);
       el('couch-tag').disabled=['cpu','off'].includes(active.source);
       el('couch-start').disabled=!table.canStart(pads);
       select(active.dog);connected=pads.map(p=>p.index).join(',');
     }
     el('couch-format').onchange=e=>{table.setTeams(Number(e.target.value));refresh();};
     el('couch-source').onchange=e=>{table.setSource(table.edit,e.target.value);refresh();};
-    el('couch-tag').onchange=e=>{table.current.name=cleanName(e.target.value);saveName(table.edit,table.current.name);refresh();};
+    tag.onfocus=()=>{nameSlot=table.edit;};
+    tag.onchange=()=>{
+      const slot=nameSlot ?? table.edit;
+      const name=cleanName(tag.value);table.seats[slot].name=name;saveName(slot,name);tag.value=name;
+    };
+    tag.onblur=()=>{nameSlot=null;};
     el('couch-start').onclick=()=>{if(table.canStart(readPads()))launch();};
-    return {refresh,poll(pads,onStage){if(connected!==pads.map(p=>p.index).join(','))refresh();table.poll(pads,refresh,launch,onStage);}};
+    return {
+      refresh,
+      key(seat,action){
+        if(table.rosterAction(seat,action,action.startsWith('Arrow')?columns():0)){
+          refresh();
+          if(action==='choose' && table.everyoneReady(readPads()))launch();
+        }
+      },
+      poll(pads,onStage){
+        if(connected!==pads.map(p=>p.index).join(','))refresh();
+        table.poll(pads,refresh,launch,onStage,columns);
+      }
+    };
   }
   Object.assign(window.DogPack,{CouchTable,mountCouch:mount});
 })();
