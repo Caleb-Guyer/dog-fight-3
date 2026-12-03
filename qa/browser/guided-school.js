@@ -68,6 +68,13 @@ async function lesson(browser,device){
     assert.equal(await coach.getAttribute('data-state'),'passed');
     if(touch)assert.equal(await page.locator('[data-lesson-cue]').count(),0);
     assert((await page.evaluate(()=>JSON.parse(localStorage.getItem('dog-fight-3.school')).passed)).includes('stock'));
+    await page.goto(root+'?resume#tutorial');
+    await page.waitForFunction(()=>!!window.LessonGuide,null,{polling:20});await clock(80);
+    assert.equal(await coach.getAttribute('data-state'),'guided');
+    assert.match(await page.locator('#school-task').textContent(),/gold post/);
+    await click('school-guide');await clock(80);
+    assert.equal(await coach.getAttribute('data-state'),'playing');
+    await page.reload();await clock(80);assert.equal(await coach.getAttribute('data-state'),'playing');
     await page.goto(root+'?bench#tutorial/guided/platform');
     await page.waitForFunction(()=>!!window.LessonGuide,null,{polling:20});await clock(80);
     const task=page.locator('#school-task');
@@ -79,13 +86,6 @@ async function lesson(browser,device){
     assert.equal(await coach.getAttribute('data-state'),'passed');assert.match(await task.textContent(),/kept your air jump/);
     await click('school-next');await clock(60);
     assert.equal(await coach.getAttribute('data-lesson'),'jab');
-    await page.goto(root+'?resume#tutorial');
-    await page.waitForFunction(()=>!!window.LessonGuide,null,{polling:20});await clock(80);
-    assert.equal(await coach.getAttribute('data-state'),'guided');
-    assert.match(await page.locator('#school-task').textContent(),/gold post/);
-    await click('school-guide');await clock(80);
-    assert.equal(await coach.getAttribute('data-state'),'playing');
-    await page.reload();await clock(80);assert.equal(await coach.getAttribute('data-state'),'playing');
     // An unavailable optional lesson asset leaves normal controls playable and offers a retry.
     if(device==='keyboard'){
       await page.route('**/lesson-guide.js*',route=>route.abort(),{times:1});
