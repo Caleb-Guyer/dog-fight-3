@@ -28,7 +28,8 @@
       clear:'Noodle rings the dawn bell. The homebound train rolls past open gates, and four bowls line the counter at the depot.'},
     {title:'First Boat Home',dog:'pip',partner:'fern',rivals:['brisket','clover'],stage:'wharf',speaker:'Brisket',
       quote:'“First boat takes the bell. You two think you can beat our crew?”',
-      line:'Play as Pip with Fern. Beat Brisket and Clover in three-stock doubles to carry the old foundry bell across Saltwind Wharf. It’s a retirement present for Otis.',
+      line:'Pip and Fern have Otis’s retirement bell aboard the mail boat. Beat Brisket and Clover in three-stock doubles. When the scow passes underneath, tap Down + Jump to drop onto their deck.',
+      opening:[[2,.65,1],[2,.28,1],[3,.32,-1],[3,.72,-1]],
       clear:'The first boat makes the crossing. This time Otis rings the bell for himself.',
       ending:{speaker:'Otis',quote:'“Thirty winters waiting for that bell to stop. Give it here, Pip. One more.”'}}
   ];
@@ -130,7 +131,7 @@
   const fightMenu=$('break'),menuButton=$('fight-menu');
   let couchPanel,menuHeld=new Set(),missingSeat=null;
   const keyboards=[new window.DogPack.PackKeys(),new window.DogPack.PackKeys()];
-  let inputsBySeat=[],couchOpening=[],stallInput=null;
+  let inputsBySeat=[],openingBySeat=[],stallInput=null;
   function resetInputs(maskHeld=false){
     for(const keyboard of keyboards)keyboard.clear();
     const pads=readPads();
@@ -140,7 +141,7 @@
       if(maskHeld)reader.suppressHeld(pad);
       return reader;
     });
-    couchOpening=[];stallInput=null;
+    openingBySeat=[];stallInput=null;
   }
   const tints=['#ffd580','#9ce5ed','#c8eaa2','#f3aebb'];
   const tagFor=(s,i)=>s.name||'P'+(i+1);
@@ -640,6 +641,10 @@
     const act=currentAct(),crew=act.partner?[act.partner,...act.rivals]:act.rivals;
     const cast=[{...person(),dog:act.dog},...crew.map(id=>({dog:id,name:roster[id].name}))];
     start(cast,act.stage,crypto.getRandomValues(new Uint32Array(1))[0],0,false,act.partner?1:0);
+    act.opening?.forEach(([ground,across,face],i)=>{
+      const deck=world.terrain[ground];
+      Object.assign(world.dogs[i],{ground,face,x:deck.x1+(deck.x2-deck.x1)*across,y:deck.y});
+    });
   }
   $('roll').onclick=()=>{$('film').close();if(endingFilm)presentResult($('again'));else storyRound();};
   $('film').oncancel=e=>{
@@ -848,20 +853,21 @@
     b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keyboards[0].touch.delete(b.dataset.key);
   }
   function input(pad,index=0,keyboard=true,slot=mine){
-    return inputsBySeat[slot].read(world.dogs[slot],pad,keyboard?keyboards[index]:null,layout.pad[index],preferences[index]);
+    const current=inputsBySeat[slot].read(world.dogs[slot],pad,keyboard?keyboards[index]:null,layout.pad[index],preferences[index]);
+    if(net)return current;
+    if(intro){
+      const opening=openingBySeat[slot]??=new window.FightControls.OpeningInput();
+      opening.sample(current,intro<=5);
+    }else if(openingBySeat[slot]){
+      const opening=openingBySeat[slot];openingBySeat[slot]=null;return opening.take(current);
+    }
+    return current;
   }
   function couchInput(s,i,pads){
     if(s.source==='cpu')return intro?window.DogFight.idleInput:world.cpuSeat(i);
     const keyboard=s.source.startsWith('keys'),index=keyboard?Number(s.source.slice(-1)):Number(s.slot===1);
     const pad=keyboard?null:pads.find(p=>'pad'+p.index===s.source);
-    const current=input(pad,index,keyboard,i);
-    if(intro){
-      const opening=couchOpening[i]??=new window.FightControls.OpeningInput();
-      opening.sample(current,intro<=5);
-    }else if(couchOpening[i]){
-      const opening=couchOpening[i];couchOpening[i]=null;return opening.take(current);
-    }
-    return current;
+    return input(pad,index,keyboard,i);
   }
   let padMask=0,stick=0;
   const scorePads=new Map();
@@ -940,7 +946,8 @@
     debt=Math.min(.09,debt+Math.max(0,now-last)/1000);last=now;
     while(debt>=1/60 && world && !ended){debt-=1/60;
       if(intro>0){
-        if(couch){seats.forEach((s,i)=>couchInput(s,i,pads));for(const keyboard of keyboards)keyboard.consume();}
+        if(couch)seats.forEach((s,i)=>couchInput(s,i,pads));else input(pad);
+        for(const keyboard of keyboards)keyboard.consume();
         intro--;const label=intro?String(Math.ceil(intro/24)):couch?'Go!':'';
         if($('call').textContent!==label)$('call').textContent=label;continue;}
       if(net){
