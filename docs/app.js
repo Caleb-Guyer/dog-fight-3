@@ -1008,9 +1008,11 @@
   function showDialog(kind, title, html, close = true) {
     arenaPreview=null;refreshCardPin=null;refreshController=null;
     if(dialogType==='rumble')window.PadFeedback?.stop();
-    if((kind.startsWith('finish-') || ['match-card','record-card','records','result','online-result','ko-replays'].includes(kind)) && !$('replay-sheet')){
+    const replay = kind.startsWith('finish-') || ['match-card','record-card','records','result','online-result','ko-replays'].includes(kind);
+    const sheet = replay ? 'replays' : kind === 'practice' ? 'practice-menu' : null;
+    if(sheet && !$(sheet+'-sheet')){
       const link=document.createElement('link');
-      link.id='replay-sheet';link.rel='stylesheet';link.href='./replays.css?v=cup-results-1';
+      link.id=sheet+'-sheet';link.rel='stylesheet';link.href='./'+sheet+'.css?v=cup-results-1';
       link.onerror=()=>link.remove();document.head.append(link);
     }
     movePreview=null;
@@ -4205,7 +4207,7 @@
   let campaign = yardChapter;
   const dispatchSources={
     SoloEvents:'solo-events.js?v=impact-tech-1',
-    PracticeFeedback:'practice-feedback.js?v=first-hit-1', DogOnline:'online.js?v=signal-crossing-1',
+    PracticeFeedback:'practice-feedback.js?v=tap-jump-2', DogOnline:'online.js?v=combat-revision-2',
     LessonGuide:'lesson-guide.js?v=button-check-1',
     YardScore:'score.js?v=shared-roster-1',
     StageMusic:'stage-music.js?v=1',

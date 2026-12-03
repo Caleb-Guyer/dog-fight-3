@@ -511,84 +511,11 @@ dialog[data-view='special-preview'] { width:min(760px,calc(100% - 16px)); }
 .card-timeline li { display: grid; grid-template-columns: 4ch 1fr; gap: 12px; padding: 7px 0; border-bottom: 1px solid #ab9e83; }
 .card-timeline time { font: 16px/1.4 var(--pixel); }
 .card-timeline span { display: block; font-size: 13px; }
-dialog[data-view='practice'] { width: min(620px, calc(100% - 20px)); }
 dialog[data-view='combo-compare'] { width:min(580px,calc(100% - 16px)); }
 .reply-table { width:100%; border-collapse:collapse; text-align:left; font-variant-numeric:tabular-nums; }
 .reply-table th,.reply-table td { padding:5px 3px; border-bottom:1px solid #736a70; }
 .reply-table th { font-size:.85em; }
 .reply-table .utility { width:100%; text-align:left; }
-dialog[data-view='practice'] .dialog-inner {
-  display: flex;
-  flex-direction: column;
-  max-height: min(85dvh, 720px);
-}
-dialog[data-view='practice'] #dialog-body {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-.practice-search { display: grid; gap: 4px; font-weight: bold; }
-#practice-query {
-  width: 100%;
-  padding: 7px 9px;
-  border: 2px solid var(--ink);
-  color: var(--ink);
-  background: #fff6de;
-}
-#practice-back { align-self: flex-start; margin-top: 8px; }
-#practice-count:not(:empty) { font-size: 13px; margin-top: 6px; }
-#practice-results {
-  display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: 6px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-color: var(--edge) var(--paper);
-  margin-top: 8px;
-  padding: 5px;
-}
-#practice-results section {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
-  gap: 5px;
-  margin-bottom: 14px;
-}
-#practice-results h3 {
-  grid-column: 1 / -1;
-  margin: 0;
-  padding-block: 4px;
-  border-bottom: 2px solid var(--edge);
-  font: 18px var(--pixel);
-}
-#practice-results button {
-  padding: 8px 10px;
-  min-height: 44px;
-  border: 1px solid var(--edge);
-  background: #fff2cd;
-  font: 15px/1.15 var(--body);
-  text-align: left;
-}
-#practice-results [data-lane] {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 12px;
-  color: var(--paper);
-  background: var(--ink);
-  font: clamp(17px,4.6vw,22px) var(--pixel);
-}
-#practice-results small { display: block; margin-top: 5px; font: 13px/1.3 var(--body); }
-#practice-results button:hover, #practice-results button:focus-visible { background: var(--gold); color: var(--ink); }
-@media (max-width: 360px) {
-  #practice-results { grid-template-columns: 1fr; }
-}
-@media (max-height: 480px) {
-  dialog[data-view='practice'] .dialog-inner { max-height: 92dvh; padding: 8px 12px; }
-  dialog[data-view='practice'] .dialog-heading { margin-bottom: 4px; padding-bottom: 3px; }
-  .practice-search { grid-template-columns: auto 1fr; align-items: center; }
-}
-
 /* The projector draws scenery across the whole surface, behind the captions and controls. */
 #dispatch-story {
   position: relative;

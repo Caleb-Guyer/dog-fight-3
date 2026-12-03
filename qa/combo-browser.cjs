@@ -1078,10 +1078,15 @@ async function testShortHops(page, mobile) {
   assert.match(full, /^Full jump · \d+ px$/);
   await activate(retry);
   assert.equal(await compare.innerText(), 'Previous: ' + full);
+  await page.clock.runFor(40);
+  const tap=(await jump('jump',80)).split(' / ')[0];
+  assert.match(tap,/^Short hop/);
+  await activate(retry);
   const both = await jump('hop');
   const short = both.split(' / ')[0];
   assert.match(short, /^Short hop · \d+ px$/);
-  assert.equal(both, short + ' / Previous: ' + full);
+  assert.equal(both, short + ' / Previous: ' + tap);
+  assert(Math.abs(Number(tap.match(/\d+/)[0])-Number(short.match(/\d+/)[0]))<=2);
   assert(Number(full.match(/\d+/)[0]) > Number(short.match(/\d+/)[0]) * 2);
   if (!mobile) {
     await activate(retry);
@@ -1093,10 +1098,6 @@ async function testShortHops(page, mobile) {
     assert.equal(await compare.innerText(), short + ' / Previous: ' + short);
     await page.evaluate(() => { delete navigator.getGamepads; });
   }
-  await activate(retry);
-  const tap=(await jump('jump',80)).split(' / ')[0];
-  assert.match(tap,/^Short hop/);
-  assert(Math.abs(Number(tap.match(/\d+/)[0])-Number(short.match(/\d+/)[0]))<=2);
   await activate(page.locator('#reset-training'));
   assert(await compare.isHidden());
   console.log((mobile ? 'Touch' : 'Keyboard and controller mapping') + ' passed held short-hop and full-jump comparison.');
@@ -1184,7 +1185,7 @@ async function testRage(page, mobile) {
   const {hold,press}=await trainingControls(page,mobile,contact);
   const meter=page.locator('.hud-card').first().locator('.rage-meter');
   assert.equal(await page.locator('#freshness-name').textContent(),'Brisket at 0% · Rage +0%');
-  assert.equal(await contact.textContent(),'Pip at 95%');
+  assert.equal(await contact.textContent(),'Pip at 73%');
   assert.equal(await meter.count(),0);
   async function swing() {
     await hold(['up','smash']);

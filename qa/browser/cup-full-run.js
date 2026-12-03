@@ -36,7 +36,9 @@ function pipInput(world, tick, deck) {
   const grounded = pip.ground >= 0;
   const close = distance < 96 && Math.abs(dy) < 70;
   const approach = opponent.kind === 'brisket' ? 285 : 265;
-  if (grounded && distance > 55 && distance < approach && Math.abs(dy) < 55)
+  // At finishing damage, step into Bolt Kick range against the heavyweight.
+  const nearestPounce = pip.kind === 'pip' && opponent.kind === 'brisket' && opponent.damage >= 60 ? 80 : 55;
+  if (grounded && distance > nearestPounce && distance < approach && Math.abs(dy) < 55)
     return {x: direction, special: tick % 12 < 4};
   if (grounded && close && opponent.shield) return {x: direction, grab: tick % 9 < 3};
   if (pip.grip) return {x: direction, attack: tick % 8 < 3};
@@ -70,7 +72,8 @@ function cupInput(world, tick) {
     }
     // Leave room to brake a Shoulder Charge. Cover the edge with a jab instead.
     const runway = (edge - fighter.x) * direction;
-    if (!fighter.ledge && gap(floor) === 0 && fighter.ground >= 0 && runway < 160)
+    const brakingRoom = rival.kind === 'clover' ? 90 : 160;
+    if (!fighter.ledge && gap(floor) === 0 && fighter.ground >= 0 && runway < brakingRoom)
       return {x:Math.sign(center - fighter.x), attack:distance < 90 && tick % 12 < 4};
     return pipInput(world, tick, floor);
   }
@@ -81,10 +84,10 @@ function cupInput(world, tick) {
       jump:(fighter.ledge || fighter.vy > 10) && tick % 10 < 3,
       special:fighter.y > floor.y && !fighter.jumps && tick % 12 < 7};
   }
-  const reach = fighter.kind === 'noodle' ? 185 : 480;
+  const reach = fighter.kind === 'noodle' ? (rival.kind === 'clover' ? 205 : 185) : 480;
   const approach = distance > reach - 30 || direction !== fighter.face ? direction : 0;
-  // Noodle can interrupt the melee fighters with a short poke between tether swings.
-  const poke = fighter.kind === 'noodle' && rival.kind !== 'clover';
+  // Noodle can interrupt an approach with a short poke between tether swings.
+  const poke = fighter.kind === 'noodle';
   if (poke) {
     const atEdge = Math.abs(fighter.x - edge) < 75 && (rival.x - edge) * direction > -18;
     if (rival.stockLift || rival.absent || !rival.stocks || (atEdge && fighter.ground >= 0))
@@ -103,7 +106,8 @@ function cupInput(world, tick) {
     return {x:approach, jump:tick % 19 < 10, smash:tick % 22 < 6, y:-1};
   if (rival.shield && distance < 65) return {x:direction, grab:tick % 10 < 2};
   if (distance > reach) return {x:direction};
-  if (poke && !rival.stun && distance < 95 && !fighter.attack)
+  const pokeRange = rival.kind === 'pip' ? 105 : 95;
+  if (poke && !rival.stun && distance < pokeRange && !fighter.attack)
     return {x:direction, attack:tick % 6 < 3};
   const ready = !fighter.attack && !fighter.smashCharge && !fighter.stun;
   return {x:direction, smash:poke ? ready && tick % 7 < 4 : tick % 14 < 3};

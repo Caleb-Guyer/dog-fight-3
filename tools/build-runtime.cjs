@@ -47,7 +47,7 @@ async function build() {
   // Keep the bundle beside the source styles so relative font and image URLs still resolve.
   const styles = ['style.css', 'dispatch.css', 'screen.css'];
   const sources = await Promise.all(styles.map(name => fs.readFile(path.join(site, name), 'utf8')));
-  const sheet = new CleanCSS({ level: 0, rebase: false, inline: ['none'] }).minify(sources.join('\n'));
+  const sheet = new CleanCSS({ level: 1, rebase: false, inline: ['none'] }).minify(sources.join('\n'));
   if (sheet.errors.length) throw Error(sheet.errors.join('\n'));
   const css = sheet.styles + '\n';
   const stylePath = path.join(site, 'game.css');
