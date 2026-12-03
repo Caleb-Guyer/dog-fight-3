@@ -14,7 +14,7 @@ function step(w,slot,change) {
   const pair=[idleInput,idleInput]; pair[slot]=input(change); w.step(dt,...pair);
 }
 function takeoff(w,slot,style) {
-  for(let n=0;n<4;n++) step(w,slot,{jump:style!=='tap'||n===0,shortHop:style==='hop',
+  for(let n=0;n<(style==='full'?7:4);n++) step(w,slot,{jump:style!=='tap'||n===0,shortHop:style==='hop',
     attack:style==='chord' && n===0});
   assert(w.dogs[slot].ground<0);
 }

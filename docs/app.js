@@ -1250,6 +1250,7 @@
     side: 'Side + Special',
     up: 'Up + Special',
     down: 'Down + Special',
+    'tilt-forward':'Side + Attack on the ground','tilt-up':'Up + Attack on the ground','tilt-down':'Down + Attack on the ground',
     'down-air': 'Down + Attack in midair', 'knot-poke':'Side + Attack', 'lead-snap':'Side smash',
     'land-neutral':'Neutral air landing','land-forward':'Forward air landing','land-back':'Back air landing',
     'land-up':'Up air landing','land-down':'Down air landing',
@@ -1266,7 +1267,7 @@
   $('lobby-moves').onclick = () => showMoves(settings[editing ? 'p2' : 'p1']);
   $('training-moves').onclick = () => showMoves(world.dogs[world.trainingPlayerSlot].kind);
   function backToMoveCard(source){
-    const section=source.side==='lead-snap'?'smashes':source.side==='knot-poke' || source.side==='down-air' || source.side.startsWith('land-')?'air':'specials';
+    const section=source.side==='lead-snap'?'smashes':source.side==='knot-poke' || source.side==='down-air' || (source.side.startsWith('land-') || source.side.startsWith('tilt-'))?'air':'specials';
     showMoves(source.kind,section,source.paused,source.side);
   }
   function showSpecialPreview(source){
@@ -3907,7 +3908,7 @@
     if(active && !world.comboPractice)drill('combo',false,'example');
     window.ComboLab.shelf(hash,active?world:null,showDialog,back,(card,source,slot)=>{
       leaveOnline();afterStory=null;
-      startMatch({...settings,...card.config,signatureDashes:!!card.config.signatureDashes,tugKnot:!!card.config.tugKnot,ropeTips:!!card.config.ropeTips,dropAerials:!!card.config.dropAerials,heldAerials:!!card.config.heldAerials,dashSmash:!!card.config.dashSmash,impactTech:!!card.config.impactTech,risingCatch:!!card.config.risingCatch,wallSpring:!!card.config.wallSpring,groundSpace:!!card.config.groundSpace,mode:'training',fetch:false},undefined,undefined,null,{visit:active?practiceFight:null});
+      startMatch({...settings,...card.config,combatRevision:card.config.combatRevision??1,fighterTilts:!!card.config.fighterTilts,signatureDashes:!!card.config.signatureDashes,tugKnot:!!card.config.tugKnot,ropeTips:!!card.config.ropeTips,dropAerials:!!card.config.dropAerials,heldAerials:!!card.config.heldAerials,dashSmash:!!card.config.dashSmash,impactTech:!!card.config.impactTech,risingCatch:!!card.config.risingCatch,wallSpring:!!card.config.wallSpring,groundSpace:!!card.config.groundSpace,mode:'training',fetch:false},undefined,undefined,null,{visit:active?practiceFight:null});
       window.ComboLab.restore(world,card);
       drill('combo',false,source,'stand',slot);
       if(world.comboPractice.slow!==card.slow)$('combo-slow').click();
@@ -3995,7 +3996,7 @@
     world.spacingPractice.flickJump = enabled;
     flickJumpStates[0] = {};
     $('spacing-flick').setAttribute('aria-pressed', String(enabled));
-    $('recovery-tip').textContent = enabled ? flickJumpTip : 'Use Jump or Hop to compare takeoff heights. Choose Landing hits to return to the mark.';
+    $('recovery-tip').textContent = enabled ? flickJumpTip : 'Tap Jump for a short hop or hold it for a full jump. Choose Landing hits to return to the mark.';
   }
   $('spacing-flick').onclick = () => setFlickTrial(!(world.spacingPractice.flickJump ?? settings.flickJump1));
   $('spacing-cancel').onclick = () => drill('spacing', false, 'cancel');
@@ -4217,8 +4218,8 @@
     VersusRulebook:'versus-rules.js?v=shared-roster-1',
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=shared-roster-1',
-    ComboLab:'combo-lab.js?v=signature-dashes-1', FinishTools:'finish-tools.js?v=cup-defense-1',
-    MoveGuide:'move-guide.js?v=signal-crossing-1', FighterSchool:'fighter-lessons.js?v=shared-roster-1',
+    ComboLab:'combo-lab.js?v=combat-revision-2', FinishTools:'finish-tools.js?v=cup-defense-1',
+    MoveGuide:'move-guide.js?v=fighter-tilts-1', FighterSchool:'fighter-lessons.js?v=fighter-tilts-1',
     DispatchCovers:'dispatch-covers.js?v=disc-range-1', DispatchFilm:'dispatch-film.js?v=film-area-1',
     DispatchActors:'dispatch-actors.js?v=missions-1', YardArt:'yard-art.js?v=letter-lift-1',
     DispatchBridge:'dispatch-bridge.js?v=missions-1', DispatchRun:'dispatch-run.js?v=stock-share-1', DispatchView:'dispatch-view.js?v=cup-intro-1',

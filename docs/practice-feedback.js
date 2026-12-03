@@ -1713,7 +1713,7 @@
     if (pattern === 'landing' && (practice.flickJump ?? settings.flickJump1)) message = flickJumpTip;
     if (pattern === 'airPower') {
       $('spacing-status').textContent = 'Hold Hop or Jump';
-      message = 'Hold Hop for a short hop or hold Jump for a full jump. Keep the stick centered. Tap Attack as your paws come down to the chalk beside the rival’s ears.';
+      message = 'Tap Jump for a short hop or hold it for a full jump. Keep the stick centered. Tap Attack as your paws come down to the chalk beside the rival’s ears.';
     }
     if (pattern === 'fastfall') {
       $('spacing-status').textContent = moves[player.kit.air.neutral].label + ' · tap Attack';

@@ -3,7 +3,7 @@
   const {roster,stageIdsForPlayers,cleanName,validPartner,validMinutes}=window.DogPack;
   const {validCode,roomAlphabet,validInput}=window.DogOnline;
   const prefix='dogfight3-pack-1-', quickCodes=['QUCKAA','QUCKAB','QUCKAC','QUCKAD'];
-  const rulesVersion=11,scorecardStages='scorecard-stages-1',crowdRules='crowd-hits-1',teamRules='team-stock-1',clockRules='stock-clock-1',wharfStage='saltwind-wharf-1';
+  const rulesVersion=11,scorecardStages='scorecard-stages-1',crowdRules='crowd-hits-1',teamRules='team-stock-1',clockRules='stock-clock-1',wharfStage='saltwind-wharf-1',tiltRules='fighter-tilts-1',gardenStage='thistle-steps-1',combatRules='combat-revision-2';
   const duelDraw='random-duel';
   const duelIds=Object.keys(window.DogFight.arenas);
   function validVote(id,pool){
@@ -30,7 +30,7 @@
   class PackRoom {
     constructor(events,person,makePeer=id=>new window.Peer(id,{secure:true})){
       this.events=events;this.person=identity(person);this.makePeer=makePeer;
-      this.ticket=crypto.randomUUID();this.resetResult();this.game=0;this.canVoteNext=true;this.crowdHits=false;this.canTeams=false;this.canWharf=false;this.teamPartner=0;this.teamRevision=0;this.canClock=false;this.minutes=7;
+      this.ticket=crypto.randomUUID();this.resetResult();this.game=0;this.canVoteNext=true;this.crowdHits=false;this.fighterTilts=false;this.combatRevision=1;this.canTeams=false;this.canWharf=false;this.canGarden=false;this.teamPartner=0;this.teamRevision=0;this.canClock=false;this.minutes=7;
       this.peers=new Map();this.seats=[];this.stage='viaduct';this.phase='idle';this.id=0;
     }
     status(s){this.events.status(s);}
@@ -46,7 +46,7 @@
       this.phase='idle';this.clearWait();clearTimeout(this.clock);clearTimeout(this.signal);
       clearInterval(this.monitor);
       const peer=this.peer;this.peer=null;peer?.destroy();
-      this.peers.clear();this.resetResult();this.game=0;this.canVoteNext=true;this.crowdHits=false;this.canTeams=false;this.canWharf=false;this.teamPartner=0;this.teamRevision=0;this.canClock=false;this.minutes=7;this.seats=[];this.deadline=0;this.code='';this.id=0;this.round=null;
+      this.peers.clear();this.resetResult();this.game=0;this.canVoteNext=true;this.crowdHits=false;this.fighterTilts=false;this.combatRevision=1;this.canTeams=false;this.canWharf=false;this.canGarden=false;this.teamPartner=0;this.teamRevision=0;this.canClock=false;this.minutes=7;this.seats=[];this.deadline=0;this.code='';this.id=0;this.round=null;
     }
     open(mode,code='',pool=0,attempt=0,quick=mode==='quick'){
       this.close();
@@ -96,7 +96,7 @@
               this.send(c,['busy',this.phase==='fight'?'Match in progress':this.phase==='results'?'Players are choosing a rematch':'Room full']);return;
             }
             clearTimeout(ttl);id=[1,2,3].find(i=>!this.seats.some(s=>s.id===i));this.peers.set(id,c);
-            c.ticket=m[2];c.scorecardStages=m[4]===scorecardStages;c.crowdHits=m[5]===crowdRules;c.teamStock=m[6]===teamRules;c.stockClock=m[7]===clockRules;c.wharf=m[8]===wharfStage;
+            c.ticket=m[2];c.scorecardStages=m[4]===scorecardStages;c.crowdHits=m[5]===crowdRules;c.teamStock=m[6]===teamRules;c.stockClock=m[7]===clockRules;c.wharf=m[8]===wharfStage;c.fighterTilts=m[9]===tiltRules;c.garden=m[10]===gardenStage;c.modernCombat=m[11]===combatRules;
             this.resetReady();this.seats.push({...p,id,ready:false});this.seats.sort((a,b)=>a.id-b.id);
             this.send(c,['welcome',id,rulesVersion]);this.publish();return;
           }
@@ -135,7 +135,7 @@
     dial(peer,retry){
       const c=peer.connect(prefix+this.code,{reliable:true,serialization:'json'});
       this.link=c;
-      c.on('open',()=>{if(this.peer===peer){c.heard=Date.now();this.send(c,['hello',this.person,this.ticket,rulesVersion,scorecardStages,crowdRules,teamRules,clockRules,wharfStage]);}});
+      c.on('open',()=>{if(this.peer===peer){c.heard=Date.now();this.send(c,['hello',this.person,this.ticket,rulesVersion,scorecardStages,crowdRules,teamRules,clockRules,wharfStage,tiltRules,gardenStage,combatRules]);}});
       c.on('data',m=>{
         if(this.peer!==peer||!Array.isArray(m))return;
         c.heard=Date.now();
@@ -152,19 +152,19 @@
             }
             this.clearWait();this.id=m[1];this.phase='lobby';break;
           case 'lobby':
-            if(!this.validSeats(m[1])||!stageIdsForPlayers(m[1].length,m[9]===wharfStage).includes(m[2]))return;
+            if(!this.validSeats(m[1])||!stageIdsForPlayers(m[1].length,m[9]===wharfStage,m[10]===gardenStage).includes(m[2]))return;
             this.resetResult();this.round=null;this.phase='lobby';this.seats=m[1];this.stage=m[2];this.deadline=m[3]?Date.now()+Math.max(0,Math.min(10000,m[3])):0;
-            this.canWharf=m[9]===wharfStage;this.canVoteNext=m[5]===scorecardStages;
+            this.canWharf=m[9]===wharfStage;this.canGarden=m[10]===gardenStage;this.canVoteNext=m[5]===scorecardStages;
             this.canTeams=this.seats.length===4 && validPartner(m[6]) && Number.isSafeInteger(m[7]) && m[7]>=0;
             this.canClock=validMinutes(m[8]) && Number.isSafeInteger(m[7]) && m[7]>=0;
             this.minutes=this.canClock?m[8]:0;
             this.teamPartner=this.canTeams?m[6]:0;this.teamRevision=this.canTeams || this.canClock?m[7]:0;
             this.events.lobby(this,m[4]);break;
           case 'start':if(this.phase==='lobby' && this.validSeats(m[1]) && m[1].length>=2 &&
-            stageIdsForPlayers(m[1].length,this.canWharf).includes(m[2]) && Number.isSafeInteger(m[3])){
+            stageIdsForPlayers(m[1].length,this.canWharf,this.canGarden).includes(m[2]) && Number.isSafeInteger(m[3])){
               this.minutes=this.canClock && validMinutes(m[7])?m[7]:0;
               this.teamPartner=this.canTeams && m[1].length===4 && validPartner(m[6])?m[6]:0;
-              this.crowdHits=m[5]===crowdRules;this.canVoteNext=m[4]===scorecardStages;this.begin(m[1],m[2],m[3]);
+              this.combatRevision=m[9]===combatRules?2:1;this.fighterTilts=m[8]===tiltRules;this.crowdHits=m[5]===crowdRules;this.canVoteNext=m[4]===scorecardStages;this.begin(m[1],m[2],m[3]);
             }break;
           case 'results':{
             const mask=m[2];
@@ -259,7 +259,7 @@
         this.publish();
       }
     }
-    stagePool(){return stageIdsForPlayers(this.seats.length,this.canWharf);}
+    stagePool(){return stageIdsForPlayers(this.seats.length,this.canWharf,this.canGarden);}
     playerMask(){return this.seats.reduce((mask,s)=>mask|(1<<s.id),0);}
     reportFinish(end){
       if(this.phase!=='fight' || this.localFinish!==null)return;
@@ -308,6 +308,7 @@
     resetReady(){clearTimeout(this.clock);this.deadline=0;for(const s of this.seats)s.ready=false;}
     publish(note=''){
       this.canWharf=[...this.peers.values()].every(c=>c.wharf);
+      this.canGarden=[...this.peers.values()].every(c=>c.garden);
       const pool=this.stagePool();
       for(const s of this.seats)if(!validVote(s.vote,pool))s.vote=null;
       if(!pool.includes(this.stage))this.stage=pool[0];
@@ -319,7 +320,7 @@
       if(!canTeams)this.teamPartner=0;
       this.canVoteNext=[...this.peers.values()].every(c=>c.scorecardStages);
       this.broadcast(['lobby',this.seats,this.stage,this.deadline?Math.max(1,this.deadline-Date.now()):0,note,
-        this.canVoteNext?scorecardStages:null,this.canTeams?this.teamPartner:null,this.teamRevision,this.canClock?this.minutes:null,this.canWharf?wharfStage:null]);
+        this.canVoteNext?scorecardStages:null,this.canTeams?this.teamPartner:null,this.teamRevision,this.canClock?this.minutes:null,this.canWharf?wharfStage:null,this.canGarden?gardenStage:null]);
       this.events.lobby(this,note);
     }
     setTeams(partner){
@@ -346,7 +347,9 @@
       const seed=crypto.getRandomValues(new Uint32Array(1))[0];
       this.stage=resolveStage(this.seats,window.DogFight.seededRandom(seed),undefined,this.stagePool());
       this.crowdHits=[...this.peers.values()].every(c=>c.crowdHits);
-      this.broadcast(['start',this.seats,this.stage,seed,this.canVoteNext?scorecardStages:null,this.crowdHits?crowdRules:null,this.teamPartner,this.canClock?this.minutes:null]);this.begin(this.seats,this.stage,seed);}
+      this.fighterTilts=[...this.peers.values()].every(c=>c.fighterTilts);
+      this.combatRevision=[...this.peers.values()].every(c=>c.modernCombat)?2:1;
+      this.broadcast(['start',this.seats,this.stage,seed,this.canVoteNext?scorecardStages:null,this.crowdHits?crowdRules:null,this.teamPartner,this.canClock?this.minutes:null,this.fighterTilts?tiltRules:null,this.combatRevision===2?combatRules:null]);this.begin(this.seats,this.stage,seed);}
     begin(seats,stage,seed){
       clearTimeout(this.clock);this.deadline=0;this.game=this.phase==='results'?this.game+1:1;
       this.resetResult();this.seats=seats;this.stage=stage;this.phase='fight';this.round=seed;

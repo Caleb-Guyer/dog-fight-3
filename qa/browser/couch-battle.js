@@ -52,7 +52,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     });
     await gallery.asElement().screenshot({path:'pack-three-arenas.png'});await gallery.evaluate(el=>el.remove());
     const cards=p.locator('#stage-ballot [data-vote]');
-    await p.locator('#couch-start').click();assert.equal(await cards.count(),10);
+    await p.locator('#couch-start').click();assert.equal(await cards.count(),11);
     assert.match(await p.locator('#ballot-rule').textContent(),/2 fighters · 3 stocks/);
     await p.keyboard.press('ArrowDown');assert.notEqual(await p.evaluate(()=>document.activeElement.dataset.vote),'random');
     await p.keyboard.press('Escape');assert(await p.locator('#couch-start').evaluate(b=>b===document.activeElement));
@@ -89,7 +89,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     const padDown=(index,button,down)=>p.evaluate(([i,b,v])=>{pads[i].buttons[b]={pressed:v,value:Number(v)};},[index,button,down]);
     async function pulse(index,button){await padDown(index,button,true);await p.waitForTimeout(90);await padDown(index,button,false);await p.waitForTimeout(90);}
     await pulse(1,9);await p.locator('#stage-ballot[open]').waitFor();
-    assert.equal(await cards.count(),5);
+    assert.equal(await cards.count(),6);
     assert.match(await p.locator('#ballot-rule').textContent(),/4 fighters · 1 stock/);
     await pulse(1,13);assert.notEqual(await p.evaluate(()=>document.activeElement.dataset.vote),'random');
     assert(await p.evaluate(()=>getComputedStyle(document.activeElement).outlineStyle==='solid'),'Pad navigation shows focus after using a mouse');
@@ -593,6 +593,24 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
       return canvas.toDataURL().split(',')[1];
     });
     require('node:fs').writeFileSync('pack-running-attack-cels.png',Buffer.from(strip,'base64'));
+    // Run these through the public move guide and the normal controller/keyboard bindings.
+    for(const [kind,side] of [['fern','up'],['fern','down'],['otis','up'],['otis','down']]){
+      await p.goto(root+'?study='+kind+'-'+side+'#moves/'+kind+'/tilt-'+side);
+      await p.clock.install({time:new Date('2030-01-03Z')});await p.clock.pauseAt(new Date('2030-01-03T00:00:05Z'));
+      await p.locator('#move-play').click();await p.clock.runFor(3300);
+      assert.match(await p.locator('#move-caption').innerText(),/\d+%/);
+      await p.locator('#move-try').click();await p.locator('#school-coach[data-state=playing]').waitFor();
+      if(kind==='fern'){
+        await p.keyboard.down(side==='up'?'w':'s');await p.keyboard.down('j');await p.clock.runFor(35);
+        await p.keyboard.up('j');await p.keyboard.up(side==='up'?'w':'s');
+      }else{
+        await p.evaluate(side=>{pads[0].axes[1]=side==='up'?-1:1;pads[0].buttons[2]={pressed:true,value:1};},side);
+        await p.clock.runFor(35);await p.evaluate(()=>{pads[0].axes[1]=0;pads[0].buttons[2]={pressed:false,value:0};});
+      }
+      await p.clock.runFor(1200);
+      assert.equal(await p.locator('#school-coach').getAttribute('data-state'),'passed',kind+' '+side+' '+await p.locator('#school-task').innerText());
+      await p.locator('#school-next').click();assert(await p.locator('[data-watch-move="tilt-'+side+'"]').evaluate(b=>document.activeElement===b));
+    }
     // Compare early and buffered inputs from two keyboards at the same opening bell.
     await p.goto(root+'pack.html?local');
     await p.clock.install({time:new Date('2030-01-03Z')});await p.clock.pauseAt(new Date('2030-01-03T00:00:05Z'));
@@ -615,7 +633,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await phone.locator('#couch-start').tap();
     const sheet=phone.locator('#stage-ballot');
     assert(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth && el.getBoundingClientRect().width<=innerWidth));
-    assert.equal(await sheet.locator('[data-vote]').count(),10);
+    assert.equal(await sheet.locator('[data-vote]').count(),11);
     await phone.screenshot({path:'pack-couch-stages-phone.png'});
     await sheet.locator('[data-vote=canal]').tap();
     await phone.waitForFunction(()=>document.querySelector('#stage-title').textContent==='Canal Lock' && !document.querySelector('#touch').hidden);

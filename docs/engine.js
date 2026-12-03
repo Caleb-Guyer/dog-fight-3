@@ -170,6 +170,11 @@
   const rageScale = damage => 1 + .10 * clamp((damage - 35) / 115, 0, 1);
   const finishingLaunch = (move, name) => !move?.setupHit && !move?.second && !move?.pull && !move?.bounce && name !== 'snare';
   const launchStrength=(base,growth,damage,weight,power,rage)=>(base+damage*growth)*(.75+.25*power)*rage/weight;
+  // Only the finishing beat gains extra launch as the opponent approaches KO percentages.
+  function smashLaunchScale(revision,move,use,percent){
+    if(revision!==2 || !(use?.smashSide || use?.type==='drive') || move?.setupHit)return 1;
+    return 1+clamp((percent-40)/100,0,1)*(.18+.04*(use.power || 0));
+  }
   const launchStun=(speed,rage,move)=>Math.max(move?.stun || 0,clamp(.115+speed*.00036,.14,.58*rage));
   const canStayPlanted = (vx, vy) => Math.hypot(vx, vy) <= 150 && Math.abs(vy) <= 96;
   function groundedLift(move, grounded, speed, sweet) {
@@ -2544,7 +2549,7 @@
       for(const h of contacts){
         const {base,growth}=h.impact;
         const rage=growth>0 && finishingLaunch(h.beat,h.attack.name)?rageScale(damageAtContact[h.f.index]):1;
-        const force=launchStrength(base,growth,percent,target.stats.weight,h.freshness,rage);
+        const force=launchStrength(base,growth,percent,target.stats.weight,h.freshness,rage)*smashLaunchScale(world.combatRevision,h.beat,h.attack,percent);
         if(force>best){leaders=[h];best=force;}
         else if(force===best)leaders.push(h);
       }
@@ -2628,6 +2633,9 @@
     return scaledDamage(damage, moveFreshness(f, attack.moveId, attack), attack);
   }
   const clashMargin = 9;
+  function clashThreshold(revision,finisher,defender){
+    return revision===2 && finisher && (defender.name==='jab' || defender.name==='jab2')?2:clashMargin;
+  }
   function recoilFromClash({ f, attack }, damage, away) {
     const duration = Math.min(22, 6 + Math.round(damage * 0.85)) / 60;
     f.clashRecoil = { time: 0, duration };
@@ -2755,6 +2763,8 @@
       if(config.ropeTips!==false)this.ropeTips=true;
       if(config.tugKnot!==false)this.tugKnot=true;
       if(config.signatureDashes!==false)this.signatureDashes=true;
+      if(config.fighterTilts!==false)this.fighterTilts=true;
+      if(config.combatRevision!==1)this.combatRevision=2;
       if(config.liftChords!==false)this.liftChords=true;
       if(config.dashSmash!==false)this.dashSmash=true;
       this.time = 0;
@@ -3042,7 +3052,7 @@
       const ground = point ? point.ground : this.geometryStage === 'laundry' && f.index === 1 ? 1 : 0;
       const stocks = f.stocks, previous = f.prev;
       Object.assign(f, newFighter(f.kind, f.index));
-      if(!this.signatureDashes && f.stats.base)f.kit={...f.kit,dashAttack:kits[f.stats.base].dashAttack};
+      if(f.stats.base)f.kit=this.kitForRules(f.kind);
       f.stocks = stocks;
       if(this.spawnDamage && !this.suddenDeath)f.damage=this.spawnDamage[f.index];
       f.x = point?.x ?? stageLayouts[this.geometryStage].spawn[f.index];
@@ -3347,6 +3357,13 @@
       else if (!d.landed && f.y > this.terrain[d.ground].y + 5) this.finishEdgePractice('overshot');
     }
     get trainingPlayerSlot() { return this.comboPractice?.defending ? 1 : 0; }
+    kitForRules(kind) {
+      const kit=kits[kind],base=kits[fighters[kind].base];
+      if(!base || this.signatureDashes && this.fighterTilts)return kit;
+      return {...kit,
+        dashAttack:this.signatureDashes?kit.dashAttack:base.dashAttack,
+        tilts:this.fighterTilts?kit.tilts:{...base.tilts,forward:kit.tilts.forward}};
+    }
     get hasSecondPlayer() {
       return this.mode === 'local' || (this.mode === 'training' && (this.trainingPartner ||
         (this.comboPractice?.reply === 'p2' && !this.comboPractice.defending)));
@@ -3356,7 +3373,7 @@
       // Copy one graph so both ends of a grab and fighter keys in hit ledgers stay linked.
       Object.assign(this, structuredClone(state));
       for(const rule of ['itemDrops','shieldPogo','aimedDrive','groundSpace','wallSpring','risingCatch',
-        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot','signatureDashes']){
+        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot','signatureDashes','fighterTilts','combatRevision']){
         if(!(rule in state))delete this[rule];
       }
       this.random.state = random.state;
@@ -4419,9 +4436,10 @@
         const player = this.dogs[0];
         this.dogs = [player, newFighter('pip', 1)];
         // The bandstand's lower deck leaves more distance to the top blast line.
-        const threshold = this.geometryStage === 'bandstand'
-          ? { pip: 117, brisket: 109, noodle: 115, clover: 137 }
-          : { pip: 115, brisket: 105, noodle: 108, clover: 132 };
+        const bandstand=this.geometryStage==='bandstand';
+        const threshold=this.combatRevision===2
+          ? (bandstand?{pip:93,brisket:86,noodle:90,clover:106}:{pip:91,brisket:83,noodle:87,clover:104})
+          : (bandstand?{pip:117,brisket:109,noodle:115,clover:137}:{pip:115,brisket:105,noodle:108,clover:132});
         this.trainingDamage = damage ?? (same ? prior.baseline : threshold[bodyType(player.kind)] - (rageTest ? 10 : 0));
         if (rageTest) player.damage = rageDamage;
       } else if (damage !== undefined) this.trainingDamage = damage;
@@ -7502,6 +7520,10 @@
         f.jumpBuffer = 0;
         return false;
       }
+      const playerTap=this.combatRevision===2 && !this.cpuControlled(f) && this.seats?.[f.index]?.source!=='cpu' &&
+        (this.mode!=='training' || this.hasSecondPlayer || f.index===this.trainingPlayerSlot);
+      if(playerTap && !input.jump)squat.short=true;
+      if(playerTap && !squat.short)f.tapHopFloor=f.y;
       f.vy = -f.stats.jump * (squat.short ? 0.60 : 1);
       f.shortHopFlight = !!squat.short;
       const drill = this.spacingPractice;
@@ -8060,6 +8082,21 @@
         if (f.index === 0 && this.mode === 'solo' && this.bot.juggleRead)
           this.bot.lastDrift = dir * this.bot.juggleRead.throwFace;
         this.emit('tumbleWiggle', { f, dir, point:{ x:f.x, y:f.y - f.stats.height * .52 } });
+      }
+      if(f.tapHopFloor!==undefined){
+        // Six input frames for an ordinary tap, with the same three grounded takeoff frames.
+        // Match the apex from the current position, including the rise already shown to the player.
+        const rising=f.takeoffWindow>1/60+1e-8 && f.ground<0 && f.vy<0 && !f.dodge && !f.tumble &&
+          !f.grip && (!f.attack || f.attack.airSide && !f.attack.plunge);
+        if(rising && !input.jump){
+          const gravity=1540*f.kit.gravity,shortSpeed=.60*f.stats.jump;
+          f.vy=-Math.sqrt(Math.max(0,shortSpeed**2-2*gravity*Math.max(0,f.tapHopFloor-f.y)));
+          f.shortHopFlight=true;
+          if(f.attack?.airSide)f.attack.shortHop=true;
+          if(f.index===0 && this.spacingPractice?.pattern==='airPower')this.spacingPractice.short=true;
+          if(f.index===0 && this.spacingPractice?.peak)this.spacingPractice.peak.short=true;
+        }
+        if(!rising || !input.jump)delete f.tapHopFloor;
       }
       if (f.cutJump && (!input.jump || f.vy >= 0)) {
         if (!input.jump && f.vy < -265) f.vy *= 0.55;
@@ -9172,7 +9209,9 @@
           if (!point) continue;
           const da = clashDamage(a, point), db = clashDamage(b, point);
           const direction = Math.sign(b.f.x - a.f.x) || a.f.face;
-          const winner = da >= db + clashMargin ? a : db >= da + clashMargin ? b : null;
+          const aMargin=clashThreshold(this.combatRevision,a.attack.smashSide && !a.beat.setupHit,b.attack);
+          const bMargin=clashThreshold(this.combatRevision,b.attack.smashSide && !b.beat.setupHit,a.attack);
+          const winner = da >= db + aMargin ? a : db >= da + bMargin ? b : null;
           if (winner !== a) recoil.set(a, [da, -direction]);
           if (winner !== b) recoil.set(b, [db, direction]);
           this.clashContact(a.f, b.f, point, winner?.f);
@@ -9798,7 +9837,7 @@
       this.comboContact(target, name === 'throw' ? 'throw' : 'hit', moveId || name, applied);
       const finish = finishingLaunch(move, name);
       const rage = finish && growth > 0 && name !== 'ball' ? rageScale(ownerDamage) : 1;
-      const speed = launchStrength(base,growth,target.damage,target.stats.weight,power,rage);
+      const speed = launchStrength(base,growth,target.damage,target.stats.weight,power,rage)*smashLaunchScale(this.combatRevision,move,use,target.damage);
       const lift = groundedLift(move, target.ground >= 0, speed * (braced ? crouchLaunchScale : 1), sweet);
       // Brisket's landing shockwave and a weak grounded spike still pop the rival up.
       const meteor = !!move?.meteor && !(use?.plunge && use.landed) && speed * (braced ? crouchLaunchScale : 1) >= tumbleSpeed;
@@ -10127,7 +10166,8 @@
           point.y = clamp(point.y, a.y - a.ry, a.y + a.ry);
           const power = clashDamage(swing, point);
           const discDamage = scaledDamage(damage, moveFreshness(owner, d.moveId, d));
-          const winner = discDamage >= power + clashMargin ? owner : power >= discDamage + clashMargin ? f : null;
+          const margin=clashThreshold(this.combatRevision,d.type==='drive',swing.attack);
+          const winner = discDamage >= power + margin ? owner : power >= discDamage + clashMargin ? f : null;
           if (winner !== f && (f.ground >= 0 || winner === owner))
             recoilFromClash(swing, power, Math.sign(dx) || -f.face);
           this.clashContact(f, owner, point, winner, true);

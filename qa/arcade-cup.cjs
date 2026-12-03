@@ -34,7 +34,7 @@ test('every Rookie commits to a charged finisher that can hit, be blocked, or be
         if(answer==='interrupt')return {x:age<8?1:0,attack:age===9,quickAttack:true};
         if(answer==='jump'){
           const swing=kind==='pip'?24:33,dir=Math.sign(w.dogs[1].x-w.dogs[0].x);
-          return {jump:age<=4,x:age>14 && age<swing?dir*.5:0,aimStick:age===swing,smashY:age===swing?1:0};
+          return {jump:age<=8,x:age>14 && age<swing?dir*.5:0,aimStick:age===swing,smashY:age===swing?1:0};
         }
         return {};
       });

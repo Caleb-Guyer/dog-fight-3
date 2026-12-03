@@ -81,7 +81,7 @@ test('a guest retries its lobby invite once when the data channel drops and igno
 test('ballots use the player count, a single vote per seat, and one host draw at start',()=>{
   const {onlineStageIds,resolveStage}=DogPack;
   const two=onlineStageIds(2),four=onlineStageIds(4);
-  assert.equal(two.length,9);assert.deepEqual(four,Object.keys(stages));
+  assert.equal(two.length,10);assert.deepEqual(four,Object.keys(stages));
   const r=new PackRoom({lobby(){},start(){},status(){}},seats[0]);
   r.host=true;r.phase='lobby';r.seats=structuredClone(seats.slice(0,2));
   r.message(1,['vote','canal']);r.message(1,['vote','picnic']);
@@ -1846,4 +1846,89 @@ test('late inputs in four-player rollback preserve both the landing combo and a 
     assert.deepEqual(log,[['hit','noodleCast'],[early?'block':'hit','noodleLoopLift']]);
     for(const c of clients){c.confirm();assert.equal(c.confirmed,68);assert.deepEqual(c.known.dogs,base.dogs);assert.deepEqual(c.world.dogs,base.dogs);}
   }
+});
+
+test('every dog can contest the far terrace uphill and downhill and reach either potting bench',()=>{
+  for(const dog of Object.keys(roster))for(const [from,to] of [[2,0],[0,2],[0,3],[2,4]]){
+    const w=new PackBattle([{dog},{dog:'brisket'}],'garden',983),[f,rival]=w.dogs;
+    for(const [i,ground] of [from,to].entries()){
+      const deck=w.terrain[ground];
+      Object.assign(w.dogs[i],{ground,x:(deck.x1+deck.x2)/2,y:deck.y,face:i?-1:1});
+    }
+    for(let i=0;i<600 && !rival.damage && f.stocks===3;i++)w.frame([w.cpuSeat(0),empty]);
+    assert(rival.damage>0 && f.stocks===3,dog+' '+from+' to '+to);
+  }
+});
+test('separate pairs follow the local fight, regroup without a cut and use the shared shot with two humans',()=>{
+  global.DogArt={draw(){}};require('../docs/pack-art.js');
+  for(const [width,height] of [[390,844],[1280,720],[844,390]]){
+    const w=new PackBattle(seats,'garden',56),keys=[{},{},{}];
+    w.dogs.forEach((f,i)=>{const p=w.terrain[i<2?0:2];Object.assign(f,{ground:i<2?0:2,y:p.y,x:p.x1+110+70*(i%2)});});
+    const cam=(n,mask,key)=>({...DogPack.cameraFrame(w,width,height,n*1000/60,mask,65,false,45,false,key)});
+    let local,other,shared,previous;
+    for(let i=0;i<190;i++){
+      previous=local;local=cam(i,1,keys[0]);other=cam(i,8,keys[1]);shared=cam(i,9,keys[2]);
+      if(i===15)assert(Math.abs(local.x-shared.x)<1);
+      if(previous)assert(Math.abs(local.x-previous.x)*local.z<width*.07);
+    }
+    assert(local.x<480 && other.x>1100 && shared.x>600 && shared.x<950);
+    for(const f of w.dogs)assert(Math.abs(f.x-shared.x)*shared.z<width/2);
+    assert(Math.abs(w.dogs[0].x-local.x)*local.z<width/2 && Math.abs(w.dogs[1].x-local.x)*local.z<width/2);
+    for(let n=190;n<380;n++){w.dogs[2].x=Math.max(570,w.dogs[2].x-5);w.dogs[3].x=Math.max(650,w.dogs[3].x-5);
+      local=cam(n,1,keys[0]);}
+    assert(!local.pairWeight);for(const f of w.dogs)assert(Math.abs(f.x-local.x)*local.z<width/2);
+  }
+});
+test('a mixed room drops unsupported garden votes from the lobby and all random draws',()=>{
+  const r=new PackRoom({lobby(){},start(){},status(){}},seats[0]);r.host=true;r.phase='lobby';r.seats=structuredClone(seats);
+  for(let n=1;n<4;n++)r.peers.set(n,{open:true,garden:true,wharf:true,send(){}});
+  r.publish();r.message(1,['vote','garden']);assert.equal(r.seats[1].vote,'garden');
+  r.peers.get(2).garden=false;r.publish();assert.equal(r.seats[1].vote,null);
+  const pool=r.stagePool();assert(!pool.includes('garden') && pool.includes('wharf'));
+  for(let n=0;n<pool.length;n++)assert.notEqual(DogPack.resolveStage(r.seats,()=>(n+.5)/pool.length,undefined,pool),'garden');
+});
+test('late releases, Fern’s and Otis’s tilts and a charged smash converge on all four garden clients',()=>{
+  const cast=['fern','otis','pip','brisket'].map(dog=>({dog})),base=new PackBattle(cast,'garden',41),mail=[];
+  const clients=cast.map((_,mine)=>new PackRollback(cast,'garden',41,mine,(n,v)=>{
+    for(let i=0;i<4;i++)if(i!==mine)mail.push({i,n,mine,v,at:n+1+(mine+i)%4});
+  }));
+  const observed=new Set();base.emit=(event,e)=>{if(event==='hit')observed.add(e.moveId);};
+  for(const w of [base,...clients.flatMap(c=>[c.known,c.world])]){
+    w.dogs.forEach((f,i)=>Object.assign(f,{x:[180,418,249,348][i],face:i===1?-1:1,y:w.terrain[0].y,ground:0,damage:i===3?110:0}));
+  }
+  for(let n=0;n<145;n++){
+    for(const m of mail.filter(m=>m.at===n))assert(clients[m.i].receive(m.mine,m.n,m.v));
+    const row=cast.map((_,i)=>({...empty,quickAttack:true,attack:i<2 && n===0,y:i<2 && n===0?1:0,
+      jump:i===2 && n>=32 && n<38,smash:i===1 && n>=38 && n<99}));
+    base.frame(row.map(v=>DogOnline.unpack(DogOnline.pack(v,true))));
+    if(n===38)assert(base.dogs[2].shortHopFlight);
+    clients.forEach((c,i)=>assert(c.tick(row[i])));
+  }
+  for(const m of mail.filter(m=>m.at>=145))assert(clients[m.i].receive(m.mine,m.n,m.v));
+  assert(observed.has('fernHook') && observed.has('otisCinderSweep'));
+  for(const c of clients){c.confirm();assert.equal(c.confirmed,145);
+    assert.deepEqual(c.known.dogs,base.dogs);assert.deepEqual(c.world.dogs,base.dogs);}
+});
+test('all eighteen tilt studies land the selected attack, including the high heel and the second bell swing',()=>{
+  require('../docs/fighter-lessons.js');
+  for(const dog of Object.keys(roster))for(const side of ['forward','up','down']){
+    const hits=[],demo=new FighterSchool.Demonstration(dog,'tilt-'+side,0,(event,e)=>{if(event==='hit')hits.push(e.moveId);});
+    for(let i=0;i<220 && !demo.ended;i++)demo.step();
+    assert(demo.trial.done && !demo.trial.missed,dog+' '+side);
+    assert(hits.includes(DogFight.kits[dog].tilts[side]));
+    if(dog==='fern' && side==='up')assert.match(demo.trial.info.success,/heel tip.*8%/i);
+    if(dog==='otis' && side==='up')assert.match(demo.trial.info.success,/front swing.*9%/i);
+  }
+});
+test('a fresh Bolt Kick finishes Brisket at 120 percent without increasing its zero-percent launch',()=>{
+  function hit(percent,charge,revision){
+    const w=new DogFight.Battle({mode:'local',stage:'nightmail',p1:'pip',p2:'brisket',fetch:false,combatRevision:revision});
+    const [f,r]=w.dogs;w.dogs.forEach((dog,i)=>Object.assign(dog,{x:720+62*i,ground:0,y:w.terrain[0].y,face:i?-1:1}));
+    let speed,damage;r.damage=percent;w.emit=(type,e)=>{if(type==='hit' && e.f===r){speed=e.speed;damage=e.damage;}};
+    for(let n=0;n<260 && r.stocks===3;n++)w.step(1/60,{...empty,smash:n<charge},empty);
+    return {ko:r.stocks<3,speed,damage};
+  }
+  for(const hold of [1,61])assert.deepEqual(hit(0,hold,2),hit(0,hold,1));
+  const old=hit(120,1,1),fresh=hit(120,1,2);assert(!old.ko && fresh.ko && fresh.speed>old.speed*1.14);
+  assert.equal(fresh.damage,old.damage);assert(hit(120,61,2).speed>fresh.speed);
 });

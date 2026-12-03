@@ -1058,7 +1058,7 @@ async function testShortHops(page, mobile) {
   const session = mobile && await page.context().newCDPSession(page);
   const activate = locator => mobile ? locator.tap() : locator.click();
   await activate(page.locator('#spacing-slow'));
-  async function jump(name) {
+  async function jump(name,hold=1450) {
     if (mobile) {
       const box = await page.locator('[data-touch="' + name + '"]').boundingBox();
       assert(box && box.x >= 0 && box.x + box.width <= 390 && box.y + box.height <= 844);
@@ -1066,9 +1066,10 @@ async function testShortHops(page, mobile) {
         {x:box.x + box.width / 2, y:box.y + box.height / 2, id:1}
       ]});
     } else await page.keyboard.down(name === 'hop' ? 'e' : 'Space');
-    await page.clock.runFor(1450);
+    await page.clock.runFor(hold);
     if (mobile) await session.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
     else await page.keyboard.up(name === 'hop' ? 'e' : 'Space');
+    if(hold<1450)await page.clock.runFor(1450-hold);
     return compare.innerText();
   }
   assert(await compare.isHidden());
@@ -1092,6 +1093,10 @@ async function testShortHops(page, mobile) {
     assert.equal(await compare.innerText(), short + ' / Previous: ' + short);
     await page.evaluate(() => { delete navigator.getGamepads; });
   }
+  await activate(retry);
+  const tap=(await jump('jump',80)).split(' / ')[0];
+  assert.match(tap,/^Short hop/);
+  assert(Math.abs(Number(tap.match(/\d+/)[0])-Number(short.match(/\d+/)[0]))<=2);
   await activate(page.locator('#reset-training'));
   assert(await compare.isHidden());
   console.log((mobile ? 'Touch' : 'Keyboard and controller mapping') + ' passed held short-hop and full-jump comparison.');

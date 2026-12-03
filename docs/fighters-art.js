@@ -2806,6 +2806,46 @@
       follow: { bodyX: -1, bodyY: 1, torsoTurn: 5, headTurn: -6, fistX: 5,
         fistY: -3, fistTurn: -28, rearX: 2, rearY: -2, leftX: -5, rightX: 3, kneeOut: 2 },
     },
+    fernScissor: {
+      ground:true,primed:true,sole:'rear',
+      wind:{bodyY:4,torsoTurn:15,leftX:-6,rightX:5,kneeOut:2,ear:3},
+      lift:{bodyY:-3,torsoTurn:-12,leftX:7,leftY:-13,headTurn:-8,rearX:-7,scarf:4},
+      hit:{bodyY:-5,torsoTurn:-26,headX:-3,headTurn:-13,leftX:11,leftY:-38,leftFootTurn:-79,
+        rightX:-4,fistX:-7,fistY:-1,rearX:-11,rearY:4,ear:-5,scarf:8},
+      beat:{leftY:-3,leftFootTurn:-9,scarf:-3},follow:{bodyY:-1,torsoTurn:-8,leftX:9,leftY:-13,rightX:-3}
+    },
+    fernHook: {
+      ground:true,primed:true,sole:'rear',
+      wind:{bodyY:5,leftX:-8,rightX:7,torsoTurn:14,headY:2},
+      lift:{bodyY:6,torsoTurn:-10,leftX:10,leftY:-3,rightX:-5,scarf:4},
+      hit:{bodyX:3,bodyY:9,torsoTurn:-23,headTurn:11,leftX:27,leftY:0,leftFootTurn:-32,
+        rightX:-9,kneeOut:5,fistX:-8,rearX:-11,ear:-4,scarf:7},
+      beat:{leftX:-5,leftFootTurn:20},follow:{bodyX:-4,bodyY:5,leftX:3,leftY:-4,leftFootTurn:22,torsoTurn:5}
+    },
+    otisBellSwing: {
+      ground:true,primed:true,sole:'both',
+      wind:{bodyY:5,headTurn:5,torsoTurn:11,rearX:6,rearY:7,leftX:3,rightX:-6},
+      lift:{bodyX:-3,torsoTurn:-13,rearX:-12,rearY:-10,rearTurn:40,fistY:-3},
+      hit:{bodyX:-4,bodyY:-2,torsoTurn:-21,headTurn:12,rearX:-22,rearY:-23,rearTurn:70,
+        fistX:4,fistY:-7,leftX:4,rightX:-7,ear:3},
+      follow:{bodyY:-2,torsoTurn:-12,rearX:-8,rearY:-25,fistY:-12,leftX:5,rightX:-8}
+    },
+    otisBellSwingFront: {
+      ground:true,primed:true,sole:'both',
+      wind:{bodyY:-2,rearX:-9,rearY:-25,fistY:-10,torsoTurn:-12},
+      lift:{bodyY:-4,fistX:4,fistY:-23,fistTurn:-50,headTurn:-9,rearY:-19},
+      hit:{bodyX:5,bodyY:-2,torsoTurn:17,headTurn:-11,shoulderY:-4,fistX:22,fistY:-25,fistTurn:-62,
+        rearX:9,rearY:-13,leftX:9,rightX:-7,ear:-3},
+      follow:{bodyX:3,bodyY:4,torsoTurn:14,fistX:16,fistY:-7,rearX:4,leftX:6,rightX:-5}
+    },
+    otisCinderSweep: {
+      ground:true,primed:true,sole:'both',
+      wind:{bodyY:2,torsoTurn:-15,fistX:-13,fistY:-5,rearX:6,leftX:-5,rightX:7},
+      lift:{bodyY:6,torsoTurn:5,headY:2,fistX:-4,fistY:9,kneeOut:4},
+      hit:{bodyX:7,bodyY:10,torsoTurn:22,headTurn:-9,shoulderY:5,fistX:27,fistY:12,
+        fistTurn:22,rearX:-10,rearY:6,leftX:12,rightX:-12,kneeOut:5},
+      beat:{fistX:3,fistY:-1},follow:{bodyY:6,torsoTurn:12,fistX:11,fistY:8,leftX:9,rightX:-8}
+    },
     fernHurdle: {
       ground:true,primed:true,sole:'front',
       wind:{bodyY:4,torsoTurn:13,leftX:-6,rightX:9,fistX:-8,ear:-3},

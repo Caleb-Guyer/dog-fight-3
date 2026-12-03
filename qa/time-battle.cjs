@@ -53,7 +53,10 @@ test('a playable comeback changes the leader, survives the bell and reproduces f
   for(let i=0;i<600;i++){
     const [p,cpu]=w.dogs,scored=w.matchCard.losses.some(l=>l.slot===1);
     const x=scored?(p.x<470?1:p.x>740?-1:0):i<15 || i===21?1:0;
-    const input={...idleInput,x,special:i===21,shield:scored && Math.abs(cpu.x-p.x)<140};
+    const floor=w.terrain[0],off=p.x<floor.x1 || p.x>floor.x2;
+    const recover=scored && off && (p.y>320 || p.vy>0);
+    const input={...idleInput,x,special:i===21 || recover && !p.jumps,y:recover && !p.jumps?-1:0,
+      jump:recover && p.jumps>0,shield:scored && !off && Math.abs(cpu.x-p.x)<140};
     tape.record(w,input,idleInput);w.step(1/60,input,idleInput);
   }
   assert.equal(w.end,0);assert.equal(w.endReason,'time');assert.deepEqual(w.matchCard.points,[0,-1]);

@@ -209,11 +209,18 @@
     [90,'Aim right and tap Special to barrel into the rival.','Wool Bale connected.',['right','special']]];
   const airSides=['neutral','forward','back','up','down'];
   const airDirections={neutral:'',forward:'right',back:'left',up:'up',down:'down'};
+  const tiltSides=['forward','up','down'];
   const ropeStudies={
     'knot-poke':{index:10,id:'noodleKnotPoke',button:'attack'},
     'lead-snap':{index:11,id:'noodleLeadSnap',button:'smash'},
   };
   function study(kind,side){
+    if(side.startsWith('tilt-')){
+      const aim=side.slice(5),index=tiltSides.indexOf(aim);
+      if(index<0)throw new RangeError('Unknown tilt direction');
+      const id=window.DogFight.kits[kind].tilts[aim];
+      return {index:12+index,id,stage:'nightmail',rival:courses[kind].rival,title:window.DogFight.moves[id].label};
+    }
     if(kind==='noodle' && Object.hasOwn(ropeStudies,side)){
       const spec=ropeStudies[side], move=(spec.button==='smash'?window.DogFight.smashes:window.DogFight.moves)[spec.id];
       return {...spec,stage:'nightmail',rival:'brisket',title:move.label};
@@ -236,6 +243,47 @@
     noodle:['Swing Underhook from above Pip and pull him up from the roof.','Underhook lifted Pip off the roof.'],
     clover:['Spike Pip outside the right edge. Land back on the mail car.','Skip Shot sent Pip below the lip and Clover landed on the roof.']
   };
+  class TiltTrial {
+    constructor(index,world){
+      const [f,r]=world.dogs,side=tiltSides[index-12],spec=study(f.kind,'tilt-'+side),move=window.DogFight.moves[spec.id];
+      this.course=f.kind;this.index=index;this.id=f.kind+'-'+index;this.moveId=spec.id;
+      this.ticks=0;this.done=this.missed=false;
+      const aim=side==='forward'?'right':side,deck=world.terrain[0];
+      const beat=spec.id==='otisBellSwing'?move.second:move;
+      const tip=spec.id==='fernScissor'?move.sweetSpot.box:beat.box;
+      const gap=side==='up'?tip[0]:side==='down' && spec.id==='fernHook'?tip[0]+tip[2]-3:beat.box[0]+6;
+      const x=(deck.x1+deck.x2-gap)/2;
+      Object.assign(f,{x,y:deck.y,ground:0,face:1,invuln:0});
+      Object.assign(r,{x:x+gap,y:deck.y,ground:0,face:-1,invuln:0});
+      if(side==='up'){
+        r.ground=-1;
+        r.y=deck.y+tip[1]+r.stats.height*.52-770*r.kit.gravity*beat.start**2;
+      }
+      const target=r.stats.name;
+      this.info={title:spec.title,task:'Aim '+aim+' and tap Attack '+(side==='up'?'as '+target+' drops.':'from a standstill.'),
+        keys:[[aim,'attack']],miss:'Release Attack and try the direction and tap together.'};
+    }
+    canStep(input){
+      if(this.missed || this.done || (!this.ticks && !(input.attack || input.tapped?.attack || input.aimStick || input.tapped?.aimStick)))return false;
+      this.ticks++;return true;
+    }
+    partner(){return idleInput;}
+    contact(type,e){
+      if(type==='sweetSpot' && e.f.index===0 && e.moveId===this.moveId)this.sweet=true;
+      if(type==='hit' && e.owner?.index===0 && e.f?.index===1){
+        if(e.moveId!==this.moveId){if(this.damage===undefined)this.missed=true;return;}
+        this.damage=e.f.damage;
+      }
+    }
+    afterStep(world){
+      if(this.damage!==undefined && world.dogs[0].attack?.moveId!==this.moveId){
+        this.done=true;
+        const note=this.moveId==='fernHook'?'The heel reeled the rival inward.':this.moveId==='otisCinderSweep'?'The sweep sent the rival outward.':
+          this.moveId==='otisBellSwing'?'The front swing caught the landing.':this.sweet?'The heel tip caught the jumper.':this.info.title+' connected.';
+        this.info.success=note+' '+Number(this.damage.toFixed(1))+'%.';
+      }else if(this.damage===undefined && this.ticks>=65)this.missed=true;
+    }
+  }
   class RopeTrial {
     constructor(index,world,close=false){
       const [f,rival]=world.dogs,side=index===10?'knot-poke':'lead-snap',spec=study('noodle',side);
@@ -553,7 +601,7 @@
       }
     }
   }
-  const makeTrial=(index,world,storage,closeRope=false)=>index===10 || index===11?new RopeTrial(index,world,closeRope):index>=5 && index<10?new LandingTrial(index,world):index===-2?new DiscRange(world):index===-1?new Shuttle(world,storage):index===4?new DownAirTrial(world):index<2?new Trial(index,world):new SpecialTrial(index,world);
+  const makeTrial=(index,world,storage,closeRope=false)=>index>=12 && index<15?new TiltTrial(index,world):index===10 || index===11?new RopeTrial(index,world,closeRope):index>=5 && index<10?new LandingTrial(index,world):index===-2?new DiscRange(world):index===-1?new Shuttle(world,storage):index===4?new DownAirTrial(world):index<2?new Trial(index,world):new SpecialTrial(index,world);
   // Durations are in fight frames. A short hold before each new input lets the
   // viewer read the cue without changing the timing between real inputs.
   const examples={
@@ -595,7 +643,7 @@
       const extra=extraStudies[kind]?.[Number(index)-2];
       if(id==='shuttle')this.shuttle=lesson;
       if(lesson instanceof LandingTrial){this.landing=lesson;this.afterLanding=afterLanding;}
-      const sequence=this.landing?[
+      const sequence=lesson instanceof TiltTrial?[[1,lesson.info.keys[0].join(' '),lesson.info.task],[95,'','Watch the windup, contact and recovery.']]:this.landing?[
         [1,lesson.keys.join(' '),'Start '+lesson.move.label+' above the roof.'],
         [180,'',afterLanding?'Wait until the paws touch down.':'Watch the paws approach the roof.'],
         [120,'shield',afterLanding?'Hold Shield from touchdown. Watch for the first frame with a bubble.':'Press Shield before touchdown and keep holding it.'],
