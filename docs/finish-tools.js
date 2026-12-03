@@ -1075,5 +1075,31 @@
     const sync=inputPanel(nav,{tape,twoPlayers,initialSeat,frame,jump,signal});
     return ()=>{sync();if(panel && selected)panel.hidden=frame()!==selected.frame;};
   }
-  window.FinishTools={cupDefense,checkReply,secondChanceFilm,secondChanceSheet,secondChanceAttempt,secondChanceReport,secondChanceActions,findSecondChance,replyGate,chooseFighter,install,moments,analyze,inputFrame,launchFlight,holdAttempt,holdPreview,holdReport,ledgeDemo,ledgeAttempt,ledgePreview,ledgeLine,ledgeActions,ledgeReport,defenseReply,returnTrace,returnComparison,landingDemo,stageTechDemo,landingTry,landingPreview,landingName,timing,landingActions,landingCue,landingGate,landingReport};
+  function attachReplayTools(clipScreen,result,loss,stageClinic,ko,{stage,shake,root,replayClinic,startFinishTrial,secondChance,recoverySheet,seekClip}){
+    const {tape,review}=clipScreen,signal=clipScreen.lifetime.signal,returning=review?.returning;
+    if(returning)review.recordedReturn=returnTrace();
+    clipScreen.syncInputs=install({tape,signal,stage,shake,root,
+      follow:returning?review.recordedReturn:null,stageClinic:stageClinic && review.clinic,chooseClinic:replayClinic,
+      ledgeFocus:review?.ledgeFocus,returnTape:review?.clip?.returnTape,practiceLedge:ledge=>startFinishTrial(ledge.mark.frame,ledge.mark.slot,{
+        ...(review || {finish:true,from:'result',clip:{tape,losses:[]},result}),ledge,replayFrame:ledge.mark.frame}),
+      holdFocus:review?.holdFocus,practiceHold:(hold,originalHold)=>startFinishTrial(hold.frame,hold.slot,{
+        ...(review || {finish:true,from:'result',clip:{tape,losses:[]},result}),hold,originalHold,replayFrame:hold.frame}),
+      clinic:review?.landingFocus || review?.moment || (stageClinic?{surface:review.clinic==='ceiling'?'ceiling':'wall'}:review?.clinic===true),practiceLanding:(landing,start,guided,options)=>startFinishTrial(start,landing.slot,{
+        ...(review || {finish:true,from:'result',clip:{tape,losses:[]},result}),landing,guided,replayFrame:landing.frame,landingFocus:{...options,slot:landing.slot,at:landing.frame}}),
+      retryMoment:review?.instant?(frame,slot,contact)=>startFinishTrial(frame,slot,{...review,replayFrame:contact}):null,
+      coachDefense:ko?contact=>secondChance({...review,slot:contact.slot,chanceClip:true},contact):null,
+      launchStudy:review?.launchStudy,attachAimReader:reader=>{clipScreen.aimReader=reader;},
+      rescueLaunch:ko?launch=>recoverySheet({...review,launch,slot:launch.slot,fromClip:true,
+        launchStudy:launch.chosenAim?{...launch,aim:launch.chosenAim}:review.launchStudy}):null,
+      twoPlayers:result.mode==='local',initialSeat:review?.slot ?? loss?.slot ?? 0,frame:()=>clipScreen.player.frame,
+      slot:loss?.slot,practiceLaunch:(frame,slot,study)=>startFinishTrial(frame,slot,study?{
+        ...(review || {finish:true,from:'result',clip:{tape,losses:[]},result}),launchStudy:study,launchInput:tape.launchInput(study.frame,slot,study.aim)
+      }:review),escapeReady:ko?mark=>{
+        root.querySelector('#clip-escape-start').textContent=mark.label+' · frame '+mark.frame;
+        root.querySelector('#clip-escape').onclick=()=>startFinishTrial(mark.frame,loss.slot,review);
+      }:undefined,
+      filename:'dog-fight-3-'+result.dogs.map(d=>d.kind).join('-vs-')+'-'+result.stage+(ko || returning?(returning?'-return-':'-ko-')+(review.clip.first+1):'')+'.gif',
+      jump:frame=>{if(!signal.aborted){clipScreen.playing=false;seekClip(frame);}}});
+  }
+  window.FinishTools={attachReplayTools,cupDefense,checkReply,secondChanceFilm,secondChanceSheet,secondChanceAttempt,secondChanceReport,secondChanceActions,findSecondChance,replyGate,chooseFighter,install,moments,analyze,inputFrame,launchFlight,holdAttempt,holdPreview,holdReport,ledgeDemo,ledgeAttempt,ledgePreview,ledgeLine,ledgeActions,ledgeReport,defenseReply,returnTrace,returnComparison,landingDemo,stageTechDemo,landingTry,landingPreview,landingName,timing,landingActions,landingCue,landingGate,landingReport};
 })();

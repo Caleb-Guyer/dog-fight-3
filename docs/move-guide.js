@@ -1,6 +1,14 @@
 (() => {
   'use strict';
   const descriptions = {
+    fernSplitStep:'Tuck both knees and kick low on either side. Land beside the rival and tap Attack for a jab.',
+    fernAnchorLeg:'Kick behind Fern. Space the heel tip to send a rival farther and flatter.',
+    fernHurdleClear:'Two heels rise in succession. The trailing heel reaches higher and sends the rival upward.',
+    fernHookedHeel:'Hook the rival below your front paw and pull them back toward your landing.',
+    otisGateSwing:'Sweep both arms around Otis. The first swing clears space. The lingering hit pops the rival up.',
+    otisCoalShove:'Turn a shoulder into the fighter behind you. Start early and leave room for the long recovery.',
+    otisBellClapper:'Swing overhead. Hit with the crown at the top of the arc for a straight vertical launch.',
+    otisDropWeight:'Stamp straight down as you drift. The opening stamp spikes an airborne rival at enough damage. The late hit sends them sideways.',
     fernSlipstream:'Catch a retreating rival with a fast, flat kick. Its short active window rewards an early read.',
     otisBroadside:'Start the shoulder swing before you reach a rival. It stays active across your landing approach.',
     fernneutral:'Tag the dog in front of you as you spring backward.',
@@ -411,7 +419,7 @@
         guideMoveRow(moves[kit.dashAttack], 'Run + Attack', 'dash', 'dash', kit.dashAttack) +
         '</ul>' +
         ledgeMove +
-        '<h3 class="guide-section">Aerial attacks</h3><p>Jump + Attack gives a rising short-hop aerial. For a low approach, hold Short hop and wait until you are falling to press Attack. Flick Down in the last three frames before the apex or as you descend to fast-fall. Forward follows your facing.</p><p>Press Shield during an aerial in the last seven frames before touchdown to halve its landing recovery, rounded up. Mint streaks at the paws mark a landing cancel. Keep holding Shield to block the reply. Try <strong>Training → Aerial practice → Landing cancel</strong>.</p><p>Each forward air has a clean hit and a softer follow-through. Practice landing the late hit into a jab in <strong>Training → Aerial practice → Landing hits</strong>.</p><p>Steer with the left stick and flick the right stick to swing in a separate direction. On keyboard, aim left/right/up/down with '+strikeKeys(0)+' for P1 or '+strikeKeys(1)+' for P2. On touch, flick outward from Smash. For a running back air, reverse direction with Jump and steer back along your original path. Try <strong>Aerial practice → Approach</strong>.</p><ul class="move-rows guide-airs">' +
+        '<h3 class="guide-section">Aerial attacks</h3><p>Jump + Attack gives a rising short-hop aerial. For a low approach, tap and release Jump, then press Attack as you fall. Flick Down in the last three frames before the apex or as you descend to fast-fall. Forward follows your facing.</p><p>Press Shield during an aerial in the last seven frames before touchdown to halve its landing recovery, rounded up. Mint streaks at the paws mark a landing cancel. Keep holding Shield to block the reply. Try <strong>Training → Aerial practice → Landing cancel</strong>.</p><p>Each forward air has a clean hit and a softer follow-through. Practice landing the late hit into a jab in <strong>Training → Aerial practice → Landing hits</strong>.</p><p>Steer with the left stick and flick the right stick to swing in a separate direction. On keyboard, aim left/right/up/down with '+strikeKeys(0)+' for P1 or '+strikeKeys(1)+' for P2. On touch, flick outward from Smash. For a running back air, reverse direction with Jump and steer back along your original path. Try <strong>Aerial practice → Approach</strong>.</p><ul class="move-rows guide-airs">' +
         rows +
         '</ul>';
     }

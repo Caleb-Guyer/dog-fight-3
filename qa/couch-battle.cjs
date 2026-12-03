@@ -19,6 +19,33 @@ test('the same six dogs load in regular stock matches, fighter school and multip
     assert.equal(demo.trial.done,true,dog+' '+aim);
   }
 });
+test('Fern confirms Hooked Heel into a grounded jab before a shielding rival can act',()=>{
+  for(const delayed of [true,false]){
+    const events=[];let tick=0,land=null,first=false;
+    const w=new DogFight.Battle({mode:'solo',p1:'brisket',p2:'fern',stage:'nightmail',cpuLevel:'rival',fetch:false},(type,e)=>{
+      if(type==='hit' || type==='block'){events.push([type,e.moveId]);first=true;}
+      if(type==='land' && e.f.index===1)land=tick;
+    },DogFight.seededRandom(13));
+    const [r,f]=w.dogs,deck=w.terrain[0],idle=DogFight.idleInput,ai=w.cpu.bind(w);
+    Object.assign(f,{x:520,y:deck.y-74,ground:-1,face:1,jumps:1,vx:0,vy:28});
+    Object.assign(r,{x:575,y:deck.y,ground:0,face:-1});
+    w.cpu=()=>tick===0?{...idle,y:1,attack:true}:!first?idle:delayed?
+      {...idle,quickAttack:true,attack:land!==null && tick===land+13}:ai(1/60);
+    for(;tick<40;tick++)w.step(1/60,{...idle,shield:first},idle);
+    assert.deepEqual(events.slice(0,2),[['hit','fernHookedHeel'],[delayed?'block':'hit',f.kit.ground[0]]]);
+  }
+});
+test('signature aerials respect the rules stored in each fight and after each respawn',()=>{
+  for(const kind of ['fern','otis'])for(const current of [true,false]){
+    const w=new DogFight.Battle({mode:'local',p1:kind,p2:'pip',stage:'nightmail',fighterAerials:current});
+    const f=w.dogs[0],donor=DogFight.kits[f.stats.base];
+    for(const respawn of [false,true]){
+      if(respawn)w.spawn(f,true);
+      for(const side of ['neutral','back','up','down'])assert.equal(f.kit.air[side]!==donor.air[side],current);
+      assert.equal(f.kit.air.forward,DogFight.kits[kind].air.forward);
+    }
+  }
+});
 test('four pads join separate seats, can switch dogs and release seats to keyboard or CPU',()=>{
   const table=new CouchTable(['Birch','Ash','Rowan','Elm']);
   const pads=Array.from({length:4},(_,index)=>({index,axes:[0,0],buttons:Array.from({length:17},()=>({pressed:false}))}));

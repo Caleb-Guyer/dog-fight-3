@@ -54,7 +54,7 @@ async function play(browser,phone){
     assert.deepEqual(errors,[]);
   }finally{await page.close();}
 }
-async function downAirs(browser,device){
+async function downAirs(browser,device,site=root,kinds=['pip','brisket','noodle','clover','fern','otis']){
   const touch=device==='touch',controller=device==='controller';
   const page=await browser.newPage({viewport:touch?{width:390,height:844}:{width:1200,height:740},isMobile:touch,hasTouch:touch,reducedMotion:'reduce'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -75,8 +75,8 @@ async function downAirs(browser,device){
         await page.clock.runFor(32);
       }
     };
-    for(const kind of ['pip','brisket','noodle','clover']){
-      await page.goto(root+'?'+kind+'#moves/'+kind+'/down-air');
+    for(const kind of kinds){
+      await page.goto(site+'?'+kind+'#moves/'+kind+'/down-air');
       await enter('#move-speed');await enter('#move-play');await page.clock.runFor(2600);
       assert.equal(await page.locator('#move-play').textContent(),'Replay');
       const clear=()=>page.evaluate(id=>FighterSchool.cleared(localStorage,id),kind+'-4');
@@ -102,6 +102,9 @@ async function downAirs(browser,device){
         }
       };
       await steer(['down','attack']);await page.clock.runFor(40);await steer([]);
+      if(kind==='fern'){
+        await page.clock.runFor(100);await steer(['attack']);await page.clock.runFor(50);await steer([]);
+      }
       if(kind==='pip')await steer(['right']);
       await page.clock.runFor(1250);
       if(kind==='pip')await steer([]);
@@ -132,6 +135,7 @@ async function downAirs(browser,device){
     assert.deepEqual(errors,[]);
   }finally{await page.close();}
 }
-(async()=>{const b=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
+module.exports={downAirs};
+if(require.main===module)(async()=>{const b=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
   try{await play(b,false);await play(b,true);for(const device of ['keyboard','touch','controller'])await downAirs(b,device);}finally{await b.close();}
 })().catch(e=>{console.error(e);console.log('::error::'+e.stack.replaceAll('\n','%0A'));process.exitCode=1;});

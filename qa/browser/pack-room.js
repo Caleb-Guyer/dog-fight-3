@@ -120,7 +120,7 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     for(const p of [...pages.slice(1),host])await p.locator('#ready').click();
     await Promise.all(pages.map(p=>p.waitForFunction(()=>window.matchSample?.known.teamPartner===2 && matchSample.known.dogs[0].shareArmed)));
     for(const p of pages)assert(await p.evaluate(()=>matchSample.known.layout.id==='garden' && matchSample.world.layout.id==='garden' &&
-      matchSample.known.combatRevision===2 && matchSample.known.fighterTilts));
+      matchSample.known.combatRevision===2 && matchSample.known.fighterTilts && matchSample.known.fighterAerials));
     for(const p of pages)assert.deepEqual(await p.evaluate(()=>openingStocks),[Array(4).fill(5),Array(4).fill(5)]);
     await host.screenshot({path:'pack-garden-teams.png'});
     const teamKeys=await host.evaluate(()=>FightControls.load(null).keyboard[0]);

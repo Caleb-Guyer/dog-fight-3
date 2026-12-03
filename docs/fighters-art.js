@@ -1402,6 +1402,51 @@
   // Directional kits add their own weight shift to a base gesture. Each contact has an optional
   // second beat for a wheel, flick, or tug. Whole-body angles rotate around the airborne fighter’s hips.
   const kitMoves = {
+    fernSplitStep:{
+      wind:{bodyY:-1,torsoTurn:-17,rightY:-9,leftY:-6,ear:-2},
+      hit:{bodyY:1,torsoTurn:9,rightX:14,rightY:-4,leftX:-15,leftY:-3,fistX:-5,ear:-3},
+      follow:{torsoTurn:5,rightX:4,leftX:-6,leftY:-5}
+    },
+    fernAnchorLeg:{
+      wind:{torsoTurn:20,headTurn:-10,leftX:6,leftY:-12,rightY:-7},
+      hit:{bodyX:3,torsoTurn:26,headTurn:-15,leftX:-24,leftY:-12,leftFootTurn:65,rightX:8,rightY:-5,scarf:8},
+      follow:{torsoTurn:12,leftX:-11,leftY:-6,fistX:5}
+    },
+    fernHurdleClear:{
+      wind:{torsoTurn:12,leftY:-8,rightY:-5,fistY:3},
+      hit:{bodyY:-3,torsoTurn:-28,rightX:10,rightY:-30,rightFootTurn:-68,leftX:-7,leftY:-8,rearY:5},
+      follow:{torsoTurn:-12,rightX:6,rightY:-13,leftY:-11}
+    },
+    fernTrailHeel:{
+      wind:{torsoTurn:-12,rightY:-14,leftY:-9},
+      hit:{bodyY:-4,torsoTurn:22,leftX:0,leftY:-34,leftFootTurn:74,rightX:8,rightY:-9,headTurn:-9},
+      follow:{bodyY:-1,torsoTurn:9,leftY:-14,rightY:-6,scarf:4}
+    },
+    fernHookedHeel:{
+      wind:{bodyY:-3,torsoTurn:-15,rightX:15,rightY:-12,leftY:-7},
+      hit:{bodyX:2,torsoTurn:-20,rightX:11,rightY:11,rightFootTurn:78,leftX:-7,leftY:-12,fistX:-8,ear:-4},
+      follow:{torsoTurn:14,rightX:-8,rightY:3,leftY:-6}
+    },
+    otisGateSwing:{
+      wind:{bodyY:1,torsoTurn:-27,fistX:-10,rearX:6,leftY:-5,rightY:-5},
+      hit:{torsoTurn:22,fistX:19,rearX:-17,fistY:-5,rearY:-3,leftX:-6,rightX:7,ear:-4},
+      follow:{bodyY:3,torsoTurn:30,fistX:8,rearX:-10,shoulderY:3}
+    },
+    otisCoalShove:{
+      wind:{torsoTurn:24,headTurn:8,bodyX:3,rearX:3,rightY:-9},
+      hit:{torsoTurn:-32,bodyX:-6,headTurn:-14,rearX:-22,rearY:-6,fistX:2,leftX:9,rightY:-8},
+      follow:{torsoTurn:-14,bodyX:-3,rearX:-11,headTurn:-5}
+    },
+    otisBellClapper:{
+      wind:{bodyY:4,torsoTurn:-12,fistY:8,rearY:7,leftY:-6,rightY:-6},
+      hit:{bodyY:-4,headTurn:-17,fistX:4,fistY:-25,rearX:6,rearY:-24,leftX:-6,rightX:6,ear:-5},
+      follow:{bodyY:-1,headTurn:-10,fistY:-12,rearY:-10}
+    },
+    otisDropWeight:{
+      wind:{bodyY:-6,leftY:-16,rightY:-13,torsoTurn:-9,fistY:-9,rearY:-8},
+      hit:{bodyY:6,headY:3,torsoTurn:5,leftX:-2,leftY:13,rightX:4,rightY:12,fistX:-7,fistY:-5,rearX:-9},
+      follow:{bodyY:4,leftX:-4,leftY:5,rightX:6,rightY:6,fistY:4}
+    },
     pipSpin: {
       roll: [-12, -35, 34, 114, 231, 305, 341, 360],
       wind: { bodyY: 2, headY: 1, leftX: 4, leftY: -6, rightX: -2, rightY: -7, fistX: -4, rearX: -6 },
@@ -3505,6 +3550,14 @@
 
   // The planted foot, weight and striking limb carry the airborne silhouette into touchdown.
   const aerialLandings = {
+    fernSplitStepLand:{bodyY:3,leftX:-7,rightX:7,torsoTurn:5},
+    fernAnchorLegLand:{bodyX:-4,bodyY:4,leftX:-13,torsoTurn:17,rightX:4},
+    fernHurdleClearLand:{bodyY:5,leftX:3,rightX:-4,headTurn:-15,rearY:-7},
+    fernHookedHeelLand:{bodyY:4,torsoTurn:-14,rightX:10,leftX:-7,headY:2},
+    otisGateSwingLand:{bodyY:6,torsoTurn:18,fistX:9,rearX:-10},
+    otisCoalShoveLand:{bodyX:-5,bodyY:7,torsoTurn:-23,rearX:-12},
+    otisBellClapperLand:{bodyY:6,headTurn:-13,fistY:-10,rearY:-8,rightX:5},
+    otisDropWeightLand:{bodyY:9,kneeOut:10,shoulderY:4,headY:3,fistY:5},
     pipSpinLand:{bodyY:4,torsoTurn:-14,fistX:-4,rearX:7,kneeOut:3},
     pipDiveKickLand:{bodyX:2,bodyY:3,torsoTurn:-10,rightX:9,leftX:-4,fistY:-4},
     pipBackKickLand:{bodyX:-2,bodyY:4,torsoTurn:12,leftX:-9,rightX:2,ear:-3},
@@ -6009,14 +6062,14 @@
   }));
   const skins={
     fern:{id:'fern',base:'pip',tables:palettes({L:'#b79076',l:'#9a7163',H:'#d4b292',C:'#684d49',c:'#805e52',W:'#f3dcba',w:'#d6bb9e'},'pip'),
-      poses:{fernSlipstream:'pipDiveKick',fernneutral:'pipDewclaw',fernside:'pipPounce',fernup:'pipHopper',ferndown:'pipGrassSkid',fernLance:'pipStampKick'},
+      poses:{fernSlipstream:'pipDiveKick',fernSlipstreamLand:'pipDiveKickLand',fernneutral:'pipDewclaw',fernside:'pipPounce',fernup:'pipHopper',ferndown:'pipGrassSkid',fernLance:'pipStampKick'},
       parts:{headAt:[-9,-34],bodyAt:[-11,-22],
         head:tile(`......###### ....##llLHHH## ...#clLLHHHHWW## ..#cclLLLLHWWWWW# .#cclLLLLLWWWWWWW# .#cclllLLlLWWWWWWW# .#clllLLllLWWWWWWWW# ..#cllllLLWWWWWWWWWW## ..#llllLLWWWWWWWWWWWWw### ...#lLLLWWWWWWWWWWWWwwWWW## ....#llWWWWWWWWWWWWWwwWWWWW# .....#lWWWWWWWWWWWWwwwwwww# ......#wwWWWWWWWWwww###### .......##wwWWWwww### .........########`),
         ears:[[10,-2,tile('..### .#lLH# .#lLL# #ccll# #cCll# #ccl# .###')],[1,0,tile('..####### .#lLHLllC## #clLLlCC##. #ccClC##... .#Ccc#..... ..#Cl#..... ...#C#..... ....#......')]],
         face:[[23,8,tile('.### #nn## .###')],[11,10,tile('..c.c.........# .c........####. ....######.....')]],
         tailAt:[-25,-23],tail:tile('## #w# .#w# ..#w# ...#wl# ....#wl## .....#cll## .......#clll### .........#cllll## ...........#####')}},
     otis:{id:'otis',base:'brisket',tables:palettes({B:'#88939a',b:'#697781',I:'#d8d7c9',i:'#a6afb0',W:'#f4e5c8',w:'#d4c9b5'},'brisket'),
-      poses:{otisBroadside:'brisketRam',otisneutral:'brisketClinch',otisside:'brisketCharge',otisup:'brisketCannon',otisdown:'brisketQuake',otisRake:'brisketCharge'},
+      poses:{otisBroadside:'brisketRam',otisBroadsideLand:'brisketRamLand',otisneutral:'brisketClinch',otisside:'brisketCharge',otisup:'brisketCannon',otisdown:'brisketQuake',otisRake:'brisketCharge'},
       parts:{ears:[[16,-2,tile('..###### .#bBiiIB## #bBiiIiiiB# .#BiiWWiiB# ..#biWiBB# ...#iBB# ....###')],[-4,0,tile('.....##### ...##iiIIB## ..#iiIWWWiIB# .#iBIWWiiIiB# #bBiWiiWiIB# #biIWiIBiB# .#biIIBbB# ..#biBBb# ...#bBb# ....#B# .....#')]],
         face:[[1,-3,tile('.....#####...#### .....#iIWW#####iI## ..###iIWWWWIIiIWWW## .#biIIWWWIIWWWWIIWWW# #biIWWIIWWWWIIiWWWiii# .#iIWiiWWiiWiIWiIWii# ..#iiWiWiIiWiiIWiWi# ...#iiBWiIBWiIB#iW# ....#B#iB#iiBB#.#i# .....#.#..#iB#...# ...........##')],[20,10,tile('..#### .#nnnn## #knnn### .##k### ...###')],[5,14,tile('.wWiiWWWwwwwWIw# wWWWiiWwwwwwWWWw# .wwWWWWWWWWWWww# ..#wwWWWWWWwwW# ...#wWwwWwww#W# ....#w##wWw#.## .....#..#w#...# .........#')]],
         tailAt:[-23,-20],tail:tile('...#### ..#iIIW# .#iWWIWi# #biWIWiB# #bIiiIIB# .#BiIIB## ..##BIB# ....###')}}

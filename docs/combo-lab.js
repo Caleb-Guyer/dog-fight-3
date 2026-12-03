@@ -338,6 +338,7 @@
     if(c.signatureDashes)data.unshift(13);
     if(c.fighterTilts)data.unshift(14);
     if(c.combatRevision===2)data.unshift(15);
+    if(c.fighterAerials)data.unshift(16);
     const bytes=new TextEncoder().encode(JSON.stringify(data));
     return btoa(Array.from(bytes,b=>String.fromCharCode(b)).join('')).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
   }
@@ -346,6 +347,8 @@
       if(typeof code!=='string' || code.length>96000 || !/^[A-Za-z0-9_-]+$/.test(code))return null;
       const text=atob(code.replaceAll('-','+').replaceAll('_','/'));
       const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(text,c=>c.charCodeAt(0))));
+      const fighterAerials=Array.isArray(data) && data[0]===16;
+      if(fighterAerials)data.shift();
       const modernCombat=Array.isArray(data) && data[0]===15;
       if(modernCombat)data.shift();
       const fighterTilts=Array.isArray(data) && data[0]===14;
@@ -378,6 +381,7 @@
       if(tugKnot)config.tugKnot=true;
       if(signatureDashes)config.signatureDashes=true;
       if(fighterTilts)config.fighterTilts=true;
+      if(fighterAerials)config.fighterAerials=true;
       if(modernCombat)config.combatRevision=2;
       if(heldAerials)config.heldAerials=true;
       if(dropAerials)config.dropAerials=true;
@@ -394,7 +398,7 @@
     const d=world.comboPractice, dogs=d?.originalDogs || world.dogs;
     const [p1,p2]=dogs.map(f=>f.kind);
     return {name:fighters[p1].name+' vs '+fighters[p2].name,config:{p1,p2,stage:world.stage,
-      coats:[...world.coats],...(world.combatRevision===2?{combatRevision:2}:{}),...(world.fighterTilts && [p1,p2].some(kind=>kind==='fern'||kind==='otis')?{fighterTilts:true}:{}),...(world.signatureDashes && [p1,p2].some(kind=>kind==='fern'||kind==='otis')?{signatureDashes:true}:{}),...(world.tugKnot && [p1,p2].includes('noodle')?{tugKnot:true}:{}),...(world.ropeTips && [p1,p2].includes('noodle')?{ropeTips:true}:{}),...(world.dropAerials?{dropAerials:true}:{}),...(world.heldAerials?{heldAerials:true}:{}),...(world.dashSmash?{dashSmash:true}:{}),...(world.impactTech?{impactTech:true}:{}),...(world.risingCatch?{risingCatch:true}:{}),...(world.wallSpring?{wallSpring:true}:{}),shieldPogo:!!world.shieldPogo,...(world.groundSpace?{groundSpace:true}:{}),...([p1,p2].includes('clover')?{aimedDrive:!!world.aimedDrive}:{})},damage:world.trainingDamage,time:world.comboMarkTime??world.time,
+      coats:[...world.coats],...(world.combatRevision===2?{combatRevision:2}:{}),...(world.fighterAerials && [p1,p2].some(kind=>kind==='fern'||kind==='otis')?{fighterAerials:true}:{}),...(world.fighterTilts && [p1,p2].some(kind=>kind==='fern'||kind==='otis')?{fighterTilts:true}:{}),...(world.signatureDashes && [p1,p2].some(kind=>kind==='fern'||kind==='otis')?{signatureDashes:true}:{}),...(world.tugKnot && [p1,p2].includes('noodle')?{tugKnot:true}:{}),...(world.ropeTips && [p1,p2].includes('noodle')?{ropeTips:true}:{}),...(world.dropAerials?{dropAerials:true}:{}),...(world.heldAerials?{heldAerials:true}:{}),...(world.dashSmash?{dashSmash:true}:{}),...(world.impactTech?{impactTech:true}:{}),...(world.risingCatch?{risingCatch:true}:{}),...(world.wallSpring?{wallSpring:true}:{}),shieldPogo:!!world.shieldPogo,...(world.groundSpace?{groundSpace:true}:{}),...([p1,p2].includes('clover')?{aimedDrive:!!world.aimedDrive}:{})},damage:world.trainingDamage,time:world.comboMarkTime??world.time,
       slow:d?.slow??true,takes:world.comboTakes || [null,null]};
   }
   function restore(world,card){

@@ -530,7 +530,8 @@ test('Guard the crossing registers an airborne hit, a missed landing, and a fres
   for(const dog of Object.keys(roster))for(const roof of [0,1])for(const defend of [false,true]){
     const w=new PackBattle([{dog},{dog:'pip'}],'foundry',581,1),drill=new DogPack.FoundryCrossing(w,roof);
     let result='';
-    for(let n=0;n<200 && !result;n++)result=drill.step(w,defend?{...empty,jump:n>=26&&n<40,attack:n===35}:empty);
+    const intercept={fern:40,otis:42}[dog] ?? 35;
+    for(let n=0;n<200 && !result;n++)result=drill.step(w,defend?{...empty,jump:n>=26&&n<40,attack:n===intercept}:empty);
     assert.equal(result,defend?'clear':'landed',[dog,roof,drill.frames]);assert(drill.airborne);
     if(defend)assert(w.dogs[1].damage>0);
   }
@@ -1928,6 +1929,25 @@ test('late releases, Fern’s and Otis’s tilts and a charged smash converge on
   assert(observed.has('fernHook') && observed.has('otisCinderSweep'));
   for(const c of clients){c.confirm();assert.equal(c.confirmed,145);
     assert.deepEqual(c.known.dogs,base.dogs);assert.deepEqual(c.world.dogs,base.dogs);}
+});
+test('all four rollback seats agree on the eight signature aerials with delayed directional attacks',()=>{
+  const cast=['fern','otis','fern','otis'].map(dog=>({dog})),base=new PackBattle(cast,'viaduct',13),mail=[],seen=new Set();
+  const clients=cast.map((_,mine)=>new PackRollback(cast,'viaduct',13,mine,(n,value)=>{
+    for(let i=0;i<4;i++)if(i!==mine)mail.push({i,mine,n,value,at:n+1+(mine+i)%4});
+  }));
+  for(let n=0;n<400;n++){
+    for(const m of mail.filter(m=>m.at===n))assert(clients[m.i].receive(m.mine,m.n,m.value));
+    const at=n%100,direction=Math.floor(n/100),row=base.dogs.map(f=>({...empty,jump:at<11,attack:at===12,
+      x:at===12 && direction===1?-f.face:0,y:at===12?(direction===2?-1:direction===3?1:0):0}));
+    base.frame(row.map(v=>DogOnline.unpack(DogOnline.pack(v,true))));
+    if(at===12)for(const f of base.dogs)if(f.attack?.airSide)seen.add(f.attack.moveId);
+    clients.forEach((c,i)=>assert(c.tick(row[i])));
+  }
+  for(const m of mail.filter(m=>m.at>=400))assert(clients[m.i].receive(m.mine,m.n,m.value));
+  const expected=['fern','otis'].flatMap(k=>['neutral','back','up','down'].map(side=>DogFight.kits[k].air[side]));
+  assert.deepEqual([...seen].sort(),expected.sort());
+  for(const client of clients){client.confirm();assert.equal(client.confirmed,400);
+    assert.deepEqual(client.known.dogs,base.dogs);assert.deepEqual(client.world.dogs,base.dogs);}
 });
 test('all eighteen tilt studies land the selected attack, including the high heel and the second bell swing',()=>{
   require('../docs/fighter-lessons.js');

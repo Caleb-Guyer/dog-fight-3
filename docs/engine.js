@@ -2764,6 +2764,7 @@
       if(config.tugKnot!==false)this.tugKnot=true;
       if(config.signatureDashes!==false)this.signatureDashes=true;
       if(config.fighterTilts!==false)this.fighterTilts=true;
+      if(config.fighterAerials!==false)this.fighterAerials=true;
       if(config.combatRevision!==1)this.combatRevision=2;
       if(config.liftChords!==false)this.liftChords=true;
       if(config.dashSmash!==false)this.dashSmash=true;
@@ -3367,9 +3368,10 @@
     get trainingPlayerSlot() { return this.comboPractice?.defending ? 1 : 0; }
     kitForRules(kind) {
       const kit=kits[kind],base=kits[fighters[kind].base];
-      if(!base || this.signatureDashes && this.fighterTilts)return kit;
+      if(!base || this.signatureDashes && this.fighterTilts && this.fighterAerials)return kit;
       return {...kit,
         dashAttack:this.signatureDashes?kit.dashAttack:base.dashAttack,
+        air:this.fighterAerials?kit.air:{...base.air,forward:kit.air.forward},
         tilts:this.fighterTilts?kit.tilts:{...base.tilts,forward:kit.tilts.forward}};
     }
     get hasSecondPlayer() {
@@ -3381,7 +3383,7 @@
       // Copy one graph so both ends of a grab and fighter keys in hit ledgers stay linked.
       Object.assign(this, structuredClone(state));
       for(const rule of ['itemDrops','shieldPogo','aimedDrive','groundSpace','wallSpring','risingCatch',
-        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot','signatureDashes','fighterTilts','combatRevision']){
+        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot','signatureDashes','fighterTilts','combatRevision','fighterAerials']){
         if(!(rule in state))delete this[rule];
       }
       this.random.state = random.state;
@@ -10028,7 +10030,9 @@
           this.emit('blastThreat', { f: target, zone: line.zone, finalHit, point: { x: target.x, y: target.y - target.stats.height * 0.52 } });
         }
       }
-      if (timing === 'late' && this.cpuControlled(owner)) owner.landingFollowUntil = this.time + 0.55;
+      const fernLink=moveId==='fernHookedHeel' || moveId==='fernSplitStep';
+      if ((timing==='late' || fernLink) && (this.cpuControlled(owner) || fernLink && this.seats?.[owner.index]?.source==='cpu'))
+        owner.landingFollowUntil=this.time+.55;
       const spacing = this.spacingPractice;
       if (spacing?.pattern === 'fastfall' && spacing.phase === 'active' && target.index === 0 && moveId === 'pipSpin')
         this.finishSpacingPractice('clipped');
@@ -12500,7 +12504,7 @@
       if (f.landingFollowUntil > this.time && !unsafe && !f.stun && !f.grip && !f.floorAction && foe.stun > 0) {
         if (f.command?.type === 'attack' || f.charge >= 0) return idleInput;
         const towardRival = Math.sign(dx), floor = under || closest;
-        if (f.ground < 0 && f.attack?.airSide === 'forward') {
+        if (f.ground < 0 && (f.attack?.airSide === 'forward' || f.attack?.moveId==='fernHookedHeel' || f.attack?.moveId==='fernSplitStep')) {
           const ahead = f.x + towardRival * 30;
           return { ...idleInput, x: ahead >= floor.x1 && ahead <= floor.x2 ? towardRival : 0 };
         }

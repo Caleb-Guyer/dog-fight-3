@@ -15,6 +15,7 @@ async function main() {
   try {
     await play(browser,kind,site);
     if (kind !== 'pip') return;
+    await require('./special-studies.js').downAirs(browser,'keyboard',site,['fern','otis']);
     await require('./first-keys.js').firstKeys(browser,site);
     await require('./attack-reach.js').attackReach(browser,site,'keyboard');
     await require('./recovery-inset.js').recoveryInset(browser,site);
