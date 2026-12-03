@@ -68,6 +68,8 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 .stage-grid.draws button{flex:1;min-width:0}
 .voter-pins{display:inline-flex;gap:3px;margin-left:5px}.voter-pins i{background:var(--pin);color:#272536;font:bold .7rem/1 monospace;padding:2px 3px;font-style:normal}
 .stage-grid.draws button{width:100%;grid-template-columns:auto 1fr;align-items:center;padding:7px 10px}
+.stage-grid.draws .shuffle-mark{grid-row:1/3}
+.draw-scope,.stage-grid.draws small{grid-column:2}.draw-scope{font:.75rem/1.2 ui-monospace,monospace;color:#e2d9c6}
 .shuffle-mark{font:24px/1 Cabinet,monospace;color:#f6c765}
 @media(max-width:520px){.stage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#stage-ballot{max-height:92dvh}}
 
@@ -181,7 +183,7 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 }
 
 @media(min-width:681px){
-  #stage-cards .stage-grid:has(>[data-vote=wharf]){grid-template-columns:repeat(4,minmax(0,1fr))}
+  #stage-cards .stage-grid:has(>[data-vote=wharf]):not(:has(>[data-vote=garden])){grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 
 #story-list select{max-width:100%;font:1.3rem Cabinet,monospace}

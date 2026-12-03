@@ -32,6 +32,18 @@
   for(const [kind,id] of [['fern','fernHurdle'],['otis','otisHeelBrake']]){
     timeMove(moves[id]);kits[kind].dashAttack=id;
   }
+  moves.fernScissor=strike('Scissor Kick',[5,4,11],[13,-87,23,33],6,176,2.95,83,{
+    sweetSpot:{label:'Heel tip',box:[14,-116,13,12],bonus:2,launch:1.12,angle:88}
+  });
+  moves.fernHook=strike('Heel Hook',[4,3,12],[48,-11,36,11],4,104,1.6,24,{pull:true,stun:.25});
+  moves.otisBellSwing=strike('Bell Swing',[7,4,21],[-32,-75,30,32],5,132,2.2,78,{
+    rear:true,secondPose:'otisBellSwingFront',
+    second:{start:13/60,active:5/60,box:[37,-82,36,34],dmg:9,base:205,growth:3.9,angle:67}
+  });
+  moves.otisCinderSweep=strike('Cinder Sweep',[9,5,16],[49,-11,48,14],9,186,3.65,11,{lowLaunch:true});
+  for(const [kind,up,down] of [['fern','fernScissor','fernHook'],['otis','otisBellSwing','otisCinderSweep']]){
+    timeMove(moves[up]);timeMove(moves[down]);Object.assign(kits[kind].tilts,{up,down});
+  }
   function signature(skin,side,...args){
     const id=skin+side;
     specials[id]=strike(...args);

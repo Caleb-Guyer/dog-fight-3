@@ -112,7 +112,7 @@
       button.textContent='Camera · '+(wide?'Wide':'Follow');
       button.setAttribute('aria-pressed',String(wide));
       button.disabled=motion.matches;
-      button.title=motion.matches?'Wide camera for reduced motion':'Keep the whole stage in view';
+      button.title=motion.matches?'Wide camera for reduced motion':wide?'Follow the fighters':'Keep the whole stage in view';
     }
     redrawPause=true;
   }
@@ -184,11 +184,11 @@
   const ballotDialog=$('stage-ballot');
   const stageFeatures={
     viaduct:'Long span · lantern baskets',foundry:'Furnace gap · lower catch platform',signal:'Signal tower · counterweight lifts',
-    wharf:'Open channel · two passing boats',picnic:'Twin platforms',laundry:'Rooftops · moving basket',bandstand:'Three stacked perches',
+    garden:'Three terraces · climb the benches',wharf:'Open channel · two passing boats',picnic:'Twin platforms',laundry:'Rooftops · moving basket',bandstand:'Three stacked perches',
     nightmail:'Single flat roof',canal:'Traveling ferry'
   };
   const stageName=id=>id==='random'?'Random stage':id===duelDraw?'Random duel stage':stageCatalog[id]?.name;
-  function stageCard(id){
+  function stageCard(id,pool){
     const b=document.createElement('button'),name=document.createElement('strong'),count=document.createElement('small');
     b.type='button';b.dataset.vote=id;
     if(id==='random' || id===duelDraw){
@@ -201,7 +201,12 @@
       name.textContent=stageCatalog[id].name;b.title=stageCatalog[id].description;
     }
     b.append(name);
-    if(stageFeatures[id]){
+    if(id==='random' || id===duelDraw){
+      const scope=document.createElement('span');scope.className='draw-scope';
+      const all=id==='random',choices=all?pool:pool.filter(key=>!stages[key]);
+      scope.textContent=choices.length+(all && choices.every(key=>stages[key])?' large arenas':all?' arenas':' duel maps');
+      b.append(scope);
+    }else if(stageFeatures[id]){
       const feature=document.createElement('span');feature.className='stage-feature';
       feature.textContent=stageFeatures[id];b.append(feature);
     }
@@ -237,7 +242,7 @@
       for(const [label,ids] of [['',draws],['Duel stages',pool.filter(id=>!stages[id])],['Large stages',pool.filter(id=>stages[id])]]){
         if(!ids.length)continue;
         if(label && !grouped && grid.dataset.largeOnly!=='true'){const header=document.createElement('h3');header.textContent=label;grid.append(header);}
-        const row=document.createElement('div');row.className=label?'stage-grid':'stage-grid draws';row.append(...ids.map(stageCard));
+        const row=document.createElement('div');row.className=label?'stage-grid':'stage-grid draws';row.append(...ids.map(id=>stageCard(id,pool)));
         if(label && grouped){
           row.dataset.family=stages[ids[0]]?'large':'duel';
           row.setAttribute('role','group');row.setAttribute('aria-label',label);
@@ -638,7 +643,7 @@
     $('next-stage').hidden=true;$('rematch-state').hidden=true;$('rematch').disabled=false;$('rematch').removeAttribute('aria-pressed');$('rematch').removeAttribute('aria-busy');
     seats=list.map(s=>({...s}));mine=slot;roundStage=stage;
     localSeats=couch?seats.reduce((mask,s,i)=>s.source==='cpu'?mask:mask|(1<<i),0):1<<mine;
-    net=network?new PackRollback(seats,stage,seed,mine,(n,v)=>room.frame(n,v),openingFrames,room.crowdHits,room.teamPartner,room.canClock?room.minutes:0):null;
+    net=network?new PackRollback(seats,stage,seed,mine,(n,v)=>room.frame(n,v),openingFrames,room.crowdHits,room.teamPartner,room.canClock?room.minutes:0,room.fighterTilts,room.combatRevision):null;
     world=net?net.world:new PackBattle(seats,stage,seed,couch?Number($('couch-stocks').value):practice||bell?1:3,couch?table.teamPartner:storyPartner,couch?Number($('couch-clock').value):bell?3:0);intro=network?0:openingFrames;ended=false;debt=0;last=performance.now();
     const numbers=seats.map((s,i)=>(s.slot??i)+1);
     const labels=seats.map((s,i)=>{

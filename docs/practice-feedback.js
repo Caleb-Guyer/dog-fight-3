@@ -1707,13 +1707,13 @@
       'Your jumps are spent. Tap Attack to fall, then press Jump at the mint marks over the rival’s head. Hold Jump and steer ' + run + ' to the ledge.' :
       'Tap Attack to start. The rival will jump off your head. Tap Shield before you hit the floor to tech, or add a direction for a tech roll.') :
       pattern === 'cancel' ? 'Press Down + Attack. Try holding Shield only after touchdown. On the retry, start holding it as the chalk turns mint.' :
-      isReversalPractice(practice) ? reversalTip(world, practice) : pattern === 'landing' ? 'Hold Hop ('+keyFor(0,'hop')+', '+padFor(0,'hop')+', or Hop on touch) and move ' + run + '. Attack at the gold fork for a late hit or the green stripe for a clean hit. Center and jab on landing. Retry with Jump to compare heights.' : 'Running ' + run + '. ' + (approach
+      isReversalPractice(practice) ? reversalTip(world, practice) : pattern === 'landing' ? 'Tap Jump ('+keyFor(0,'jump')+' or '+padFor(0,'jump')+') for a short hop. Hold it for a full jump. Move '+run+' and attack at the green stripe for a clean hit or the gold fork for a late hit.' : 'Running ' + run + '. ' + (approach
       ? 'Press ' + back + ' and Jump together to turn. Steer ' + run + ' and tap Attack during takeoff.'
       : 'Keep drifting ' + run + '. Tap Jump and aim your back air ' + back + ' with ' + key + ', the right stick, or a flick from Smash.');
     if (pattern === 'landing' && (practice.flickJump ?? settings.flickJump1)) message = flickJumpTip;
     if (pattern === 'airPower') {
-      $('spacing-status').textContent = 'Hold Hop or Jump';
-      message = 'Hold Hop for a short hop or hold Jump for a full jump. Keep the stick centered. Tap Attack as your paws come down to the chalk beside the rival’s ears.';
+      $('spacing-status').textContent = 'Tap or hold Jump';
+      message = 'Tap Jump for a short hop or hold it for a full jump. Keep the stick centered. Tap Attack as your paws come down to the chalk beside the rival’s ears.';
     }
     if (pattern === 'fastfall') {
       $('spacing-status').textContent = moves[player.kit.air.neutral].label + ' · tap Attack';

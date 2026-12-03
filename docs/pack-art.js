@@ -26,6 +26,40 @@
         r('#a98b61',x+5,181,3,7);r('#647479',x+15,193+(i%3)*4,17,1);
         r('#242b3b',x+6,126,2,11);r('#ffd386',x+5,123,4,4);
       }
+    }else if(stage.id==='garden'){
+      r('#c2ced1',0,0,480,230);r('#e5d8be',0,52,480,67);r('#f4dcaf',0,101,480,35);
+      for(const [x,y,n] of [[22,31,39],[147,45,32],[337,23,49],[403,61,29]]){
+        r('#f5e5cc',x,y,n,3);r('#f5e5cc',x+7,y-3,n-17,3);r('#f0dfc8',x-7,y+3,n+28,2);
+      }
+      for(let layer=0;layer<2;layer++)for(let x=0;x<480;x+=4){
+        const y=111+layer*27+Math.round(9*Math.sin(x/53+layer)+6*Math.sin(x/22));
+        r(layer?'#92a595':'#abb5ac',x,y,4,187-y);
+      }
+      // Cast-iron glasshouse behind the herb beds, with a taller central lantern.
+      for(const [x,y,n,bays] of [[102,116,15,5],[176,105,21,3],[239,116,15,5]]){
+        for(let i=0;i<bays;i++){
+          const left=x+i*n;
+          for(let j=0;j<n;j+=2){
+            const roof=y+Math.round(Math.abs(j-n/2)*.8);
+            r('#627e7a',left+j,roof,2,143-roof);
+            r('#c5d2b8',left+j,roof+2,2,7);
+            r('#94b4a6',left+j,roof+10,2,132-roof);
+          }
+          r('#697f79',left, y+8,2,32);r('#778f84',left,y+16,n,2);
+        }
+        r('#708479',x-2,140,n*bays+3,4);
+      }
+      for(let i=0;i<23;i++){
+        const x=(i*63+17)%480,y=149+(i*17)%33;
+        r('#758d7e',x,y,3,18);r('#85978a',x-3,y+3,9,7);r('#ad9aa0',x-2,y,6,4);
+      }
+      r('#7f987c',0,174,480,56);
+      for(let i=0;i<12;i++){
+        const x=i*44-10,y=170+(i%3)*4;
+        r('#9dae86',x,y,47,16);r('#a9b78c',x+6,y-3,32,3);
+        for(let k=0;k<7;k++)r(k%2?'#ded6a4':'#bfaaa1',x+3+k*6,y+2+(k*5+i)%8,2,2);
+      }
+      for(let k=0;k<4;k++){r('#a8ad87',0,198+9*k,480,2);r('#8a9d7c',0,201+9*k,480,2);}
     }else if(stage.id==='wharf'){
       r('#c6d5bd',0,0,480,230);r('#e2dbb5',0,44,480,30);r('#f1d9ad',0,74,480,34);
       for(const [x,y] of [[52,23],[173,37],[316,17],[422,43]]){
@@ -143,6 +177,39 @@
       for(const dx of [16,w-30]){r('#354246',dx,15,14,13);r('#789087',dx+4,18,6,6);}
     }
   }
+  function gardenDeck(ctx,p,index){
+    const w=p.x2-p.x1;
+    const r=(color,x,y,width,height)=>{ctx.fillStyle=color;ctx.fillRect(p.x1+x,p.y+y,width,height);};
+    if(p.thin){
+      r('#4a5048',0,0,w,13);r('#dba773',0,1,w,4);r('#89664f',4,7,w-8,4);
+      for(const x of [11,w-15]){
+        r('#554f49',x,13,5,28);
+        for(let j=0;j<4;j++)r('#947658',x+(x===11?j:-j)*4,22-j*3,6,4);
+      }
+      return;
+    }
+    r('#514852',0,0,w,110);r('#927879',5,17,w-10,84);
+    for(let row=0;row<5;row++){
+      for(let x=5-row%2*24;x<w-5;x+=49){
+        const start=Math.max(5,x),end=Math.min(w-5,x+46);
+        if(end<=start)continue;
+        r((row*7+x+index)%3?'#a48a82':'#b09784',start,19+row*16,end-start,13);
+        r('#baa18a',start+1,19+row*16,Math.max(1,end-start-2),2);
+      }
+    }
+    r('#605a54',0,100,w,13);
+    for(let x=9;x<w-14;x+=59){
+      const n=12+(x+index*13)%21;
+      r('#566b54',x,12,6,n);r('#74835f',x+4,20,7,5);r('#778b64',x-4,22,6,5);
+    }
+    r('#495b4b',0,2,w,12);r('#8fa063',1,1,w-2,7);r('#f5dba1',0,0,w,3);
+    // Flower spikes grow at the back of each terrace. The front rim is the landing line.
+    for(let x=13;x<w-13;x+=49){
+      const high=8+(x*5+index*7)%15;
+      r('#617a57',x,-high,2,high);r('#7a8b61',x-3,-6,4,3);
+      r('#866984',x-2,-high,5,6);r('#c493ae',x,-high-3,3,6);
+    }
+  }
   function stageTicket(canvas,stage,time){
     if(time===undefined && canvas.dataset.stage===stage.name)return;
     canvas.dataset.stage=stage.name;
@@ -156,6 +223,10 @@
     }
     cover(ctx,backdrop(stage),w,h);
     const z=w/stage.length;
+    if(stage.id==='garden'){
+      ctx.save();ctx.translate(0,h*.73-449*z);ctx.scale(z,z);
+      stage.terrain.forEach((p,i)=>gardenDeck(ctx,p,i));ctx.restore();return;
+    }
     if(stage.id==='wharf'){
       const terrain=window.DogPack.wharfTerrain(time??1.1);
       ctx.save();ctx.translate(0,h*.72-480*z);ctx.scale(z,z);
@@ -200,6 +271,25 @@
   }
   const cameras=new WeakMap();
   const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
+  // With one human on this screen, two sustained exchanges can be framed independently.
+  function pairShot(world,action,localSeats,c,now){
+    if(action.length!==4 || !localSeats || (localSeats & (localSeats-1)) || world.suddenDeath || !c)return null;
+    const local=action.find(f=>localSeats===(1<<f.index));
+    if(!local)return null;
+    const sorted=action.slice().sort((a,b)=>a.x-b.x);
+    const [a,b,d,e]=sorted,relaxed=c.pairWeight>.05;
+    const close=(f,r)=>Math.abs(f.x-r.x)<(relaxed?300:215) && Math.abs(f.y-r.y)<(relaxed?215:155) &&
+      (!world.teamPartner || world.team(f)!==world.team(r));
+    const split=d.x-b.x>(relaxed?370:520) && close(a,b) && close(d,e);
+    const included=(local===a || local===b)?(1<<a.index)|(1<<b.index):(1<<d.index)|(1<<e.index);
+    if(!split || c.candidatePair!==included){c.candidatePair=split?included:0;c.pairSince=now;}
+    const lock=split && now-c.pairSince>=420;
+    if(lock)c.focusPair=included;
+    const dt=clamp((now-c.now)/1000,0,.1);
+    const weight=(c.pairWeight||0)+((lock?1:0)-(c.pairWeight||0))*(1-Math.exp(-dt*(lock?3.8:6)));
+    c.pairWeight=weight<.001?0:weight;
+    return c.pairWeight?{local,mask:c.focusPair,weight:c.pairWeight}:null;
+  }
   function cameraFrame(world,w,h,now,localSeats=0,bottomInset=0,fixed=false,topInset=0,opening=false,cameraKey=world){
     const above=Math.min(h*.30,Math.max(Math.min(52,h*.13),topInset)),below=Math.min(h*.38,Math.max(Math.min(85,h*.17),bottomInset)),usableH=h-above-below;
     if(fixed || opening){
@@ -231,8 +321,12 @@
     }
     const tracked=action.length?action:ready.length?ready:live;
     const floor=world.terrain.filter(p=>!p.thin),left=Math.min(...floor.map(p=>p.x1)),right=Math.max(...floor.map(p=>p.x2));
-    const xs=tracked.map(f=>clamp(f.x,bounds.left,bounds.right));
-    const feet=tracked.map(f=>clamp(f.y,bounds.top,bounds.bottom));
+    const pair=pairShot(world,action,localSeats,c,now);
+    if(!pair && c && action.length!==4){c.pairWeight=0;c.candidatePair=0;}
+    // Ease the remote pair out of the framing bounds. Their position in the stage and radar stays exact.
+    const compose=(f,value,axis)=>pair && !(pair.mask & (1<<f.index))?value+(pair.local[axis]-value)*pair.weight:value;
+    const xs=tracked.map(f=>compose(f,clamp(f.x,bounds.left,bounds.right),'x'));
+    const feet=tracked.map(f=>compose(f,clamp(f.y,bounds.top,bounds.bottom),'y'));
     const heads=tracked.map((f,i)=>feet[i]-f.stats.height-33);
     // Compose around the landing. A short hop stays within the shot already reserved above the deck.
     let lead=0;
@@ -253,8 +347,9 @@
           world.terrain.find((p,i)=>p.thin && !(f.drop>0 && f.dropPlatform===i) &&
             f.x>=p.x1 && f.x<=p.x2 && p.y>=f.y && p.y-f.y<145) || (aboveLast && lastPlatform);
         if(support)nearest=support;
-        xs.push(clamp(f.x,nearest.x1+35,nearest.x2-35));
-        feet.push(nearest.y+20);heads.push(nearest.y-220);
+        xs.push(compose(f,clamp(f.x,nearest.x1+35,nearest.x2-35),'x'));
+        const landing=compose(f,nearest.y,'y');
+        feet.push(landing+20);heads.push(landing-220);
         lead+=clamp(f.vx*.16,-75,75)/action.length;
       }
     }
@@ -553,6 +648,7 @@
       for(let x=bridge.x1;x<bridge.x2;x+=29)ctx.fillRect(x,bridge.y-24,3,24);
     }
     if(stage)for(const [i,p] of world.terrain.entries()){
+      if(stage.id==='garden'){gardenDeck(ctx,p,i);continue;}
       if(stage.id==='wharf'){wharfDeck(ctx,p,i,time);continue;}
       const width=p.x2-p.x1,depth=p.thin?14:48;
       ctx.fillStyle=ink;ctx.fillRect(p.x1-3,p.y,width+6,depth+5);ctx.fillStyle=stage.steel;ctx.fillRect(p.x1,p.y+4,width,depth-5);

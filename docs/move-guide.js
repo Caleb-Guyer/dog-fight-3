@@ -7,6 +7,10 @@
     fernside:'Drive forward low to catch a missed swing.',
     fernup:'Burst diagonally up. Face the ledge to carry your momentum back onto the stage.',
     ferndown:'Sweep low in front of you. In the air, dive toward the floor.',
+    fernScissor:'Kick a narrow column overhead. Catch a high jumper with the heel for a stronger vertical launch.',
+    fernHook:'Catch an ankle at full stretch and pull the rival back toward jab range.',
+    otisBellSwing:'Swing up behind you, then over the front shoulder. The second hit covers a different landing.',
+    otisCinderSweep:'Sweep low from a planted stance. The shallow launch sends a rival outward toward the ledge.',
     fernLance:'Step into a fast, narrow thrust. Catch a landing from just outside jab range.',
     otisneutral:'Ring the gong to catch opponents on either side.',
     otisside:'Throw your weight into a rolling shoulder charge.',
@@ -172,9 +176,9 @@
       (move.landingWindow ? ' Landing on frames ' + move.landingWindow[0] + '–' + (move.landingWindow[1] - 1) +
         ' takes ' + move.land + ' frames to recover. A timed Shield press cuts it to ' + Math.ceil(move.land / 2) +
         '. Elsewhere in the move it takes 2.' : '') +
-      '</span>'+((category==='specials' || category==='air' && direction==='down')?
+      '</span>'+((category==='specials' || category==='tilts' || category==='air' && direction==='down')?
         '<button type="button" class="utility" '+(category==='specials'?'data-watch-special="'+direction+'" ':'')+
-        'data-watch-move="'+(category==='specials'?direction:'down-air')+'" aria-label="Watch '+move.label+'">Watch move</button>':'')+
+        'data-watch-move="'+(category==='specials'?direction:category==='tilts'?'tilt-'+direction:'down-air')+'" aria-label="Watch '+move.label+'">Watch move</button>':'')+
       (id==='noodleKnotPoke' || id==='noodleLeadSnap'?'<button type="button" class="utility" data-watch-move="'+(id==='noodleKnotPoke'?'knot-poke':'lead-snap')+'">Compare rope spacing</button>':'')+
       (category==='air'?'<button type="button" class="utility" data-watch-move="land-'+direction+'" aria-label="Compare '+move.label+' landings">Compare landings</button>':'')+'</div></li>'
     );

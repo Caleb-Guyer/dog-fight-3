@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const {Battle, fighters, kits, specials, moves, newFighter, seededRandom, idleInput, clamp, perchDropInput} = window.DogFight;
+  const {Battle, fighters, specials, moves, newFighter, seededRandom, idleInput, clamp, perchDropInput} = window.DogFight;
   const roster=Object.fromEntries(Object.entries(fighters).map(([id,d])=>[id,{
     base:d.base||id,name:d.name,breed:d.breed,style:d.style,tip:d.tip,color:d.color
   }]));
@@ -24,13 +24,19 @@
       [660,990,425,1225],'#36475d','#536d74','#454d5b','#efbb66'),
     wharf:arena('wharf','Saltwind Wharf','Cross the open channel aboard the high mail boat or the low cargo scow. The boats pass in the middle.',1680,
       [platform(155,585,480,false),platform(1095,1525,480,false),platform(580,780,430),platform(912,1088,533)],
-      [490,1190,280,1400],'#b9d1b7','#649992','#805948','#ffe2a4')
+      [490,1190,280,1400],'#b9d1b7','#649992','#805948','#ffe2a4'),
+    garden:arena('garden','Thistle Steps','Fight uphill through three walled gardens. The potting benches give you a second way over each gap.',1620,
+      [platform(135,502,370,false),platform(584,1030,449,false),platform(1112,1485,528,false),
+        platform(461,613,322),platform(990,1144,401)],
+      [683,932,326,1302],'#b9cbd3','#9199a2','#775c66','#ffe1a1')
   };
   const signalTravel=89;
   stages.signal.returnCeilings=stages.signal.terrain.map((p,i)=>i===1 || i===2?p.y-signalTravel:null);
   const duels=Object.fromEntries(Object.entries(window.DogFight.arenas).map(([id,stage])=>[id,{...stage,id}]));
   const stageCatalog={...stages,...duels};
-  const stageIdsForPlayers=(count,wharf=true)=>Object.keys(count>2?stages:stageCatalog).filter(id=>wharf || id!=='wharf');
+  function stageIdsForPlayers(count,wharf=true,garden=true){
+    return Object.keys(count>2?stages:stageCatalog).filter(id=>(wharf || id!=='wharf') && (garden || id!=='garden'));
+  }
   function signalTerrain(time){
     const shift=signalTravel*Math.sin(time*Math.PI/3.6);
     return stages.signal.terrain.map((p,i)=>i===1 || i===2?{...p,y:p.y+(i===1?shift:-shift)}:p);
@@ -56,11 +62,11 @@
     return coat;
   }
   class PackBattle extends Battle {
-    constructor(seats,stage,seed,stocks=3,partner=0,minutes=0){
+    constructor(seats,stage,seed,stocks=3,partner=0,minutes=0,fighterTilts=true,combatRevision=2){
       if(!stageIdsForPlayers(seats.length).includes(stage))throw new RangeError('Stage unavailable for this player count');
       const layout=movingTerrain[stage]?{...stages[stage],terrain:movingTerrain[stage](0)}:stages[stage];
       super({p1:roster[seats[0].dog].base,p2:roster[seats[1].dog].base,mode:'local',stage:layout?'nightmail':stage,layout,
-        minutes:0,lesson:0,fetch:false,itemDrops:false},()=>{},seededRandom(seed));
+        minutes:0,lesson:0,fetch:false,itemDrops:false,fighterTilts,combatRevision},()=>{},seededRandom(seed));
       this.seats=seats.map(s=>({...s}));
       this.packCoats=this.seats.map((_,i)=>seatCoat(this.seats,i));
       this.teamPartner=seats.length===4 && validPartner(partner)?partner:0;
@@ -92,7 +98,7 @@
       const seat=this.seats?.[f.index];
       if(!seat)return;
       f.skin=seat.dog;
-      if(fighters[f.skin].base){f.stats=fighters[f.skin];f.kit=kits[f.skin];}
+      if(fighters[f.skin].base){f.stats=fighters[f.skin];f.kit=this.kitForRules(f.skin);}
       f.face=f.x < this.stageWidth/2 ? 1 : -1;
     }
     coatFor(i){return this.packCoats?.[i] || 0;}
@@ -309,6 +315,33 @@
         else{this.end=-1;this.endReason='draw';}
       }
     }
+    gardenCrossing(f,foe){
+      const brain=this.bot,from=this.terrain[f.ground],destination=this.terrain[foe.ground];
+      if(f.stockLift || f.ledge || f.grip || f.stun || f.tumble || f.dodge || f.attack){
+        brain.gardenLanding=null;return null;
+      }
+      const steer=goal=>clamp((goal-f.x-f.vx*.07)/31,-1,1);
+      const route=brain.gardenLanding;
+      if(route && (!from || f.jumpSquat) && this.time<route.until){
+        const landing=this.terrain[route.to],x=steer(route.x);
+        const boost=!from && f.vy>=0 && f.y>landing.y-14 && f.jumps>0 && !route.boost;
+        if(boost)route.boost=true;
+        return {...idleInput,x,jump:!!f.jumpSquat || f.vy<0 || boost,tapped:boost?{jump:true}:{}};
+      }
+      brain.gardenLanding=null;
+      if(!from || !destination || from===destination || f.jumpSquat || f.landingLag ||
+        (Math.abs(foe.x-f.x)<100 && Math.abs(foe.y-f.y)<75))return null;
+      const order=[0,3,1,4,2],here=order.indexOf(f.ground),dir=Math.sign(order.indexOf(foe.ground)-here);
+      // The solid terraces are one jump apart. A bench can catch a crossing or serve as its destination.
+      let next=here+dir;
+      if(!from.thin && order[next]!==foe.ground)next+=dir;
+      const to=order[next],landing=this.terrain[to];
+      const end=dir>0?from.x2:from.x1,mark=end-dir*20;
+      if(Math.abs(f.x-mark)>22 || f.prev.jump)return {...idleInput,x:steer(mark)};
+      const x=clamp(end+dir*58,landing.x1+62,landing.x2-62);
+      brain.gardenLanding={to,x,until:this.time+1.8,boost:false};
+      return {...idleInput,x:dir,jump:true,tapped:{jump:true}};
+    }
     wharfCrossing(f,foe){
       const brain=this.brains[f.index],source=f.ground,target=foe.ground;
       if(f.stockLift || f.ledge || f.grip || f.stun || f.tumble || f.dodge || f.shieldBreak || f.attack){
@@ -493,6 +526,9 @@
         if(this.layout?.id==='foundry' && (f.ground===4 || this.bot.cageExit)){
           const exit=this.cageExitInput(f,pick,active);if(exit)return exit;
         }
+        if(this.layout?.id==='garden'){
+          const crossing=this.gardenCrossing(f,pick);if(crossing)return crossing;
+        }
         if(this.layout?.id==='wharf'){
           const crossing=this.wharfCrossing(f,pick);if(crossing)return crossing;
         }
@@ -523,9 +559,9 @@
   // Every peer advances its own fighter immediately. The second world advances only
   // when every seat's real input for that frame has arrived over the reliable channel.
   class PackRollback {
-    constructor(seats,stage,seed,mine,send,openingFrames=0,crowdHits=true,partner=0,minutes=0){
-      this.world=new PackBattle(seats,stage,seed,3,partner,minutes);
-      this.known=new PackBattle(seats,stage,seed,3,partner,minutes);
+    constructor(seats,stage,seed,mine,send,openingFrames=0,crowdHits=true,partner=0,minutes=0,fighterTilts=true,combatRevision=2){
+      this.world=new PackBattle(seats,stage,seed,3,partner,minutes,fighterTilts,combatRevision);
+      this.known=new PackBattle(seats,stage,seed,3,partner,minutes,fighterTilts,combatRevision);
       this.world.crowdHits=this.known.crowdHits=seats.length>=3 && crowdHits;
       this.mine=mine;this.send=send;this.count=seats.length;
       this.openingFrames=openingFrames;this.head=0;this.confirmed=0;this.rows=new Map();this.predicted=new Map();

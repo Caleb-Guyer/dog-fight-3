@@ -4,7 +4,7 @@
   // Prompts use action names so the same course can explain each input device.
   const lessons = [
     ['move','Take center stage','Move right from the left side of the roof. Hold the direction until Pip reaches the middle.','You took center stage.'],
-    ['platform','Jump onto a platform','Stand under the left bench and hold Jump. You can pass through from below. Release, then press Jump again in the air for extra height. Land on the bench.','The bench caught your landing. Tap Down to drop through in a fight.'],
+    ['platform','Jump onto a platform','Stand under the left bench and hold Jump. You can pass through from below. Release, then press Jump again in the air for extra height. Land on the bench.','Tap and release Jump for a short hop. Hold it for the high jump you just used.'],
     ['jab','Deal damage','Stand beside Brisket, center your direction and tap Attack. Watch his percentage when your paw connects.','Higher damage makes the next launch go farther.'],
     ['tilt','Aim a ground attack','Keep your paws on the roof. Aim Down and tap Attack to sweep Brisket with Pip’s down tilt.','Your low sweep connected. Up and forward give Pip different tilts.'],
     ['air','Attack in the air','Stay close. Tap Jump and Attack together for a short-hop aerial. You can also attack after takeoff.','Your aerial connected. Aim forward, back, up or down for different attacks.'],
