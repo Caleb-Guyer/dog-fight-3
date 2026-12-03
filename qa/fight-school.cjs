@@ -35,7 +35,7 @@ function guided(id){
   const events=[],w=new Battle({mode:'local',p1:'pip',p2:'brisket',form:'original',fetch:false,minutes:0,
     stage:id==='platform'?'picnic':'nightmail'},(name,e)=>{lesson?.contact(name,e);events.push(name);});
   lesson=new Lesson(lessons.findIndex(l=>l.id===id),w);
-  const guide=lesson.guide=new window.LessonGuide.Guide(id,w.terrain);
+  const guide=lesson.guide=id==='platform'?(lesson.bench=new window.LessonGuide.BenchJump(w.terrain)):new window.LessonGuide.Guide(id,w.terrain);
   const tick=(input={})=>{
     const p={...idleInput,...input};
     if(lesson.canStep(p)){w.step(1/60,p,lesson.partner(p));lesson.afterStep(w);return true;}
@@ -60,14 +60,39 @@ test('every core lesson waits for physical inputs, then clears through the actua
     if(id==='stock')assert.equal(w.dogs[1].stocks,2);
   }
 });
-test('Pip stays airborne at the second jump and keeps the exact charge until the requested release',()=>{
+test('a quick tap, a held jump and a second jump play through the bench at either lesson speed',()=>{
+  for(const guidedInputs of [false,true])for(const held of [1,4,6])for(const airJump of [false,true]){
+    const {w,guide,lesson,tick}=guided('platform'),pip=w.dogs[0];
+    if(!guidedInputs)lesson.guide=null;
+    const floor=pip.y;let apex=floor;
+    for(let n=0;n<96 && !lesson.done;n++){
+      tick({jump:n<held || airJump && n>=15 && n<25});
+      if(n<=10)apex=Math.min(apex,pip.y);
+    }
+    if(airJump){
+      assert(lesson.done);assert.equal(pip.ground,1);assert.match(guide.success,/second jump/);
+      assert.equal(guide.chalk,undefined);
+    }else{
+      assert(!lesson.done);assert.equal(pip.ground,0);assert.match(guide.step.say,/chalk/);
+      assert(guide.chalk<apex && guide.chalk>w.terrain[1].y);
+      for(let n=0;n<96 && !lesson.done;n++)tick({jump:n<25});
+      assert(lesson.done);assert.equal(pip.ground,1);assert.match(guide.success,/kept your air jump/);
+    }
+  }
+});
+test('a held jump clears the bench without a second press and two short taps leave the lesson playable',()=>{
   const p=guided('platform');
-  for(let i=0;i<200;i++)p.tick({jump:true});
-  assert.equal(p.guide.index,1);assert.equal(p.w.matchFrames,16);
-  for(let i=0;i<200;i++)p.tick();
-  assert.equal(p.guide.index,2);assert.equal(p.w.matchFrames,20);
-  assert(p.w.dogs[0].ground<0);p.tick({jump:true});
-  for(let i=0;i<80;i++)p.tick();assert(p.lesson.done);
+  for(let i=0;i<100;i++)p.tick({x:0,shield:true});
+  assert.equal(p.w.matchFrames,0);
+  for(let i=0;i<150;i++)p.tick({jump:true});
+  assert(p.lesson.done);assert.equal(p.w.dogs[0].ground,1);
+  const low=guided('platform');
+  for(let n=0;n<90;n++)low.tick({jump:n===0 || n===16});
+  assert(!low.lesson.done);assert.match(low.guide.step.say,/Both jumps/);
+  for(let n=0;n<90;n++)low.tick({jump:n<30});
+  assert(low.lesson.done);
+});
+test('Pip keeps the exact charge until the requested release',()=>{
   const r=guided('stock');
   for(let i=0;i<120;i++)r.tick({x:1,smash:true,y:1});
   assert.equal(r.w.matchFrames,0);

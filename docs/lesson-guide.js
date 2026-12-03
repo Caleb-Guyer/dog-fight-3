@@ -7,9 +7,15 @@
       {say:'Hold right to reach the gold post at center stage.',keys:['right'],hold:true}
     ],
     platform:[
-      {say:'Hold Jump to rise through the marked bench.',keys:['jump'],hold:true,frames:16},
-      {say:'Release Jump. Pip still has one jump in the air.',keys:['!jump'],hold:true,frames:4},
-      {say:'Tap Jump again, then let Pip land on the bench.',keys:['jump']}
+      {say:'Tap Jump for a short hop. Hold Jump to clear the marked bench.',keys:['jump']},
+      {say:'Hold Jump for height, or release it now for a short hop.',keys:['jump']},
+      {say:'Short hop. Near the top, hold Jump again to reach the bench.',keys:['jump']},
+      {say:'Pip cleared the bench. Let him land on top.',keys:[]},
+      {say:'Air jump. Hold Jump as you rise and steer onto the bench.',keys:[]},
+      {say:'Your short hop reached the chalk mark. Hold Jump from the ground to clear the bench.',keys:['jump']},
+      {say:'Move back under the marked bench and hold Jump.',keys:['jump']},
+      {say:'Steer over the marked bench to land on it.',keys:[]},
+      {say:'Both jumps came up short. Hold Jump longer on your next takeoff.',keys:['jump']}
     ],
     jab:[
       {say:'Center your direction and tap Attack beside Brisket.',keys:['center','attack'],frames:1},
@@ -121,5 +127,48 @@
       ctx.restore();
     }
   }
-  window.LessonGuide={Guide};
+  class BenchJump extends Guide {
+    constructor(terrain){
+      super('platform',terrain);
+      this.floor=terrain[0].y;
+    }
+    allows(input){
+      if(this.index!==0)return true;
+      return !buttons.some(key=>key!=='jump' && matches(input,key)) &&
+        (matches(input,'jump') || Math.abs(input.x)>.35);
+    }
+    advance(world){
+      const dog=world.dogs[0];
+      let phase=this.index;
+      if(dog.ground<0){
+        this.inFlight=true;
+        if(dog.jumps===0){this.airJump=true;phase=4;}
+        else if(dog.shortHopFlight){
+          this.low=true;
+          this.apex=Math.min(this.apex ?? this.floor,dog.y);
+          phase=2;
+        }else if(dog.y<=this.mark.y)phase=dog.x>=this.mark.left && dog.x<=this.mark.right?3:7;
+        else if(phase!==3 && phase!==7)phase=1;
+      }else if(this.inFlight){
+        if(this.low && !this.airJump)this.chalk=this.apex;
+        if(dog.ground===1)this.success=this.airJump?'Your second jump carried you onto the bench. A held ground jump can reach it too.':'One held jump reached the bench. You kept your air jump.';
+        const under=dog.x>=this.mark.left && dog.x<=this.mark.right;
+        phase=this.low && under?(this.airJump?8:5):6;
+        this.apex=undefined;this.low=false;this.airJump=false;this.inFlight=false;
+      }else if(dog.jumpSquat)phase=1;
+      if(phase!==this.index){this.index=phase;this.revision++;}
+    }
+    render(task,bindings,label){
+      task.textContent=this.step.say;
+      bindings.textContent=this.step.keys.length?label('jump'):'';
+    }
+    draw(ctx){
+      super.draw(ctx);
+      if(this.chalk===undefined)return;
+      const x=this.mark.left,y=Math.round(this.chalk);
+      ctx.save();ctx.fillStyle='#292034';ctx.fillRect(x-2,y-2,29,5);
+      ctx.fillStyle='#f6cc73';ctx.fillRect(x,y,24,2);ctx.restore();
+    }
+  }
+  window.LessonGuide={Guide,BenchJump};
 })();

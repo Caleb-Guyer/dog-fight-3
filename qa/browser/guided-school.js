@@ -36,7 +36,7 @@ async function lesson(browser,device){
       if(pad){
         await page.evaluate(([a,v])=>{
           if(a==='right')pad.axes[0]=Number(v);
-          else Object.assign(pad.buttons[7],{pressed:v,value:Number(v)});
+          else Object.assign(pad.buttons[a==='jump'?0:7],{pressed:v,value:Number(v)});
         },[action,on]);
       }else if(touch){
         if(on){
@@ -46,7 +46,7 @@ async function lesson(browser,device){
         }else fingers.delete(action);
         await cdp.send('Input.dispatchTouchEvent',{type:on?'touchStart':'touchEnd',touchPoints:[...fingers.values()]});
       }else{
-        const key=action==='right'?'d':'v';
+        const key=action==='right'?'d':action==='jump'?'Space':'v';
         if(on)await page.keyboard.down(key);else await page.keyboard.up(key);
       }
     }
@@ -68,6 +68,17 @@ async function lesson(browser,device){
     assert.equal(await coach.getAttribute('data-state'),'passed');
     if(touch)assert.equal(await page.locator('[data-lesson-cue]').count(),0);
     assert((await page.evaluate(()=>JSON.parse(localStorage.getItem('dog-fight-3.school')).passed)).includes('stock'));
+    await page.goto(root+'?bench#tutorial/guided/platform');
+    await page.waitForFunction(()=>!!window.LessonGuide,null,{polling:20});await clock(80);
+    const task=page.locator('#school-task');
+    await hold('jump',true);await clock(48);await hold('jump',false);await clock(750);
+    assert.match(await task.textContent(),/short hop reached the chalk/);
+    assert(!(await page.evaluate(()=>JSON.parse(localStorage.getItem('dog-fight-3.school')).passed)).includes('platform'));
+    if(touch)assert.equal(await page.locator('[data-touch=jump]').getAttribute('data-lesson-cue'),'press');
+    await hold('jump',true);await clock(1100);await hold('jump',false);await clock(80);
+    assert.equal(await coach.getAttribute('data-state'),'passed');assert.match(await task.textContent(),/kept your air jump/);
+    await click('school-next');await clock(60);
+    assert.equal(await coach.getAttribute('data-lesson'),'jab');
     await page.goto(root+'?resume#tutorial');
     await page.waitForFunction(()=>!!window.LessonGuide,null,{polling:20});await clock(80);
     assert.equal(await coach.getAttribute('data-state'),'guided');

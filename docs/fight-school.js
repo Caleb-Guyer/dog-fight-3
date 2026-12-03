@@ -4,7 +4,7 @@
   // Prompts use action names so the same course can explain each input device.
   const lessons = [
     ['move','Take center stage','Move right from the left side of the roof. Hold the direction until Pip reaches the middle.','You took center stage.'],
-    ['platform','Jump onto a platform','Stand under the left bench and hold Jump. You can pass through from below. Release, then press Jump again in the air for extra height. Land on the bench.','Tap and release Jump for a short hop. Hold it for the high jump you just used.'],
+    ['platform','Jump onto a platform','Tap Jump for a short hop. Hold Jump to clear the left bench and land on top.','You landed on the bench. Your jump height changes with how long you hold Jump.'],
     ['jab','Deal damage','Stand beside Brisket, center your direction and tap Attack. Watch his percentage when your paw connects.','Higher damage makes the next launch go farther.'],
     ['tilt','Aim a ground attack','Keep your paws on the roof. Aim Down and tap Attack to sweep Brisket with Pip’s down tilt.','Your low sweep connected. Up and forward give Pip different tilts.'],
     ['air','Attack in the air','Stay close. Tap Jump and Attack together for a short-hop aerial. You can also attack after takeoff.','Your aerial connected. Aim forward, back, up or down for different attacks.'],
@@ -81,7 +81,7 @@
     }
     afterStep(world) {
       if(this.finishWindow>0)this.finishWindow--;
-      if(!this.example)this.guide?.advance(world);
+      if(!this.example)(this.bench || this.guide)?.advance(world);
       const f=world.dogs[0];
       if(this.counterGrab && !this.done){
         const reach=world.dogs[1].attack;
@@ -96,7 +96,7 @@
     }
     drawCourse(ctx,world){
       if(this.example || this.done || this.missed)return;
-      this.guide?.draw(ctx);
+      (this.bench || this.guide)?.draw(ctx);
       if(!this.inputCue || !world)return;
       const bench=world.terrain[1],rival=world.dogs[1];
       const x=Math.round(this.id==='platform'?(bench.x1+bench.x2)/2:rival.x);

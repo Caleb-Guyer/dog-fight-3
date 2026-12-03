@@ -53,6 +53,8 @@ async function firstKeys(browser,site,capture=false){
     assert(await page.locator('#use-up-jump').isVisible());
     await checkCue('Jump · Space');
     if(capture)await page.screenshot({path:'first-keys-jump.png'});
+    await page.keyboard.down('Space');await tick(48);await page.keyboard.up('Space');await tick(750);
+    assert.match(await page.locator('#school-task').textContent(),/short hop reached the chalk/);
     await click('use-up-jump');await tick(64);
     assert.match(await page.locator('#school-task').textContent(),/Space \/ W/);
     await page.keyboard.down('w');await tick(165);await page.keyboard.up('w');await tick(80);
