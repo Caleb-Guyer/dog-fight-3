@@ -2187,3 +2187,24 @@ test('smash practice waits for input and rejects a different swing',()=>{
   }
   assert(trial.missed && !trial.done);
 });
+
+test('Fern and Otis can hold all three smashes with visible charge marks and no held item',t=>{
+  require('../docs/fighter-lessons.js');
+  global.matchMedia??=()=>({matches:false});require('../docs/render.js');
+  const art=global.DogArt;
+  t.after(()=>{global.DogArt=art;});
+  const painted=new Set(),colors=new Set();
+  global.DogArt={draw(ctx,kind){painted.add(kind);},itemPoint(){return null;}};
+  const ctx=new Proxy({},{get:(target,key)=>target[key]??(()=>{}),set:(target,key,v)=>{
+    if(key==='fillStyle')colors.add(v);
+    target[key]=v;return true;
+  }});
+  for(const kind of ['fern','otis'])for(const side of ['side','up','down']){
+    const demo=new FighterSchool.Demonstration(kind,'smash-'+side,0,null,false,false,{full:true});
+    for(let i=0;i<62;i++)demo.step();
+    const f=demo.battle.dogs[0];assert(f.smashCharge && f.charge>=.99);
+    painted.clear();colors.clear();
+    DogFightView.drawFighter(ctx,f,demo.battle,demo.battle.time);
+    assert(painted.has(kind));assert(colors.has(f.stats.color));
+  }
+});
