@@ -1060,6 +1060,7 @@
     movePreview=school.preview({kind,side,coat,root:$('dialog-body'),shake:settings.shake,reduced:reducedReplays.matches,
       device:()=>promptDevice(getPads()),keyFor,padFor,showDialog,title:move.title,input:specialInputs[side],canPractice});
     $('move-back').onclick=()=>backToMoveCard(source);
+    if($('move-rival'))$('move-rival').onclick=()=>fightSmashRival(kind);
     if(canPractice && school.cleared(storage,kind+'-'+move.index))$('move-try').textContent='Practice again · ✓';
     if(canPractice)$('move-try').onclick=()=>{
       startMatch({...settings,mode:'local',stage:move.stage,form:'original',p1:kind,p2:move.rival,coats:[coat,0],fetch:false,
@@ -1067,6 +1068,11 @@
       delete $('school-coach').dataset.key;renderSchool(getPads());
     };
     $('move-play').focus({preventScroll:true});
+  }
+  function fightSmashRival(kind){
+    leaveOnline();afterStory=null;
+    startMatch({mode:'solo',p1:'brisket',p2:kind,coats:[savedCoat(0,'brisket'),savedCoat(1,kind)],
+      stage:'nightmail',form:'flat',cpuLevel:'rival',stockCount:3,minutes:7,fetch:false,whiffOpening:true},undefined,42);
   }
   function leaveSpecialStudy(){
     const source=matchConfig.specialStudy;
@@ -2079,6 +2085,11 @@
     accumulator = 0;
     $('countdown').textContent = position ? position.call : countdown ? String(Math.ceil(countdown/.8)) : '';
     $('countdown').classList.remove('net-lag','opponent-found');
+    $('countdown').classList.toggle('whiff-read',!!config.whiffOpening && countdown>0);
+    if(config.whiffOpening){
+      const device=promptDevice(getPads()),key=device===0?keyFor(0,'shield'):device===1?padFor(0,'shield'):'';
+      $('countdown').dataset.caption='Missed grab \u00b7 Hold Shield'+(key?' ('+key+')':'');
+    }
     clearInput();
     updateHUD();
     view.draw($('game'), world, 0, 0);
@@ -2086,7 +2097,7 @@
     window.scrollTo(0, 0);
     const matchup=view.entrance?world.dogs.map((f,i)=>view.entrance.seats[i]+' '+f.stats.name).join(' versus ')+'. ':'';
     announce(cupAttempt?'Arcade Cup round '+(cupAttempt.round+1)+'. You are '+world.dogs[0].stats.name+'. Your opponent is '+world.dogs[1].stats.name+'. '+stageName(config.stage,world.form):
-      matchup + matchName + ' on ' + stageName(config.stage,world.form));
+      matchup + matchName + ' on ' + stageName(config.stage,world.form)+(config.whiffOpening?'. Brisket missed a grab. Hold Shield to block the reply.':''));
   }
   function toLobby() {
     corner=spar=null;
@@ -3636,7 +3647,7 @@
     if(active && !world.comboPractice)drill('combo',false,'example');
     window.ComboLab.shelf(hash,active?world:null,showDialog,back,(card,source,slot)=>{
       leaveOnline();afterStory=null;
-      startMatch({...settings,...card.config,combatRevision:card.config.combatRevision??1,fighterSmashes:!!card.config.fighterSmashes,fighterAerials:!!card.config.fighterAerials,fighterTilts:!!card.config.fighterTilts,signatureDashes:!!card.config.signatureDashes,tugKnot:!!card.config.tugKnot,ropeTips:!!card.config.ropeTips,dropAerials:!!card.config.dropAerials,heldAerials:!!card.config.heldAerials,dashSmash:!!card.config.dashSmash,impactTech:!!card.config.impactTech,risingCatch:!!card.config.risingCatch,wallSpring:!!card.config.wallSpring,groundSpace:!!card.config.groundSpace,mode:'training',fetch:false},undefined,undefined,null,{visit:active?practiceFight:null});
+      startMatch({...settings,...card.config,combatRevision:card.config.combatRevision??1,shoulderContact:!!card.config.shoulderContact,fighterSmashes:!!card.config.fighterSmashes,fighterAerials:!!card.config.fighterAerials,fighterTilts:!!card.config.fighterTilts,signatureDashes:!!card.config.signatureDashes,tugKnot:!!card.config.tugKnot,ropeTips:!!card.config.ropeTips,dropAerials:!!card.config.dropAerials,heldAerials:!!card.config.heldAerials,dashSmash:!!card.config.dashSmash,impactTech:!!card.config.impactTech,risingCatch:!!card.config.risingCatch,wallSpring:!!card.config.wallSpring,groundSpace:!!card.config.groundSpace,mode:'training',fetch:false},undefined,undefined,null,{visit:active?practiceFight:null});
       window.ComboLab.restore(world,card);
       drill('combo',false,source,'stand',slot);
       if(world.comboPractice.slow!==card.slow)$('combo-slow').click();
@@ -3942,7 +3953,7 @@
   let campaign = yardChapter;
   const dispatchSources={
     SoloEvents:'solo-events.js?v=impact-tech-1',
-    PracticeFeedback:'practice-feedback.js?v=clash-practice-1', DogOnline:'online.js?v=fighter-smashes-1',
+    PracticeFeedback:'practice-feedback.js?v=clash-practice-1', DogOnline:'online.js?v=shoulder-read-1',
     LessonGuide:'lesson-guide.js?v=bench-jump-1',
     YardScore:'score.js?v=shared-roster-1',
     StageMusic:'stage-music.js?v=1',
@@ -3955,8 +3966,8 @@
     VersusRulebook:'versus-rules.js?v=shared-roster-1',
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=shared-roster-1',
-    ComboLab:'combo-lab.js?v=fighter-smashes-1', FinishTools:'finish-tools.js?v=replay-panel-1',
-    MoveGuide:'move-guide.js?v=fighter-smashes-1', FighterSchool:'fighter-lessons.js?v=fighter-smashes-1',
+    ComboLab:'combo-lab.js?v=shoulder-read-1', FinishTools:'finish-tools.js?v=replay-panel-1',
+    MoveGuide:'move-guide.js?v=fighter-smashes-1', FighterSchool:'fighter-lessons.js?v=shoulder-read-1',
     DispatchCovers:'dispatch-covers.js?v=disc-range-1', DispatchFilm:'dispatch-film.js?v=film-area-1',
     DispatchActors:'dispatch-actors.js?v=missions-1', YardArt:'yard-art.js?v=letter-lift-1',
     DispatchBridge:'dispatch-bridge.js?v=missions-1', DispatchRun:'dispatch-run.js?v=stock-share-1', DispatchView:'dispatch-view.js?v=cup-intro-1',
@@ -6234,7 +6245,7 @@
     const caption=String(number || 'GO!');
     if($('countdown').textContent!==caption)$('countdown').textContent=caption;
     if (!number) {
-      $('countdown').classList.remove('opponent-found');
+      $('countdown').classList.remove('opponent-found','whiff-read');
       if (online.match) online.match.lastStep = performance.now();
       announce('Fight!');
     }
@@ -6475,6 +6486,8 @@
       const p1=form==='pip'?'brisket':'pip';
       startMatch({mode:'solo',p1,p2:form,coats:[savedCoat(0,p1),savedCoat(1,form)],stage:'nightmail',form:'flat',
         cpuLevel:'rookie',stockCount:3,minutes:7,fetch:false,spawnDamage:[90,0]},undefined,42);
+    } else if(hash==='#solo/read-fern' || hash==='#solo/read-otis'){
+      fightSmashRival(hash.slice(11));
     } else if (hash === '#solo/read-noodle') {
       leaveOnline();afterStory=null;
       startMatch({mode:'solo',p1:'pip',p2:'noodle',coats:[savedCoat(0,'pip'),savedCoat(1,'noodle')],

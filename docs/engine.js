@@ -2765,7 +2765,10 @@
       if(config.signatureDashes!==false)this.signatureDashes=true;
       if(config.fighterTilts!==false)this.fighterTilts=true;
       if(config.fighterAerials!==false)this.fighterAerials=true;
-      if(config.fighterSmashes!==false)this.fighterSmashes=true;
+      if(config.fighterSmashes!==false){
+        this.fighterSmashes=true;
+        if(config.shoulderContact!==false)this.shoulderContact=true;
+      }
       if(config.combatRevision!==1)this.combatRevision=2;
       if(config.liftChords!==false)this.liftChords=true;
       if(config.dashSmash!==false)this.dashSmash=true;
@@ -2994,6 +2997,13 @@
       // Solo replays reconstruct the CPU. Older checkpoints retain the footwork they recorded.
       if(this.cpuLevel==='rookie')this.bot.rookieWindup=true;
       if(this.mode==='solo'){this.bot.readLasso=true;this.bot.castApproach=true;}
+      if(config.whiffOpening && this.mode==='solo' && this.dogs[0].kind==='brisket' && ['fern','otis'].includes(this.dogs[1].kind)){
+        const [player,rival]=this.dogs,floor=this.terrain[0],mid=(floor.x1+floor.x2)/2;
+        Object.assign(player,{x:mid-34,y:floor.y,ground:0,face:-1});
+        Object.assign(rival,{x:mid+34,y:floor.y,ground:0,face:-1});
+        beginGrab(player,'standing',0,0);
+        player.attack.time=player.attack.end-(rival.kind==='fern'?6:15)/60;
+      }
       if(config.ropeOpening && this.mode==='solo' && this.dogs[1].kind==='noodle'){
         const floor=this.terrain[0],mid=(floor.x1+floor.x2)/2;
         for(const [i,f] of this.dogs.entries())Object.assign(f,{x:mid+(i?93:-93),y:floor.y,ground:0,face:i?-1:1});
@@ -3390,7 +3400,7 @@
       // Copy one graph so both ends of a grab and fighter keys in hit ledgers stay linked.
       Object.assign(this, structuredClone(state));
       for(const rule of ['itemDrops','shieldPogo','aimedDrive','groundSpace','wallSpring','risingCatch',
-        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot','signatureDashes','fighterTilts','combatRevision','fighterAerials','fighterSmashes']){
+        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot','signatureDashes','fighterTilts','combatRevision','fighterAerials','fighterSmashes','shoulderContact']){
         if(!(rule in state))delete this[rule];
       }
       this.random.state = random.state;
@@ -9370,7 +9380,10 @@
             y: clamp(area.y, rival.y - height * 0.92, rival.y - height * 0.12),
           };
           // A heel that makes the last pixel of contact still strikes with its tip.
-          const contactX=beat.sweetSpot?.outer?clamp(rival.x,area.x-area.rx,area.x+area.rx):rival.x;
+          const shoulder=this.shoulderContact && attack.moveId==='otisBufferStop';
+          // At touching distance a wide defender's center sits farther back than Pip's.
+          const contactX=shoulder?rival.x-f.face*(rival.stats.width-fighters.pip.width):
+            beat.sweetSpot?.outer?clamp(rival.x,area.x-area.rx,area.x+area.rx):rival.x;
           let bodySweet = overlaps && sweetSpotAt(f, beat, contactX, rival.y - height * 0.52);
           // At full extension the knot can touch the near shoulder while the rival's center is beyond the rope.
           if (!bodySweet && bodyPoint && this.ropeTips &&
@@ -12251,11 +12264,42 @@
       if(landing>cast.start+dt)return idleInput;
       return {...idleInput,aimStick:true,smashX:f.face,tapped:{aimStick:true}};
     }
+    spacedSmashInput(f,foe){
+      const id=f.kit.smashes.side;
+      if((id!=='fernPhotoFinish' && id!=='otisBufferStop') || !this.shoulderContact)return null;
+      if(f.attack?.moveId===id && f.attack.time<f.attack.start+f.attack.active)return idleInput;
+      const swing=foe.attack;
+      if(!swing || !swing.box || swing.connected || swing.projectile || swing.burst || swing.flurry ||
+          f.ground<0 || f.ground!==foe.ground || f.attack || f.stun || f.grip || f.shield || f.shieldStun ||
+          f.dodge || f.floorAction || f.landingLag || f.jumpSquat || f.charge>=0 || f.command || f.stockLift ||
+          foe.grip || protectionTime(foe) || foe.shield || foe.dodge)return null;
+      const last=swing.second || swing.late || swing,dir=Math.sign(foe.x-f.x) || f.face;
+      const missed=swing.time+1e-8>=last.start+last.active+2/60;
+      // A forward-only grab or released smash facing away leaves time to get into position.
+      const exposed=foe.face===dir && swing.time>=3/60 && last===swing && !swing.around && !swing.rear &&
+        (swing.grabStyle==='standing' || swing.smashSide==='side');
+      if(!missed && !exposed)return null;
+      const move=smashes[id];
+      const targetX=foe.x+foe.vx*Math.min(move.start,.12),gap=(targetX-f.x)*dir;
+      const shoulder=id==='otisBufferStop',crowding=f.stats.width+foe.stats.width;
+      const center=shoulder?crowding+1:move.sweetSpot.box[0];
+      const tolerance=shoulder?3:8,error=gap-center;
+      // Estimate time to step into range. A nearly recovered rival can still shield a close read.
+      const left=swing.end-swing.time,travel=Math.max(0,Math.abs(error)-tolerance);
+      if(left+4/60<move.start+travel/f.stats.speed || (!exposed && Math.abs(f.vx)>f.stats.speed*.6))return null;
+      if(Math.abs(error)<=tolerance)return missed?{...idleInput,smashX:dir,tapped:{smash:true}}:idleInput;
+      const floor=this.terrain[f.ground],mark=targetX-dir*center;
+      if(mark<floor.x1+5 || mark>floor.x2-5)return null;
+      return {...idleInput,x:Math.sign(error)*dir*.64};
+    }
     cpu(dt, f = this.dogs[1], foe = this.dogs[0]) {
       const brain = this.bot;
       if(f.kind==='noodle' && this.cpuLevel!=='rookie' && f.landingFollowUntil<=this.time){
         const lead=this.castApproachInput(f,foe,dt) || this.cpuSlipLead(f,foe,dt);
         if(lead)return lead;
+      }
+      if(this.cpuLevel!=='rookie' && (this.mode==='solo' || this.seats) && (foe.attack || f.attack?.smashSide)){
+        const punish=this.spacedSmashInput(f,foe);if(punish)return punish;
       }
       const hurdle=f.attack?.moveId==='fernHurdle' && f.attack.connected && f.attack.hitTargets?.has(foe);
       if(hurdle && this.cpuLevel!=='rookie' && foe.stun>0){

@@ -63,11 +63,11 @@
     return coat;
   }
   class PackBattle extends Battle {
-    constructor(seats,stage,seed,stocks=3,partner=0,minutes=0,fighterTilts=true,combatRevision=2,fighterAerials=true,fighterSmashes=true){
+    constructor(seats,stage,seed,stocks=3,partner=0,minutes=0,fighterTilts=true,combatRevision=2,fighterAerials=true,fighterSmashes=true,shoulderContact=true){
       if(!stageIdsForPlayers(seats.length).includes(stage))throw new RangeError('Stage unavailable for this player count');
       const layout=movingTerrain[stage]?{...stages[stage],terrain:movingTerrain[stage](0)}:stages[stage];
       super({p1:roster[seats[0].dog].base,p2:roster[seats[1].dog].base,mode:'local',stage:layout?'nightmail':stage,layout,
-        minutes:0,lesson:0,fetch:false,itemDrops:false,fighterTilts,combatRevision,fighterAerials,fighterSmashes},()=>{},seededRandom(seed));
+        minutes:0,lesson:0,fetch:false,itemDrops:false,fighterTilts,combatRevision,fighterAerials,fighterSmashes,shoulderContact},()=>{},seededRandom(seed));
       this.seats=seats.map(s=>({...s}));
       this.packCoats=this.seats.map((_,i)=>seatCoat(this.seats,i));
       this.teamPartner=seats.length===4 && validPartner(partner)?partner:0;
@@ -561,9 +561,9 @@
   // Every peer advances its own fighter immediately. The second world advances only
   // when every seat's real input for that frame has arrived over the reliable channel.
   class PackRollback {
-    constructor(seats,stage,seed,mine,send,openingFrames=0,crowdHits=true,partner=0,minutes=0,fighterTilts=true,combatRevision=2,stocks=3,fighterAerials=true,fighterSmashes=true){
-      this.world=new PackBattle(seats,stage,seed,stocks,partner,minutes,fighterTilts,combatRevision,fighterAerials,fighterSmashes);
-      this.known=new PackBattle(seats,stage,seed,stocks,partner,minutes,fighterTilts,combatRevision,fighterAerials,fighterSmashes);
+    constructor(seats,stage,seed,mine,send,openingFrames=0,crowdHits=true,partner=0,minutes=0,fighterTilts=true,combatRevision=2,stocks=3,fighterAerials=true,fighterSmashes=true,shoulderContact=true){
+      this.world=new PackBattle(seats,stage,seed,stocks,partner,minutes,fighterTilts,combatRevision,fighterAerials,fighterSmashes,shoulderContact);
+      this.known=new PackBattle(seats,stage,seed,stocks,partner,minutes,fighterTilts,combatRevision,fighterAerials,fighterSmashes,shoulderContact);
       this.world.crowdHits=this.known.crowdHits=seats.length>=3 && crowdHits;
       this.mine=mine;this.send=send;this.count=seats.length;
       this.openingFrames=openingFrames;this.head=0;this.confirmed=0;this.rows=new Map();this.predicted=new Map();
