@@ -1,5 +1,9 @@
 # Dog Fight 3
 
+Play [Time Battle on one screen](https://caleb-guyer.github.io/dog-fight-3/pack.html?local&time) with two to four dogs, or choose **Time Battle** under **Battle** in an [online room](https://caleb-guyer.github.io/dog-fight-3/pack.html). A KO earns one point. A fall costs one point. All fighters return until the bell. Tied leaders play Sudden Death at 300%. In teams, both partners’ points count.
+
+At couch stage select, either station can open **Match rules**. Use directions to highlight a battle type or time limit and Attack to select it. Special returns to the stages. **Button check** lets both stations try their inputs before the scored round.
+
 Online rooms hold the fight for up to 20 seconds when a guest’s connection drops. Keep the game open. Once the guest reconnects, the players continue the same round with their dogs, damage, stocks and time intact. For a two-device playtest, briefly switch off the guest’s Wi-Fi during a stock fight, then turn it back on when the reconnect notice appears. If the guest cannot return in time, the remaining players go back to fighter select in the same room. [Open an online room](https://caleb-guyer.github.io/dog-fight-3/pack.html)
 
 [Cross the benches](https://caleb-guyer.github.io/dog-fight-3/pack.html?bench=guide) in Training → Aerial spacing. Run into the gap on Picnic Table. Tap Jump + Attack as you leave the bench for your dog's rising aerial, then press Jump again after the swing to reach the far side. Guided takeoff waits for your input at the edge. Full speed lets you time the same crossing in either direction.

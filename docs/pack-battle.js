@@ -76,11 +76,12 @@
       this.heldSeats=0;
       this.matchCard=null;
       this.stockLosses=[];
-      this.minutes=validMinutes(minutes)?minutes:0;
+      this.timePoints=stocks==='time'?seats.map(()=>0):null;
+      this.minutes=validMinutes(minutes) && minutes?minutes:this.timePoints?3:0;
       this.clockFrames=this.minutes?this.minutes*3600:null;
       this.timePlaces=null;
       this.dogs=seats.map((s,i)=>newFighter(roster[s.dog].base,i));
-      this.dogs.forEach(f=>{f.stocks=stocks;this.spawn(f,false);});
+      this.dogs.forEach(f=>{f.stocks=this.timePoints?3:stocks;this.spawn(f,false);});
       if(this.teamPartner)this.lineUp(this.dogs);
       this.bot.castApproach=true;
       this.brains=this.seats.map(seat=>this.seatBrain(seat));
@@ -303,9 +304,10 @@
       }
       return rows.sort((a,b)=>a.place-b.place || a.seat-b.seat);
     }
+    scoreFor(f){return this.timePoints?.[f.index] ?? f.stocks;}
     teamStockLead(f){
       const side=this.team(f);
-      return this.dogs.reduce((sum,dog)=>sum+(this.team(dog)===side?dog.stocks:-dog.stocks),0);
+      return this.dogs.reduce((sum,dog)=>sum+(this.team(dog)===side?this.scoreFor(dog):-this.scoreFor(dog)),0);
     }
     finishOnTime(){
       const live=this.dogs.filter(f=>!f.absent);
@@ -318,7 +320,7 @@
         }
         leaders=live;
       }else{
-        this.timePlaces=this.dogs.map(f=>f.absent?null:1+live.filter(other=>other.stocks>f.stocks).length);
+        this.timePlaces=this.dogs.map(f=>f.absent?null:1+live.filter(other=>this.scoreFor(other)>this.scoreFor(f)).length);
         leaders=live.filter(f=>this.timePlaces[f.index]===1);
       }
       if(leaders.length===1)this.finishMatch(leaders[0].index,'time');
@@ -338,11 +340,16 @@
       this.emit('tiebreak',{});
     }
     knockouts(out){
+      const scoring=this.timePoints && !this.suddenDeath;
       const lanes=this.returnLanes(out),losses=[];
       const stillIn=this.dogs.filter(f=>!f.absent && !(out.includes(f) && f.stocks===1)).length;
       for(const f of out){
         const hit=f.lastContact,by=hit && this.matchFrames-hit.frame<=600?hit.by:null;
-        this.loseStock(f);
+        if(scoring){
+          this.timePoints[f.index]--;
+          if(by!==null)this.timePoints[by]++;
+        }
+        this.loseStock(f,!scoring);
         losses.push({seat:f.index,by,contact:by!==null?hit:null,frame:this.matchFrames,place:f.stocks===0?stillIn+1:null});
         if(f.stocks>0)this.spawn(f,true,lanes[f.index]??f.index);
         else{
@@ -633,14 +640,14 @@
       let lead=0;
       if(this.clockFrames>0 && this.clockFrames<=600 && !this.suddenDeath && this.end===null &&
         f.ground>=0 && !f.stockLift && !f.stockGuard && !f.grip && !f.tumble && !f.dodge && !f.shieldBreak){
-        const highest=Math.max(...rivals.map(r=>r.stocks));
-        lead=this.teamPartner?this.teamStockLead(f):f.stocks-highest;
+        const highest=Math.max(...rivals.map(r=>this.scoreFor(r)));
+        lead=this.teamPartner?this.teamStockLead(f):this.scoreFor(f)-highest;
         // Answer a nearby fighter first, even when the stock leader is across the stage.
         const threats=active.filter(r=>Math.abs(r.y-f.y)<100 &&
           Math.abs(r.x-f.x)<=Math.max(125,85+r.stats.width+Math.abs(r.vx)*.2));
         if(threats.length){pick=threats.reduce(nearest,null);lead=0;}
         else if(lead<0){
-          const contenders=active.filter(r=>(this.teamPartner || r.stocks===highest) && !r.invuln && !r.stockGuard);
+          const contenders=active.filter(r=>(this.teamPartner || this.scoreFor(r)===highest) && !r.invuln && !r.stockGuard);
           // A battered opponent is worth a short detour when either KO would tie the score.
           const approach=r=>distance(r)-Math.min(160,r.damage);
           if(contenders.length)pick=contenders.reduce((best,r)=>approach(r)<approach(best)?r:best);

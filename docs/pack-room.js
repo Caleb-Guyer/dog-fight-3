@@ -4,6 +4,7 @@
   const {validCode,roomAlphabet,validInput}=window.DogOnline;
   const prefix='dogfight3-pack-1-', quickCodes=['QUCKAA','QUCKAB','QUCKAC','QUCKAD'];
   const rulesVersion=11,scorecardStages='scorecard-stages-1',crowdRules='crowd-hits-1',teamRules='team-stock-1',clockRules='stock-clock-1',wharfStage='saltwind-wharf-1',tiltRules='fighter-tilts-1',gardenStage='thistle-steps-1',combatRules='combat-revision-2',stockRules='starting-stocks-1',aerialRules='fighter-aerials-1',smashRules='fighter-smashes-1',shoulderRules='shoulder-contact-1',footworkRules='fighter-footwork-1',rimRules='rim-setup-1',edgeHopRules='edge-hops-1';
+  const timeRules='ko-score-1';
   const returnFeature='seat-return-1',returnWindow=20000,historySize=64;
   const duelDraw='random-duel';
   const duelIds=Object.keys(window.DogFight.arenas);
@@ -31,7 +32,7 @@
   class PackRoom {
     constructor(events,person,makePeer=id=>new window.Peer(id,{secure:true})){
       this.events=events;this.person=identity(person);this.makePeer=makePeer;
-      this.ticket=crypto.randomUUID();this.reservations=new Map();this.resetReturn();this.resetResult();this.game=0;this.canVoteNext=true;this.crowdHits=false;this.fighterTilts=false;this.fighterAerials=this.fighterSmashes=this.shoulderContact=this.fighterFootwork=this.rimSetup=this.edgeHops=false;this.combatRevision=1;this.canTeams=false;this.canWharf=false;this.canGarden=false;this.teamPartner=0;this.teamRevision=0;this.canClock=false;this.minutes=7;this.canStocks=false;this.stocks=3;
+      this.ticket=crypto.randomUUID();this.reservations=new Map();this.resetReturn();this.resetResult();this.game=0;this.canVoteNext=true;this.crowdHits=false;this.fighterTilts=false;this.fighterAerials=this.fighterSmashes=this.shoulderContact=this.fighterFootwork=this.rimSetup=this.edgeHops=false;this.combatRevision=1;this.canTeams=false;this.canWharf=false;this.canGarden=false;this.teamPartner=0;this.teamRevision=0;this.canClock=false;this.minutes=7;this.canStocks=false;this.canTimeBattle=false;this.stocks=3;
       this.peers=new Map();this.seats=[];this.stage='viaduct';this.phase='idle';this.id=0;
     }
     status(s){this.events.status(s);}
@@ -120,7 +121,7 @@
       this.phase='idle';this.resetReturn();this.canReturn=false;this.clearWait();clearTimeout(this.clock);clearTimeout(this.signal);
       clearInterval(this.monitor);
       const peer=this.peer;this.peer=null;peer?.destroy();
-      this.peers.clear();this.resetResult();this.game=0;this.canVoteNext=true;this.crowdHits=false;this.fighterTilts=false;this.fighterAerials=this.fighterSmashes=this.shoulderContact=this.fighterFootwork=this.rimSetup=this.edgeHops=false;this.combatRevision=1;this.canTeams=false;this.canWharf=false;this.canGarden=false;this.teamPartner=0;this.teamRevision=0;this.canClock=false;this.minutes=7;this.canStocks=false;this.stocks=3;this.seats=[];this.deadline=0;this.code='';this.id=0;this.round=null;
+      this.peers.clear();this.resetResult();this.game=0;this.canVoteNext=true;this.crowdHits=false;this.fighterTilts=false;this.fighterAerials=this.fighterSmashes=this.shoulderContact=this.fighterFootwork=this.rimSetup=this.edgeHops=false;this.combatRevision=1;this.canTeams=false;this.canWharf=false;this.canGarden=false;this.teamPartner=0;this.teamRevision=0;this.canClock=false;this.minutes=7;this.canStocks=false;this.canTimeBattle=false;this.stocks=3;this.seats=[];this.deadline=0;this.code='';this.id=0;this.round=null;
     }
     open(mode,code='',pool=0,attempt=0,quick=mode==='quick'){
       this.close();
@@ -165,13 +166,13 @@
             if(typeof m[2]!=='string'||!/^[a-f\d-]{36}$/i.test(m[2]))return;
             // A retry from the same tab can replace its own half-open seat.
             const stale=[...this.peers].find(([,link])=>link!==c && link.ticket===m[2]);
-            const restoring=stale && this.canReturn && this.round!=null && m[19]===returnFeature && m[20]===this.round;
+            const restoring=stale && this.canReturn && this.round!=null && m[19]===returnFeature && m[20]===this.round && (this.stocks!=='time' || m[21]===timeRules);
             if(stale && this.phase==='lobby'){this.peers.delete(stale[0]);this.seats=this.seats.filter(s=>s.id!==stale[0]);stale[1].close();}
             if(!p || !restoring && (this.phase!=='lobby' || this.seats.length>=4)){
               this.send(c,['busy',this.phase==='fight'?'Match in progress':this.phase==='results'?'Players are choosing a rematch':'Room full']);return;
             }
             clearTimeout(ttl);id=restoring?stale[0]:[1,2,3].find(i=>!this.seats.some(s=>s.id===i));this.peers.set(id,c);
-            c.ticket=m[2];c.scorecardStages=m[4]===scorecardStages;c.crowdHits=m[5]===crowdRules;c.teamStock=m[6]===teamRules;c.stockClock=m[7]===clockRules;c.wharf=m[8]===wharfStage;c.fighterTilts=m[9]===tiltRules;c.garden=m[10]===gardenStage;c.modernCombat=m[11]===combatRules;c.stockChoice=m[12]===stockRules;c.fighterAerials=m[13]===aerialRules;c.fighterSmashes=m[14]===smashRules;c.shoulderContact=m[15]===shoulderRules;c.fighterFootwork=m[16]===footworkRules;c.rimSetup=m[17]===rimRules;c.edgeHops=m[18]===edgeHopRules;c.canReturn=m[19]===returnFeature;
+            c.ticket=m[2];c.scorecardStages=m[4]===scorecardStages;c.crowdHits=m[5]===crowdRules;c.teamStock=m[6]===teamRules;c.stockClock=m[7]===clockRules;c.wharf=m[8]===wharfStage;c.fighterTilts=m[9]===tiltRules;c.garden=m[10]===gardenStage;c.modernCombat=m[11]===combatRules;c.stockChoice=m[12]===stockRules;c.fighterAerials=m[13]===aerialRules;c.fighterSmashes=m[14]===smashRules;c.shoulderContact=m[15]===shoulderRules;c.fighterFootwork=m[16]===footworkRules;c.rimSetup=m[17]===rimRules;c.edgeHops=m[18]===edgeHopRules;c.canReturn=m[19]===returnFeature;c.timeBattle=m[21]===timeRules;
             if(restoring){
               stale[1].close();this.reserve(id);
               this.replayTo(c,id);this.send(c,['resume-ok',this.round]);return;
@@ -218,7 +219,7 @@
     dial(peer,retry,restoring=false){
       const c=peer.connect(prefix+this.code,{reliable:true,serialization:'json'});
       this.link=c;
-      c.on('open',()=>{if(this.peer===peer && this.link===c){c.heard=Date.now();this.send(c,['hello',this.person,this.ticket,rulesVersion,scorecardStages,crowdRules,teamRules,clockRules,wharfStage,tiltRules,gardenStage,combatRules,stockRules,aerialRules,smashRules,shoulderRules,footworkRules,rimRules,edgeHopRules,returnFeature,...(restoring?[this.round]:[])]);}});
+      c.on('open',()=>{if(this.peer===peer && this.link===c){c.heard=Date.now();this.send(c,['hello',this.person,this.ticket,rulesVersion,scorecardStages,crowdRules,teamRules,clockRules,wharfStage,tiltRules,gardenStage,combatRules,stockRules,aerialRules,smashRules,shoulderRules,footworkRules,rimRules,edgeHopRules,returnFeature,restoring?this.round:null,timeRules]);}});
       c.on('data',m=>{
         if(this.peer!==peer||this.link!==c||!Array.isArray(m))return;
         c.heard=Date.now();
@@ -259,13 +260,15 @@
             this.canTeams=this.seats.length===4 && validPartner(m[6]) && Number.isSafeInteger(m[7]) && m[7]>=0;
             this.canClock=validMinutes(m[8]) && Number.isSafeInteger(m[7]) && m[7]>=0;
             this.minutes=this.canClock?m[8]:0;
-            this.canStocks=stockCounts.includes(m[11]) && Number.isSafeInteger(m[7]) && m[7]>=0;
+            this.canTimeBattle=this.canClock && m[12]===timeRules;
+            this.canStocks=(stockCounts.includes(m[11]) || this.canTimeBattle && this.minutes>0 && m[11]==='time') && Number.isSafeInteger(m[7]) && m[7]>=0;
             this.stocks=this.canStocks?m[11]:3;
             this.teamPartner=this.canTeams?m[6]:0;this.teamRevision=this.canTeams || this.canClock || this.canStocks?m[7]:0;
             this.events.lobby(this,m[4]);break;
           case 'start':if(this.phase==='lobby' && this.validSeats(m[1]) && m[1].length>=2 &&
             stageIdsForPlayers(m[1].length,this.canWharf,this.canGarden).includes(m[2]) && Number.isSafeInteger(m[3])){
               if(this.canStocks && m[10]!==this.stocks)return;
+              if(m[10]==='time' && (!this.canTimeBattle || this.stocks!=='time' || !m[7] || m[7]!==this.minutes))return;
               this.minutes=this.canClock && validMinutes(m[7])?m[7]:0;
               this.teamPartner=this.canTeams && m[1].length===4 && validPartner(m[6])?m[6]:0;
               this.fighterAerials=m[11]===aerialRules;this.fighterSmashes=m[12]===smashRules;this.shoulderContact=m[13]===shoulderRules;this.fighterFootwork=m[14]===footworkRules;this.rimSetup=m[15]===rimRules;this.edgeHops=m[16]===edgeHopRules;this.canReturn=m[17]===returnFeature;this.combatRevision=m[9]===combatRules?2:1;this.fighterTilts=m[8]===tiltRules;this.crowdHits=m[5]===crowdRules;this.canVoteNext=m[4]===scorecardStages;this.begin(m[1],m[2],m[3]);
@@ -430,6 +433,9 @@
       const canTeams=this.seats.length===4 && this.peers.size===3 && [...this.peers.values()].every(c=>c.teamStock);
       const canClock=this.peers.size===this.seats.length-1 && [...this.peers.values()].every(c=>c.stockClock);
       const canStocks=this.peers.size===this.seats.length-1 && [...this.peers.values()].every(c=>c.stockChoice);
+      const canTimeBattle=canClock && canStocks && [...this.peers.values()].every(c=>c.timeBattle);
+      if(this.stocks==='time' && !canTimeBattle){this.stocks=3;this.teamRevision++;this.resetReady();note='Stock match · Ready up to start.';}
+      this.canTimeBattle=canTimeBattle;
       if(this.canTeams && !canTeams || this.canClock && !canClock || this.canStocks && !canStocks)this.teamRevision++;
       this.canStocks=canStocks;
       if(!canStocks)this.stocks=3;
@@ -438,7 +444,7 @@
       if(!canTeams)this.teamPartner=0;
       this.canVoteNext=[...this.peers.values()].every(c=>c.scorecardStages);
       this.broadcast(['lobby',this.seats,this.stage,this.deadline?Math.max(1,this.deadline-Date.now()):0,note,
-        this.canVoteNext?scorecardStages:null,this.canTeams?this.teamPartner:null,this.teamRevision,this.canClock?this.minutes:null,this.canWharf?wharfStage:null,this.canGarden?gardenStage:null,this.canStocks?this.stocks:null]);
+        this.canVoteNext?scorecardStages:null,this.canTeams?this.teamPartner:null,this.teamRevision,this.canClock?this.minutes:null,this.canWharf?wharfStage:null,this.canGarden?gardenStage:null,this.canStocks?this.stocks:null,this.canTimeBattle?timeRules:null]);
       this.events.lobby(this,note);
     }
     setTeams(partner){
@@ -446,11 +452,13 @@
       this.teamPartner=partner;this.changeRules('Format changed. Ready up to start.');
     }
     setStocks(stocks){
-      if(!this.host || this.phase!=='lobby' || !this.canStocks || !stockCounts.includes(stocks) || stocks===this.stocks)return;
-      this.stocks=stocks;this.changeRules('Stocks changed. Ready up to start.');
+      if(!this.host || this.phase!=='lobby' || !this.canStocks || !(stockCounts.includes(stocks) || stocks==='time' && this.canTimeBattle) || stocks===this.stocks)return;
+      this.stocks=stocks;
+      if(stocks==='time' && !this.minutes)this.minutes=3;
+      this.changeRules(stocks==='time'?'Time Battle · Ready up to start.':'Stocks changed. Ready up to start.');
     }
     setMinutes(minutes){
-      if(!this.host || this.phase!=='lobby' || !this.canClock || !validMinutes(minutes) || minutes===this.minutes)return;
+      if(!this.host || this.phase!=='lobby' || !this.canClock || !validMinutes(minutes) || !minutes && this.stocks==='time' || minutes===this.minutes)return;
       this.minutes=minutes;this.changeRules('Time limit changed. Ready up to start.');
     }
     changeRules(note){
