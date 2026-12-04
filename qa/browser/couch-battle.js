@@ -556,10 +556,10 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.clock.install({time:new Date('2030-01-02Z')});
     await p.clock.pauseAt(new Date('2030-01-02T00:00:05Z'));
     await p.locator('#ledge-start').click();
-    async function waitCue(text){
+    async function waitCue(text,interval=50){
       for(let i=0;i<100;i++){
         if((await p.locator('#ledge-cue').textContent()).includes(text))return;
-        await p.clock.runFor(50);
+        await p.clock.runFor(interval);
       }
       assert.fail('Expected play cue '+text);
     }
@@ -611,10 +611,11 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
       await p.locator('[data-exercise=poke-'+kind+']').click();
       await p.clock.install({time:new Date('2031-01-01Z')});await p.clock.pauseAt(new Date('2031-01-01T00:00:05Z'));
       await p.locator('#ledge-start').click();await p.clock.runFor(1400);
-      await p.keyboard.down(keys.right);await waitCue('Tap Attack now');await p.keyboard.press(keys.attack);
+      await p.keyboard.down(keys.right);await waitCue('Tap Attack now',16);await p.keyboard.press(keys.attack);
       if(kind==='fern'){
-        await waitCue('Jump on contact');await p.keyboard.down(keys.jump);await p.clock.runFor(65);await p.keyboard.up(keys.jump);
-        await waitCue('Aim forward');await p.keyboard.press(keys.attack);
+        await waitCue('Jump on contact',16);await p.keyboard.up(keys.right);await p.keyboard.down(keys.jump);
+        await waitCue('Aim forward',16);await p.keyboard.up(keys.jump);await p.keyboard.down(keys.right);
+        await p.keyboard.press(keys.attack);
       }
       await p.clock.runFor(1200);await p.keyboard.up(keys.right);
       assert.equal(await p.locator('#winner').innerText(),kind==='fern'?'Hurdle into Slipstream':'Both sides covered');
