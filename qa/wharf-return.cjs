@@ -32,6 +32,12 @@ test('each dog uses its own legal Up Special over the channel after spending its
     assert(!actions.has('jump'));
   }
 });
+test('Noodle aims an unanchored lasso hop toward a scow sailing away on either tide',()=>{
+  for(const [phase,dx] of [[2.7,120],[6.3,-120]]){
+    const {f,actions}=runReturn('noodle',phase,3,dx,0);
+    assert.equal(f.ground,3);assert(actions.has('noodleLasso'));
+  }
+});
 test('a passing deck saves a falling Pip without consuming a special or a jump',()=>{
   const {f,actions}=runReturn('pip',1.8,2,-120,0);
   assert.equal(f.ground,3);assert.deepEqual([...actions],[]);

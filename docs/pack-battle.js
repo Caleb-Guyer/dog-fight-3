@@ -383,14 +383,15 @@
         // Intersect the descending arc with each deck, then look up its horizontal position at touchdown.
         const vy=jump ? -f.stats.jump*(f.jumps===2?1:.91) : f.vy;
         let best=null;
-        for(let boat=2;boat<=3;boat++){
+        // After spending recovery, a dog carried past its boat can coast onto the pier.
+        for(let boat=f.usedUp && !jump?0:2;boat<=3;boat++){
           const deck=stages.wharf.terrain[boat],height=deck.y-f.y;
           if(!jump && height<0 && vy>=0)continue;
           const squared=vy*vy+2*gravity*height;
           if(squared<=0)continue;
           const flight=(Math.sqrt(squared)-vy)/gravity;
           if(flight<=0 || flight>1.4)continue;
-          const shift=(boat===2?1:-1)*boatTravel(this.time+flight);
+          const shift=boat<2?0:(boat===2?1:-1)*boatTravel(this.time+flight);
           const left=deck.x1+shift+20,right=deck.x2+shift-20;
           const still=f.x+f.vx*Math.min(.12,flight), aim=clamp(still,left,right);
           const distance=Math.abs(aim-still);
@@ -398,12 +399,13 @@
           const ramp=Math.min(flight,(drift.speed-speed)/f.kit.airAccel);
           const reach=speed*ramp+.5*f.kit.airAccel*ramp*ramp+drift.speed*(flight-ramp);
           // Aim a paw-length inside; an existing approach can still touch down at the rim.
-          if(distance>reach+(brain.boatReturn===boat?20:5))continue;
-          const cost=distance+flight*25-(boat===brain.boatReturn?15:0);
+          const rim=boat<2?20+f.stats.width:boat===returning?20:5;
+          if(distance>reach+rim)continue;
+          const cost=distance+flight*25-(boat>=2 && boat===returning?15:0);
           if(!best || cost<best.cost)best={boat,aim,cost};
         }
         if(best){
-          brain.boatReturn=best.boat;
+          brain.boatReturn=best.boat<2?0:best.boat;
           return {...idleInput,x:clamp((best.aim-f.x-f.vx*.12)/22,-1,1),jump:!!jump || f.vy<0 && f.prev.jump,
             ...(jump?{tapped:{jump:true}}:{})};
         }
@@ -411,13 +413,15 @@
       if(!f.jumps && !f.usedUp && f.vy>=0){
         // Use a lift underneath a passing hull. Let a reachable pier take the lasso first.
         const future=wharfTerrain(this.time+.45);
+        // An unanchored lasso hop carries Noodle sideways toward the retreating edge.
+        const lasso=f.kit.specials.up==='noodleLasso', margin=24+(lasso?f.kit.airDrift.speed*.22:0);
         let nearest;
         for(const boat of [3,2]){
           const deck=future[boat],rise=f.y-deck.y;
-          if(rise<0 || rise>68 || f.x<deck.x1-24 || f.x>deck.x2+24)continue;
+          if(rise<0 || rise>68 || f.x<deck.x1-margin || f.x>deck.x2+margin)continue;
           nearest=boat;break;
         }
-        if(nearest && !(f.kit.specials.up==='noodleLasso' && this.lassoAnchor(f))){
+        if(nearest && !(lasso && this.lassoAnchor(f))){
           brain.boatReturn=nearest;
           const deck=future[nearest],offset=(deck.x1+deck.x2)/2-f.x;
           return {...idleInput,x:Math.abs(offset)<25?0:Math.sign(offset),y:-1,special:true,tapped:{special:true}};
