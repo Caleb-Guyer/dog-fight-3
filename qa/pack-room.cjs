@@ -2417,3 +2417,85 @@ test('practice tape links preserve the recorded movement rules',()=>{
     assert.deepEqual(replay.dogs.map(f=>f.kit.footwork.reverseFrames),fighterFootwork?[9,3]:[7,4]);
   }
 });
+
+require('../docs/pack-review.js');
+function reviewPeer(lineup,stage,mine,configure,opening=0,minutes=0){
+  const rollback=new PackRollback(lineup,stage,42,mine,()=>{},opening,true,0,minutes,true,2,1);
+  rollback.review=new DogPack.StockReview(mine);
+  for(const w of [rollback.world,rollback.known])configure(w);
+  return rollback;
+}
+function confirmReviewFrame(peer,inputs){
+  for(const [i,input] of inputs.entries())if(i!==peer.mine)
+    assert(peer.receive(i,peer.head,DogOnline.pack(input,true)));
+  assert(peer.tick(inputs[peer.mine]));
+}
+function endState(w){
+  return {dogs:w.dogs,losses:w.stockLosses,frame:w.matchFrames,clock:w.clockFrames,rng:w.random.state,
+    stage:w.terrain,end:w.end,reason:w.endReason};
+}
+test('a delayed air jump overturns a predicted last stock without recording a false online finish',()=>{
+  const peer=reviewPeer(seats.slice(0,2),'nightmail',1,w=>{
+    Object.assign(w.dogs[0],{x:-30,y:w.blastBounds().bottom-5,ground:-1,vy:200,jumps:1,invuln:0,respawning:0});
+  },3);
+  for(let n=0;n<3;n++)confirmReviewFrame(peer,[empty,empty]);
+  assert.equal(peer.review.count,0);
+  for(let n=0;n<6;n++)assert(peer.tick(empty));
+  assert.equal(peer.world.end,1);assert.equal(peer.displayWorld.end,null);
+  assert.equal(peer.review.count,0);assert.equal(peer.review.deciding,null);
+  for(let n=0;n<6;n++)assert(peer.receive(0,n+3,DogOnline.pack({...empty,jump:n===0,tapped:{jump:n===0}},true)));
+  peer.confirm();assert.equal(peer.review.count,6);assert.equal(peer.known.end,null);
+  assert.deepEqual(endState(peer.world),endState(peer.known));assert.equal(peer.review.latest,null);
+});
+test('both sides replay the confirmed Haymaker and can change only their own input in a private retry',()=>{
+  const lineup=[{id:0,dog:'pip',name:'Pip'},{id:3,dog:'brisket',name:'Brisket'}];
+  const peers=lineup.map((_,i)=>reviewPeer(lineup,'nightmail',i,w=>{
+    const [p,r]=w.dogs,floor=w.terrain[0],x=floor.x2-44;
+    Object.assign(p,{x,y:floor.y,ground:0,face:-1,damage:130});
+    Object.assign(r,{x:x-65,y:floor.y,ground:0,face:1});
+  }));
+  for(let n=0;n<180 && peers[0].known.end===null;n++)for(const peer of peers)
+    confirmReviewFrame(peer,[empty,{...empty,smash:n===0,tapped:{smash:n===0},smashX:1}]);
+  const original=structuredClone(endState(peers[0].known));assert.equal(original.end,1);
+  for(const peer of peers){
+    const tape=peer.review;assert.equal(tape.deciding,tape.latest);assert.equal(tape.deciding.pilot,peer.mine);
+    assert.equal(tape.deciding.loss.contact.move,'brisketHaymaker');assert.equal(tape.deciding.loss.contact.percent,130);
+    const watch=tape.playback();while(watch.step()){}assert.deepEqual(endState(watch.world),original);
+    const retry=tape.playback(true);
+    while(retry.step(peer.mine===0?{...empty,shield:true}:empty)){}
+    assert(!retry.lost());assert.equal(retry.world.end,null);
+    assert.deepEqual(endState(peer.known),original);assert.deepEqual(endState(peer.world),original);
+  }
+});
+test('a clock finish with no KO uses the real clock and stays identical for a sparse two-seat room',()=>{
+  const lineup=[seats[0],seats[3]];
+  for(const mine of [0,1]){
+    const peer=reviewPeer(lineup,'wharf',mine,w=>{w.dogs[1].stocks=2;w.clockFrames=210;},0,3);
+    for(let n=0;n<210;n++)confirmReviewFrame(peer,[{...empty,shield:n<12,lightShield:n<12},empty]);
+    const tape=peer.review;assert.equal(tape.latest,null);assert.equal(tape.deciding.loss,null);
+    assert.equal(tape.deciding.winner,1);assert.equal(tape.deciding.reason,'time');
+    const watch=tape.playback();assert.equal(watch.length,180);while(watch.step()){}
+    assert.deepEqual(endState(watch.world),endState(peer.known));
+    const retry=tape.playback(true),f=retry.world.dogs[mine],x=f.x;
+    for(let n=0;n<10;n++)assert(retry.step({...empty,x:.71}));
+    assert(f.x>x);assert.equal(peer.known.clockFrames,0);assert.equal(peer.known.end,1);
+  }
+});
+test('an eliminated seat keeps its own last exchange across the remaining four-player match',()=>{
+  const peers=seats.map((_,i)=>reviewPeer(seats,'viaduct',i,w=>{
+    Object.assign(w.dogs[0],{x:w.blastBounds().right+40,y:360,ground:-1});
+  }));
+  for(let n=0;n<1200 && peers[0].known.end===null;n++){
+    const row=seats.map((_,i)=>({...empty,x:i===1 && n>180 || i===3 && n>360?1:0}));
+    for(const p of peers)confirmReviewFrame(p,row);
+  }
+  const original=structuredClone(endState(peers[0].known));assert.equal(original.end,2);
+  for(const p of peers){
+    const tape=p.review;assert.equal(tape.deciding.loss.seat,original.losses.at(-1).seat);assert.equal(tape.deciding.pilot,p.mine);
+    const watch=tape.playback();while(watch.step()){}assert.deepEqual(endState(watch.world),original);
+    assert(tape.blocks.length<=3);
+  }
+  const tape=peers[0].review;assert(tape.playback().world.dogs[0].absent);
+  assert.equal(tape.latest.loss.seat,0);assert(!tape.playback(true,tape.latest).world.dogs[0].absent);
+  assert.equal(peers[2].review.latest,null);
+});

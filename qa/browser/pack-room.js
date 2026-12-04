@@ -134,6 +134,7 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
       await Promise.all(pages.map(p=>p.waitForFunction(()=>matchSample.known.dogs[0].stocks===1 && matchSample.known.dogs[2].stocks===4)));
     }finally{await host.keyboard.up(teamKeys.special);await host.keyboard.up(teamKeys.attack);}
     await host.keyboard.press('Escape');await host.locator('#resume:focus').waitFor();
+    assert(await host.locator('#review-pause').isHidden());
     assert.equal(await host.locator('#break-note').innerText(),'The fight continues online.');
     assert.equal(await host.locator('#exit').innerText(),'Leave room');
     const confirmed=await host.evaluate(()=>matchSample.confirmed);
@@ -162,6 +163,12 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     try{await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelector('#result').open &&
       document.querySelector('#winner').textContent==='Red team wins' && matchSample.known.endReason==='sudden',null,{timeout:45000})));}
     finally{for(const p of [pages[1],pages[3]])await p.keyboard.up(teamKeys.right);}
+    // The eliminated host can watch the team's deciding stock, then revisit their own earlier fall.
+    await host.locator('#review-result').click();await host.locator('#review-switch').waitFor();
+    assert.equal(await host.locator('#review-title').innerText(),'Match finish');
+    await host.locator('#review-switch').click();assert.equal(await host.locator('#review-title').innerText(),'My last exchange');
+    assert.equal(await host.locator('#review-try').innerText(),'Play as Tester 1');
+    await host.keyboard.press('Escape');await host.locator('#review-result:focus').waitFor();
     for(const p of pages)await p.evaluate(()=>{window.clockRunback=false;});
     await host.locator('#again').click();await format.selectOption('0');await clock.selectOption('0');await stocks.selectOption('3');
     await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelector('#room-clock').value==='0')));
@@ -289,10 +296,13 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     await host.locator('[data-vote=wharf]').click();
     for(const p of pages.slice(0,3))await p.locator('#rematch').click();
     await pages[3].waitForFunction(()=>document.querySelector('#rematch-state').textContent.endsWith('Waiting for Tester 4…'));
+    await host.locator('#review-result').click();
+    assert.match(await host.locator('#review-room').innerText(),/Waiting for Tester 4/);
     await pages[3].screenshot({path:'pack-rematch-phone.png'});
     await pages[3].locator('#rematch').click();
     await Promise.all(pages.map(p=>p.waitForFunction(()=>matchSample!==firstMatch && matchSample.known.matchFrames>=2)));
     for(const p of pages){
+      assert(await p.locator('#stock-review').isHidden());assert.equal(await p.locator('#arena #touch').count(),1);
       assert(await p.locator('#result').isHidden());assert.equal(await p.locator('#stage-title').innerText(),'Saltwind Wharf');
       assert(await p.evaluate(()=>matchSample.known.dogs.every(f=>f.stocks===3 && f.damage===0) &&
         matchSample.known.seats.every((s,i)=>s.name===firstMatch.known.seats[i].name && s.dog===firstMatch.known.seats[i].dog)));
@@ -349,6 +359,30 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     const results=await Promise.all([host,pages[3]].map(p=>p.locator('#standings tbody').innerText().then(text=>text.replace('You · ',''))));
     assert.equal(results[0],results[1]);assert.match(results[0],/Tester 4/);
     assert.deepEqual(await host.locator('#standings tbody tr td:last-child').allTextContents(),['0','3']);
+    const duel=[host,pages[3]];
+    const capture=p=>p.evaluate(()=>[matchSample.known.matchFrames,matchSample.known.end,matchSample.known.dogs.map(f=>[f.stocks,f.damage]),matchSample.known.random.state]);
+    const original=await capture(host);
+    await Promise.all(duel.map(p=>p.locator('#review-result').click()));
+    for(const [i,p] of duel.entries()){
+      assert.equal(await p.locator('#review-try').innerText(),'Play as Tester '+(i?4:1));
+      assert.equal(await p.locator('#review-title').innerText(),'Match finish');
+      assert(await p.locator('#review-switch').isHidden());
+    }
+    assert.equal(await host.locator('#review-contact').innerText(),await pages[3].locator('#review-contact').innerText());
+    await pages[3].locator('#review-try').tap();
+    await pages[3].locator('#stock-review #touch [data-key=jump]').waitFor();
+    await pages[3].waitForFunction(()=>document.querySelector('#review-state').textContent==='Playing as Tester 4');
+    await pages[3].locator('#stock-review #touch [data-key=jump]').tap();
+    await pages[3].locator('#review-close').tap();
+    await pages[3].locator('#rematch').click();
+    await host.waitForFunction(()=>document.querySelector('#review-room').textContent.includes('Waiting for Tester 1'));
+    await host.locator('#review-watch').click();
+    await host.waitForFunction(()=>document.querySelector('#review-state').textContent==='End of the recorded stock.');
+    assert.deepEqual(await capture(host),original);assert.deepEqual(await capture(pages[3]),original);
+    await host.keyboard.press('Escape');
+    await pages[3].locator('#rematch').click();
+    await host.waitForFunction(()=>document.querySelector('#rematch-state').textContent.includes('0 of 2'));
+
     await host.locator('#rematch').click();
     await pages[3].waitForFunction(()=>document.querySelector('#rematch-state').textContent.includes('Waiting for Tester 4'));
     await pages[3].locator('#next-stage').click();assert.equal(await pages[3].locator('#stage-ballot [data-vote]').count(),12);

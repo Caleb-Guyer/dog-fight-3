@@ -14,6 +14,8 @@ Fern and Otis each have five signature aerials. As Fern, aim down and tap Attack
 
 Couch fighter select and online room hosts can choose **1, 2, 3 or 5 stocks** per fighter. Changing the stock count clears ready checks. Rematches keep it. With one stock left on both of the last two dogs, a dangerous launch briefly shows a gold mark for the original angle and a mint arrow for the defender’s steering. Hold a direction through the hit to change your flight. [Play a couch match](https://caleb-guyer.github.io/dog-fight-3/pack.html?local) · [Open a room](https://caleb-guyer.github.io/dog-fight-3/pack.html)
 
+After an online stock fight, choose **Review finish** to see the confirmed knockout or the last seconds on the clock. **Play as** puts you back in control of your own dog for that exchange. If you went out earlier, **My last exchange** lets you retry that stock. Your retry is private. The room can still vote for a stage and rematch.
+
 Couch stock matches and current-version rooms start with a seven-minute clock. Pick **3 min**, **5 min**, **7 min** or **Off** at fighter select. The host sets the room limit. At time, the most remaining stocks wins. Teams count their stocks together. A tie for first sends the surviving leaders into **Sudden Death** with one stock at 300% as the blast lines close in. Rooms with an older client play untimed.
 
 In group stock fights, a returning dog keeps its usual spot when it is clear. When a rival camps underneath, the mail lift can use an open landing. Each returning dog gets its own lift. Watch your HUD for **Move / jump** to choose your exit. The four marks under **Protected** show the time left before you can be hit.

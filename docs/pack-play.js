@@ -406,6 +406,7 @@
     else if(couch&&!world)$('couch-start').focus();
   });
   function showSelect(){
+    stockReview?.dismiss();
     exercise=null;$('ledge-cue').hidden=true;closeFightMenu();
     if($('result').open){
       if(ballotDialog.open)ballotDialog.close();$('result').close();
@@ -769,7 +770,8 @@
     return true;
   }
   function start(list,stage,seed,slot,network,storyPartner=0){
-    openingReturn=null;stockTape=couch?new window.DogPack.StockReview():null;
+    stockReview?.dismiss();openingReturn=null;
+    stockTape=couch || network?new window.DogPack.StockReview(network?slot:null):null;
     $('review-pause').hidden=$('review-result').hidden=true;
     if(ballotDialog.open)ballotDialog.close();
     if($('result').open)$('result').close();
@@ -777,6 +779,7 @@
     seats=list.map(s=>({...s}));mine=slot;roundStage=stage;
     localSeats=couch?seats.reduce((mask,s,i)=>s.source==='cpu'?mask:mask|(1<<i),0):1<<mine;
     net=network?new PackRollback(seats,stage,seed,mine,(n,v)=>room.frame(n,v),openingFrames,room.crowdHits,room.teamPartner,room.canClock?room.minutes:0,room.fighterTilts,room.combatRevision,room.stocks,room.fighterAerials,room.fighterSmashes,room.shoulderContact,room.fighterFootwork):null;
+    if(net)net.review=stockTape;
     world=net?net.world:new PackBattle(seats,stage,seed,couch?Number($('couch-stocks').value):practice||bell?1:3,couch?table.teamPartner:storyPartner,couch?Number($('couch-clock').value):bell?3:0);intro=network?0:openingFrames;ended=false;debt=0;last=performance.now();
     const numbers=seats.map((s,i)=>(s.slot??i)+1);
     const labels=seats.map((s,i)=>{
@@ -893,7 +896,8 @@
       }
     }
     if(net)updateRematch();
-    $('review-result').hidden=!stockTape?.latest;
+    $('review-result').hidden=!(stockTape?.deciding || stockTape?.latest);
+    $('review-result').textContent=net?'Review finish':'Review last stock';
     if(story && win && currentAct().ending){openStoryFilm(true);return;}
     presentResult(net?$('winner'):$('rematch').hidden?$('again'):$('rematch'));
     if(net)room.reportFinish(end);
@@ -921,6 +925,7 @@
     const status=!voting?'Confirming the finish…':waiting.length===1?'Waiting for '+tagFor(waiting[0],seats.indexOf(waiting[0]))+'…':
       (seats.length-waiting.length)+' of '+seats.length+' ready to play again';
     note.textContent=room.sendingVote?'Sending stage vote…':next+status;
+    if(stockReview?.dialog.open)$('review-room').textContent=note.textContent;
     if(voting && !ballotDialog.open && !button.disabled && document.activeElement===$('winner'))button.focus();
   }
   $('rematch').onclick=()=>{if(net){room.toggleRematch();return;}
@@ -938,7 +943,7 @@
   }
   function openFightMenu(lost){
     if(!world || ended || fightMenu.open)return;
-    $('review-pause').hidden=!stockTape?.latest;
+    $('review-pause').hidden=!!net || !stockTape?.latest;
     syncCameraButton();setMenuNotice(lost);
     if(!net){debt=0;redrawPause=true;}
     resetInputs();scorePads.clear();
@@ -1048,18 +1053,19 @@
     const dir=p.buttons[15]?.pressed||dx>.6?1:p.buttons[14]?.pressed||dx<-.6?-1:p.buttons[13]?.pressed||dy>.6?1:p.buttons[12]?.pressed||dy<-.6?-1:0;
     return {bits,dir,horizontal:p.buttons[15]?.pressed||p.buttons[14]?.pressed||Math.abs(dx)>.6};
   }
-  if(couch){
+  if(couch || !solo){
     stockReview=window.DogPack.mountStockReview({layout,preferences,menuState,
       fixedCamera:()=>wideCamera || motion.matches,
       notifySound:(type,e)=>{if(audible.has(type) && soundOn && volume && mix && audio.state==='running')window.FightAudio.cue(tone,type,e);},
-      onClose:()=>{
+      onClose:restoreFocus=>{
+        if(!restoreFocus)return;
         resetInputs(true);debt=0;last=performance.now();redrawPause=true;
         const pads=readPads();menuHeld=new Set(pads.filter(p=>p.buttons[9]?.pressed).map(p=>p.index));
         scorePads.clear();for(const pad of pads)scorePads.set(pad.index,menuState(pad));
         $(ended?'review-result':'review-pause').focus({preventScroll:true});
       }
     });
-    $('review-pause').onclick=$('review-result').onclick=()=>stockReview.open(stockTape);
+    $('review-pause').onclick=$('review-result').onclick=()=>{if(!net || ended)stockReview.open(stockTape);};
   }
   function menuPad(p){
     const state=menuState(p),{bits,dir,horizontal}=state;

@@ -702,7 +702,12 @@
     get waiting(){
       return this.head-this.confirmed>=8 || (this.head===this.openingFrames && this.confirmed<this.openingFrames);
     }
-    run(world,row,n){if(n>=this.openingFrames)world.frame(row.map(unpack));}
+    run(world,row,n,review){
+      if(n<this.openingFrames || world.end!==null)return;
+      review?.before(world);
+      world.frame(row.map(unpack));
+      review?.after(world,row);
+    }
     predictions(n,last){
       return this.held.map((_,i)=>this.rows.get(n)?.[i] || heldInput(last[i]));
     }
@@ -713,7 +718,7 @@
         if(!row?.every(Boolean))break;
         const guess=this.predicted.get(this.confirmed);
         if(!correct)correct=row.some((v,i)=>v.some((x,j)=>guess[i][j]!==x));
-        this.run(this.known,row,this.confirmed);this.held=row.map(heldInput);
+        this.run(this.known,row,this.confirmed,this.review);this.held=row.map(heldInput);
         this.rows.delete(this.confirmed);this.predicted.delete(this.confirmed++);
       }
       if(correct){
