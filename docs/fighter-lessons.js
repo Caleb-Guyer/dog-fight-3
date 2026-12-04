@@ -857,6 +857,7 @@
       '<div class="dialog-actions"><button class="utility" id="move-play">Play</button><button class="utility" id="move-step">Step 1 frame</button>'+
       '<button class="utility" id="move-speed">Speed · ½×</button><button class="utility" id="move-restart">Restart</button></div>'+
       '<div class="dialog-actions">'+(canPractice?'<button class="primary" id="move-try">'+(landing?'Practice this landing':'Try this move')+'</button>':'')+
+      (canPractice && side==='smash-side' && ['fern','otis'].includes(kind)?'<button class="utility" id="move-rival">Face '+name+' as Brisket</button>':'')+
       '<button class="utility" id="move-back">Back to moves</button></div>');
     const el=id=>root.querySelector('#move-'+id);
     const canvas=el('arena'),toggle=el('play'),speed=el('speed'),output=el('frame'),cue=el('cue'),caption=el('caption');

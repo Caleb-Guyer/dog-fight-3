@@ -151,6 +151,22 @@ async function downAirs(browser,device,site=root,kinds=['pip','brisket','noodle'
         assert.match(await page.locator('#school-task').innerText(),/Lead heel.*18\.2% damage.*KO/);
         await enter('#school-next');assert.equal(await page.evaluate(()=>document.activeElement.dataset.watchMove),'smash-side');
       }
+      if(kind==='fern' || kind==='otis'){
+        if(kind==='fern'){
+          await enter('[data-watch-move="smash-side"]');await enter('#move-rival');
+        }else{
+          await page.goto(site+'?shoulder='+device+'#solo/read-otis');
+        }
+        await page.locator('#countdown.whiff-read').waitFor();
+        assert.match(await page.locator('#countdown').getAttribute('data-caption'),/Hold Shield/);
+        const guard=device!=='keyboard';
+        if(guard)await steer(['shield']);
+        await page.clock.runFor(2740);
+        const damage=Number((await page.locator('#runner-percent').innerText()).replace(/[^0-9.]/g,''));
+        assert.equal(damage,guard?0:kind==='fern'?13:18,kind+' stock opener '+device);
+        assert.equal(await page.locator('#countdown.whiff-read').count(),0);
+        if(guard)await steer([]);
+      }
     }
     assert.deepEqual(errors,[]);
   }finally{await page.close();}

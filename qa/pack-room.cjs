@@ -2266,3 +2266,85 @@ test('four rollback clients agree on the new side, up and down smash releases',(
   assert.equal(seen.size,6);
   for(const c of clients){c.confirm();assert.equal(c.confirmed,360);assert.deepEqual(c.known.dogs,base.dogs);}
 });
+
+test('Otis can reach the shoulder of every fighter on level ground, with the old contact rule preserved',()=>{
+  for(const kind of Object.keys(DogFight.fighters))for(const dir of [-1,1])for(const shoulderContact of [false,true]){
+    const hits=[],w=new DogFight.Battle({mode:'local',stage:'nightmail',p1:'otis',p2:kind,fetch:false,shoulderContact},(n,e)=>{
+      if(n==='hit')hits.push(e.damage);
+    });
+    const [f,r]=w.dogs,feet=w.terrain[0].y;const gap=f.stats.width+r.stats.width;
+    Object.assign(f,{x:550,y:feet,face:dir,ground:0});Object.assign(r,{x:550+dir*gap,y:feet,face:-dir,ground:0});
+    for(let t=0;t<32;t++)w.step(1/60,{...empty,smash:t===0,smashX:dir},empty);
+    assert.deepEqual(hits,[shoulderContact || gap<=58?18:13],kind+' '+dir);
+  }
+});
+test('a visible Haymaker miss makes Rival Fern back up and Otis close in for different finishers',()=>{
+  for(const kind of ['fern','otis'])for(const dir of [-1,1]){
+    let frame=0,hit;const steps=[],w=new DogFight.Battle({mode:'solo',p1:'brisket',p2:kind,stage:'nightmail',cpuLevel:'rival',fetch:false},
+      (name,e)=>{if(name==='hit' && !hit)hit=[frame,e.moveId,e.damage];},DogFight.seededRandom(1));
+    const [p,r]=w.dogs;
+    Object.assign(p,{x:590,face:-dir,y:w.terrain[0].y,ground:0});Object.assign(r,{x:590+92*dir,face:-dir,y:p.y,ground:0});
+    const choose=w.spacedSmashInput.bind(w);
+    w.spacedSmashInput=(a,b)=>{const input=choose(a,b);if(input?.x)steps.push(input.x*dir);return input;};
+    for(;frame<45;frame++)w.step(1/60,{...empty,smash:frame===0,smashX:-dir},empty);
+    assert(steps.some(x=>kind==='fern'?x>0:x<0),kind+' must adjust spacing');
+    assert.deepEqual(hit?.slice(1),[r.kit.smashes.side,kind==='fern'?13:18]);
+  }
+});
+test('the playable missed-grab opener can be shielded against both Rivals in a standard stock fight',()=>{
+  for(const kind of ['fern','otis'])for(const shield of [false,true]){
+    const events=[],w=new DogFight.Battle({mode:'solo',p1:'brisket',p2:kind,stage:'nightmail',form:'flat',cpuLevel:'rival',whiffOpening:true,fetch:false},
+      (n,e)=>{if(n==='hit' || n==='block')events.push([n,e.moveId]);},DogFight.seededRandom(42));
+    assert.equal(w.dogs[0].attack.grabStyle,'standing');assert.deepEqual(w.dogs.map(f=>f.stocks),[3,3]);
+    for(let t=0;t<26;t++)w.step(1/60,{...empty,shield},empty);
+    assert.deepEqual(events[0],[shield?'block':'hit',DogFight.kits[kind].smashes.side]);
+    assert.equal(w.dogs[0].damage,shield?0:kind==='fern'?13:18);assert.equal(w.end,null);
+  }
+});
+test('four-seat CPUs consider the nearest opponent and respect ledges, windups and short recovery',()=>{
+  for(const kind of ['otis','fern']){
+    const cast=[{dog:kind},{dog:'brisket'},{dog:'fern'},{dog:'pip'}];
+    const w=new PackBattle(cast,'viaduct',37,3,2),[f,foe,ally,other]=w.dogs,floor=w.terrain[0];
+    const mid=(floor.x1+floor.x2)/2,dir=-1;
+    for(const [i,d] of w.dogs.entries())Object.assign(d,{x:mid+[0,-69,6,320][i],y:floor.y,ground:0,face:dir,invuln:0});
+    foe.attack={...DogFight.smashes.brisketHaymaker,smashSide:'side',time:.34,connected:false};
+    const input=w.cpuSeat(0);assert(input.x || input.tapped?.smash);
+    foe.face=1;foe.attack.time=foe.attack.start;assert.equal(w.spacedSmashInput(f,foe),null);
+    foe.attack.time=foe.attack.end-1/60;assert.equal(w.spacedSmashInput(f,foe),null);
+    foe.attack.time=.30;foe.shield=true;assert.equal(w.spacedSmashInput(f,foe),null);
+    foe.shield=false;f.x=floor.x2-3;foe.x=f.x-58;
+    if(kind==='fern')assert.equal(w.spacedSmashInput(f,foe),null);
+  }
+});
+
+test('four rollback seats confirm the same heavy shoulder contact under either negotiated rule',()=>{
+  const cast=['otis','brisket','pip','fern'].map(dog=>({dog}));
+  for(const shoulder of [false,true]){
+    const base=new PackBattle(cast,'viaduct',71,3,0,0,true,2,true,true,shoulder),mail=[];
+    const peers=cast.map((_,mine)=>new PackRollback(cast,'viaduct',71,mine,(n,v)=>{
+      for(let i=0;i<4;i++)if(i!==mine)mail.push({i,mine,n,v,at:n+1+(i+mine)%4});
+    },0,true,0,0,true,2,3,true,true,shoulder));
+    for(const w of [base,...peers.flatMap(c=>[c.world,c.known])]){
+      const floor=w.terrain[0],mid=(floor.x1+floor.x2)/2;
+      w.dogs.forEach((f,i)=>Object.assign(f,{x:mid+[0,62,-230,280][i],y:floor.y,face:i?-1:1,ground:0,invuln:0}));
+    }
+    for(let n=0;n<56;n++){
+      for(const m of mail.filter(m=>m.at===n))assert(peers[m.i].receive(m.mine,m.n,m.v));
+      const row=cast.map((_,i)=>({...empty,smash:i===0 && n===3,smashX:i===0?1:0}));
+      base.frame(row.map(v=>DogOnline.unpack(DogOnline.pack(v,true))));
+      peers.forEach((c,i)=>assert(c.tick(row[i])));
+    }
+    for(const m of mail.filter(m=>m.at>=56))assert(peers[m.i].receive(m.mine,m.n,m.v));
+    assert.equal(base.dogs[1].damage,shoulder?18:13);
+    for(const c of peers){c.confirm();assert.equal(c.confirmed,56);assert.deepEqual(c.known.dogs,base.dogs);}
+  }
+});
+test('Otis practice tapes retain shoulder contact rules and a pre-update tape stays playable',()=>{
+  require('../docs/combo-lab.js');
+  for(const shoulderContact of [true,false]){
+    const world=new DogFight.Battle({mode:'training',stage:'nightmail',p1:'otis',p2:'brisket',shoulderContact});
+    const card=ComboLab.capture(world);card.takes=[[{...empty,smash:true}],null];
+    const read=ComboLab.decode(ComboLab.encode(card));
+    assert(read);assert.equal(!!read.config.shoulderContact,shoulderContact);assert.equal(read.config.fighterSmashes,true);
+  }
+});
