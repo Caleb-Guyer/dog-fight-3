@@ -2851,6 +2851,67 @@
       follow: { bodyX: -1, bodyY: 1, torsoTurn: 5, headTurn: -6, fistX: 5,
         fistY: -3, fistTurn: -28, rearX: 2, rearY: -2, leftX: -5, rightX: 3, kneeOut: 2 },
     },
+    fernPhotoFinish: {
+      ground:true,primed:true,sole:'front',
+      wind:{bodyX:-8,bodyY:5,torsoTurn:16,leftX:-11,rightX:6,scarf:4},
+      lift:{bodyX:-3,torsoTurn:-10,leftX:5,leftY:-14,rightX:-8,ear:-4},
+      hit:{bodyX:10,torsoTurn:-25,headX:4,leftX:35,leftY:-11,leftFootTurn:-63,rightX:-13,rearX:-13,scarf:11},
+      follow:{bodyX:5,bodyY:6,torsoTurn:-11,leftX:20,leftY:-4,rightX:-11,scarf:6}
+    },
+    fernHeelFlip: {
+      ground:true,primed:true,sole:'rear',
+      wind:{bodyY:7,torsoTurn:15,leftX:-4,rightX:8,kneeOut:3},
+      lift:{bodyY:2,leftX:16,leftY:-13,rightX:-4,fistY:5},
+      hit:{bodyY:-4,bodyX:-4,leftX:16,leftY:-39,leftFootTurn:-90,torsoTurn:-28,headTurn:-16,rearX:-7,scarf:9},
+      follow:{bodyY:-1,leftX:4,leftY:-32,torsoTurn:-21,rightX:-5}
+    },
+    fernHeelFlipBack: {
+      ground:true,sole:'rear',
+      wind:{bodyY:-2,torsoTurn:-19,leftX:5,leftY:-35},
+      hit:{bodyX:4,bodyY:-2,torsoTurn:27,leftX:-20,leftY:-30,leftFootTurn:66,rightX:9,headTurn:18,fistX:8,scarf:-8},
+      follow:{bodyY:6,leftX:-11,leftY:-8,rightX:9,torsoTurn:12}
+    },
+    fernSplitStance: {
+      ground:true,primed:true,sole:'both',
+      wind:{bodyY:6,leftX:-6,rightX:7,fistY:-9,rearY:-7},
+      lift:{bodyY:8,leftX:6,rightX:-3,torsoTurn:13},
+      hit:{bodyY:11,bodyX:-2,torsoTurn:-12,leftX:23,rightX:-29,leftFootTurn:-25,rightFootTurn:30,kneeOut:8,fistY:-10,rearX:-8,scarf:9},
+      follow:{bodyY:7,leftX:13,rightX:-16,kneeOut:5}
+    },
+    otisBufferStop: {
+      ground:true,primed:true,sole:'both',
+      wind:{bodyX:-10,bodyY:6,torsoTurn:-26,fistX:-4,rearX:-12,rightX:9},
+      lift:{bodyX:-7,bodyY:3,torsoTurn:-18,fistY:-11,headTurn:13},
+      hit:{bodyX:12,bodyY:4,torsoTurn:32,shoulderY:-8,headX:7,headTurn:-16,fistX:13,fistY:-15,rearX:-12,leftX:12,rightX:-15},
+      follow:{bodyX:9,bodyY:7,torsoTurn:22,fistY:-6,leftX:12,rightX:-10}
+    },
+    otisBellTower: {
+      ground:true,primed:true,sole:'both',
+      wind:{bodyY:6,headTurn:12,torsoTurn:-12,fistX:-9,rearX:-9,kneeOut:3},
+      lift:{bodyY:8,headY:3,fistY:11,rearY:9},
+      hit:{bodyY:1,torsoTurn:12,fistX:21,fistY:-7,rearX:11,rearY:-9,leftX:7,rightX:-8},
+      follow:{bodyY:-1,fistX:12,fistY:-19,rearY:-19}
+    },
+    otisBellTowerRing: {
+      ground:true,sole:'both',
+      wind:{bodyY:2,fistX:14,fistY:-11,rearY:-14},
+      hit:{bodyY:-5,headTurn:-18,shoulderY:-7,fistX:3,fistY:-38,fistTurn:-86,rearX:0,rearY:-34,rearTurn:65,leftX:7,rightX:-8},
+      follow:{bodyY:4,headTurn:-9,fistX:9,fistY:-18,rearY:-13}
+    },
+    otisCrossTies: {
+      ground:true,primed:true,sole:'rear',
+      wind:{bodyX:-4,bodyY:3,leftX:8,leftY:-16,torsoTurn:-17,fistY:-6},
+      lift:{leftX:15,leftY:-23,torsoTurn:-12,rightX:-6},
+      hit:{bodyX:6,bodyY:8,torsoTurn:16,leftX:24,leftY:1,rightX:-11,frontKneeY:3,rearY:-9},
+      follow:{bodyY:4,leftX:15,rightX:-8,headTurn:12}
+    },
+    otisCrossTiesRear: {
+      ground:true,sole:'front',
+      wind:{bodyX:3,rightX:-5,rightY:-13,headTurn:13,leftX:12},
+      lift:{bodyX:6,rightX:-17,rightY:-23,torsoTurn:19,fistX:7},
+      hit:{bodyX:-5,bodyY:9,torsoTurn:-24,headTurn:18,rightX:-29,rightY:1,leftX:13,kneeOut:6,rearX:-12},
+      follow:{bodyY:5,rightX:-17,leftX:11,torsoTurn:-12}
+    },
     fernScissor: {
       ground:true,primed:true,sole:'rear',
       wind:{bodyY:4,torsoTurn:15,leftX:-6,rightX:5,kneeOut:2,ear:3},

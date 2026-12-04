@@ -4,6 +4,8 @@ const { createHash } = require('node:crypto');
 const { minify } = require('terser');
 const CleanCSS = require('clean-css');
 
+// These joint offsets are private to the pixel artist. Pose IDs and the public drawing API stay readable.
+const spriteJoints = /^(?:(?:body|head|left|right|rear|fist)[XY]|(?:torso|head|fist|rear|leftFoot|rightFoot|charm)Turn|(?:front|rear)(?:Knee|Elbow)[XY]|shoulderY|kneeOut|tailLift|ear|tail|scarf)$/;
 const scripts = ['controls.js', 'fight-records.js', 'fight-school.js', 'arcade.js', 'dispatch-script.js', 'fighters-art.js', 'arena-art.js', 'engine.js', 'render.js', 'app.js'];
 const args = process.argv.slice(2);
 const checkOnly = args.includes('--check');
@@ -25,7 +27,7 @@ async function build() {
       compress: { defaults: false, booleans: true, sequences: true, join_vars: true,
         comparisons: true, evaluate: true, properties: true, computed_props: true, dead_code: true, unused: true, arrows: true,
         reduce_vars: true, collapse_vars: true, hoist_props: true },
-      mangle: true,
+      mangle: name === 'fighters-art.js' ? { properties: { regex: spriteJoints } } : true,
       keep_fnames: !['app.js', 'render.js', 'fighters-art.js', 'arena-art.js'].includes(name),
       keep_classnames: true,
       format: { comments: /^!/ }
