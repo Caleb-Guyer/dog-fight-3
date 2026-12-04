@@ -3367,7 +3367,6 @@
     const result = $('launch-status');
     result.hidden = !launch;
     $('launch-patterns').hidden = !launch;
-    if(launch || ledge==='wall')window.PracticeFeedback.bindDrillControls(()=>world,drill);
     if(launch)window.PracticeFeedback.launchControls(world,pattern);
     for(const group of ['edge','footwork','spacing','escape','platform','wall','shield','air','roll','climb','trump'])
       $(group+'-status').hidden = $(group+'-patterns').hidden = ledge!==group;
@@ -3681,6 +3680,13 @@
   $('roll-side').onclick = () => {
     practiceSide = practiceSide === 'left' ? 'right' : 'left';
     drill('roll', false, world.rollPractice.pattern);
+  };
+  for(const id of ['launch-patterns','wall-patterns'])$(id).onclick=e=>{
+    const button=e.target.closest('button'),fight=world;
+    if(!button || !fight)return;
+    const start=()=>{if(world===fight)window.PracticeFeedback.choosePattern(button.id,fight,drill);};
+    if(window.PracticeFeedback)start();
+    else waitForDispatch('Practice instructions',()=>loadDispatch('PracticeFeedback'),start,()=>$('game').focus());
   };
   $('launch-training').onclick = () => drill('launch');
   $('wall-training').onclick = () => drill('wall', false, world.wallPractice?.side || 'left');

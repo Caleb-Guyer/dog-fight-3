@@ -1975,77 +1975,52 @@
     status.textContent = 'Frame +' + count + '\n' + player.stats.name + ' · ' + frameState(world,player) + queued +
       '\n' + rival.stats.name + ' · ' + frameState(world,rival);
   }
-  let drillControlsBound=false;
-  function bindDrillControls(getWorld,drill){
-    if(drillControlsBound)return;
-    drillControlsBound=true;
-    $('launch-throw').onclick = () => drill('launch');
-    $('launch-juggle').onclick = () => drill('launch', false, 'juggle');
-    $('launch-breakaway').onclick=()=>drill('launch',false,'breakaway');
-    $('breakaway-late').onclick=()=>{
-      const world=getWorld();
-      world.launchPractice.late=!world.launchPractice.late;
-      drill('launch',false,'breakaway');
-    };
-    $('breakaway-pause').onclick=()=>{
-      const world=getWorld();
-      const d=world.launchPractice;
-      d.pauseAtWindow=!d.pauseAtWindow;
-      if (!d.pauseAtWindow) d.paused=false;
-      $('breakaway-pause').setAttribute('aria-pressed',String(d.pauseAtWindow));
-      $('game').focus({preventScroll:true});
-    };
-    $('juggle-chase').onclick = () => {
-      const world=getWorld();
-      world.launchPractice.chase = !world.launchPractice.chase;
-      drill('launch', false, 'juggle');
-    };
-    $('launch-lock').onclick = () => drill('launch', false, 'attack');
-    $('launch-read').onclick=()=>drill('launch',false,'readTech');
-    $('launch-response').onclick=()=>{
-      const world=getWorld();
-      const options=Object.keys(techResponses),d=world.chasePractice;
-      drill('launch',false,'readTech',d.dir,options[(options.indexOf(d.response)+1)%options.length]);
-    };
-    $('launch-escape').onclick = () => drill('launch', false, 'defend');
-    $('launch-bait').onclick = () => drill('launch', false, getWorld().chasePractice?.role === 'baitBack' ? 'baitBack' : 'bait');
-    $('launch-behind').onclick = () => drill('launch', false, getWorld().chasePractice.role === 'bait' ? 'baitBack' : 'bait');
-    $('launch-floor-spike').onclick = () => drill('launch', false, 'spikeFloor');
-    $('launch-edge-spike').onclick = () => drill('launch', false, 'spikeEdge');
-    $('launch-stock-return').onclick = () => drill('launch', false, 'stockReturn');
-    $('launch-survival').onclick = () => drill('launch', false, 'survival');
-    $('launch-last-stock').onclick = () => drill('launch', false, 'lastStock');
-    $('launch-study').onclick = () => {
-      const world=getWorld();
-      const d = world.survivalPractice;
-      drill('launch', false, d.pattern, d.dir, !d.study);
-    };
-    $('launch-stock-catch').onclick = () => drill('launch', false, 'stockCatch');
-    $('launch-side').onclick = () => {
-      const world=getWorld();
-      const d = world.survivalPractice || world.meteorPractice || world.stockPractice || world.chasePractice || world.launchPractice;
-      drill('launch', false, d.pattern || d.role, -d.dir);
-    };
-    $('launch-slow').onclick = () => {
-      const world=getWorld();
-      const d = world.survivalPractice || world.meteorPractice || world.stockPractice || world.chasePractice || world.launchPractice;
-      d.slow = !d.slow;
-      $('launch-slow').setAttribute('aria-pressed', String(d.slow));
-      $('game').focus({ preventScroll: true });
-    };
-    const wallMode = () => {
-      const w=getWorld().wallPractice;
-      return w.spring ? 'spring' : w.ceiling ? 'ceiling' : w.heavy ? 'impact' : w.runner;
-    };
-    $('wall-guide').onclick=()=>{
-      const world=getWorld();
-      world.wallPractice.guided=!world.wallPractice.guided;
-      drill('wall',false,world.wallPractice.side,'spring');
-    };
-    $('wall-impact').onclick = () => drill('wall', false, getWorld().wallPractice.side, getWorld().wallPractice.heavy ? '' : 'impact');
-    $('wall-retry').onclick = () => drill('wall', false, getWorld().wallPractice.side, wallMode());
-    for (const kind of ['pip','noodle','ceiling','spring']) $('wall-'+kind).onclick = () => drill('wall', false, getWorld().wallPractice.side, kind);
-    $('wall-side').onclick = () => drill('wall', false, getWorld().wallPractice.side === 'left' ? 'right' : 'left', wallMode());
+  const launchPatterns={
+    'launch-throw':'strike','launch-juggle':'juggle','launch-breakaway':'breakaway','launch-lock':'attack',
+    'launch-read':'readTech','launch-escape':'defend','launch-floor-spike':'spikeFloor','launch-edge-spike':'spikeEdge',
+    'launch-stock-return':'stockReturn','launch-survival':'survival','launch-last-stock':'lastStock','launch-stock-catch':'stockCatch',
+  };
+  function choosePattern(id,world,drill){
+    if(id.startsWith('wall-')){
+      const w=world.wallPractice,kind=id.slice(5);
+      let pattern=kind,side=w.side;
+      if(kind==='guide'){w.guided=!w.guided;pattern='spring';}
+      if(kind==='impact' && w.heavy)pattern='';
+      if(kind==='side' || kind==='retry'){
+        pattern=w.spring?'spring':w.ceiling?'ceiling':w.heavy?'impact':w.runner;
+        if(kind==='side')side=side==='left'?'right':'left';
+      }
+      return drill('wall',false,side,pattern);
+    }
+    const fixed=launchPatterns[id];
+    if(fixed)return drill('launch',false,fixed);
+    const launch=world.launchPractice,chase=world.chasePractice;
+    const current=world.survivalPractice || world.meteorPractice || world.stockPractice || chase || launch;
+    switch(id){
+      case 'breakaway-late':
+        launch.late=!launch.late;
+        return drill('launch',false,'breakaway');
+      case 'breakaway-pause':
+        launch.pauseAtWindow=!launch.pauseAtWindow;
+        if(!launch.pauseAtWindow)launch.paused=false;
+        $(id).setAttribute('aria-pressed',String(launch.pauseAtWindow));
+        return $('game').focus({preventScroll:true});
+      case 'juggle-chase':
+        launch.chase=!launch.chase;
+        return drill('launch',false,'juggle');
+      case 'launch-response':{
+        const options=Object.keys(techResponses);
+        return drill('launch',false,'readTech',chase.dir,options[(options.indexOf(chase.response)+1)%options.length]);
+      }
+      case 'launch-bait':return drill('launch',false,chase?.role==='baitBack'?'baitBack':'bait');
+      case 'launch-behind':return drill('launch',false,chase.role==='bait'?'baitBack':'bait');
+      case 'launch-study':return drill('launch',false,current.pattern,current.dir,!current.study);
+      case 'launch-side':return drill('launch',false,current.pattern || current.role,-current.dir);
+      case 'launch-slow':
+        current.slow=!current.slow;
+        $(id).setAttribute('aria-pressed',String(current.slow));
+        return $('game').focus({preventScroll:true});
+    }
   }
-  window.PracticeFeedback={bindDrillControls,frameReadout,panel,resetDrill,frameState,launchControls,turnPanel,wavePanel,freshnessPanel,firstReach,launchPanel,armReach,setReachOpening,sampleReach,finishedMiss,drawMiss,movementReadout,updateFreshnessReadout,airPanel,trumpPanel,rollPanel,spacingPanel,wallPanel,platformPanel,climbPanel,footworkPanel,edgePanel,shieldPanel,escapePanel,event,techResponses,reversalTip,ledgeTrapCounterTip,crouchCounterPrompt,escapeFeedback,survivalFeedback,meteorFeedback,waveFeedback};
+  window.PracticeFeedback={choosePattern,frameReadout,panel,resetDrill,frameState,launchControls,turnPanel,wavePanel,freshnessPanel,firstReach,launchPanel,armReach,setReachOpening,sampleReach,finishedMiss,drawMiss,movementReadout,updateFreshnessReadout,airPanel,trumpPanel,rollPanel,spacingPanel,wallPanel,platformPanel,climbPanel,footworkPanel,edgePanel,shieldPanel,escapePanel,event,techResponses,reversalTip,ledgeTrapCounterTip,crouchCounterPrompt,escapeFeedback,survivalFeedback,meteorFeedback,waveFeedback};
 })();

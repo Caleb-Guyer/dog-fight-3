@@ -73,7 +73,7 @@ async function rivalMenu(browser,device,site,allFights=false){
     await choose('[data-do=dash-back-bait]');await page.locator('#match').waitFor();
     assert.deepEqual(await page.evaluate(()=>window.chosenBout),['rival','Pip','Brisket']);
     if(allFights && device==='keyboard'){
-      const topics={footwork:5,pressure:3,platforms:3,landings:4,escape:4,guard:4},choices=new Set();
+      const topics={footwork:6,pressure:3,platforms:3,landings:4,escape:4,guard:4},choices=new Set();
       for(const [topic,count] of Object.entries(topics))for(let i=0;i<count;i++){
         await board(topic+i);await page.locator('[data-rival-topic='+topic+']').click();
         const rows=page.locator('.rival-bout');assert.equal(await rows.count(),count);
@@ -83,7 +83,7 @@ async function rivalMenu(browser,device,site,allFights=false){
         await row.click();await page.locator('#match').waitFor();
         assert.deepEqual(await page.evaluate(()=>chosenBout),['rival',...names],label+' matches its advertised lineup');
       }
-      assert.equal(choices.size,23);
+      assert.equal(choices.size,24);
     }
     assert.deepEqual(errors,[]);
   }finally{await page.close();}
