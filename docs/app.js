@@ -1245,7 +1245,7 @@
   }
   function updateHUD() {
     if(world.route)return world.hud($('match-set'));
-    if(world.eventId)world.hud($('match-set'));
+    if(world.eventId)world.hud($('match-set'),eventBinding);
     if(world.mode==='parcel'){
       const clock=$('match-clock'),badge=$('match-set'),time=world.clock(),label=world.label();
       if(clock.textContent!==time){
@@ -1499,36 +1499,15 @@
     const status = $('frame-status');
     $('reach-again').hidden=frameLab.mode!=='frozen' || !view?.reachMiss;
     if (frameLab.mode === 'live') return;
-    if(frameLab.mode==='reach'){
-      status.textContent='Try a jab, tilt, smash or aerial. A swing out of reach freezes the fight.';
-      return;
-    }
-    if(view?.reachMiss){
-      status.textContent=view.reachMiss.caption;
-      $('reach-again').textContent=trainingMoment?'Retry moment':'Resume play';
-      return;
-    }
-    if (frameLab.mode === 'armed') {
-      status.textContent = world.dogs[world.trainingPlayerSlot].kind === 'brisket' ?
-        'Jump, then tap Down + Attack for Belly Drop. Training will freeze on landing.' :
-        'Jump, then use an aerial. Training will freeze on landing.';
-      return;
-    }
     if(!window.PracticeFeedback){
       status.textContent='Frame +'+frameLab.count;
       const pausedWorld=world;
       loadDispatch('PracticeFeedback').then(()=>{
-        if(world===pausedWorld && frameLab.mode==='frozen')showFrameStatus();
+        if(world===pausedWorld && frameLab.mode!=='live')showFrameStatus();
       }).catch(()=>{});
       return;
     }
-    const {frameState}=window.PracticeFeedback;
-    const slot = world.trainingPlayerSlot, player = world.dogs[slot], rival = world.dogs[1-slot];
-    const heldAerial = world.heldAerials && player.command?.type === 'attack' && player.prev[player.command.button || 'attack'];
-    const queued = player.heldRecoveryJump ? (heldAerial ? ' · Jump + Attack held' : ' · Jump held') :
-      player.jumpBuffer > 1e-8 && !player.jumpSquat ? ' · Jump buffered' : '';
-    status.textContent = 'Frame +' + frameLab.count + '\n' + player.stats.name + ' · ' + frameState(world,player) + queued +
-      '\n' + rival.stats.name + ' · ' + frameState(world,rival);
+    window.PracticeFeedback.frameReadout(world,frameLab.mode,frameLab.count,view?.reachMiss,!!trainingMoment);
   }
   function setFrameMode(mode) {
     if(view)view.reachMiss=null;
@@ -1628,11 +1607,17 @@
       ledge:matchConfig?.ledgeTrapStart || matchConfig?.wideReturn,hero:restart?world.dogs[0].kind:settings.p1,rival:settings.p2});
   }
   $('cpu-level').onclick = showCpuLevels;
-  function eventUI(){
-    return {store:storage,showDialog,coat:savedCoat,open:eventBoard,binding:key=>[keyFor(0,key),padFor(0,key),'Touch '+key][promptDevice(getPads())],back:()=>{dismiss();showLobbyOptions('event-matches');},launch:(id,normal,seed,rehearse)=>{
+  function eventBinding(key){
+    const device=promptDevice(currentPads);
+    return device===0?keyFor(0,key):device===1?padFor(0,key):'Touch '+key;
+  }
+  function eventUI(schoolRun=page==='match' && matchConfig?.stompLesson){
+    return {continueSchool:schoolRun?resumeCourse:null,store:storage,showDialog,coat:savedCoat,open:eventBoard,binding:eventBinding,back:()=>{dismiss();showLobbyOptions('event-matches');},launch:(id,normal,seed,rehearse)=>{
       leaveOnline();afterStory=null;
       const c=window.SoloEvents.setup(id,normal,seed,rehearse);
-      startMatch({...c,coats:[savedCoat(0,c.p1),savedCoat(1,c.p2)]},undefined,42);
+      const opening=schoolRun && id==='underfoot';
+      startMatch({...((opening && normal)?firstFightConfig(null):{}),...c,...(opening && !normal?{stompLesson:true}:{}),
+        coats:[savedCoat(0,c.p1),savedCoat(1,c.p2)]},undefined,42);
     }};
   }
   function eventBoard(id){
@@ -3804,8 +3789,8 @@
   const [yardChapter, nightChapter] = window.DispatchScript.chapters;
   let campaign = yardChapter;
   const dispatchSources={
-    SoloEvents:'solo-events.js?v=impact-tech-1',
-    PracticeFeedback:'practice-feedback.js?v=ledge-strikes-1', DogOnline:'online.js?v=ledge-strikes-1',
+    SoloEvents:'solo-events.js?v=underfoot-1',
+    PracticeFeedback:'practice-feedback.js?v=underfoot-1', DogOnline:'online.js?v=ledge-strikes-1',
     LessonGuide:'lesson-guide.js?v=recovery-syllabus-1',
     YardScore:'score.js?v=shared-roster-1',
     StageMusic:'stage-music.js?v=1',
@@ -4679,6 +4664,9 @@
     $('school-coach').dataset.key=key;
     $('school-coach').dataset.state=state;
     $('school-coach').dataset.lesson=lesson.id;
+    const stomp=$('school-stomp');
+    stomp.textContent=(device===1?names[11]+' · ':'')+'Hop Brisket’s stomp';
+    stomp.hidden=lesson.id!=='air' || !lesson.done || !!example || !!matchConfig.cornerLesson || !!matchConfig.schoolReview;
     const count=lesson.course?window.FighterSchool.courses[lesson.course].lessons.length:schoolLessons.length;
     $('school-count').textContent=matchConfig.tryout?'Tryouts · '+fighters[lesson.course].name+
       (lesson.pace?' · Pace '+fighters[lesson.pace.kind].name:''):matchConfig.specialStudy?fighters[lesson.course].name+' · '+specialInputs[matchConfig.specialStudy.side]:
@@ -4994,6 +4982,8 @@
   $('school-example').onclick=()=>replaySchoolLesson(true);
   $('school-recording').onclick=openLessonRecording;
   $('school-guide').onclick=toggleGuide;
+  $('school-stomp').onclick=()=>waitForDispatch('Underfoot',()=>loadVersusPanel('SoloEvents'),
+    ()=>eventUI(true).launch('underfoot',false,undefined,true),()=>renderSchool(getPads()));
   $('school-retry').onclick=()=>matchConfig.tryout || matchConfig.specialStudy || matchConfig.cornerLesson?replaySchoolLesson(false):world.lesson.course?startFighterLesson(world.lesson.course,world.lesson.index):startLesson(world.lesson.index,matchConfig.schoolReview,matchConfig.reviewTicket);
   $('school-list').onclick=openLessonList;
   $('home-guide').onclick = () => showMoves(settings.p1);
@@ -5996,8 +5986,8 @@
       else if (page === 'dispatch-story' && !dialogType) toggleFilm();
       else if(arenaPreview)$('arena-confirm').click();
       else if (page === 'lobby' && !dialogType) $('start').click();
-    } else if (!finishTrial && world?.lesson && !menuOpen && !$('school-recording').hidden && now.step && !oldPad.step) {
-      openLessonRecording();
+    } else if (!finishTrial && world?.lesson && !menuOpen && now.step && !oldPad.step && (!$('school-stomp').hidden || !$('school-recording').hidden)) {
+      if(!$('school-stomp').hidden)$('school-stomp').click();else openLessonRecording();
     } else if (!finishTrial && world?.lesson && !menuOpen && now.example && !oldPad.example) {
       replaySchoolLesson(true);
     } else if (!finishTrial && (world?.lesson?.done || world?.lesson?.example) && !menuOpen && now.confirm && !oldPad.confirm) {

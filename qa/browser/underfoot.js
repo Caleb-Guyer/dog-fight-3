@@ -1,0 +1,84 @@
+'use strict';
+const assert=require('node:assert/strict');
+
+async function underfoot(browser,site,device){
+  if(process.env.GITHUB_ACTIONS!=='true' || process.env.RUNNER_OS!=='Linux')throw Error('Use hosted Linux for browser input.');
+  const touch=device==='touch',pad=device==='controller';
+  const page=await browser.newPage({viewport:touch?{width:390,height:844}:{width:1280,height:720},hasTouch:touch,isMobile:touch,reducedMotion:'reduce'});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  try{
+    if(pad)await page.addInitScript(()=>{
+      const buttons=Array.from({length:17},()=>({pressed:false,value:0}));
+      Object.defineProperty(navigator,'getGamepads',{value:()=>[{id:'Hosted pad',index:0,mapping:'standard',connected:true,axes:[0,0,0,0],buttons}]});
+      window.padButton=(index,pressed)=>Object.assign(buttons[index],{pressed,value:Number(pressed)});
+    });
+    const cdp=touch && await page.context().newCDPSession(page),fingers=new Map();
+    async function press(action,on){
+      if(pad)return page.evaluate(([i,v])=>padButton(i,v),[{jump:0,attack:2,trial:11}[action],on]);
+      if(!touch){const key=action==='jump'?'Space':'j';return on?page.keyboard.down(key):page.keyboard.up(key);}
+      if(on){
+        const b=await page.locator('[data-touch='+action+']').boundingBox();assert(b,action);
+        fingers.set(action,{id:action==='jump'?1:2,x:b.x+b.width/2,y:b.y+b.height/2});
+      }else fingers.delete(action);
+      await cdp.send('Input.dispatchTouchEvent',{type:on?'touchStart':'touchEnd',touchPoints:[...fingers.values()]});
+    }
+    async function choose(selector){
+      const el=page.locator(selector);await el.waitFor();
+      if(touch)return el.tap();
+      if(!pad)return el.press('Enter');
+      await el.focus();
+      for(const on of [true,false]){await page.evaluate(v=>padButton(0,v),on);await page.clock.runFor(35);}
+    }
+    async function until(fn){
+      for(let i=0;i<270;i++){
+        if(await page.evaluate(fn))return;
+        await page.clock.runFor(16);
+      }
+      assert.fail(device+' state '+JSON.stringify(await page.evaluate(()=>({hud:document.querySelector('#match-set').textContent,
+        lesson:document.querySelector('#school-task').textContent,view:document.querySelector('#dialog').dataset.view,
+        frame:window.shown?.matchFrames,move:window.shown?.dogs[1].attack?.moveId,feedback:window.shown?.feedback}))));
+    }
+    await page.clock.install({time:new Date('2031-03-01Z')});await page.clock.pauseAt(new Date('2031-03-01T00:00:02Z'));
+    await page.goto(site+'#tutorial/guided/air');
+    await page.locator('#school-coach[data-state=guided]').waitFor();
+    assert(!(await page.locator('#school-stomp').isVisible()));
+    await page.evaluate(()=>{
+      const draw=DogFightView.FightView.prototype.draw;
+      DogFightView.FightView.prototype.draw=function(canvas,b,...rest){if(canvas.id==='game')window.shown=b;return draw.call(this,canvas,b,...rest);};
+    });
+    await press('jump',true);await press('attack',true);await page.clock.runFor(48);
+    await press('jump',false);await press('attack',false);await page.clock.runFor(500);
+    await page.locator('#school-coach[data-state=passed]').waitFor();
+    if(pad){await press('trial',true);await page.clock.runFor(48);await press('trial',false);}
+    else await choose('#school-stomp');
+    await until(()=>window.shown?.guidedHop && shown.dogs[1].attack?.moveId==='brisketQuake');
+    const frame=await page.evaluate(()=>shown.matchFrames);
+    await page.clock.runFor(550);assert.equal(await page.evaluate(()=>shown.matchFrames),frame);
+    const cue=await page.locator('#match-set').textContent();
+    assert.match(cue,touch?/touch jump/i:pad?/tap .+/i:/space/i);
+    await press('jump',true);await page.clock.runFor(280);
+    assert.equal(await page.evaluate(()=>shown.matchFrames),frame+1);
+    await press('jump',false);await page.clock.runFor(800);
+    assert(await page.evaluate(()=>shown.stompMissed));await press('attack',true);await page.clock.runFor(50);await press('attack',false);
+    await until(()=>document.querySelector('#dialog[data-view="event-result"]')?.open);
+    assert.equal(await page.locator('#dialog-title').textContent(),'Event cleared');
+    const record=()=>page.evaluate(()=>localStorage.getItem('dog-fight-3.event-best.underfoot'));
+    assert.equal(await record(),null);
+    await choose('#event-guide');
+    await until(()=>window.shown?.eventId==='underfoot' && !shown.guidedHop && shown.dogs[1].attack?.moveId==='brisketQuake');
+    await press('jump',true);await page.clock.runFor(32);await press('jump',false);
+    await until(()=>window.shown?.stompMissed);await press('attack',true);await page.clock.runFor(48);await press('attack',false);
+    await until(()=>document.querySelector('#dialog[data-view="event-result"]')?.open);
+    assert.equal(await page.locator('#dialog-title').textContent(),'Event cleared');assert(Number(await record())>0);
+    if(device==='keyboard'){
+      await choose('#event-board');await page.locator('#school-coach[data-lesson=guard]').waitFor();
+      assert(await page.evaluate(()=>JSON.parse(localStorage.getItem('dog-fight-3.school')).passed.includes('air')));
+    }else{
+      await choose('#event-normal');await until(()=>window.shown?.mode==='solo' && !shown.eventId && shown.matchFrames>45);
+      const stock=await page.evaluate(()=>({damage:shown.dogs[0].damage,stocks:shown.dogs.map(f=>f.stocks),cpu:shown.cpuLevel,end:shown.end}));
+      assert(stock.damage>0);assert.deepEqual(stock.stocks,[3,3]);assert.equal(stock.cpu,'rookie');assert.equal(stock.end,null);
+    }
+    assert.deepEqual(errors,[]);
+  }finally{await page.close();}
+}
+module.exports={underfoot};

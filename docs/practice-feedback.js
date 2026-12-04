@@ -1957,5 +1957,29 @@
     else if (kind === 'trump') world.resetLedgeTrumpPractice(pattern, practiceSide);
     else if (kind === 'turn') world.resetTraining(false, fromHang);
   }
-  window.PracticeFeedback={panel,resetDrill,frameState,launchControls,turnPanel,wavePanel,freshnessPanel,firstReach,launchPanel,armReach,setReachOpening,sampleReach,finishedMiss,drawMiss,movementReadout,updateFreshnessReadout,airPanel,trumpPanel,rollPanel,spacingPanel,wallPanel,platformPanel,climbPanel,footworkPanel,edgePanel,shieldPanel,escapePanel,event,techResponses,reversalTip,ledgeTrapCounterTip,crouchCounterPrompt,escapeFeedback,survivalFeedback,meteorFeedback,waveFeedback};
+  function frameReadout(world,mode,count,miss,hasMoment){
+    const status=$('frame-status');
+    if(mode==='reach'){
+      status.textContent='Try a jab, tilt, smash or aerial. A swing out of reach freezes the fight.';
+      return;
+    }
+    if(miss){
+      status.textContent=miss.caption;
+      $('reach-again').textContent=hasMoment?'Retry moment':'Resume play';
+      return;
+    }
+    if (mode === 'armed') {
+      status.textContent = world.dogs[world.trainingPlayerSlot].kind === 'brisket' ?
+        'Jump, then tap Down + Attack for Belly Drop. Training will freeze on landing.' :
+        'Jump, then use an aerial. Training will freeze on landing.';
+      return;
+    }
+    const slot = world.trainingPlayerSlot, player = world.dogs[slot], rival = world.dogs[1-slot];
+    const heldAerial = world.heldAerials && player.command?.type === 'attack' && player.prev[player.command.button || 'attack'];
+    const queued = player.heldRecoveryJump ? (heldAerial ? ' · Jump + Attack held' : ' · Jump held') :
+      player.jumpBuffer > 1e-8 && !player.jumpSquat ? ' · Jump buffered' : '';
+    status.textContent = 'Frame +' + count + '\n' + player.stats.name + ' · ' + frameState(world,player) + queued +
+      '\n' + rival.stats.name + ' · ' + frameState(world,rival);
+  }
+  window.PracticeFeedback={frameReadout,panel,resetDrill,frameState,launchControls,turnPanel,wavePanel,freshnessPanel,firstReach,launchPanel,armReach,setReachOpening,sampleReach,finishedMiss,drawMiss,movementReadout,updateFreshnessReadout,airPanel,trumpPanel,rollPanel,spacingPanel,wallPanel,platformPanel,climbPanel,footworkPanel,edgePanel,shieldPanel,escapePanel,event,techResponses,reversalTip,ledgeTrapCounterTip,crouchCounterPrompt,escapeFeedback,survivalFeedback,meteorFeedback,waveFeedback};
 })();

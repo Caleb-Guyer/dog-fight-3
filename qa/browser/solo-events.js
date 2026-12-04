@@ -86,7 +86,7 @@ async function play(browser,device){
     assert((await saved()).includes('guard'));
     await page.goto('http://127.0.0.1:8080/#solo');await choose('#lobby-more');await choose('#event-matches');
     const board=page.locator('#dialog[data-view=event-board]');await board.waitFor();
-    assert.equal(await board.locator('[data-event-pick]').count(),6);
+    assert.equal(await board.locator('[data-event-pick]').count(),7);
     const layout=await board.evaluate(d=>({width:d.clientWidth,scroll:d.scrollWidth,
       wide:[...d.querySelectorAll('*')].filter(e=>e.getBoundingClientRect().right>d.getBoundingClientRect().right).map(e=>e.id || e.textContent.slice(0,30))}));
     assert(layout.scroll<=layout.width+1,device+' board fits '+JSON.stringify(layout));

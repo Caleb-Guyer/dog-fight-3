@@ -32,6 +32,12 @@
       brief:'Watch Brisket’s feet. When he plants and winds up, shield Haymaker. When he takes a step back for a running grab, jump his reach or interrupt him. Learn both with hints, then read four without them.',
       clear:'You read Brisket’s approaches at match speed.',
     },
+    'underfoot':{
+      name:'Underfoot',p1:'pip',p2:'brisket',stage:'picnic',form:'original',time:6,stompOpening:true,
+      goal:'Hop the stomp and land an aerial',
+      brief:'Watch Brisket wind up. When he raises his foot, tap and release Jump. Tap Attack as Pip comes down over the stomp.',
+      clear:'Pip cleared Quake Stomp and hit Brisket on the way down.',
+    },
     'hold-the-bench':{
       name:'Hold the Bench',p1:'pip',p2:'brisket',stage:'picnic',form:'original',time:8,benchOpening:true,
       goal:'Catch the bench and counter',
@@ -56,10 +62,11 @@
     else write();
   }
   function setup(id,normal=false,readSeed,rehearse){
-    const {p1,p2,stage,form,landingRead,liftOpening,finalCount,highReturn,benchOpening}=events[id];
-    return {mode:'solo',p1,p2,stage,form,cpuLevel:'rival',stockCount:3,minutes:finalCount?1:7,
-      fetch:false,timeBattle:!!finalCount,landingRead,liftOpening,finalCount,highReturn,benchOpening,...(normal?{}:{eventId:id}),
+    const {p1,p2,stage,form,landingRead,liftOpening,finalCount,highReturn,benchOpening,stompOpening}=events[id];
+    return {mode:'solo',p1,p2,stage,form,cpuLevel:stompOpening?'rookie':'rival',stockCount:3,minutes:finalCount?1:7,
+      fetch:false,timeBattle:!!finalCount,landingRead,liftOpening,finalCount,highReturn,benchOpening,...(stompOpening?{stompOpening:true}:{}),...(normal?{}:{eventId:id}),
       ...(benchOpening && !normal && rehearse===true?{guidedImpact:true}:{}),
+      ...(stompOpening && !normal && rehearse===true?{guidedHop:true}:{}),
       ...(id==='read-the-rival' && !normal?{readSeed:readSeed??crypto.getRandomValues(new Uint32Array(1))[0],rehearse}:{})};
   }
   class ApproachSet {
@@ -164,6 +171,7 @@
       this.clockFrames=this.event.time*60;
       this.held=0;this.feedback='';this.planted=false;this.sweep=false;
       if(config.guidedImpact)this.guidedImpact=true;
+      if(config.guidedHop)this.guidedHop=true;
       const forward=this.emit;
       this.emit=(type,e)=>{this.observe(type,e);forward(type,e);};
       if(config.readSeed!==undefined){this.reads=new ApproachSet(config);this.reads.place(this);}
@@ -172,6 +180,15 @@
     observe(type,e){
       if(this.feedback || this.end!==null)return;
       if(this.reads){this.reads.contact(type,e);return;}
+      if(this.event.stompOpening){
+        if(type==='hit' && e.owner?.index===0){
+          if(this.stompMissed && e.owner.attack?.shortHop && e.owner.vy>0 && Object.values(e.owner.kit.air).includes(e.moveId))this.cleared=true;
+          else this.feedback=e.owner.ground>=0?'Your ground hit landed. Try jumping over the stomp first.':
+            'You struck first. Let the stomp pass, then tap Attack on the way down.';
+        }else if(type==='hit' && e.f.index===0)this.feedback='The stomp caught your paws. Tap Jump when Brisket raises his foot.';
+        else if((type==='block' || type==='parry') && e.f.index===0)this.feedback='You guarded the stomp. Try a quick tap of Jump to clear it.';
+        return;
+      }
       if(this.event.benchOpening){
         if(type==='impactTech' && e.f.index===0)this.planted=true;
         else if(type==='launchDI' && e.f.index===0 && !this.planted)this.feedback='Pip left the bench. Hold Down through the end of the hit spark and tap Shield during it.';
@@ -212,6 +229,28 @@
       const before=this.matchFrames,guard=this.dogs[1],swing=guard.attack;
       if(this.eventId==='wrong-way' && this.bot.coveredLanding==='through' && swing?.moveId===guard.kit.tilts.down &&
           swing.time+1e-8>=swing.start+swing.active)this.sweep=true;
+      if(this.event.stompOpening){
+        const hero=this.dogs[0],jump=a?.jump || a?.hop || a?.tapped?.jump || a?.tapped?.hop;
+        if(this.guidedHop){
+          if(!this.hopCue){
+            if(jump)this.hopCue=true;
+            else if(swing?.moveId===guard.kit.smashes.down)return;
+          }else if(this.hopCue && !this.releasedHop){
+            if(jump)return;
+            this.releasedHop=true;
+          }
+          if(this.stompMissed && !this.answered && hero.vy>=0){
+            if(!(a?.attack || a?.tapped?.attack))return;
+            this.answered=true;
+          }
+        }
+        if(swing?.moveId===guard.kit.smashes.down){
+          const [x,y,rx,ry]=swing.box;
+          if(swing.time+1e-8>=swing.start && swing.time<swing.start+swing.active-1e-8 &&
+              hero.shortHopFlight && hero.y<guard.y+y-ry && Math.abs(hero.x-guard.x-x*guard.face)<=rx+hero.stats.width)this.hopped=true;
+          if(this.hopped && swing.time+1e-8>=swing.start+swing.active)this.stompMissed=true;
+        }
+      }
       this.reads?.sample(a);
       super.step(dt,a,b);
       if(this.reads)this.reads.step(this);
@@ -221,6 +260,10 @@
       }
       if(this.eventId==='wrong-way' && this.sweep && guard.attack?.moveId!==guard.kit.tilts.down && !this.cleared)
         this.feedback='Brisket recovered. Tap Attack as Doorstop sweeps past you.';
+      if(this.event.stompOpening && !this.cleared && !this.feedback && !guard.smashCharge && !guard.attack){
+        this.feedback=this.hopped?'Pip cleared the stomp. Tap Attack sooner on the way down.':
+          'Brisket recovered before the counter. Release Jump quickly to stay low.';
+      }
       if(this.eventId==='high-ground'){
         const [hero,rival]=this.dogs;
         if(hero.ground===3 && !hero.stockLift && !hero.respawning && !hero.grip && !hero.stun &&
@@ -238,6 +281,13 @@
     startSuddenDeath(cause){this.regulationEnd ||= cause==='time'?'time':'ko';}
     finishMatch(winner,reason){this.regulationEnd ||= reason;}
     progress(){
+      if(this.event.stompOpening){
+        if(this.cleared)return 'Stomp cleared · Aerial landed';
+        if(this.stompMissed)return 'On the way down · Tap Attack';
+        if(this.hopped)return 'Above the stomp';
+        if(this.guidedHop && this.hopCue && !this.releasedHop)return 'Release Jump';
+        return this.dogs[1].smashCharge?'Watch Brisket wind up':'Foot up · Tap Jump';
+      }
       if(this.cleared && this.event.benchOpening)return 'Counter landed.';
       if(this.event.benchOpening)return this.planted?'Release Down and Shield, then jab.':
         this.dogs[0].tumble?.pending?'Hit spark · Hold Down and tap Shield.':'Let the glove connect.';
@@ -247,13 +297,15 @@
       if(this.eventId==='last-delivery')return 'Brisket '+this.matchCard.points[0]+' · Pip '+this.matchCard.points[1];
       return this.planted?'Tap Attack as Brisket’s sweep misses.':'Land with Shield and a centered stick.';
     }
-    hud(el){
+    hud(el,binding){
       if(el.hidden)el.hidden=false;
-      const label=this.progress();if(el.textContent!==label)el.textContent=label;
+      const cue=this.progress();
+      const label=this.guidedHop && binding?cue.replace(/Jump|Attack/g,word=>binding(word.toLowerCase())):cue;
+      if(el.textContent!==label)el.textContent=label;
       if(el.hasAttribute('aria-label'))el.removeAttribute('aria-label');
     }
     save(store){
-      if(this.end===0 && !this.guidedImpact && !this.recorded){this.recorded=true;remember(store,this.eventId,this.reads?.scoredFrames??this.matchFrames);}
+      if(this.end===0 && !this.guidedImpact && !this.guidedHop && !this.recorded){this.recorded=true;remember(store,this.eventId,this.reads?.scoredFrames??this.matchFrames);}
     }
   }
   function board(id,{store,showDialog,open,back,launch,coat,binding}){
@@ -267,12 +319,12 @@
     showDialog('event-board','Event Matches','<div class="event-picks" role="group" aria-label="Choose an event">'+rows+'</div>'+
       '<canvas class="event-preview" id="event-preview" width="640" height="360" role="img" aria-label="'+
       fighters[spec.p1].name+' against '+fighters[spec.p2].name+' at the opening of '+spec.name+'"></canvas>'+
-      '<h3>'+spec.goal+'</h3><p>'+spec.brief+'</p>'+(id==='read-the-rival' || spec.benchOpening?'<p id="event-bindings"></p>':'')+'<p>'+fighters[spec.p1].name+' vs. '+fighters[spec.p2].name+' · '+
+      '<h3>'+spec.goal+'</h3><p>'+spec.brief+'</p>'+(id==='read-the-rival' || spec.benchOpening || spec.stompOpening?'<p id="event-bindings"></p>':'')+'<p>'+fighters[spec.p1].name+' vs. '+fighters[spec.p2].name+' · '+
       window.DogFight.arenas[spec.stage].name+' · '+spec.time+' seconds'+(Number.isFinite(record)?' · Best '+stamp(record):'')+'</p>'+
       '<div class="dialog-actions"><button class="primary" id="event-play">Start event</button>'+
-      (spec.benchOpening?'<button class="utility" id="event-guide">Pause at the hit spark</button>':'')+'<button class="utility" id="event-back">Fighter select</button></div>',false);
+      (spec.benchOpening || spec.stompOpening?'<button class="utility" id="event-guide">'+(spec.stompOpening?'Guide my hop':'Pause at the hit spark')+'</button>':'')+'<button class="utility" id="event-back">Fighter select</button></div>',false);
     const $=key=>document.getElementById(key);
-    if($('event-bindings'))$('event-bindings').textContent='Shield · '+binding('shield')+'　'+(spec.benchOpening?'Attack · '+binding('attack'):'Jump · '+binding('jump'));
+    if($('event-bindings'))$('event-bindings').textContent=(spec.stompOpening?'Jump · '+binding('jump'):'Shield · '+binding('shield'))+'　'+(spec.stompOpening || spec.benchOpening?'Attack · '+binding('attack'):'Jump · '+binding('jump'));
     if($('event-guide'))$('event-guide').onclick=()=>launch(id,false,undefined,true);
     const preview=new Run({...setup(id,false,42),coats:[coat(0,spec.p1),coat(1,spec.p2)]},()=>{},seededRandom(42)),view=new window.DogFightView.FightView();
     view.shakeEnabled=false;view.draw($('event-preview'),preview,0,0);
@@ -281,9 +333,28 @@
     };
     $('event-back').onclick=back;$('event-play').onclick=()=>launch(id);$('event-play').focus({preventScroll:true});
   }
-  function panel(run,paused,{showDialog,open,launch,store}){
+  function panel(run,paused,{showDialog,open,launch,store,continueSchool}){
     const {eventId:id,event:spec}=run,win=run.end===0,record=best(store,id);
     const button=(key,label,primary=false)=>'<button type="button" class="'+(primary?'primary':'utility')+'" id="event-'+key+'">'+label+'</button>';
+    if(spec.stompOpening){
+      const back=button('board',continueSchool?'Continue Fight School':'Event board');
+      const guide=button('guide',run.guidedHop?'Try at match speed':'Guide my hop',win && run.guidedHop);
+      const match=button('normal','Fight Brisket · 3 stocks',win && !run.guidedHop);
+      const retry=button('retry','Retry the opening',!paused && !win);
+      const actions=paused?'<button class="primary" data-do="resume">Resume</button>'+retry+guide:
+        win?(run.guidedHop?guide+match:match+retry):retry+(run.guidedHop?'':guide);
+      const time=!run.guidedHop && win?'<p>'+stamp(run.matchFrames)+' · Best '+stamp(record)+'</p>':'';
+      showDialog(paused?'pause':'event-result',paused?'Underfoot paused':win?'Event cleared':'Try again',
+        '<h3>Underfoot</h3><p>'+(paused?spec.brief:win?spec.clear:run.feedback)+'</p>'+time+
+        '<div class="dialog-actions">'+actions+back+'</div>',false);
+      const el=key=>document.getElementById('event-'+key);
+      if(el('retry'))el('retry').onclick=()=>launch(id,false,undefined,run.guidedHop);
+      if(el('guide'))el('guide').onclick=()=>launch(id,false,undefined,!run.guidedHop);
+      if(el('normal'))el('normal').onclick=()=>launch(id,true);
+      el('board').onclick=continueSchool || (()=>open(id));
+      document.querySelector('#dialog-body .primary').focus();
+      return;
+    }
     showDialog(paused?'pause':'event-result',paused?spec.name+' paused':win?'Event cleared':'Try again',
       '<h3>'+spec.name+' · '+spec.goal+'</h3><p>'+(paused?spec.brief:win?spec.clear:run.feedback)+'</p>'+
       '<p>'+run.progress()+' · '+(run.guidedImpact?'Guided practice':run.reads?'Scored time '+stamp(run.reads.scoredFrames):stamp(run.matchFrames))+(Number.isFinite(record)?' · Best '+stamp(record):'')+'</p>'+

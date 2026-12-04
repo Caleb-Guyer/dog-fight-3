@@ -63,6 +63,7 @@ if(require.main===module)(async()=>{
       await ledgeStrike(browser,'http://127.0.0.1:8080/',kind,device);
       console.log(kind+' ledge attack passed on '+device);
     }
+    for(const device of ['keyboard','touch','controller'])await require('./underfoot.js').underfoot(browser,'http://127.0.0.1:8080/',device);
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
 module.exports={ledgeStrike};

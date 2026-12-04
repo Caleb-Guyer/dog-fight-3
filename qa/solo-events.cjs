@@ -150,3 +150,41 @@ test('Last Delivery clears on the lead change, expires on a tie, and its ordinar
   for(let i=0;i<win.matchFrames;i++)normal.step(1/60,{...idleInput,...charge(i,normal)},idleInput);
   assert.deepEqual(normal.matchCard.points,win.matchCard.points);assert.equal(normal.end,null);
 });
+
+test('Underfoot holds at the three player inputs and keeps guided clears off the scored board',()=>{
+  const id='underfoot',disk={getItem:()=>null,setItem:()=>assert.fail('Guided run wrote a best')};
+  const run=new Run(setup(id,false,42,true),undefined,seededRandom(42));
+  const step=(count,input=idleInput)=>{for(let i=0;i<count;i++)run.step(1/60,{...idleInput,...input},idleInput);};
+  step(120);const ready=run.matchFrames;
+  assert(ready>0);assert.equal(run.dogs[1].attack.moveId,'brisketQuake');assert.match(run.progress(),/Tap Jump/);
+  const clock=run.clockFrames;step(60);assert.equal(run.clockFrames,clock);
+  step(45,{jump:true});assert.equal(run.matchFrames,ready+1);assert.match(run.progress(),/Release Jump/);
+  step(90);assert(run.stompMissed);const falling=run.matchFrames;
+  assert(run.dogs[0].vy>0);step(60);assert.equal(run.matchFrames,falling);
+  step(1,{attack:true});step(20);assert.equal(run.end,0);
+  assert.equal(run.dogs[0].damage,0);assert.equal(run.dogs[1].damage,5.1);run.save(disk);
+  assert.equal(best(disk,id),Infinity);
+});
+test('a falling short-hop aerial punishes a real missed Quake and the scored opening matches a three-stock fight',()=>{
+  function playOpening(normal,control){
+    const config=setup('underfoot',normal),battle=normal?new Battle(config,undefined,seededRandom(42)):new Run(config,undefined,seededRandom(42));
+    let released;const positions=[];
+    for(let frame=0;frame<100 && battle.end===null;frame++){
+      if(released==null && battle.dogs[1].attack?.moveId==='brisketQuake')released=frame;
+      battle.step(1/60,{...idleInput,...control(released==null?-100:frame-released)},idleInput);
+      positions.push(battle.dogs.map(f=>[f.x,f.y,f.vy,f.damage,f.stocks]));
+    }
+    return {battle,positions};
+  }
+  const counter=t=>({jump:t===1,attack:t===25});
+  const scored=playOpening(false,counter),normal=playOpening(true,counter);
+  assert.equal(scored.battle.end,0);assert.equal(normal.battle.end,null);
+  assert.deepEqual(normal.positions.slice(0,scored.positions.length),scored.positions);
+  assert.deepEqual(normal.battle.dogs.map(f=>f.stocks),[3,3]);
+  assert(scored.battle.hopped && scored.battle.stompMissed);
+  for(const [input,reason] of [[()=>({}),/caught your paws/],[()=>({shield:true}),/guarded/],
+      [t=>({jump:t===1,attack:t===1}),/struck first/],[t=>({jump:t===1}),/sooner/],
+      [t=>({jump:t>=1 && t<16,attack:t===25}),/release Jump quickly/i]]){
+    const miss=playOpening(false,input).battle;assert.equal(miss.end,1);assert.match(miss.feedback,reason);
+  }
+});
