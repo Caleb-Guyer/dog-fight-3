@@ -105,12 +105,13 @@ async function run(browser){
   assert(await page.locator('#lobby-profiles').evaluate(el=>el===document.activeElement));
   await click('lobby-options-back');await click('start');await observe();await page.clock.runFor(2500);
   assert.match(await page.locator('.hud-card.two .hud-name small').textContent(),/P2 · Pup <3/);
-  await page.keyboard.down('ArrowLeft');await page.clock.runFor(36);
+  const left=seats.keyboard[1].left;
+  await page.keyboard.down(left);await page.clock.runFor(36);
   assert.equal(await page.evaluate(()=>samples.at(-1)[1].x),-64/127);
-  await page.keyboard.up('ArrowLeft');await page.clock.runFor(36);
-  await page.keyboard.down('ArrowLeft');await page.clock.runFor(36);
+  await page.keyboard.up(left);await page.clock.runFor(36);
+  await page.keyboard.down(left);await page.clock.runFor(36);
   assert.equal(await page.evaluate(()=>samples.at(-1)[1].x),-1);
-  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.up(left);
   await page.keyboard.down('q');await page.clock.runFor(40);
   sample=await page.evaluate(()=>samples.at(-1));
   assert(!sample[0].attack && sample[1].attack && !sample[1].quickAttack);
