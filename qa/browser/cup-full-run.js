@@ -63,6 +63,22 @@ function cupInput(world, tick) {
   const center = (floor.x1 + floor.x2) / 2;
   const edge = direction > 0 ? floor.x2 : floor.x1;
   if (fighter.kind === 'brisket') {
+    if(rival.kind==='clover' && fighter.ground>=0 && !fighter.ledge && !fighter.grip){
+      if(rival.stockLift || rival.stockGuard)
+        return {x:Math.abs(fighter.x-center)>50?Math.sign(center-fighter.x):0};
+      if(distance<=230 && Math.abs(dy)<=78){
+        const move=rival.attack,last=move?.second || move;
+        // Hold guard through both beats. Discs coming back from behind can also reach Brisket.
+        const swinging=move && move.time<last.start+last.active && distance<155;
+        const incoming=world.projectiles.some(d=>d.owner!==fighter.index && (fighter.x-d.x)*d.vx>0 &&
+          Math.abs(fighter.x-d.x)<140 && Math.abs(fighter.y-38-d.y)<66);
+        if((swinging || incoming) && fighter.shieldHP>.15)return {shield:true};
+        if(fighter.shield && distance<100)return {smash:true,y:-1};
+        if(distance<74 && rival.shield)return {x:direction,grab:true};
+        if(distance<100 && Math.abs(dy)<58)
+          return rival.damage<70?{special:true}:{x:direction,smash:!fighter.smashCharge};
+      }
+    }
     if(rival.kind==='noodle' && fighter.ground>=0 && !fighter.ledge && !fighter.grip){
       // Keep a rooftop under Brisket while Noodle returns. Intercept a low jump before the rope is out.
       if(rival.stockLift || rival.stockGuard || rival.respawning || rival.ledge || rival.x<floor.x1-12 || rival.x>floor.x2+12)
