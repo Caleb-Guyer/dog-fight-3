@@ -280,3 +280,41 @@ test('saved rematch practice survives reload, rejects invalid data and respects 
   updateRematch(restored,{won:true});updateRematch(restored,{loss:'stock',ticket:a});
   assert.equal(restored.firstFightWon,true);assert.equal(readProgress(restored).rematch,null);
 });
+
+require('../docs/match-review.js');
+test('one input frame separates a real jab interruption from a real smash clash in the first-match sample',()=>{
+  const s=window.MatchReview.smashSample({});
+  assert.deepEqual(s.mark,{move:'pipBoltKick',outcome:'through',frame:53});
+  for(const [idx,tape] of [s.exchange.tape,s.ui.sample.tape].entries()){
+    const events=[],p=tape.playback(0,(n,e)=>{
+      const contact=window.FightSchool.smashContact(n,e);if(contact)events.push([contact.outcome,p.frame+1]);
+    });
+    while(p.frame<s.at)p.step();
+    assert.deepEqual(events,[[idx?'startup':'through',22]]);
+    assert.deepEqual(p.battle.dogs.map(f=>f.damage),idx?[7,0]:[0,12.72]);
+  }
+});
+test('taking over the same segment supports an earlier smash, a late smash, shield and an unguarded jab',()=>{
+  const s=window.MatchReview.smashSample({});
+  for(const [choice,line] of [['early',/broke through/],['late',/before it could hit/],['guard',/shielded/],['wait',/jab hit Pip/]]){
+    const p=s.attempt(s.exchange.tape,()=>{}),begin=choice==='early'?6:7;
+    while(p.frame<p.length){
+      const n=p.frame,smash=['early','late'].includes(choice) && n>=begin && n<begin+10;
+      p.step({...idleInput,x:n<5?1:0,smash,smashX:smash?1:0,shield:choice==='guard'});
+    }
+    assert.match(p.exchangeLine,line);
+  }
+  assert.equal(s.exchange.tape.playback(s.at).battle.dogs[0].damage,0);
+});
+test('the first-match review distinguishes holding Smash and ignores a jab outside smash startup',()=>{
+  function opening(hold){
+    const marks=[],w=new Battle({mode:'solo',p1:'pip',p2:'brisket',stage:'picnic',cpuLevel:'rookie',fetch:false},
+      (n,e)=>{const mark=window.FightSchool.smashContact(n,e);if(mark)marks.push(mark);},window.DogFight.seededRandom(42));
+    for(let n=0;n<80;n++)w.step(1/60,{...idleInput,x:n<36?1:0,smash:hold && n>=33 && n<57,smashX:1},idleInput);
+    return marks;
+  }
+  assert.deepEqual(opening(true),[{move:'pipBoltKick',outcome:'charge'}]);
+  assert.deepEqual(opening(false),[]);
+  for(const mark of [null,{frame:-1,move:'pipBoltKick',outcome:'through'},{frame:53,move:'unknown',outcome:'startup'},
+    {frame:53,move:'pipBoltKick',outcome:'unknown'}])assert.equal(window.MatchReview.smashLine(mark),'');
+});

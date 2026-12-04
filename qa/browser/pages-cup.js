@@ -15,6 +15,7 @@ async function main() {
   try {
     await play(browser,kind,site);
     if(kind==='brisket')await require('./couch-keys.js').arcadeKeys(browser,site);
+    if(kind==='noodle')await require('./smash-review.js').sample(browser,site,'touch');
     if (kind !== 'pip') return;
     await require('./boat-boarding.js').boarding(browser,site,true);
     await require('./special-studies.js').downAirs(browser,'keyboard',site,['fern','otis']);

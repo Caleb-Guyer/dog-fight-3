@@ -88,6 +88,7 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/stage-select.js
           NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/shared-roster.js
           NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/result-board.js
+          NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/smash-review.js
       - name: Keep the stage select screens
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

@@ -491,8 +491,6 @@ dialog[data-view='cup'] { width: min(550px,calc(100% - 20px)); }
   .pick-title { gap: 5px; flex-wrap: wrap; }
   .pick-title .move-link { padding-inline: 5px; }
 }
-dialog[data-view='match-card'] { width: min(540px, calc(100% - 20px)); }
-.winner .victory-shot { width:clamp(110px,26vw,176px); height:auto; aspect-ratio:152/104; border:3px solid var(--ink); image-rendering:pixelated; flex:none; }
 dialog[data-view='special-preview'] { width:min(760px,calc(100% - 16px)); }
 #move-arena { display:block; width:min(100%,88dvh); height:auto; margin:auto; border:2px solid var(--ink); image-rendering:pixelated; }
 #move-caption { min-height:2.4em; }

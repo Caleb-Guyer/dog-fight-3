@@ -783,7 +783,7 @@
   function loadSheet(sheet){
     if($(sheet+'-sheet'))return;
     const link=document.createElement('link');
-    link.id=sheet+'-sheet';link.rel='stylesheet';link.href='./'+sheet+'.css?v='+(sheet==='replays'?'stock-film-1':'clash-practice-1');
+    link.id=sheet+'-sheet';link.rel='stylesheet';link.href='./'+sheet+'.css?v='+(sheet==='replays'?'smash-review-1':'clash-practice-1');
     link.onerror=()=>link.remove();document.head.append(link);
   }
   function showDialog(kind, title, html, close = true) {
@@ -1940,6 +1940,10 @@
     world = resume?.battle || new Match({...config, rivalRead:series?.openingRead}, (name, e) => {
       world?.lesson?.contact(name,e,world);
       corner?.target?.contact(name,e,world);
+      if(corner && finishTape && (name==='hit' || name==='attackClash')){
+        const mark=window.FightSchool.smashContact(name,e);
+        if(mark)corner.smash={...mark,frame:finishTape.count};
+      }
       corner?.field?.contact(name,e,world);
       spar?.contact(name,e,world);
       view.event(name, e);
@@ -2307,7 +2311,12 @@
       if(finishTape.reel){
         (watch || stats).insertAdjacentHTML(watch?'beforeend':'beforebegin','<button class="utility" data-do="watch-match">Watch full match</button>');
         const winner=$('result-recap') || canvas.closest('.winner');
-        const recap=()=>window.MatchReview.resultHighlight(winner,result,()=>watchMatch(null,'highlight'));
+        const smash=corner?.smash,recap=()=>{
+          if(!winner.isConnected)return;
+          window.MatchReview.resultHighlight(winner,result,()=>watchMatch(null,'highlight'));
+          const school=winner.closest('.school-result');
+          if(school && smash && result.end===1)window.MatchReview.schoolSmashResult(school,smash,()=>watchMatch(null,'smash'));
+        };
         if(window.MatchReview)recap();else loadDispatch('MatchReview').then(recap).catch(()=>{});
       }
       if(clips.length)(watch || stats).insertAdjacentHTML(watch?'beforeend':'beforebegin',knockoutButton);
@@ -2362,7 +2371,7 @@
   }
   function watchMatch(context,at=null){
     if(!window.MatchReview)return waitForDispatch('Match replay',()=>loadDispatch('MatchReview'),()=>watchMatch(context,at),showResult);
-    window.MatchReview.openFilm(context,at,{world:online.match?.confirmedWorld || world,tape:finishTape,stageName,showDialog,shake:settings.shake,records:showRecords,
+    window.MatchReview.openFilm(context,at,{world:online.match?.confirmedWorld || world,tape:finishTape,smash:corner?.smash,stageName,showDialog,shake:settings.shake,records:showRecords,
       cardSheet:showMatchCard,resultSheet:showResult,stockSheet,trial:startFinishTrial,clip:showFinishReplay});
   }
   function showFinishReplay(atFrame=null,review=null) {
@@ -2386,32 +2395,12 @@
     clipScreen=screen();
     if($('clip-return'))$('clip-return').onclick=()=>showFinishReplay(null,{...review,returning:!returning});
     if(ko)$('clip-escape').onclick=()=>startFinishTrial(Math.max(0,tape.length-90),loss.slot,review);
-    if(review?.moment)$('dialog-body').querySelector('[data-do=clip-back]').textContent='Back to full match';
-    if(review?.stockBreak)$('dialog-body').querySelector('[data-do=clip-back]').textContent='Back to next stock';
-    if(review?.from==='standings' || review?.finish && review.from==='result')$('dialog-body').querySelector('[data-do=clip-back]').textContent='Back to results';
-    if(review?.clinic || review?.launchLab)$('dialog-body').querySelector('[data-do=clip-back]').textContent='Back to Fight School';
     for(const b of $('dialog-body').querySelectorAll('[data-clip-recovery]'))
       b.onclick=()=>recoverySheet({...review,slot:Number(b.dataset.clipRecovery),fromClip:true});
     const {signal}=clipScreen.lifetime;
-    const prepare=async()=>{
-      const button=$('clip-export');
-      button.disabled=true;
-      try{
-        await loadDispatch('FinishTools');
-        if(signal.aborted)return;
-        window.FinishTools.attachReplayTools(clipScreen,result,loss,stageClinic,ko,{stage:stageName(result.stage,result.form),shake:settings.shake,
-          root:$('dialog-body'),replayClinic,startFinishTrial,secondChance,recoverySheet,seekClip});
-        button.textContent='Make GIF';
-        $('clip-exchange').disabled=false;
-        $('clip-export-status').textContent='';
-      }catch{
-        if(signal.aborted)return;
-        button.textContent='Retry replay tools';
-        $('clip-export-status').textContent='Replay tools could not load.';
-      }finally{if(!signal.aborted)button.disabled=false;}
-    };
-    $('clip-export').onclick=prepare;
-    prepare();
+    window.MatchReview.prepareReplayTools(signal,()=>loadDispatch('FinishTools'),()=>
+      window.FinishTools.attachReplayTools(clipScreen,result,loss,stageClinic,ko,{stage:stageName(result.stage,result.form),shake:settings.shake,
+        root:$('dialog-body'),replayClinic,startFinishTrial,secondChance,recoverySheet,seekClip}));
     seekClip(atFrame??0);
     if(!window.StockCall || !window.FightCamera)Promise.all(['StockCall','FightCamera'].map(loadDispatch)).then(()=>{if(!signal.aborted)paintClip(0);}).catch(()=>{});
     $('clip-exchange').onclick=()=>chooseFinishFighter(clipScreen.player.frame,review);
@@ -2509,7 +2498,7 @@
     const emit=(name,e)=>{
       camera.event(name,e);fightSound(name,e);trace?.observe(name,e,player.frame+1);
     };
-    const player=review?.replyPlan?window.FinishTools.secondChanceAttempt(tape,review.replyPlan,review.guided,emit):review?.rematchFilm?review.rematchFilm.attempt(tape,emit):review?.duel?review.duel.reply(tape,start,slot,emit):review?.ledge?window.FinishTools.ledgeAttempt(tape,review.ledge.mark,false,emit,review.clip?.returnTape):review?.hold?window.FinishTools.holdAttempt(tape,review.hold,false,emit):review?.stock?review.stock.attempt(emit,start):review?.landing?window.FinishTools.landingTry(tape,review.landing,start,emit):review?.coach?window.RecoveryCoach.attempt(tape,review.coach,emit,review.clip.returnTape):tape.playback(start,emit,slot);
+    const player=review?.replyPlan?window.FinishTools.secondChanceAttempt(tape,review.replyPlan,review.guided,emit):review?.schoolFilm?review.schoolFilm.attempt(tape,emit):review?.duel?review.duel.reply(tape,start,slot,emit):review?.ledge?window.FinishTools.ledgeAttempt(tape,review.ledge.mark,false,emit,review.clip?.returnTape):review?.hold?window.FinishTools.holdAttempt(tape,review.hold,false,emit):review?.stock?review.stock.attempt(emit,start):review?.landing?window.FinishTools.landingTry(tape,review.landing,start,emit):review?.coach?window.RecoveryCoach.attempt(tape,review.coach,emit,review.clip.returnTape):tape.playback(start,emit,slot);
     const saved=finishTrial?.saved || {mode:$('match-mode').textContent,pause:$('pause-label').textContent,
       call:$('countdown').textContent,setHidden:$('match-set').hidden,cornerHidden:$('corner-tip').hidden,schoolHidden:$('school-coach').hidden,
       cornerTitle:$('corner-title').textContent,cornerLine:$('corner-line').textContent};
@@ -2551,7 +2540,7 @@
     $('match-mode').textContent=(review?.replyPlan?'Second Chance':review?.ledge?'Ledge practice':review?.hold?'Grab escape':review?.landing?.surface?'Stage tech practice':review?.landing?'Landing practice':review?.moment?'Defense practice':review?.stock?'Stock '+review.stock.number+' retry':review?.instant?'Exchange practice':review?.coach?'Recovery practice':trace?'Stock return':review?.film?'Match replay practice':review && !review.finish?'KO practice':'Finish practice')+' · P'+(slot+1)+' '+player.battle.dogs[slot].stats.name;
     if(review?.together)$('match-mode').textContent+=' · Play together';
     if(review?.duel)$('match-mode').textContent='Opening retry · P'+(slot+1)+' '+player.battle.dogs[slot].stats.name;
-    if(review?.rematchFilm)$('match-mode').textContent=player.target.line;
+    if(review?.schoolFilm)$('match-mode').textContent=review.schoolFilm.prompt || player.target.line;
     $('match-set').hidden=$('grapple-prompt').hidden=true;
     $('match-clock').hidden=false;
     $('match-clock').setAttribute('aria-label',review?.hold?'Grip remaining':'Practice time left');
@@ -2640,7 +2629,7 @@
     if(review?.from==='archive'){
       showHome(false);
       if(review.replyPlan && replay)return secondChance(review,review.replyPlan.contact);
-      if(review.rematchFilm)return review.rematchFilm.panel();
+      if(review.schoolFilm)return review.schoolFilm.panel();
       if(replay && stageImpact)return showFinishReplay(review.replayFrame,review);
       if(replay && ledge)return showFinishReplay(ledge.mark.frame,review);
       if(review.stock && replay)return stockSheet(review);
@@ -2658,7 +2647,7 @@
     hudKey='';updateHUD();
     const result=online.match?.confirmedWorld || world;
     view.draw($('game'),result,0,world.time,result,matchFinishPhase(result));
-    if(review?.rematchFilm)return review.rematchFilm.panel();
+    if(review?.schoolFilm)return review.schoolFilm.panel();
     if(review?.replyPlan && replay)return secondChance(review,review.replyPlan.contact);
     if(review?.replyPlan && review.stockBreak)return showStockBreak();
     if(review?.duel){if(replay)showFinishReplay(null,review);else showPause(false);}
@@ -2678,7 +2667,7 @@
   }
   function trialActions(){
     if(finishTrial.review?.replyPlan)return window.FinishTools.secondChanceActions(finishTrial.review);
-    if(finishTrial.review?.rematchFilm)return finishTrial.review.rematchFilm.actions();
+    if(finishTrial.review?.schoolFilm)return finishTrial.review.schoolFilm.actions();
     if(finishTrial.review?.duel)return finishTrial.review.duel.actions();
     if(finishTrial.review?.ledge)return window.FinishTools.ledgeActions(finishTrial.review);
     if(finishTrial.review?.coach)return window.RecoveryCoach.actions(finishTrial.review);
@@ -2696,7 +2685,7 @@
   function showTrialComparison(){
     const {player,original,slot,review}=finishTrial;
     if(review?.replyPlan)return window.FinishTools.secondChanceReport(player,review,showDialog);
-    if(review?.rematchFilm)return review.rematchFilm.report(player,showDialog);
+    if(review?.schoolFilm)return review.schoolFilm.report(player,showDialog);
     if(review?.duel)return review.duel.report(player,slot,showDialog);
     if(review?.ledge)return window.FinishTools.ledgeReport(player,review,showDialog);
     if(review?.hold){
@@ -2778,6 +2767,7 @@
       round:series?.games.length || (cupAttempt?cupAttempt.round+1:0),winner:result.end,card:structuredClone(result.matchCard)};
     const tape=finishTape;
     if(tape?.length){tape.captureKnockouts(result);entry.replay=true;}
+    if(corner?.smash)entry.smash=corner.smash;
     if(corner?.previous && corner.target)entry.rematch={previous:corner.previous,skill:corner.target.id,frame:corner.target.tapeFrame ?? null};
     const ticket=records.add(entry);
     if(corner)corner.ticket=ticket;
@@ -2807,6 +2797,8 @@
     window.MatchReview.recordList(records,recordModes,portrait,showDialog,focusId,sampleReplay);
   }
   function sampleReplay(stock=false){
+    if(stock==='smash')return waitForDispatch('Smash timing',()=>loadDispatch('MatchReview'),()=>
+      window.MatchReview.smashSample({showDialog,trial:startFinishTrial,back:()=>showRecords('smash')}).panel(),showRecords);
     let example;
     waitForDispatch('Sample replay',async()=>{await loadDispatch('MatchReview');example=await window.MatchReview.sampleFight();},()=>{
       const fall=stock===true && example.film.data.falls[0];
@@ -3957,7 +3949,7 @@
     LessonGuide:'lesson-guide.js?v=bench-jump-1',
     YardScore:'score.js?v=shared-roster-1',
     StageMusic:'stage-music.js?v=1',
-    RecoveryCoach:'recovery-coach.js?v=cup-fall-1', MatchReview:'match-review.js?v=rival-read-1',
+    RecoveryCoach:'recovery-coach.js?v=cup-fall-1', MatchReview:'match-review.js?v=smash-contact-1',
     StockCall:'stock-call.js?v=finish-call-1', BellBreak:'bell-break.js?v=shared-roster-1',
     FightCamera:'fight-camera.js?v=recovery-inset-1',
     FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
@@ -6614,6 +6606,8 @@
       settings.guidedLessons=true;save();
       const index=schoolLessons.findIndex(l=>l.id===hash.split('/')[2]);
       if(index<0)resumeCourse();else startLesson(index);
+    } else if(hash==='#tutorial/smash-timing'){
+      sampleReplay('smash');
     } else if(hash==='#tutorial/second-chance'){
       recoveryClinic(true,true,null,'reply');
     } else if(hash==='#tutorial/launch-lab'){

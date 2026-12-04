@@ -194,6 +194,14 @@
       if(this.offstage && pip.ground>=0 && !pip.ledge && !pip.floorAction)this.doneAt=world.matchFrames;
     }
   }
+  function smashContact(name,e){
+    if(name==='hit' && e.f.index===0 && e.owner?.index===1 && e.interruptedSmash)
+      return {move:e.interruptedSmash,outcome:e.chargingSmash?'charge':'startup'};
+    if(name!=='attackClash' || e.projectile)return null;
+    const pip=e.f.index===0?e.f:e.target,brisket=e.f.index===1?e.f:e.target;
+    if(!pip.attack?.smashSide || brisket.attack?.moveId!==brisket.kit.ground[0])return null;
+    return {move:pip.attack.moveId,outcome:e.winner===null?'tie':e.winner===0?'through':'lost'};
+  }
   class Corner {
     constructor(id,previous){this.seen=new Set();this.stock=0;this.cue='';this.lesson='jab';this.until=0;
       if(previous)this.previous=previous;
@@ -261,5 +269,5 @@
       lesson==='guard'?l.lastHit && l.frame-l.lastHit.frame<=90:false));
     return matching>=0?matching:losses.findLastIndex(own);
   }
-  window.FightSchool={lessons,Lesson,Corner,cornerLine,readProgress,unfinished,rematchLesson,updateRematch,reviewLoss};
+  window.FightSchool={lessons,Lesson,Corner,smashContact,cornerLine,readProgress,unfinished,rematchLesson,updateRematch,reviewLoss};
 })();
