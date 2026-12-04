@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const {fighters,kits,specials,moves,timeMove}=window.DogFight;
+  const {fighters,kits,specials,smashes,moves,timeMove}=window.DogFight;
   Object.assign(fighters,{
     fern:{...fighters.pip,base:'pip',name:'Fern',breed:'Whippet',style:'Whiff punisher',color:'#a9dc94',
       strength:'Slip backward, then spring into the opening.',move:'Needle Run',tip:'Feint with Neutral Special, then lunge with Side Special.',speed:422,jump:702,weight:.80},
@@ -23,6 +23,30 @@
   function strike(label,frames,box,dmg,base,growth,angle,extra={}){
     return {label,frames,box,dmg,base,growth,angle,...extra};
   }
+  function smash(kind,side,id,move){
+    timeMove(move);smashes[id]=move;kits[kind].smashes[side]=id;
+  }
+  kits.fern.smashes={};kits.otis.smashes={};
+  smash('fern','side','fernPhotoFinish',strike('Photo Finish',[8,3,20],[53,-35,32,16],9,167,3.95,31,{
+    sweetSpot:{label:'Lead heel',outer:true,box:[75,-35,12,12],bonus:4,launch:1.23,angle:22}
+  }));
+  smash('fern','up','fernHeelFlip',strike('Heel Flip',[6,4,18],[18,-76,32,33],12,189,4.55,82,{
+    latePose:'fernHeelFlipBack',late:{start:10/60,active:4/60,box:[-23,-72,28,31],dmg:8,base:144,growth:3.2,angle:64,rear:true}
+  }));
+  smash('fern','down','fernSplitStance',strike('Split Stance',[6,4,17],[0,-15,66,13],9,161,4,24,{
+    around:true,sweetSpot:{label:'Back heel',outer:true,box:[-55,-24,17,19],bonus:4,launch:1.22,angle:18}
+  }));
+  smash('otis','side','otisBufferStop',strike('Buffer Stop',[15,6,27],[38,-40,45,30],13,194,4.45,41,{
+    hard:true,sweetSpot:{label:'Shoulder',box:[44,-41,14,20],bonus:5,launch:1.2,angle:34}
+  }));
+  smash('otis','up','otisBellTower',strike('Bell Tower',[10,4,31],[12,-49,53,27],4,93,1,88,{
+    setupHit:true,pull:true,lift:135,stun:.32,secondPose:'otisBellTowerRing',
+    second:{start:19/60,active:5/60,box:[0,-87,52,47],dmg:12,base:214,growth:4.85,angle:88,hard:true,around:true}
+  }));
+  smash('otis','down','otisCrossTies',strike('Cross Ties',[9,4,31],[52,-14,44,18],12,187,4.35,28,{
+    secondPose:'otisCrossTiesRear',
+    second:{start:20/60,active:5/60,box:[-57,-16,49,19],dmg:16,base:217,growth:4.9,angle:35,rear:true,hard:true}
+  }));
   function aerial(kind,side,id,move,land,landingWindow){
     timeMove(move);
     moves[id]={...move,land,landingWindow};

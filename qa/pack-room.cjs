@@ -2208,3 +2208,61 @@ test('Fern and Otis can hold all three smashes with visible charge marks and no 
     assert(painted.has(kind));assert(colors.has(f.stats.color));
   }
 });
+
+test('position changes the actual sweet spot, late swing or second stamp for the new smashes',()=>{
+  require('../docs/fighter-lessons.js');
+  for(const [kind,side,front,other,label] of [
+    ['fern','side',9,13,'Lead heel'],['fern','up',12,8],['fern','down',9,13,'Back heel'],
+    ['otis','side',13,18,'Shoulder'],['otis','down',12,16]
+  ])for(const alternate of [false,true])for(const full of [false,true]){
+    const hits=[],demo=new FighterSchool.Demonstration(kind,'smash-'+side,0,(type,e)=>{
+      if(type==='hit')hits.push(e.moveId);
+    },false,false,{percent:0,full,alternate});
+    while(!demo.ended)demo.step();
+    assert(demo.trial.done);assert.deepEqual(hits,[DogFight.kits[kind].smashes[side]]);
+    assert(Math.abs(demo.trial.damage-(alternate?other:front)*(full?1.4:1))<1e-5);
+    if(label)assert.equal(demo.trial.info.success.includes(label),alternate);
+  }
+  for(const [side,limit,dmg] of [['side',112,13],['down',-85,13],['side',130,0],['down',-105,0]]){
+    const edge=new FighterSchool.Demonstration('fern','smash-'+side,0);
+    edge.battle.dogs[1].x=edge.battle.dogs[0].x+limit;
+    while(!edge.ended)edge.step();
+    assert.equal(edge.trial.damage,dmg,'Outer heel contact '+side+' '+limit);
+  }
+  const hits=[],bell=new FighterSchool.Demonstration('otis','smash-up',0,(type,e)=>{if(type==='hit')hits.push(e.damage);});
+  while(!bell.ended)bell.step();assert.deepEqual(hits,[4,12]);
+});
+test('mixed rooms keep donor smashes on every stock while modern rooms enable all six finishers',()=>{
+  const cast=['fern','otis','fern','otis'].map(dog=>({dog}));
+  const ids=new Set();
+  for(const enabled of [false,true]){
+    const duel=new DogFight.Battle({mode:'local',stage:'picnic',p1:'fern',p2:'otis',fighterSmashes:enabled});
+    const pack=new PackBattle(cast,'viaduct',21,3,0,0,true,2,true,enabled);
+    for(const world of [duel,pack])for(const f of world.dogs)for(const respawn of [false,true]){
+      if(respawn)world.spawn(f,true);
+      const kind=f.skin||f.kind;
+      for(const side of ['side','up','down']){
+        assert.equal(f.kit.smashes[side],DogFight.kits[enabled?kind:f.stats.base].smashes[side]);
+        if(enabled)ids.add(f.kit.smashes[side]);
+      }
+    }
+  }
+  assert.equal(ids.size,6);
+});
+test('four rollback clients agree on the new side, up and down smash releases',()=>{
+  const cast=['fern','otis','fern','otis'].map(dog=>({dog})),base=new PackBattle(cast,'viaduct',71),mail=[],seen=new Set();
+  const clients=cast.map((_,mine)=>new PackRollback(cast,'viaduct',71,mine,(n,v)=>{
+    for(let i=0;i<4;i++)if(i!==mine)mail.push({i,mine,n,v,at:n+1+(mine+i)%5});
+  }));
+  for(let n=0;n<360;n++){
+    for(const m of mail.filter(m=>m.at===n))assert(clients[m.i].receive(m.mine,m.n,m.v));
+    const at=n%120,dir=[0,-1,1][Math.floor(n/120)];
+    const row=cast.map((_,i)=>({...empty,smash:at>=8 && at<12+12*i,smashY:dir}));
+    base.frame(row.map(v=>DogOnline.unpack(DogOnline.pack(v,true))));
+    for(const f of base.dogs)if(f.attack?.smashSide)seen.add(f.attack.moveId);
+    clients.forEach((c,i)=>assert(c.tick(row[i])));
+  }
+  for(const m of mail.filter(m=>m.at>=360))assert(clients[m.i].receive(m.mine,m.n,m.v));
+  assert.equal(seen.size,6);
+  for(const c of clients){c.confirm();assert.equal(c.confirmed,360);assert.deepEqual(c.known.dogs,base.dogs);}
+});

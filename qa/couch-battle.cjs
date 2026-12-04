@@ -169,3 +169,36 @@ test('older duel rules and checkpoints retain the original running attacks after
     modern.copyFightFrom(w);modern.spawn(modern.dogs[0],true);assert.equal(modern.dogs[0].kit.dashAttack,expected);
   }
 });
+
+test('bundled joint compression preserves the original painted pixels and position of every fighter pose',()=>{
+  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),{createHash}=require('node:crypto');
+  const read=name=>fs.readFileSync(path.join(__dirname,'../docs',name),'utf8');
+  const source=read('fighters-art.js').replace('window.DogArt = Object.freeze','window.poseNames=poses;window.DogArt = Object.freeze');
+  function artist(code){
+    const document={createElement(){const tile={getContext:()=>({
+      createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+      putImageData:image=>{tile.hash=createHash('sha256').update(image.data).digest('hex');}
+    })};return tile;}};
+    const context={window:{DogFight},document};vm.runInNewContext(code,context);
+    return context.window;
+  }
+  function draw(art,kind,pose,phase){
+    let result;
+    const ctx={save(){},restore(){},scale(){},translate(){},drawImage(tile,...coords){result=[tile.hash,...coords];}};
+    art.draw(ctx,kind,0,0,{pose,phase,scale:1,time:phase,face:1});return result;
+  }
+  for(const kind of Object.keys(DogFight.fighters)){
+    const original=artist(source),bundle=artist(read('runtime/fighters-art.js'));
+    for(const pose of original.poseNames){
+      const owner=Object.keys(DogFight.fighters).find(d=>pose.startsWith(d));
+      if(owner && owner!==kind && owner!==DogFight.fighters[kind].base)continue;
+      const frames=new Set();
+      for(const phase of [0,.25,.48,.74,.98]){
+        const expected=draw(original.DogArt,kind,pose,phase);
+        assert.deepEqual(draw(bundle.DogArt,kind,pose,phase),expected,kind+' '+pose+' '+phase);
+        frames.add(expected[0]);
+      }
+      if(Object.values(DogFight.kits[kind].smashes).includes(pose))assert(frames.size>=3,pose+' needs a readable swing');
+    }
+  }
+});

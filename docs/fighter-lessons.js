@@ -293,6 +293,12 @@
       }else if(this.damage===undefined && this.ticks>=65)this.missed=true;
     }
   }
+  // Distances are measured from the attacker's feet on the Night Mail roof.
+  const smashPositions={
+    fernPhotoFinish:['Inside','Heel tip',78],fernHeelFlip:['In front','Behind',-43],
+    fernSplitStance:['In front','Back heel',-55],otisBufferStop:['At reach','At shoulder',28],
+    otisCrossTies:['In front','Behind',-56]
+  };
   class SmashTrial {
     constructor(index,world,settings){
       const [f,r]=world.dogs,side=smashSides[index-15],spec=study(f.kind,'smash-'+side);
@@ -300,12 +306,13 @@
       this.full=settings?.full===true;
       this.startDamage=settings?.percent===120?120:0;
       this.ticks=0;this.damage=0;this.speed=0;this.done=this.missed=false;
-      const deck=world.terrain[0],gap=side==='up'?36:60,x=(deck.x1+deck.x2)/2;
+      const position=smashPositions[spec.id],alternate=position && settings?.alternate===true;
+      const deck=world.terrain[0],gap=alternate?position[2]:side==='up'?36:60,x=(deck.x1+deck.x2)/2;
       Object.assign(f,{x,y:deck.y,ground:0,face:1,invuln:0});
-      Object.assign(r,{x:x+gap,y:deck.y,ground:0,face:-1,invuln:0,damage:this.startDamage});
+      Object.assign(r,{x:x+gap,y:deck.y,ground:0,face:gap<0?1:-1,invuln:0,damage:this.startDamage});
       const aim=side==='side'?'right':side;
       this.info={title:spec.title,keys:[[aim,'smash']],
-        task:'Aim '+aim+' and tap or hold Smash. '+r.stats.name+' starts at '+this.startDamage+'% and won\u2019t recover.',
+        task:'Aim '+aim+' and tap or hold Smash. '+(gap<0?r.stats.name+' is behind you. ':'')+r.stats.name+' starts at '+this.startDamage+'% and won\u2019t recover.',
         miss:'Aim '+aim+' with Smash, then release within reach.'};
     }
     canStep(input){
@@ -314,6 +321,7 @@
     }
     partner(){return idleInput;}
     contact(type,e){
+      if(type==='sweetSpot' && e.f.index===0 && e.moveId===this.moveId)this.sweet=window.DogFight.smashes[this.moveId].sweetSpot?.label;
       if(type==='smashRelease' && e.f.index===0){
         if(this.released!==undefined){this.missed=true;this.info.miss='One swing per try. Release Smash and watch the launch.';return;}
         this.released=this.ticks;this.power=e.f.lastSmashPower;
@@ -333,7 +341,7 @@
       const settled=r.ground>=0 && Math.abs(r.vx)<2 && !r.stun && !r.tumble && !f.attack;
       if(this.lastHit!==undefined && (this.ko || settled)){
         this.done=true;
-        this.info.success=this.note+' \u00b7 '+(this.ko?'KO':'Landed')+'.';
+        this.info.success=(this.sweet?this.sweet+' \u00b7 ':'')+this.note+' \u00b7 '+(this.ko?'KO':'Landed')+'.';
       }else if(this.lastHit===undefined && (this.ticks-this.released>65 || this.ticks>200))this.missed=true;
     }
   }
@@ -837,12 +845,13 @@
   }
   function preview({kind,side,coat,root,shake,reduced,device,keyFor,padFor,showDialog,title,input,canPractice}){
     const name=window.DogFight.fighters[kind].name;
-    const smash=side.startsWith('smash-'),smashStudy={full:false,percent:0};
+    const smash=side.startsWith('smash-'),smashStudy={full:false,percent:0,alternate:false};
+    const position=smash && smashPositions[study(kind,side).id];
     const landing=side.startsWith('land-'),rope=Object.hasOwn(ropeStudies,side);
     showDialog('special-preview',title,'<p class="clip-caption">'+name+' · '+input+'</p>'+
       '<canvas id="move-arena" width="720" height="405" role="img" aria-label="'+name+' demonstrates '+title+'"></canvas>'+
       '<div class="clip-status"><strong id="move-cue"></strong><output id="move-frame"></output></div><p id="move-caption"></p>'+
-      (smash?'<p id="move-previous" hidden></p><div class="dialog-actions" role="group" aria-label="Compare smash launches"><button class="utility" id="move-charge">Charge \u00b7 Tap</button><button class="utility" id="move-percent">Rival \u00b7 0%</button></div>':'')+
+      (smash?'<p id="move-previous" hidden></p><div class="dialog-actions" role="group" aria-label="Compare smash launches"><button class="utility" id="move-charge">Charge \u00b7 Tap</button><button class="utility" id="move-percent">Rival \u00b7 0%</button>'+(position?'<button class="utility" id="move-position">'+position[0]+'</button>':'')+'</div>':'')+
       (rope?'<div class="dialog-actions" role="group" aria-label="Rope spacing"><button class="utility" id="move-tip" aria-pressed="true">At full reach</button><button class="utility" id="move-shaft" aria-pressed="false">Up close</button></div>':'')+
       (landing?'<div class="dialog-actions" role="group" aria-label="Shield timing"><button class="utility" id="move-before" aria-pressed="true">Shield before landing</button><button class="utility" id="move-after" aria-pressed="false">Shield after landing</button><button class="utility" id="move-touchdown">Go to touchdown</button></div>':'')+
       '<div class="dialog-actions"><button class="utility" id="move-play">Play</button><button class="utility" id="move-step">Step 1 frame</button>'+
@@ -871,8 +880,12 @@
       const remember=()=>{
         if(!demo.trial.done)return;
         const last=el('previous');
-        write(last,'Previous '+(smashStudy.full?'full charge':'tap')+' at '+smashStudy.percent+'%: '+demo.trial.info.success);
+        write(last,'Previous '+(smashStudy.full?'full charge':'tap')+' at '+smashStudy.percent+'%'+(position?' ('+position[Number(smashStudy.alternate)]+')':'')+' \u00b7 '+demo.trial.info.success);
         last.hidden=false;
+      };
+      if(position)el('position').onclick=()=>{
+        remember();smashStudy.alternate=!smashStudy.alternate;write(el('position'),position[Number(smashStudy.alternate)]);
+        playing=!reduced;restart();
       };
       el('charge').onclick=()=>{
         remember();smashStudy.full=!smashStudy.full;

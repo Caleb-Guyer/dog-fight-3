@@ -248,6 +248,7 @@
     }
     if ((a.dashAttack || a.tiltSide) && a.secondPose && a.time + 1e-8 >= a.start + a.active)
       return a.secondPose;
+    if (a.latePose && attackWindow(a) === a.late) return a.latePose;
     if (a.secondPose && attackWindow(a) === a.second) return a.secondPose;
     if (a.moveId) return a.moveId;
     if (a.name === 'recover') return 'rise';
@@ -364,7 +365,7 @@
   function drawSmashCharge(ctx, f) {
     const { side, face, moveId } = f.smashCharge;
     const power = clamp(f.charge / window.DogFight.smashChargeTime, 0, 1);
-    const tint = chargeColors[f.kind], style = f.stats.base || f.kind;
+    const tint = chargeColors[f.skin || f.kind], style = f.stats.base || f.kind;
     const up = side === 'up',
       down = side === 'down';
     ctx.save();
@@ -960,6 +961,29 @@
     ctx.translate(snap(f.x, 2), snap(f.y, 2));
     ctx.scale(f.face, 1);
     switch (a.moveId) {
+      case 'fernPhotoFinish':
+        pixelLine(ctx, x-13+p*8,y+5,far,y-2,chargeColors.fern,wide);
+        glint(ctx,far,y-2,3+2*power,cream);
+        break;
+      case 'fernHeelFlip': {
+        const dir=beat===a.late?-1:1;
+        ctx.scale(dir,1);arc(ctx,9,y+8,rx,ry,-2.2+p*.35,-.35+p*.35,chargeColors.fern,wide);
+        break;
+      }
+      case 'fernSplitStance':
+        for(const dir of [-1,1])pixelLine(ctx,dir*(32+p*9),y+3,dir*(rx-4),y-1,dir<0?chargeColors.fern:cream,wide);
+        break;
+      case 'otisBufferStop':
+        arc(ctx,x+5,y,rx*.7,ry,-1.28+p*.2,.91+p*.2,chargeColors.otis,wide);
+        break;
+      case 'otisBellTower':
+        for(const dir of [-1,1])pixelLine(ctx,x+dir*(rx-4),y+9,x+dir*(second?15:24),top,second?cream:chargeColors.otis,wide);
+        break;
+      case 'otisCrossTies': {
+        const dir=second?-1:1;
+        for(const sign of [-1,1])pixelLine(ctx,x+sign*12,-4,x+sign*(21+p*12),-13,chargeColors.otis,wide);
+        pixelLine(ctx,x+dir*12,-3,x+dir*(rx-3),-3,cream);break;
+      }
       case 'pipBoltKick':
         pixelLine(ctx, far - 32 + p * 11, y + 8, far, y - 2, cream, wide);
         pixelLine(ctx, far - 30 + p * 13, y + 14, far - 11, y + 8, '#ed9c79');

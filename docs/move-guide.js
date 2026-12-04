@@ -1,6 +1,12 @@
 (() => {
   'use strict';
   const descriptions = {
+    fernPhotoFinish:'Plant the back paw and reach with the front heel. The tip sends a rival low and away. Up close the kick loses its bite.',
+    fernHeelFlip:'Kick above and slightly in front of Fern. The heel passes behind her on the way down for a softer hit.',
+    fernSplitStance:'Kick low on both sides at once. The back heel hits harder, so face away to catch a roll with it.',
+    otisBufferStop:'Brace and drive the shoulder forward. The shoulder itself hits hardest. Give yourself time to wind up.',
+    otisBellTower:'Scoop a rival off the floor, then lift both paws overhead. The second swing sends them straight up.',
+    otisCrossTies:'Stamp ahead, then behind. The rear stamp travels farther and hits harder. A rival who jumps clears both.',
     fernSplitStep:'Tuck both knees and kick low on either side. Land beside the rival and tap Attack for a jab.',
     fernAnchorLeg:'Kick behind Fern. Space the heel tip to send a rival farther and flatter.',
     fernHurdleClear:'Two heels rise in succession. The trailing heel reaches higher and sends the rival upward.',

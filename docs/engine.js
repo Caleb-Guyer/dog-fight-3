@@ -2765,6 +2765,7 @@
       if(config.signatureDashes!==false)this.signatureDashes=true;
       if(config.fighterTilts!==false)this.fighterTilts=true;
       if(config.fighterAerials!==false)this.fighterAerials=true;
+      if(config.fighterSmashes!==false)this.fighterSmashes=true;
       if(config.combatRevision!==1)this.combatRevision=2;
       if(config.liftChords!==false)this.liftChords=true;
       if(config.dashSmash!==false)this.dashSmash=true;
@@ -3373,8 +3374,9 @@
     get trainingPlayerSlot() { return this.comboPractice?.defending ? 1 : 0; }
     kitForRules(kind) {
       const kit=kits[kind],base=kits[fighters[kind].base];
-      if(!base || this.signatureDashes && this.fighterTilts && this.fighterAerials)return kit;
+      if(!base || this.signatureDashes && this.fighterTilts && this.fighterAerials && this.fighterSmashes)return kit;
       return {...kit,
+        smashes:this.fighterSmashes?kit.smashes:base.smashes,
         dashAttack:this.signatureDashes?kit.dashAttack:base.dashAttack,
         air:this.fighterAerials?kit.air:{...base.air,forward:kit.air.forward},
         tilts:this.fighterTilts?kit.tilts:{...base.tilts,forward:kit.tilts.forward}};
@@ -3388,7 +3390,7 @@
       // Copy one graph so both ends of a grab and fighter keys in hit ledgers stay linked.
       Object.assign(this, structuredClone(state));
       for(const rule of ['itemDrops','shieldPogo','aimedDrive','groundSpace','wallSpring','risingCatch',
-        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot','signatureDashes','fighterTilts','combatRevision','fighterAerials']){
+        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot','signatureDashes','fighterTilts','combatRevision','fighterAerials','fighterSmashes']){
         if(!(rule in state))delete this[rule];
       }
       this.random.state = random.state;
@@ -9367,7 +9369,9 @@
             x: clamp(area.x, rival.x - rival.stats.width, rival.x + rival.stats.width),
             y: clamp(area.y, rival.y - height * 0.92, rival.y - height * 0.12),
           };
-          let bodySweet = overlaps && sweetSpotAt(f, beat, rival.x, rival.y - height * 0.52);
+          // A heel that makes the last pixel of contact still strikes with its tip.
+          const contactX=beat.sweetSpot?.outer?clamp(rival.x,area.x-area.rx,area.x+area.rx):rival.x;
+          let bodySweet = overlaps && sweetSpotAt(f, beat, contactX, rival.y - height * 0.52);
           // At full extension the knot can touch the near shoulder while the rival's center is beyond the rope.
           if (!bodySweet && bodyPoint && this.ropeTips &&
               (attack.moveId === 'noodleKnotPoke' || attack.moveId === 'noodleLeadSnap' || attack.moveId === 'noodleTug' && this.tugKnot)) {
