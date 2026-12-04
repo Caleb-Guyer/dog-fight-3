@@ -235,3 +235,56 @@ test('an input replay retains the footwork and RNG of its recorded CPU, includin
     if (legacy) assert.equal(states.some(s=>s[1]),false);
   }
 });
+
+test('Brisket learns the approach from three separate tap jumps in a normal Rival fight',()=>{
+  const {battle:b,events}=fight('bait',{dashBackOpening:undefined,form:'flat'});
+  b.random=seededRandom(3);
+  let last=0;
+  const seen=[];
+  for(let frame=0;frame<120;frame++){
+    const [pip,brisket]=b.dogs,gap=brisket.x-pip.x,dir=Math.sign(gap);
+    const jump=pip.ground>=0 && Math.abs(gap)>75 && Math.abs(gap)<170 && pip.vx*dir>150 && frame-last>16 && !pip.stun;
+    if(jump)last=frame;
+    const before=b.bot.hopHabit.count;
+    tick(b,{x:pip.ground<0 || Math.abs(gap)>74 ? dir : -dir,jump,tapped:jump?{jump:true}:{}});
+    if(before!==b.bot.hopHabit.count)seen.push([b.bot.hopHabit.count,b.bot.hopHabit.reads,pip.shortHopFlight]);
+  }
+  assert.deepEqual(seen,[[1,0,true],[2,0,true],[3,1,true]]);
+  assert(events.some(e=>e.name==='hit' && e.id==='brisketCrownLift'));
+});
+
+test('Pip can bait the same Crown Lift on either side and punish during its recovery, including on replay',()=>{
+  for(const dir of [1,-1])for(const bait of [false,true]){
+    const {battle:b,events}=fight('bait',{dashBackOpening:undefined,hopRead:true});
+    if(dir<0)for(const f of b.dogs){f.x=1200-f.x;f.face*=-1;f.vx*=-1;}
+    const tape=new FinishTape(true);
+    for(let i=0;i<25;i++){
+      const attack=bait && i===12,input={...idleInput,x:dir*(bait && i<12?-1:1),attack,tapped:attack?{attack:true}:{}};
+      tape.record(b,input,idleInput);tick(b,input);
+    }
+    const hit=events.find(e=>e.name==='hit');
+    assert.equal(hit?.id,bait?'pipDiveKick':'brisketCrownLift');
+    assert.equal(b.dogs[bait?0:1].damage,0);assert.deepEqual(b.dogs.map(f=>f.stocks),[3,3]);
+    const film=tape.playback(8);while(film.step()){}
+    assert.deepEqual(film.battle.bot.hopHabit,b.bot.hopHabit);
+    assert.deepEqual(film.battle.dogs.map(f=>[f.x,f.y,f.damage]),b.dogs.map(f=>[f.x,f.y,f.damage]));
+  }
+});
+
+test('distant jumps, full hops, protected returns and stale habits do not trigger Crown Lift',()=>{
+  for(const setup of [
+    (b,p)=>{p.x-=150;},(b,p)=>{p.shortHopFlight=false;},(b,p)=>{p.stockGuard=1;},
+    (b,p)=>{p.vx*=-1;},b=>{b.bot.hopHabit.until=0;},
+  ]){
+    const {battle:b}=fight('bait',{dashBackOpening:undefined,hopRead:true});setup(b,b.dogs[0]);tick(b);
+    assert.equal(b.bot.hopHabit.reads,0);
+  }
+  for(const config of [{cpuLevel:'rookie'},{p2:'clover'},{mode:'local'}]){
+    const {battle:b}=fight('bait',{dashBackOpening:undefined,hopRead:true,...config});
+    assert.equal(b.bot.hopHabit,undefined);
+  }
+  const {battle:b}=fight('bait',{dashBackOpening:undefined,hopRead:true});
+  delete b.bot.hopHabit;
+  const restored=new FinishTape(true).copy(b);
+  tick(restored);assert.equal(restored.bot.hopHabit,undefined);
+});

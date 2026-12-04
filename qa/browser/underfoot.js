@@ -14,11 +14,11 @@ async function underfoot(browser,site,device){
     });
     const cdp=touch && await page.context().newCDPSession(page),fingers=new Map();
     async function press(action,on){
-      if(pad)return page.evaluate(([i,v])=>padButton(i,v),[{jump:0,attack:2,trial:11}[action],on]);
-      if(!touch){const key=action==='jump'?'Space':'j';return on?page.keyboard.down(key):page.keyboard.up(key);}
+      if(pad)return page.evaluate(([i,v])=>padButton(i,v),[{jump:0,attack:2,trial:11,left:14,right:15}[action],on]);
+      if(!touch){const key={jump:'Space',attack:'j',left:'a',right:'d'}[action];return on?page.keyboard.down(key):page.keyboard.up(key);}
       if(on){
         const b=await page.locator('[data-touch='+action+']').boundingBox();assert(b,action);
-        fingers.set(action,{id:action==='jump'?1:2,x:b.x+b.width/2,y:b.y+b.height/2});
+        fingers.set(action,{id:{jump:1,attack:2,left:3,right:4}[action],x:b.x+b.width/2,y:b.y+b.height/2});
       }else fingers.delete(action);
       await cdp.send('Input.dispatchTouchEvent',{type:on?'touchStart':'touchEnd',touchPoints:[...fingers.values()]});
     }
@@ -78,7 +78,32 @@ async function underfoot(browser,site,device){
       const stock=await page.evaluate(()=>({damage:shown.dogs[0].damage,stocks:shown.dogs.map(f=>f.stocks),cpu:shown.cpuLevel,end:shown.end}));
       assert(stock.damage>0);assert.deepEqual(stock.stocks,[3,3]);assert.equal(stock.cpu,'rookie');assert.equal(stock.end,null);
     }
-    assert.deepEqual(errors,[]);console.log('Underfoot from Fight School passed on '+device);
+    console.log('Underfoot from Fight School passed on '+device);
+    await page.goto(site+'?hop-read-test#solo/rivals');
+    await choose('[data-rival-topic=footwork]');
+    await page.evaluate(()=>{
+      const step=DogFight.Battle.prototype.step;
+      DogFight.Battle.prototype.step=function(...args){
+        if(this.mode==='solo')window.hopBout=this;
+        return step.apply(this,args);
+      };
+    });
+    await choose('[data-do=hop-read]');
+    await press('left',true);
+    await until(()=>window.hopBout?.matchFrames>=12);
+    await press('left',false);await press('right',true);await press('attack',true);
+    await until(()=>window.hopBout?.matchFrames>=23);
+    await press('attack',false);await press('right',false);
+    const check=()=>page.evaluate(()=>[hopBout.bot.hopHabit.reads,...hopBout.dogs.map(f=>f.damage)]);
+    assert.deepEqual(await check(),[1,0,6.8],device+' drifted out and landed a forward air');
+    await page.locator('#pause').click();
+    await until(()=>document.querySelector('#dialog-body').textContent.includes('Brisket recognized your short hop'));
+    await choose('[data-do=rematch]');
+    await press('right',true);
+    await until(()=>window.hopBout?.dogs[0].damage>0);
+    await press('right',false);
+    assert.deepEqual(await check(),[1,9,0],device+' Crown Lift caught the inward drift');
+    assert.deepEqual(errors,[]);console.log('Crown Lift caught and baited on '+device);
   }finally{await page.close();}
 }
 module.exports={underfoot};

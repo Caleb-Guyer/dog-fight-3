@@ -3046,6 +3046,15 @@
         this.bot.cornerRolls=true;
         this.bot.clockAware=true;
         this.bot.landingHabit={choice:0,count:0};
+        if(this.dogs[1].kind==='brisket'){
+          this.bot.hopHabit={count:0,seen:false,until:0,reads:0};
+          if(config.hopRead){
+            const [runner,guard]=this.dogs,deck=this.terrain[0],x=(deck.x1+deck.x2)/2;
+            Object.assign(runner,{x:x-98,y:deck.y-19,ground:-1,face:1,vx:310,vy:-327,jumps:1,shortHopFlight:true});
+            Object.assign(guard,{x,y:deck.y,ground:0,face:-1,vx:0,vy:0});
+            Object.assign(this.bot.hopHabit,{count:2,until:5});
+          }
+        }
       }
       if(this.mode==='solo' && ['stay','through'].includes(config.landingRead)){
         const [falling,guard]=this.dogs,deck=this.terrain[0],x=(deck.x1+deck.x2)/2;
@@ -3078,6 +3087,7 @@
       this.bot = {timer:0, pulse:{}, hold:0, guard:0, landingGuardUntil:0, jumpHold:0, hop:null, hopDelay:0, smashHold:0};
       if (memory) for (const key of ['rookieWindup','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','castApproach','wideReturns','liftReadEnabled','returnPerches','readPlatforms','platformCounters','multiGuard','cornerRolls','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
         if (memory[key] !== undefined) this.bot[key] = memory[key];
+      if(memory?.hopHabit)this.bot.hopHabit={...memory.hopHabit,seen:false};
       if(memory?.landingHabit)this.bot.landingHabit=memory.landingHabit;
       if(memory?.coveredLanding)this.bot.coveredLanding=memory.coveredLanding;
     }
@@ -12382,8 +12392,29 @@
       if(mark<floor.x1+5 || mark>floor.x2-5)return null;
       return {...idleInput,x:Math.sign(error)*dir*.64};
     }
+    readHop(f,foe) {
+      const habit=this.bot.hopHabit;
+      if(!foe.shortHopFlight || foe.ground>=0){habit.seen=false;return null;}
+      if(habit.seen || foe.vy>=0 || foe.stun || foe.tumble || foe.ledge || protectionTime(foe))return null;
+      const floor=this.terrain[f.ground];
+      if(!floor || foe.x<floor.x1 || foe.x>floor.x2 || f.stockLift || f.stockGuard)return null;
+      const height=f.y-foe.y, gap=(foe.x-f.x)*f.face, closing=-foe.vx*f.face;
+      if(height<16 || height>65 || gap<22 || gap>120 || closing<70)return null;
+      const tilt=moves.brisketCrownLift;
+      if(gap-closing*tilt.start>tilt.box[0]+tilt.box[2]+foe.stats.width)return null;
+      habit.seen=true;
+      // Only the approach already on screen informs this swing. Drift can still change after startup.
+      const previous=this.time<habit.until?habit.count:0;
+      habit.count=Math.min(3,previous+1);
+      habit.until=this.time+5;
+      if(previous<2 || f.attack || f.command || f.stun || f.jumpSquat || f.shield || f.charge>=0 ||
+          f.landingLag || f.dodge || f.grip || f.floorAction || f.shieldBreak || f.tumble || f.impactLag)return null;
+      habit.reads++;
+      return {...idleInput,aimStick:true,tiltMode:true,smashY:-1,tapped:{aimStick:true}};
+    }
     cpu(dt, f = this.dogs[1], foe = this.dogs[0]) {
       const brain = this.bot;
+      if(brain.hopHabit){const counter=this.readHop(f,foe);if(counter)return counter;}
       if(f.kind==='noodle' && this.cpuLevel!=='rookie' && f.landingFollowUntil<=this.time){
         const lead=this.castApproachInput(f,foe,dt) || this.cpuSlipLead(f,foe,dt);
         if(lead)return lead;

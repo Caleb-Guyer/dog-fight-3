@@ -1782,11 +1782,11 @@
     startMatch({mode,p1,p2,coats:[savedCoat(0,p1),savedCoat(1,p2)],stage:'nightmail',form:'flat',
       cpuLevel:'rival',fetch:false,timeBattle:true,minutes:1,finalCount:opening},undefined,17);
   }
-  function startDashBack(role) {
+  function startFootworkFight(role) {
     leaveOnline(); afterStory = null;
-    const p1 = role==='bait' || role==='corner' ? 'pip' : 'brisket', p2 = p1==='pip' ? 'brisket' : 'pip';
+    const p1 = role==='bait' || role==='corner' || role==='hop-read' ? 'pip' : 'brisket', p2 = p1==='pip' ? 'brisket' : 'pip';
     startMatch({mode:'solo', p1, p2, coats:[savedCoat(0,p1),savedCoat(1,p2)], stage:'picnic', cpuLevel:'rival',
-      stockCount:3, minutes:7, fetch:false, dashBackOpening:role}, undefined, 42);
+      stockCount:3, minutes:7, fetch:false, ...(role==='hop-read'?{hopRead:true}:{dashBackOpening:role})}, undefined, 42);
   }
   function startLandingRead(landingRead,p1=settings.p1,p2=settings.p2){
     leaveOnline();afterStory=null;
@@ -3218,7 +3218,8 @@
     if (action === 'shield-read-match') startShieldReadMatch();
     if (action === 'throw-read-perch' || action === 'throw-read-edge') startThrowRead(action.slice('throw-read-'.length));
     if (action === 'perch-fight') startPerchFight();
-    if (action?.startsWith('dash-back-')) startDashBack(action.slice('dash-back-'.length));
+    if(action==='hop-read')startFootworkFight('hop-read');
+    if (action?.startsWith('dash-back-')) startFootworkFight(action.slice('dash-back-'.length));
     if (action==='lift-fight')startLiftFight();
     if (action==='return-perch')startLiftFight(settings.p2,settings.p1,true);
     if (action === 'cut-off-clover') startCloverApproach();
@@ -3366,6 +3367,7 @@
     const result = $('launch-status');
     result.hidden = !launch;
     $('launch-patterns').hidden = !launch;
+    if(launch || ledge==='wall')window.PracticeFeedback.bindDrillControls(()=>world,drill);
     if(launch)window.PracticeFeedback.launchControls(world,pattern);
     for(const group of ['edge','footwork','spacing','escape','platform','wall','shield','air','roll','climb','trump'])
       $(group+'-status').hidden = $(group+'-patterns').hidden = ledge!==group;
@@ -3680,63 +3682,8 @@
     practiceSide = practiceSide === 'left' ? 'right' : 'left';
     drill('roll', false, world.rollPractice.pattern);
   };
-  $('launch-training').onclick = $('launch-throw').onclick = () => drill('launch');
-  $('launch-juggle').onclick = () => drill('launch', false, 'juggle');
-  $('launch-breakaway').onclick=()=>drill('launch',false,'breakaway');
-  $('breakaway-late').onclick=()=>{
-    world.launchPractice.late=!world.launchPractice.late;
-    drill('launch',false,'breakaway');
-  };
-  $('breakaway-pause').onclick=()=>{
-    const d=world.launchPractice;
-    d.pauseAtWindow=!d.pauseAtWindow;
-    if (!d.pauseAtWindow) d.paused=false;
-    $('breakaway-pause').setAttribute('aria-pressed',String(d.pauseAtWindow));
-    $('game').focus({preventScroll:true});
-  };
-  $('juggle-chase').onclick = () => {
-    world.launchPractice.chase = !world.launchPractice.chase;
-    drill('launch', false, 'juggle');
-  };
-  $('launch-lock').onclick = () => drill('launch', false, 'attack');
-  $('launch-read').onclick=()=>drill('launch',false,'readTech');
-  $('launch-response').onclick=()=>{
-    const options=Object.keys(window.PracticeFeedback.techResponses),d=world.chasePractice;
-    drill('launch',false,'readTech',d.dir,options[(options.indexOf(d.response)+1)%options.length]);
-  };
-  $('launch-escape').onclick = () => drill('launch', false, 'defend');
-  $('launch-bait').onclick = () => drill('launch', false, world.chasePractice?.role === 'baitBack' ? 'baitBack' : 'bait');
-  $('launch-behind').onclick = () => drill('launch', false, world.chasePractice.role === 'bait' ? 'baitBack' : 'bait');
-  $('launch-floor-spike').onclick = () => drill('launch', false, 'spikeFloor');
-  $('launch-edge-spike').onclick = () => drill('launch', false, 'spikeEdge');
-  $('launch-stock-return').onclick = () => drill('launch', false, 'stockReturn');
-  $('launch-survival').onclick = () => drill('launch', false, 'survival');
-  $('launch-last-stock').onclick = () => drill('launch', false, 'lastStock');
-  $('launch-study').onclick = () => {
-    const d = world.survivalPractice;
-    drill('launch', false, d.pattern, d.dir, !d.study);
-  };
-  $('launch-stock-catch').onclick = () => drill('launch', false, 'stockCatch');
-  $('launch-side').onclick = () => {
-    const d = world.survivalPractice || world.meteorPractice || world.stockPractice || world.chasePractice || world.launchPractice;
-    drill('launch', false, d.pattern || d.role, -d.dir);
-  };
-  $('launch-slow').onclick = () => {
-    const d = world.survivalPractice || world.meteorPractice || world.stockPractice || world.chasePractice || world.launchPractice;
-    d.slow = !d.slow;
-    $('launch-slow').setAttribute('aria-pressed', String(d.slow));
-    $('game').focus({ preventScroll: true });
-  };
+  $('launch-training').onclick = () => drill('launch');
   $('wall-training').onclick = () => drill('wall', false, world.wallPractice?.side || 'left');
-  const wallMode = () => world.wallPractice.spring ? 'spring' : world.wallPractice.ceiling ? 'ceiling' : world.wallPractice.heavy ? 'impact' : world.wallPractice.runner;
-  $('wall-guide').onclick=()=>{
-    world.wallPractice.guided=!world.wallPractice.guided;
-    drill('wall',false,world.wallPractice.side,'spring');
-  };
-  $('wall-impact').onclick = () => drill('wall', false, world.wallPractice.side, world.wallPractice.heavy ? '' : 'impact');
-  $('wall-retry').onclick = () => drill('wall', false, world.wallPractice.side, wallMode());
-  for (const kind of ['pip','noodle','ceiling','spring']) $('wall-'+kind).onclick = () => drill('wall', false, world.wallPractice.side, kind);
-  $('wall-side').onclick = () => drill('wall', false, world.wallPractice.side === 'left' ? 'right' : 'left', wallMode());
   $('shield-training').onclick = () => drill('shield', false, world?.shieldPractice?.pattern || 'kick');
   for (const button of $('shield-patterns').querySelectorAll(':scope > button:not(#shield-strength)'))
     button.onclick = () => drill('shield', false, button.id === 'shield-jumpIn' ? $('jump-in-choice').value : button.id.slice('shield-'.length));
@@ -3796,17 +3743,17 @@
   let campaign = yardChapter;
   const dispatchSources={
     SoloEvents:'solo-events.js?v=underfoot-1',
-    PracticeFeedback:'practice-feedback.js?v=underfoot-1', DogOnline:'online.js?v=ledge-strikes-1',
+    PracticeFeedback:'practice-feedback.js?v=hop-read-1', DogOnline:'online.js?v=ledge-strikes-1',
     LessonGuide:'lesson-guide.js?v=recovery-syllabus-1',
     YardScore:'score.js?v=shared-roster-1',
     StageMusic:'stage-music.js?v=1',
-    RecoveryCoach:'recovery-coach.js?v=wide-returns-1', MatchReview:'match-review.js?v=smash-contact-1',
+    RecoveryCoach:'recovery-coach.js?v=wide-returns-1', MatchReview:'match-review.js?v=hop-read-1',
     StockCall:'stock-call.js?v=finish-call-1', BellBreak:'bell-break.js?v=shared-roster-1',
     FightCamera:'fight-camera.js?v=recovery-inset-1',
     FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
     PadFeedback:'pad-feedback.js?v=depot-duo-1',StickCalibration:'stick-calibration.js?v=1',CouchControllers:'couch-controllers.js?v=1',
     PlayerProfiles:'player-profiles.js?v=tap-dash-1',
-    VersusRulebook:'versus-rules.js?v=tap-dash-1',
+    VersusRulebook:'versus-rules.js?v=hop-read-1',
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=shared-roster-1',
     ComboLab:'combo-lab.js?v=ledge-strikes-1', FinishTools:'finish-tools.js?v=replay-panel-1',
@@ -6408,8 +6355,10 @@
       startLiftFight(hash.split('/').pop(),'pip');
     } else if (/^#solo\/landing-read\/(stay|through)$/.test(hash)) {
       startLandingRead(hash.split('/').pop(),'pip','brisket');
+    } else if (hash==='#solo/hop-read') {
+      startFootworkFight('hop-read');
     } else if (/^#solo\/dash-back\/(bait|watch|delay|corner|corner-rival)$/.test(hash)) {
-      startDashBack(hash.split('/').pop());
+      startFootworkFight(hash.split('/').pop());
     } else if (hash === '#solo/last-stock') {
       leaveOnline();
       afterStory = null;

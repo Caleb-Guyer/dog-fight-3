@@ -1144,6 +1144,7 @@
     if (world.mode !== 'solo' || world.cpuLevel !== 'rival') return '';
     const {spotReads, spotPunishes, rollReads, rollPunishes, shieldHabit} = world.bot;
     let report = '';
+    if(world.bot.hopHabit?.reads)report+='<p>Brisket recognized your short hop and went for Crown Lift. Drift back to make it miss, then step in as his paws come down.</p>';
     const landing=world.bot.coveredLanding;
     if(landing)report+='<p>Rival covered '+({stay:'your landing spot',through:'a tech roll through them',away:'a tech roll away'})[landing]+' after seeing the same landing twice. Change your Shield direction on the next fall.</p>';
     if(world.bot.gavePerch)report+='<p>Rival dropped through the platform as you returned with protection. You can keep the high ground or follow through.</p>';
