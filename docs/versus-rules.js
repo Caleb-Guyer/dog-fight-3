@@ -402,12 +402,12 @@
       let rows;
       switch(topic){
         case 'footwork':
-          rows=fight('hop-read','Bait Crown Lift','Pip is already hopping in. Hold left at GO. As Brisket swings up, press right and Attack.','pip','brisket')+
-            fight('dash-back-bait','Dodge the punch','Dash left at GO, then run back in and tap Attack.','pip','brisket')+
+          rows=fight('dash-back-bait','Dodge the punch','Dash left at GO, then run back in and tap Attack.','pip','brisket')+
             fight('dash-back-watch','Face Rival Pip','Watch Pip dash back from your Haymaker.','brisket','pip')+
             fight('dash-back-delay','Catch Pip stepping in','Hold Smash. Release when Pip steps toward you.','brisket','pip')+
             fight('dash-back-corner','Roll through as Pip','Shield + Right at GO. Jab as you turn back.','pip','brisket')+
-            fight('dash-back-corner-rival','Face a cornered Pip','See how Pip answers Haymaker at the edge.','brisket','pip');
+            fight('dash-back-corner-rival','Face a cornered Pip','See how Pip answers Haymaker at the edge.','brisket','pip')+
+            fight('hop-read','Bait Crown Lift','Pip is already hopping in. Hold left at GO. As Brisket swings up, press right and Attack.','pip','brisket');
           break;
         case 'pressure':
           rows=fight('shield-read-match','Fight Noodle','Change how you escape after blocking his lead.','pip','noodle')+
