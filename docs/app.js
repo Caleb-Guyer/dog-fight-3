@@ -1031,7 +1031,7 @@
     down: 'Down + Special',
     'smash-side':'Side + Smash','smash-up':'Up + Smash','smash-down':'Down + Smash',
     'tilt-forward':'Side + Attack on the ground','tilt-up':'Up + Attack on the ground','tilt-down':'Down + Attack on the ground',
-    'down-air': 'Down + Attack in midair', 'knot-poke':'Side + Attack', 'lead-snap':'Side smash',
+    'ledge-attack':'While hanging · tap Attack', 'down-air': 'Down + Attack in midair', 'knot-poke':'Side + Attack', 'lead-snap':'Side smash',
     'land-neutral':'Neutral air landing','land-forward':'Forward air landing','land-back':'Back air landing',
     'land-up':'Up air landing','land-down':'Down air landing',
   };
@@ -1047,7 +1047,7 @@
   $('lobby-moves').onclick = () => showMoves(settings[editing ? 'p2' : 'p1']);
   $('training-moves').onclick = () => showMoves(world.dogs[world.trainingPlayerSlot].kind);
   function backToMoveCard(source){
-    const section=source.side==='lead-snap' || source.side.startsWith('smash-')?'smashes':source.side==='knot-poke' || source.side==='down-air' || (source.side.startsWith('land-') || source.side.startsWith('tilt-'))?'air':'specials';
+    const section=source.side==='lead-snap' || source.side.startsWith('smash-')?'smashes':source.side==='ledge-attack' || source.side==='knot-poke' || source.side==='down-air' || (source.side.startsWith('land-') || source.side.startsWith('tilt-'))?'air':'specials';
     showMoves(source.kind,section,source.paused,source.side);
   }
   function showSpecialPreview(source){
@@ -1061,11 +1061,17 @@
     movePreview=school.preview({kind,side,coat,root:$('dialog-body'),shake:settings.shake,reduced:reducedReplays.matches,
       device:()=>promptDevice(getPads()),keyFor,padFor,showDialog,title:move.title,input:specialInputs[side],canPractice});
     $('move-back').onclick=()=>backToMoveCard(source);
+    if($('move-guard-fight'))$('move-guard-fight').onclick=()=>{
+      const right=movePreview.ledgeStudy.right;
+      leaveOnline();afterStory=null;
+      startMatch({mode:'solo',p1:move.rival,p2:kind,stage:move.stage,cpuLevel:'rival',minutes:7,stockCount:3,
+        coats:[savedCoat(0,move.rival),coat],fetch:false,ledgeStrike:right?'right':'left'},undefined,42);
+    };
     if($('move-rival'))$('move-rival').onclick=()=>fightSmashRival(kind);
     if(canPractice && school.cleared(storage,kind+'-'+move.index))$('move-try').textContent='Practice again · ✓';
     if(canPractice)$('move-try').onclick=()=>{
       startMatch({...settings,mode:'local',stage:move.stage,form:'original',p1:kind,p2:move.rival,coats:[coat,0],fetch:false,
-        minutes:0,lesson:move.index,fighterCourse:kind,specialStudy:source,closeRope:movePreview.closeRope,smashStudy:movePreview.smashStudy});
+        minutes:0,lesson:move.index,fighterCourse:kind,specialStudy:source,closeRope:movePreview.closeRope,smashStudy:movePreview.smashStudy,ledgeStudy:movePreview.ledgeStudy});
       delete $('school-coach').dataset.key;renderSchool(getPads());
     };
     $('move-play').focus({preventScroll:true});
@@ -1969,7 +1975,7 @@
     if(config.sparring && !visit)spar=resume?.spar || new window.FighterSchool.Sparring(world);
     const reviewCard=config.reviewTicket && records.get(config.reviewTicket)?.card;
     if (config.lesson !== undefined) world.lesson = config.fighterCourse ?
-      window.FighterSchool.makeTrial(config.lesson,world,storage,config.closeRope,config.smashStudy) : new window.FightSchool.Lesson(config.lesson,world,reviewCard && window.FightRecords.throwLosses(reviewCard,0)>=2);
+      window.FighterSchool.makeTrial(config.lesson,world,storage,config.closeRope,config.smashStudy,config.ledgeStudy) : new window.FightSchool.Lesson(config.lesson,world,reviewCard && window.FightRecords.throwLosses(reviewCard,0)>=2);
     if(world.lesson && !world.lesson.course && (settings.guidedLessons || world.lesson.id==='platform'))prepareGuide(world.lesson,world.terrain);
     view.keyHelp=!online.match && (!!world.lesson || (world.mode==='solo' && !keyboardBasicsDone));
     updateKeyLegend();
@@ -3321,86 +3327,34 @@
     const launch = ledge === 'launch';
     const breakaway = launch && pattern === 'breakaway';
     const juggle = launch && pattern === 'juggle';
-    const baitSweep = launch && (pattern === 'bait' || pattern === 'baitBack');
-    const readTech=launch && pattern==='readTech';
-    const chase = launch && (pattern === 'attack' || pattern === 'defend' || baitSweep || readTech);
     const stock = launch && (pattern === 'stockReturn' || pattern === 'stockCatch');
     const survival = launch && (pattern === 'survival' || pattern === 'lastStock');
     const meteor = launch && (pattern === 'spikeFloor' || pattern === 'spikeEdge');
-    const wall = ledge === 'wall';
-    const shield = ledge === 'shield';
     const footwork = ledge === 'footwork';
-    const edge = ledge === 'edge';
     const freshness = ledge === 'freshness';
     const wave = ledge === 'wave';
     const combo = ledge === 'combo';
     const partner = ledge === 'partner';
     const spacing = ledge === 'spacing';
     const escape = ledge === 'escape';
-    const platform = ledge === 'platform';
-    const air = ledge === 'air';
-    const roll = ledge === 'roll';
-    const climb = ledge === 'climb';
-    const trump = ledge === 'trump';
-    drillSide = ledge==='turn' || launch || wall || shield || footwork || edge || freshness || wave || combo || partner || spacing || escape || platform || air || roll || climb || trump ? null : ledge || null;
+    drillSide = feedbackDrills.has(ledge) || combo || partner ? null : ledge || null;
     drillWaiting = !!drillSide;
     if (drillSide) practiceSide = drillSide;
     view = new FightView($('blast-radar'));
     view.shakeEnabled = settings.shake;
-    if (chase) world.resetChasePractice(pattern, direction ?? world.chasePractice?.dir ?? 1, world.chasePractice?.slow ?? true,readTech?study:undefined);
-    else if (meteor) world.resetMeteorPractice(pattern, direction ?? world.meteorPractice?.dir ?? 1,
-      world.meteorPractice?.slow ?? true, study === 'impact' ? 185 : world.meteorPractice?.baseline ?? 100);
-    else if (stock) world.resetStockPractice(pattern, direction ?? world.stockPractice?.dir ?? 1, world.stockPractice?.slow ?? true);
-    else if (survival) world.resetSurvivalPractice(direction ?? world.survivalPractice?.dir ?? 1, world.survivalPractice?.slow ?? true,
-      world.survivalPractice?.baseline, study, pattern);
-    else if (juggle || breakaway) world.resetLaunchPractice(pattern, direction ?? world.launchPractice?.dir ?? 1,
-      world.launchPractice?.slow ?? true, breakaway ? !!world.launchPractice?.late : !!world.launchPractice?.chase);
-    else if (launch) world.resetLaunchPractice();
-    else if (combo) world.resetComboPractice(pattern, direction ?? world.comboPractice?.reply ?? 'stand',
+    if (combo) world.resetComboPractice(pattern, direction ?? world.comboPractice?.reply ?? 'stand',
       world.comboPractice?.slow ?? true, study ?? world.comboPractice?.slot ?? 0);
-    else if (wave) world.resetWavePractice(pattern, direction ?? world.wavePractice?.dir ?? 1, world.wavePractice?.slow ?? true);
-    else if (edge) world.resetEdgePractice(pattern, direction ?? world.edgePractice?.dir ?? 1, world.edgePractice?.slow ?? true);
-    else if (freshness) {
-      const lab = world.freshnessPractice;
-      if (pattern === 'drive' && lab?.drive) world.resetFreshnessPractice();
-      else if (pattern === 'drive' || (lab?.drive && ['repeat','edge','percent'].includes(pattern))) {
-        const edge = lab?.drive?.edge ?? false;
-        const damage = lab?.drive ? lab.baseline : 0;
-        world.resetDrivePractice(pattern === 'edge' ? !edge : edge, pattern === 'percent' ? (damage ? 0 : 60) : damage);
-      } else if (pattern === 'rage' || (lab?.rageDamage != null && pattern !== 'ko')) {
-        if (pattern === 'rage' && lab?.rageDamage != null) world.resetFreshnessPractice();
-        else {
-          const ownDamage = pattern === 'percent' ? (lab.rageDamage ? 0 : 150) : lab?.rageDamage ?? 0;
-          world.resetFreshnessPractice(true, false, true, undefined, ownDamage);
-        }
-      } else world.resetFreshnessPractice(pattern === 'repeat' || pattern === 'guard',
-        pattern === 'guard' ? !lab.guard : pattern === 'ko' ? false : lab?.guard ?? false,
-        pattern === 'ko' ? !lab?.koTest : lab?.koTest ?? false);
+    else if (feedbackDrills.has(ledge)) {
+      if (spacing && (pattern === 'sweet' || pattern === 'sweetAligned') && !isSweetPractice(world.spacingPractice)) showContactBoxes(true);
+      window.PracticeFeedback.resetDrill(world,ledge,pattern,direction,study,practiceSide,fromHang);
+      if (footwork) {
+        footworkCues=[];
+        if(!window.PracticeDirectory)loadFootworkCues(world,world.footworkPractice);
+      }
+      if (ledge==='turn') world.trainingPartner=false;
     }
-    else if (footwork) {
-      world.resetFootworkPractice(pattern,pattern==='bait'?1:direction ?? world.footworkPractice?.dir ?? 1,
-        world.footworkPractice?.pattern!=='bait'?world.footworkPractice?.slow ?? true:true, pattern==='brace' && (study ?? world.footworkPractice?.worn ?? false),
-        pattern==='power' ? study ?? (world.footworkPractice?.pattern==='power' ? world.footworkPractice.exchange || 'reach' : 'smash') : undefined);
-      footworkCues=[];
-      if(!window.PracticeDirectory)loadFootworkCues(world,world.footworkPractice);
-    }
-    else if (spacing) {
-      if ((pattern === 'sweet' || pattern === 'sweetAligned') && !isSweetPractice(world.spacingPractice)) showContactBoxes(true);
-      world.resetSpacingPractice(pattern, direction ?? world.spacingPractice?.dir ?? 1,
-        world.spacingPractice?.slow ?? true, world.spacingPractice?.pattern === 'wavebounce' ? world.spacingPractice.guard : true);
-    }
-    else if (escape) world.resetEscapePractice(pattern, world.escapePractice?.slow ?? true, world.escapePractice?.baseline);
-    else if (platform) world.resetPlatformPractice(pattern, world.platformPractice?.slow ?? true);
-    else if (wall) world.resetWallPractice(pattern, direction === 'impact' ? '' : direction, direction === 'impact');
-    else if (shield) world.resetShieldPractice(pattern, direction ?? world.shieldPractice?.worn ?? true, study?.choice, study?.dir);
-    else if (air) world.resetAirPractice(pattern, practiceSide,
-      pattern === 'lastDodge' && (direction ?? world.airPractice?.wide ?? false),
-      study ?? (world.airPractice?.pattern === pattern ? world.dogs[0].kind : undefined));
-    else if (roll) world.resetLedgeRollPractice(pattern, practiceSide);
-    else if (climb) world.resetClimbPractice(pattern, practiceSide, world.climbPractice?.slow ?? true);
-    else if (trump) world.resetLedgeTrumpPractice(pattern, practiceSide);
     else {
-      world.resetTraining(partner || ledge==='turn' ? false : ledge, fromHang);
+      world.resetTraining(partner ? false : ledge, fromHang);
       world.trainingPartner = partner;
     }
     $('partner-training').setAttribute('aria-pressed',String(partner));
@@ -3422,49 +3376,14 @@
     result.hidden = !launch;
     $('launch-patterns').hidden = !launch;
     if(launch)window.PracticeFeedback.launchControls(world,pattern);
-    $('edge-status').hidden = $('edge-patterns').hidden = !edge;
-    $('footwork-status').hidden = $('footwork-patterns').hidden = !footwork;
-    $('spacing-status').hidden = $('spacing-patterns').hidden = !spacing;
-    $('escape-status').hidden = $('escape-patterns').hidden = !escape;
-    $('platform-status').hidden = $('platform-patterns').hidden = !platform;
-    $('wall-status').hidden = $('wall-patterns').hidden = !wall;
-    $('shield-status').hidden = $('shield-patterns').hidden = !shield;
-    $('air-status').hidden = $('air-patterns').hidden = !air;
-    $('roll-status').hidden = $('roll-patterns').hidden = !roll;
-    $('climb-status').hidden = $('climb-patterns').hidden = !climb;
-    $('trump-status').hidden = $('trump-patterns').hidden = !trump;
+    for(const group of ['edge','footwork','spacing','escape','platform','wall','shield','air','roll','climb','trump'])
+      $(group+'-status').hidden = $(group+'-patterns').hidden = ledge!==group;
     let message = 'Positions reset.';
     if (combo) {
       message=window.ComboLab.setup(world,drill,()=>world);
-    } else if (wave) {
-      message=window.PracticeFeedback.wavePanel(world);
-    } else if (freshness) {
-      message=window.PracticeFeedback.freshnessPanel(world);
-    } else if (spacing) {
-      message=window.PracticeFeedback.spacingPanel(world,pattern,player,keyFor,padFor,settings,flickJumpTip);
-    } else if (climb) {
-      message=window.PracticeFeedback.climbPanel(world,pattern,practiceSide);
-    } else if (platform) {
-      message=window.PracticeFeedback.platformPanel(world,pattern,player);
-    } else if (escape) {
-      message=window.PracticeFeedback.escapePanel(world,pattern);
-    } else if (edge) {
-      message=window.PracticeFeedback.edgePanel(world,pattern,player,keyFor);
-    } else if (footwork) {
-      message=window.PracticeFeedback.footworkPanel(world,pattern,player,keyFor,footworkPatterns);
-    } else if (wall) {
-      message=window.PracticeFeedback.wallPanel(world,pattern,player);
-    } else if (trump) {
-      message=window.PracticeFeedback.trumpPanel(world,pattern,practiceSide);
-    } else if (roll) {
-      message=window.PracticeFeedback.rollPanel(world,pattern,practiceSide,practiceFight);
-    } else if (air) {
-      message=window.PracticeFeedback.airPanel(world,pattern,practiceSide);
-    } else if (shield) {
-      message=window.PracticeFeedback.shieldPanel(world,pattern,player);
-    } else if (launch) {
-      message=window.PracticeFeedback.launchPanel(world,pattern,result);
-    } else if (ledge==='turn') message=window.PracticeFeedback.turnPanel(world);
+    } else if (feedbackDrills.has(ledge)) {
+      message=window.PracticeFeedback.panel(ledge,world,pattern,practiceSide,{keyFor,padFor,settings,flickJumpTip,footworkPatterns,practiceFight});
+    }
     else if (fromHang)
       message =
         'Hanging from the ' + ledge + ' ledge. Tap Attack for ' + moves[player.kit.ledgeAttack].label + '.';
@@ -3886,7 +3805,7 @@
   let campaign = yardChapter;
   const dispatchSources={
     SoloEvents:'solo-events.js?v=impact-tech-1',
-    PracticeFeedback:'practice-feedback.js?v=tap-dash-1', DogOnline:'online.js?v=edge-hops-1',
+    PracticeFeedback:'practice-feedback.js?v=ledge-strikes-1', DogOnline:'online.js?v=ledge-strikes-1',
     LessonGuide:'lesson-guide.js?v=recovery-syllabus-1',
     YardScore:'score.js?v=shared-roster-1',
     StageMusic:'stage-music.js?v=1',
@@ -3899,8 +3818,8 @@
     VersusRulebook:'versus-rules.js?v=tap-dash-1',
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=shared-roster-1',
-    ComboLab:'combo-lab.js?v=edge-hops-1', FinishTools:'finish-tools.js?v=replay-panel-1',
-    MoveGuide:'move-guide.js?v=fighter-smashes-1', FighterSchool:'fighter-lessons.js?v=shoulder-read-1',
+    ComboLab:'combo-lab.js?v=ledge-strikes-1', FinishTools:'finish-tools.js?v=replay-panel-1',
+    MoveGuide:'move-guide.js?v=ledge-strikes-1', FighterSchool:'fighter-lessons.js?v=ledge-strikes-1',
     DispatchCovers:'dispatch-covers.js?v=disc-range-1', DispatchFilm:'dispatch-film.js?v=film-area-1',
     DispatchActors:'dispatch-actors.js?v=missions-1', YardArt:'yard-art.js?v=letter-lift-1',
     DispatchBridge:'dispatch-bridge.js?v=missions-1', DispatchRun:'dispatch-run.js?v=stock-share-1', DispatchView:'dispatch-view.js?v=cup-intro-1',

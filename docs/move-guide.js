@@ -19,6 +19,8 @@
     otisBroadside:'Start the shoulder swing before you reach a rival. It stays active across your landing approach.',
     fernneutral:'Tag the dog in front of you as you spring backward.',
     fernside:'Drive forward low to catch a missed swing.',
+    fernRailSweep:'Swing a heel out along the roof. Catch the guard with the boot tip for a stronger, lower launch.',
+    otisBellHoist:'Bring both paws up over the edge. The rising blow catches a guard dropping onto the roof.',
     fernup:'Burst diagonally up. Face the ledge to carry your momentum back onto the stage.',
     ferndown:'Sweep low in front of you. In the air, dive toward the floor.',
     fernScissor:'Kick a narrow column overhead. Catch a high jumper with the heel for a stronger vertical launch.',
@@ -193,6 +195,7 @@
       '</span>'+((category==='specials' || category==='tilts' || category==='air' && direction==='down')?
         '<button type="button" class="utility" '+(category==='specials'?'data-watch-special="'+direction+'" ':'')+
         'data-watch-move="'+(category==='specials'?direction:category==='tilts'?'tilt-'+direction:'down-air')+'" aria-label="Watch '+move.label+'">Watch move</button>':'')+
+      (category==='ledge'?'<button type="button" class="utility" data-watch-move="ledge-attack">Practice from the ledge</button>':'')+
       (category==='smashes'?'<button type="button" class="utility" data-watch-move="smash-'+direction+'" aria-label="Compare '+move.label+' launches">Compare launches</button>':'')+
       (id==='noodleKnotPoke' || id==='noodleLeadSnap'?'<button type="button" class="utility" data-watch-move="'+(id==='noodleKnotPoke'?'knot-poke':'lead-snap')+'">Compare rope spacing</button>':'')+
       (category==='air'?'<button type="button" class="utility" data-watch-move="land-'+direction+'" aria-label="Compare '+move.label+' landings">Compare landings</button>':'')+'</div></li>'

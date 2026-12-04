@@ -1880,5 +1880,82 @@
     if (f.shieldDrop > 0) return 'Lowering shield';
     return f.ground < 0 ? (f.vy < 0 ? 'Rising' : 'Falling') : 'Grounded';
   }
-  window.PracticeFeedback={frameState,launchControls,turnPanel,wavePanel,freshnessPanel,firstReach,launchPanel,armReach,setReachOpening,sampleReach,finishedMiss,drawMiss,movementReadout,updateFreshnessReadout,airPanel,trumpPanel,rollPanel,spacingPanel,wallPanel,platformPanel,climbPanel,footworkPanel,edgePanel,shieldPanel,escapePanel,event,techResponses,reversalTip,ledgeTrapCounterTip,crouchCounterPrompt,escapeFeedback,survivalFeedback,meteorFeedback,waveFeedback};
+  function panel(kind,world,pattern,practiceSide,{keyFor,padFor,settings,flickJumpTip,footworkPatterns,practiceFight}) {
+    const player=world.dogs[0],result=$('launch-status');
+    if (kind==='wave') return wavePanel(world);
+    if (kind==='freshness') return freshnessPanel(world);
+    if (kind==='spacing') return spacingPanel(world,pattern,player,keyFor,padFor,settings,flickJumpTip);
+    if (kind==='climb') return climbPanel(world,pattern,practiceSide);
+    if (kind==='platform') return platformPanel(world,pattern,player);
+    if (kind==='escape') return escapePanel(world,pattern);
+    if (kind==='edge') return edgePanel(world,pattern,player,keyFor);
+    if (kind==='footwork') return footworkPanel(world,pattern,player,keyFor,footworkPatterns);
+    if (kind==='wall') return wallPanel(world,pattern,player);
+    if (kind==='trump') return trumpPanel(world,pattern,practiceSide);
+    if (kind==='roll') return rollPanel(world,pattern,practiceSide,practiceFight);
+    if (kind==='air') return airPanel(world,pattern,practiceSide);
+    if (kind==='shield') return shieldPanel(world,pattern,player);
+    if (kind==='launch') return launchPanel(world,pattern,result);
+    if (kind==='turn') return turnPanel(world);
+  }
+  function resetDrill(world,kind,pattern,direction,study,practiceSide,fromHang) {
+    const launch = kind === 'launch';
+    const breakaway = launch && pattern === 'breakaway';
+    const juggle = launch && pattern === 'juggle';
+    const baitSweep = launch && (pattern === 'bait' || pattern === 'baitBack');
+    const readTech=launch && pattern==='readTech';
+    const chase = launch && (pattern === 'attack' || pattern === 'defend' || baitSweep || readTech);
+    const stock = launch && (pattern === 'stockReturn' || pattern === 'stockCatch');
+    const survival = launch && (pattern === 'survival' || pattern === 'lastStock');
+    const meteor = launch && (pattern === 'spikeFloor' || pattern === 'spikeEdge');
+    if (chase) world.resetChasePractice(pattern, direction ?? world.chasePractice?.dir ?? 1, world.chasePractice?.slow ?? true,readTech?study:undefined);
+    else if (meteor) world.resetMeteorPractice(pattern, direction ?? world.meteorPractice?.dir ?? 1,
+      world.meteorPractice?.slow ?? true, study === 'impact' ? 185 : world.meteorPractice?.baseline ?? 100);
+    else if (stock) world.resetStockPractice(pattern, direction ?? world.stockPractice?.dir ?? 1, world.stockPractice?.slow ?? true);
+    else if (survival) world.resetSurvivalPractice(direction ?? world.survivalPractice?.dir ?? 1, world.survivalPractice?.slow ?? true,
+      world.survivalPractice?.baseline, study, pattern);
+    else if (juggle || breakaway) world.resetLaunchPractice(pattern, direction ?? world.launchPractice?.dir ?? 1,
+      world.launchPractice?.slow ?? true, breakaway ? !!world.launchPractice?.late : !!world.launchPractice?.chase);
+    else if (launch) world.resetLaunchPractice();
+    else if (kind === 'wave') world.resetWavePractice(pattern, direction ?? world.wavePractice?.dir ?? 1, world.wavePractice?.slow ?? true);
+    else if (kind === 'edge') world.resetEdgePractice(pattern, direction ?? world.edgePractice?.dir ?? 1, world.edgePractice?.slow ?? true);
+    else if (kind === 'freshness') {
+      const lab = world.freshnessPractice;
+      if (pattern === 'drive' && lab?.drive) world.resetFreshnessPractice();
+      else if (pattern === 'drive' || (lab?.drive && ['repeat','edge','percent'].includes(pattern))) {
+        const edge = lab?.drive?.edge ?? false;
+        const damage = lab?.drive ? lab.baseline : 0;
+        world.resetDrivePractice(pattern === 'edge' ? !edge : edge, pattern === 'percent' ? (damage ? 0 : 60) : damage);
+      } else if (pattern === 'rage' || (lab?.rageDamage != null && pattern !== 'ko')) {
+        if (pattern === 'rage' && lab?.rageDamage != null) world.resetFreshnessPractice();
+        else {
+          const ownDamage = pattern === 'percent' ? (lab.rageDamage ? 0 : 150) : lab?.rageDamage ?? 0;
+          world.resetFreshnessPractice(true, false, true, undefined, ownDamage);
+        }
+      } else world.resetFreshnessPractice(pattern === 'repeat' || pattern === 'guard',
+        pattern === 'guard' ? !lab.guard : pattern === 'ko' ? false : lab?.guard ?? false,
+        pattern === 'ko' ? !lab?.koTest : lab?.koTest ?? false);
+    }
+    else if (kind === 'footwork') {
+      world.resetFootworkPractice(pattern,pattern==='bait'?1:direction ?? world.footworkPractice?.dir ?? 1,
+        world.footworkPractice?.pattern!=='bait'?world.footworkPractice?.slow ?? true:true, pattern==='brace' && (study ?? world.footworkPractice?.worn ?? false),
+        pattern==='power' ? study ?? (world.footworkPractice?.pattern==='power' ? world.footworkPractice.exchange || 'reach' : 'smash') : undefined);
+    }
+    else if (kind === 'spacing') {
+      world.resetSpacingPractice(pattern, direction ?? world.spacingPractice?.dir ?? 1,
+        world.spacingPractice?.slow ?? true, world.spacingPractice?.pattern === 'wavebounce' ? world.spacingPractice.guard : true);
+    }
+    else if (kind === 'escape') world.resetEscapePractice(pattern, world.escapePractice?.slow ?? true, world.escapePractice?.baseline);
+    else if (kind === 'platform') world.resetPlatformPractice(pattern, world.platformPractice?.slow ?? true);
+    else if (kind === 'wall') world.resetWallPractice(pattern, direction === 'impact' ? '' : direction, direction === 'impact');
+    else if (kind === 'shield') world.resetShieldPractice(pattern, direction ?? world.shieldPractice?.worn ?? true, study?.choice, study?.dir);
+    else if (kind === 'air') world.resetAirPractice(pattern, practiceSide,
+      pattern === 'lastDodge' && (direction ?? world.airPractice?.wide ?? false),
+      study ?? (world.airPractice?.pattern === pattern ? world.dogs[0].kind : undefined));
+    else if (kind === 'roll') world.resetLedgeRollPractice(pattern, practiceSide);
+    else if (kind === 'climb') world.resetClimbPractice(pattern, practiceSide, world.climbPractice?.slow ?? true);
+    else if (kind === 'trump') world.resetLedgeTrumpPractice(pattern, practiceSide);
+    else if (kind === 'turn') world.resetTraining(false, fromHang);
+  }
+  window.PracticeFeedback={panel,resetDrill,frameState,launchControls,turnPanel,wavePanel,freshnessPanel,firstReach,launchPanel,armReach,setReachOpening,sampleReach,finishedMiss,drawMiss,movementReadout,updateFreshnessReadout,airPanel,trumpPanel,rollPanel,spacingPanel,wallPanel,platformPanel,climbPanel,footworkPanel,edgePanel,shieldPanel,escapePanel,event,techResponses,reversalTip,ledgeTrapCounterTip,crouchCounterPrompt,escapeFeedback,survivalFeedback,meteorFeedback,waveFeedback};
 })();

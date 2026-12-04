@@ -2775,6 +2775,7 @@
       }
       if(config.rimSetup!==false)this.rimSetup=true;
       if(config.edgeHops!==false)this.edgeHops=true;
+      if(config.fighterLedges!==false)this.fighterLedges=true;
       if(config.fighterFootwork!==false)this.fighterFootwork=true;
       if(config.combatRevision!==1)this.combatRevision=2;
       if(config.liftChords!==false)this.liftChords=true;
@@ -3011,6 +3012,7 @@
       // Solo replays reconstruct the CPU. Older checkpoints retain the footwork they recorded.
       if(this.cpuLevel==='rookie')this.bot.rookieWindup=true;
       if(this.mode==='solo'){this.bot.readLasso=true;this.bot.castApproach=true;this.bot.wideReturns=true;}
+      if(config.ledgeStrike && this.mode==='solo')this.placeLedgeStrike(1,config.ledgeStrike==='right',true);
       if(config.clinicReturn && this.mode==='solo'){
         const {slot,right}=config.clinicReturn,floor=this.terrain[0],dir=right?-1:1;
         this.placeClinicReturn(slot,right);
@@ -3404,8 +3406,9 @@
     get trainingPlayerSlot() { return this.comboPractice?.defending ? 1 : 0; }
     kitForRules(kind) {
       const kit=kits[kind],base=kits[fighters[kind].base];
-      if(!base || this.signatureDashes && this.fighterTilts && this.fighterAerials && this.fighterSmashes && this.fighterFootwork)return kit;
+      if(!base || this.signatureDashes && this.fighterTilts && this.fighterAerials && this.fighterSmashes && this.fighterFootwork && this.fighterLedges)return kit;
       return {...kit,
+        ledgeAttack:this.fighterLedges?kit.ledgeAttack:base.ledgeAttack,
         footwork:this.fighterFootwork?kit.footwork:base.footwork,
         smashes:this.fighterSmashes?kit.smashes:base.smashes,
         dashAttack:this.signatureDashes?kit.dashAttack:base.dashAttack,
@@ -3421,7 +3424,7 @@
       // Copy one graph so both ends of a grab and fighter keys in hit ledgers stay linked.
       Object.assign(this, structuredClone(state));
       for(const rule of ['itemDrops','shieldPogo','aimedDrive','groundSpace','wallSpring','risingCatch',
-        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot','signatureDashes','fighterTilts','combatRevision','fighterAerials','fighterSmashes','shoulderContact','fighterFootwork','rimSetup','edgeHops']){
+        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot','signatureDashes','fighterTilts','combatRevision','fighterAerials','fighterSmashes','shoulderContact','fighterFootwork','rimSetup','edgeHops','fighterLedges']){
         if(!(rule in state))delete this[rule];
       }
       this.random.state = random.state;
@@ -11298,6 +11301,15 @@
       if (gap < spacing-(f.kind==='brisket'?4:18) || gap > spacing+(f.kind==='brisket'?foe.kit.ledgeClimb.distance-7:20))return null;
       brain.ledgeTrap = {edge, deadline:this.time + ((f.kind==='clover'?18:52) + Math.floor(this.random()*18))/60};
       return {...idleInput,smash:true,smashX:f.face,smashY:verticalAim(side)};
+    }
+    placeLedgeStrike(slot,right,shield=false) {
+      const f=this.dogs[slot],r=this.dogs[1-slot],floor=this.terrain[0],dir=right?-1:1,lip=right?floor.x2:floor.x1;
+      const strike=moves[f.kit.ledgeAttack],feet=ledgePosition(strike,strike.start);
+      this.hangLedge(f,{x:lip,y:floor.y,index:0,left:!right});f.ledgeTime=.3;
+      const airborne=strike===moves.otisBellHoist && !shield;
+      const gap=feet.x+(strike.sweetSpot?.box[0] || strike.box[0]);
+      Object.assign(r,{x:lip+dir*gap,y:floor.y-(airborne?86:0),ground:airborne?-1:0,
+        vx:0,vy:0,face:-dir,invuln:0,stockGuard:0});
     }
     placeClinicReturn(slot,right) {
       const f=this.dogs[slot],floor=this.terrain[0],dir=right?-1:1;

@@ -672,12 +672,16 @@
       }
     } else if (active) {
       const follow = phase >= 0.54;
-      if (f.kind === 'pip') {
+      if (a.moveId==='fernRailSweep') {
+        pixelLine(ctx,28,-14,50,-9,'#89ac73',3,2);pixelLine(ctx,50,-9,69,-14,cream,2,2);
+      } else if (a.moveId==='otisBellHoist') {
+        arc(ctx,18,-53,16,27,-1.68,-.15,'#e9b2a9',3);pixelLine(ctx,24,-76,17,-80,cream,2,2);
+      } else if (a.moveId==='pipRailKick') {
         const [toe, sole] = follow ? [40, -14] : [36, -20];
         pixelLine(ctx, toe - 18, sole + 11, toe - 7, sole + 8, '#d79972', 3, 2);
         pixelLine(ctx, toe - 7, sole + 8, toe + 1, sole + 1, cream, 2, 2);
         if (!reduced.matches) pixelLine(ctx, toe - 11, sole + 12, toe - 5, sole + 10, '#edb487', 2, 2);
-      } else if (f.kind === 'brisket') {
+      } else if (a.moveId==='brisketPorchBump') {
         const [shoulder, height] = follow ? [50, -34] : [42, -38];
         arc(ctx, shoulder - 6, height + 2, 12, 14, -1.26, 0.53, gold, 4);
         pixelLine(ctx, shoulder - 1, height - 2, shoulder + 5, height, cream, 2, 2);

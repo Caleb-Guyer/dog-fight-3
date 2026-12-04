@@ -22,6 +22,15 @@
     timeMove(moves[id]);
     kits[kind].air={...kits[base].air,forward:id};
   }
+  kits.fern.ledgeAttack='fernRailSweep';
+  moves.fernRailSweep={label:'Rail Sweep',ledgeAttack:true,frames:[6,4,15],
+    climb:[[3,-8,27],[6,7,6],[10,24,0]],box:[52,-16,33,12],
+    dmg:6,base:144,growth:2.85,angle:19,sweetSpot:{label:'Boot tip',outer:true,box:[77,-16,10,11],bonus:2,launch:1.12,angle:16}};
+  kits.otis.ledgeAttack='otisBellHoist';
+  moves.otisBellHoist={label:'Bell Hoist',ledgeAttack:true,frames:[12,6,18],
+    climb:[[5,-9,29],[10,3,14],[13,12,-6],[17,20,-9],[21,27,0]],box:[23,-62,26,41],
+    dmg:11,base:208,growth:4,angle:79,hard:true};
+  timeMove(moves.fernRailSweep);timeMove(moves.otisBellHoist);
   function strike(label,frames,box,dmg,base,growth,angle,extra={}){
     return {label,frames,box,dmg,base,growth,angle,...extra};
   }

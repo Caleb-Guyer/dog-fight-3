@@ -14,6 +14,7 @@ async function main() {
     executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
   try {
     await play(browser,kind,site);
+    if(kind==='pip' || kind==='clover')await require('./ledge-strikes.js').ledgeStrike(browser,site,kind==='pip'?'fern':'otis',kind==='pip'?'keyboard':'touch');
     if(kind==='brisket')for(const dog of ['fern','otis'])await require('./wide-returns.js').wideReturn(browser,site,dog,dog==='otis');
     if(kind==='clover')for(const touch of [false,true])await require('./bench-crossing.js').crossBenches(browser,site,touch);
     if(kind==='noodle')for(const touch of [false,true])await require('./lasso-return.js').lassoReturn(browser,site,touch);
