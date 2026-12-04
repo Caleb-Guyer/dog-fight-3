@@ -2136,3 +2136,42 @@ test('a Noodle stock replay keeps its committed landing mark and older recording
     }
   }
 });
+
+test('every smash guide measures real tap and full-charge hits at zero and 120 percent',()=>{
+  require('../docs/fighter-lessons.js');
+  for(const dog of Object.keys(roster))for(const side of ['side','up','down']){
+    const outcomes=[];
+    for(const percent of [0,120])for(const full of [false,true]){
+      const hits=[],kos=[];
+      const demo=new FighterSchool.Demonstration(dog,'smash-'+side,0,(name,e)=>{
+        if(name==='hit')hits.push({id:e.moveId,damage:e.damage,speed:e.speed});
+        if(name==='ko')kos.push(e.f.index);
+      },false,false,{full,percent});
+      assert.equal(demo.battle.dogs[1].damage,percent);
+      while(!demo.ended)demo.step();
+      const t=demo.trial;
+      assert(t.done && !t.missed,dog+' '+side+' '+percent+'% '+full);
+      assert(hits.length && hits.every(hit=>hit.id===DogFight.kits[dog].smashes[side]));
+      assert.equal(t.power,Number(full));assert.equal(t.damage,hits.reduce((sum,h)=>sum+h.damage,0));
+      assert.equal(t.speed,Math.max(...hits.map(h=>h.speed)));assert.equal(!!t.ko,kos.includes(1));
+      assert.equal(t.info.success.includes('KO'),!!t.ko);
+      outcomes.push(t);
+    }
+    const [tap,charged,late,finisher]=outcomes;
+    assert(charged.speed>tap.speed && late.speed>tap.speed && finisher.speed>late.speed);
+    assert(charged.damage>tap.damage && finisher.damage>late.damage);
+    if(dog==='pip' && side==='side'){assert(!charged.ko);assert(late.ko);}
+    if(dog==='noodle' && side==='side'){assert(!late.ko);assert(finisher.ko);}
+  }
+});
+test('smash practice waits for input and rejects a different swing',()=>{
+  require('../docs/fighter-lessons.js');
+  const world=new DogFight.Battle({stage:'nightmail',mode:'local',p1:'pip',p2:'brisket',lesson:16},(name,e)=>trial.contact(name,e));
+  const trial=FighterSchool.makeTrial(16,world,null,false,{percent:120});
+  assert.equal(trial.canStep(empty),false);
+  for(let frame=0;frame<40;frame++){
+    const input={...empty,smash:frame<3,smashX:1};
+    if(trial.canStep(input)){world.step(1/60,input,empty);trial.afterStep(world);}
+  }
+  assert(trial.missed && !trial.done);
+});

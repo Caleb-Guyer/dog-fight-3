@@ -94,10 +94,11 @@ async function downAirs(browser,device,site=root,kinds=['pip','brisket','noodle'
           await page.evaluate(a=>{
             pad.axes[0]=Number(a.includes('right'));pad.axes[1]=Number(a.includes('down'));
             Object.assign(pad.buttons[2],{pressed:a.includes('attack'),value:Number(a.includes('attack'))});
+            Object.assign(pad.buttons[7],{pressed:a.includes('smash'),value:Number(a.includes('smash'))});
             Object.assign(pad.buttons[4],{pressed:a.includes('shield'),value:Number(a.includes('shield'))});
           },actions);
         }else{
-          for(const [action,key] of [['down','s'],['attack','j'],['right','d'],['shield','l']])
+          for(const [action,key] of [['down','s'],['attack','j'],['right','d'],['shield','l'],['smash','i']])
             if(actions.includes(action))await page.keyboard.down(key);else await page.keyboard.up(key);
         }
       };
@@ -131,6 +132,25 @@ async function downAirs(browser,device,site=root,kinds=['pip','brisket','noodle'
       assert.match(await page.locator('#school-task').textContent(),new RegExp('Shield up '+Math.ceil(normal/2)+' frames'));
       await enter('#school-next');
       assert.equal(await page.evaluate(()=>document.activeElement.dataset.watchMove),'land-down');
+      if(kind==='fern'){
+        await enter('[data-guide-section="smashes"]');
+        assert.equal(await page.locator('[data-watch-move^="smash-"]').count(),3);
+        await enter('[data-watch-move="smash-side"]');
+        await enter('#move-speed');await enter('#move-play');await page.clock.runFor(3200);
+        assert.match(await page.locator('#move-caption').innerText(),/12% damage.*215 px\/s.*Landed/);
+        await enter('#move-percent');await enter('#move-charge');
+        assert.match(await page.locator('#move-previous').innerText(),/tap at 0%.*215 px\/s/);
+        await enter('#move-play');await page.clock.runFor(3800);
+        assert.match(await page.locator('#move-caption').innerText(),/16\.8% damage.*1175 px\/s.*KO/);
+        const overflow=await page.locator('#dialog-body').evaluate(el=>el.scrollWidth-el.clientWidth);
+        assert(overflow<=1,'Smash guide exceeds dialog width by '+overflow);
+        await enter('#move-try');
+        assert.match(await page.locator('#school-task').innerText(),/120%/);
+        await steer(['right','smash']);await page.clock.runFor(1080);await steer([]);await page.clock.runFor(2300);
+        assert.equal(await page.locator('#school-coach').getAttribute('data-state'),'passed',device+' smash');
+        assert.match(await page.locator('#school-task').innerText(),/16\.8% damage.*KO/);
+        await enter('#school-next');assert.equal(await page.evaluate(()=>document.activeElement.dataset.watchMove),'smash-side');
+      }
     }
     assert.deepEqual(errors,[]);
   }finally{await page.close();}
