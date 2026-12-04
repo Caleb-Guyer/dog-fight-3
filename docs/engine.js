@@ -10587,7 +10587,7 @@
       }
       return pick;
     }
-    loseStock(f) {
+    loseStock(f, spendStock = true) {
       if(this.ball?.holder===f.index){this.ball=null;this.nextBall=3.5;}
       if (f.grip) this.breakGrapple(false,f.grip);
       const points=this.suddenDeath ? null : this.matchCard?.points;
@@ -10596,7 +10596,7 @@
       if(points){
         points[f.index]--;
         if(credited)points[1-f.index]++;
-      }else if (this.mode !== 'training') f.stocks--;
+      }else if (spendStock && this.mode !== 'training') f.stocks--;
       if (this.matchCard) this.matchCard.losses.push({
         slot:f.index, frame:this.matchFrames, damage:f.damage,
         ...(this.relayTeams ? {kind:f.kind,coat:this.coatFor(f.index)} : {}),

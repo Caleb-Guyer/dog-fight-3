@@ -49,6 +49,19 @@ async function arcadeKeys(browser,site,capture=false){
     await press('w');await page.locator('#couch-series:focus').waitFor();
     await press('d');await page.locator('#button-check-toggle:focus').waitFor();
     await press('b');assert.equal(await page.locator('#button-check-toggle').getAttribute('aria-pressed'),'true');
+    await press('d');await page.locator('#match-rules-toggle:focus').waitFor();await press(',');
+    await page.locator('#score-choices [value="3"]:focus').waitFor();
+    await press('ArrowRight');await press('ArrowRight');await press(',');
+    assert.equal(await page.locator('#couch-stocks').inputValue(),'time');
+    await press('s');await page.locator('#clock-choices [value="7"]:focus').waitFor();
+    await press('a');await press('a');await press('b');
+    assert.equal(await page.locator('#couch-clock').inputValue(),'3');
+    await press('.');assert.match(await page.locator('#ballot-rule').textContent(),/Time Battle · 3 min/);
+    // Return to three stocks and seven minutes from the cabinet buttons before the stock set below.
+    await press('b');await press('a');await press('a');await press('b');
+    await press('s');await press('d');await press('d');await press('b');await press('k');
+    assert.match(await page.locator('#ballot-rule').textContent(),/3 stocks each · 7 min/);
+    await press('a');await page.locator('#button-check-toggle:focus').waitFor();
     await press('s');await press('s');const map=await page.evaluate(()=>document.activeElement.dataset.vote);
     assert(map && map!=='random');await press(',');await page.clock.runFor(300);
     assert.match(await page.locator('#stage-title').innerText(),/^Button check/);

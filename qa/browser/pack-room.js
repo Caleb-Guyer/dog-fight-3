@@ -37,7 +37,16 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     DogPack.PackRoom.prototype.begin=function(...args){window.activeRoom=this;return begin.apply(this,args);};
     const proto=DogPack.PackRollback.prototype,tick=proto.tick;
     proto.tick=function(...a){
-      if(this.count===4 && this.world.teamPartner && !this.teamFixture){
+      if(this.known.timePoints && !this.timeFixture){
+        this.timeFixture=true;
+        for(const w of [this.known,this.world]){
+          w.clockFrames=70;
+          const [red,blue]=w.dogs;
+          w.creditContact(blue,red,'pipJab');
+          Object.assign(blue,{ground:-1,x:w.blastBounds().right+40,y:365});
+        }
+      }
+      if(this.count===4 && this.world.teamPartner && !this.teamFixture && !this.known.timePoints){
         this.teamFixture=true;
         window.openingStocks=[this.world,this.known].map(w=>w.dogs.map(f=>f.stocks));
         for(const w of [this.world,this.known]){
@@ -172,7 +181,18 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     assert.equal(await host.locator('#review-try').innerText(),'Play as Tester 1');
     await host.keyboard.press('Escape');await host.locator('#review-result:focus').waitFor();
     for(const p of pages)await p.evaluate(()=>{window.clockRunback=false;});
-    await host.locator('#again').click();await format.selectOption('0');await clock.selectOption('0');await stocks.selectOption('3');
+    await host.locator('#again').click();await clock.selectOption('0');await stocks.selectOption('time');
+    await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelector('#room-clock').value==='3' &&
+      document.querySelector('#room-stocks').value==='time' && document.querySelector('#room-clock [value="0"]').disabled)));
+    for(const p of [...pages.slice(1),host])await p.locator('#ready').click();
+    for(const p of pages){
+      await p.waitForFunction(()=>window.matchSample?.known.timePoints && document.querySelector('#result').open);
+      assert.deepEqual(await p.evaluate(()=>matchSample.known.timePoints),[1,-1,0,0]);
+      assert(await p.locator('#time-points').isVisible());
+      assert.match(await p.locator('#outcome').innerText(),/1 point to -1/);
+      assert.equal(await p.locator('#winner').innerText(),'Red team wins');
+    }
+    await host.locator('#again').click();await format.selectOption('0');await stocks.selectOption('3');await clock.selectOption('0');
     await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelector('#room-clock').value==='0')));
     await Promise.all(pages.map(p=>p.waitForFunction(()=>!document.querySelector('#room-format-row').hidden && document.querySelector('#room-format').value==='0')));
     for(const p of pages)await p.evaluate(()=>{window.matchSample=null;});

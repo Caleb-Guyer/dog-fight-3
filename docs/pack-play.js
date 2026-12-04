@@ -100,7 +100,7 @@
     if(type==='stockReport' && !practice && !story && !buttonCheck){
       const {losses}=e,tag=i=>tagFor(seats[i],i),loss=losses[0];
       const report=$('stock-report');
-      report.textContent=losses.length>1?'Stocks lost · '+losses.map(item=>tag(item.seat)).join(', '):
+      report.textContent=losses.length>1?(world?.timePoints && !world.suddenDeath?'KOs · ':'Stocks lost · ')+losses.map(item=>tag(item.seat)).join(', '):
         loss.by===null?tag(loss.seat)+' fell':tag(loss.by)+' KO’d '+tag(loss.seat);
       const move=losses.length===1 && window.DogPack.contactName(loss.contact);
       if(move)report.textContent+=' · '+move;
@@ -330,7 +330,38 @@
     firstToTwo=!firstToTwo;
     seriesToggle.setAttribute('aria-pressed',String(firstToTwo));
   };
+  const rulesToggle=$('match-rules-toggle'),rulesPanel=$('stage-rules');
+  const stockValue=value=>value==='time'?'time':Number(value);
+  const scoreLabel=value=>value==='time'?'Time Battle':value+(Number(value)===1?' stock':' stocks');
+  function gallerySummary(){
+    const score=$('couch-stocks').value,clock=$('couch-clock').value,teams=table.teamPartner;
+    $('ballot-rule').textContent=table.lineup().length+' fighters · '+scoreLabel(score)+(score==='time'?'':' each')+
+      (clock==='0'?' · No clock':' · '+clock+' min')+(teams && score!=='time'?' · Attack + Special borrows a spare stock when out.':'');
+  }
+  function updateRuleChoices(){
+    for(const [id,select] of [['score-choices',$('couch-stocks')],['clock-choices',$('couch-clock')]]){
+      for(const b of $(id).children){
+        b.disabled=select.id==='couch-clock' && b.value==='0' && $('couch-stocks').value==='time';
+        b.setAttribute('aria-pressed',String(b.value===select.value));
+      }
+    }
+    $('scoring-note').textContent=$('couch-stocks').value==='time'?
+      'Earn a point for a KO. Lose a point when you fall. Tied leaders fight in Sudden Death.':
+      'Run your rivals out of stocks. At the bell, the most stocks wins.';
+    gallerySummary();
+  }
+  function editRules(edit){
+    rulesPanel.hidden=!edit;ballotDialog.classList.toggle('editing-rules',edit);
+    rulesToggle.setAttribute('aria-expanded',String(edit));
+    $('ballot-title').textContent=edit?'Match rules':'Choose stage';
+    $('close-ballot').setAttribute('aria-label',edit?'Back to stages':'Back to fighter select');
+    updateRuleChoices();
+    (edit?$('score-choices').querySelector('[aria-pressed=true]'):rulesToggle).focus();
+  }
+  rulesToggle.onclick=()=>editRules(true);$('rules-done').onclick=()=>editRules(false);
   function openStages(){
+    rulesPanel.hidden=true;ballotDialog.classList.remove('editing-rules');rulesToggle.setAttribute('aria-expanded','false');
+    rulesToggle.hidden=!couch || ended;
     ballotDialog.showModal();
     const back=ended?'Back to results':couch?'Back to fighter select':'Close stage vote';
     $('close-ballot').textContent=ended||couch?'Back':'Close';$('close-ballot').setAttribute('aria-label',back);
@@ -339,9 +370,9 @@
       const pads=readPads();
       table.syncPads(pads);
       if(ended)for(const pad of pads)scorePads.set(pad.index,menuState(pad));
-      const count=table.lineup().length,stocks=Number($('couch-stocks').value);
+      const count=table.lineup().length,stocks=$('couch-stocks').value;
       $('ballot-title').textContent=ended?'Next stage':'Choose stage';
-      $('ballot-rule').textContent=count+' fighters · '+stocks+(stocks===1?' stock':' stocks')+' each';
+      $('ballot-rule').textContent=count+' fighters · '+scoreLabel(stocks)+(stocks==='time'?'':' each');
       seriesToggle.hidden=ended;
       checkToggle.hidden=ended;checkToggle.setAttribute('aria-pressed',String(checkNext));
       if(isCounterpick()){
@@ -361,9 +392,10 @@
       updateBallot();
     }
     const minutes=couch?Number($('couch-clock').value):room.canClock?room.minutes:0;
-    if(!couch)$('ballot-rule').textContent+=' · '+room.stocks+(room.stocks===1?' stock':' stocks')+' each';
+    if(!couch)$('ballot-rule').textContent+=' · '+scoreLabel(room.stocks)+(room.stocks==='time'?'':' each');
     if(minutes)$('ballot-rule').textContent+=' · '+minutes+' min';
-    if(couch?table.teamPartner:room.teamPartner)$('ballot-rule').textContent+=' · Attack + Special borrows a spare stock when out.';
+    if((couch?table.teamPartner:room.teamPartner) && (couch?$('couch-stocks').value:room.stocks)!=='time')$('ballot-rule').textContent+=' · Attack + Special borrows a spare stock when out.';
+    if(couch && !ended)gallerySummary();
     const selected=ballotDialog.querySelector('[data-vote][aria-pressed="true"]:enabled') ||
       (ended?ballotDialog.querySelector('[data-vote="'+roundStage+'"]:enabled'):null);
     if(!$('stage-families').hidden){
@@ -373,14 +405,28 @@
     (selected||ballotDialog.querySelector('[data-vote]:enabled')||$('close-ballot')).focus();
   }
   for(const id of ['couch-stocks','room-stocks']){
-    for(const stocks of window.DogPack.stockCounts)$(id).add(new Option(String(stocks),String(stocks)));
+    for(const stocks of window.DogPack.stockCounts)$(id).add(new Option(scoreLabel(stocks),String(stocks)));
+    $(id).add(new Option('Time Battle','time'));
     $(id).value='3';
   }
-  $('room-stocks').onchange=e=>room.setStocks(Number(e.target.value));
+  $('room-stocks').onchange=e=>room.setStocks(stockValue(e.target.value));
   for(const id of ['couch-clock','room-clock']){
     const select=$(id);
     for(const minutes of stockMinutes)select.add(new Option(minutes?minutes+' min':'Off',String(minutes)));
     select.value='7';
+  }
+  function syncClock(prefix,timed){
+    const select=$(prefix+'-clock');select.querySelector('[value="0"]').disabled=timed;
+    if(timed && select.value==='0')select.value='3';
+  }
+  $('couch-stocks').onchange=()=>syncClock('couch',$('couch-stocks').value==='time');
+  if(couch && query.has('time')){$('couch-stocks').value='time';$('couch-clock').value='3';$('couch-stocks').onchange();}
+  for(const [id,select] of [['score-choices',$('couch-stocks')],['clock-choices',$('couch-clock')]]){
+    for(const option of select.options){
+      const button=document.createElement('button');button.type='button';button.value=option.value;button.textContent=option.text;
+      button.onclick=()=>{select.value=option.value;select.onchange?.();updateRuleChoices();};
+      $(id).append(button);
+    }
   }
   $('room-clock').onchange=e=>room.setMinutes(Number(e.target.value));
   for(const id of ['couch-format','room-format']){
@@ -389,16 +435,34 @@
   }
   $('room-format').onchange=e=>room.setTeams(Number(e.target.value));
   $('stage').onclick=$('next-stage').onclick=openStages;
-  $('close-ballot').onclick=()=>ballotDialog.close();
+  function backFromStages(){if(rulesPanel.hidden)ballotDialog.close();else editRules(false);}
+  $('close-ballot').onclick=backFromStages;
+  ballotDialog.addEventListener('cancel',e=>{if(!rulesPanel.hidden){e.preventDefault();editRules(false);}});
   function moveStageFocus(key){
     const active=document.activeElement;
+    if(!rulesPanel.hidden){
+      const rows=[$('score-choices'),$('clock-choices'),$('rules-done')];
+      const row=rows.findIndex(el=>el.contains(active));
+      if(row<0){$('score-choices').querySelector('[aria-pressed=true]').focus();return;}
+      if(key==='ArrowUp' || key==='ArrowDown'){
+        const next=rows[Math.max(0,Math.min(2,row+(key==='ArrowDown'?1:-1)))];
+        (next.querySelector('[aria-pressed=true]') || next).focus();
+      }else if(row<2){
+        const choices=[...rows[row].querySelectorAll('button:enabled')];
+        const next=(choices.indexOf(active)+(key==='ArrowLeft'?-1:1)+choices.length)%choices.length;
+        choices[next].focus();
+      }
+      return;
+    }
     const first=ballotDialog.querySelector('[data-vote]:enabled');
     if(!seriesToggle.hidden && key==='ArrowUp' && active===first){seriesToggle.focus();return;}
     if(active===seriesToggle && key==='ArrowRight' && !checkToggle.hidden){checkToggle.focus();return;}
+    if(active===checkToggle && key==='ArrowRight' && !rulesToggle.hidden){rulesToggle.focus();return;}
+    if(active===rulesToggle && key==='ArrowLeft'){checkToggle.focus();return;}
     if(active===checkToggle && key==='ArrowLeft'){seriesToggle.focus();return;}
-    if((active===seriesToggle || active===checkToggle) && key==='ArrowDown'){first?.focus();return;}
-    if(active!==seriesToggle && active!==checkToggle && !active?.dataset.vote && !active?.dataset.filter){ballotDialog.querySelector('[data-vote]:enabled')?.focus();return;}
-    const cards=[...ballotDialog.querySelectorAll('[data-vote]:enabled,[data-filter],#couch-series,#button-check-toggle')].filter(b=>b.getClientRects().length),rect=active.getBoundingClientRect();
+    if((active===seriesToggle || active===checkToggle || active===rulesToggle) && key==='ArrowDown'){first?.focus();return;}
+    if(active!==seriesToggle && active!==checkToggle && active!==rulesToggle && !active?.dataset.vote && !active?.dataset.filter){ballotDialog.querySelector('[data-vote]:enabled')?.focus();return;}
+    const cards=[...ballotDialog.querySelectorAll('[data-vote]:enabled,[data-filter],#couch-series,#button-check-toggle,#match-rules-toggle')].filter(b=>b.getClientRects().length),rect=active.getBoundingClientRect();
     const x=rect.x+rect.width/2,y=rect.y+rect.height/2,vertical=key==='ArrowUp'||key==='ArrowDown',sign=key==='ArrowLeft'||key==='ArrowUp'?-1:1;
     const nearest=cards.map(card=>{const r=card.getBoundingClientRect(),dx=r.x+r.width/2-x,dy=r.y+r.height/2-y;
       return {card,forward:sign*(vertical?dy:dx),cross:Math.abs(vertical?dx:dy)};}).filter(o=>o.forward>2).sort((a,b)=>a.forward+a.cross*2-b.forward-b.cross*2)[0];
@@ -409,7 +473,7 @@
   });
   function couchStageInput(action){
     if(!ballotDialog.open)return;
-    if(action==='back')ballotDialog.close();
+    if(action==='back')backFromStages();
     else if(action==='choose')document.activeElement?.click();
     else moveStageFocus(action);
   }
@@ -446,7 +510,9 @@
         li.append(mug,label,state);$('seats').append(li);
       }
       $('room-stocks-row').hidden=!room.canStocks;$('room-stocks').disabled=!room.host;
-      $('room-stocks').value=String(room.stocks);
+      const timeChoice=$('room-stocks').querySelector('[value="time"]');
+      timeChoice.hidden=timeChoice.disabled=!room.canTimeBattle;
+      $('room-stocks').value=String(room.stocks);syncClock('room',room.stocks==='time');
       $('room-clock-row').hidden=!room.canClock;$('room-clock').disabled=!room.host;
       $('room-clock').value=String(room.canClock?room.minutes:0);
       $('room-format-row').hidden=!room.canTeams;$('room-format').disabled=!room.host;
@@ -880,7 +946,7 @@
     localSeats=couch?seats.reduce((mask,s,i)=>s.source==='cpu'?mask:mask|(1<<i),0):1<<mine;
     net=network?new PackRollback(seats,stage,seed,mine,(n,v)=>room.frame(n,v),openingFrames,room.crowdHits,room.teamPartner,room.canClock?room.minutes:0,room.fighterTilts,room.combatRevision,room.stocks,room.fighterAerials,room.fighterSmashes,room.shoulderContact,room.fighterFootwork,room.rimSetup,room.edgeHops):null;
     if(net)net.review=stockTape;
-    world=buttonCheck || (net?net.world:new PackBattle(seats,stage,seed,couch?Number($('couch-stocks').value):stocks,couch?table.teamPartner:storyPartner,couch?Number($('couch-clock').value):bell?3:0));intro=network || buttonCheck?0:openingFrames;ended=false;debt=0;last=performance.now();
+    world=buttonCheck || (net?net.world:new PackBattle(seats,stage,seed,couch?stockValue($('couch-stocks').value):stocks,couch?table.teamPartner:storyPartner,couch?Number($('couch-clock').value):bell?3:0));intro=network || buttonCheck?0:openingFrames;ended=false;debt=0;last=performance.now();
     if(pairOpening && !buttonCheck && !couchSpar)world.openPairFights();
     const numbers=seats.map((s,i)=>(s.slot??i)+1);
     const labels=seats.map((s,i)=>{
@@ -926,7 +992,7 @@
   }
   function showStandings(battle){
     const table=$('standings'),body=table.tBodies[0],rows=battle.standings();
-    $('set-wins').hidden=!couchSeries;
+    $('set-wins').hidden=!couchSeries;$('time-points').hidden=!battle.timePoints;
     body.replaceChildren();
     for(const {seat,place,kos,selfKOs} of rows){
       const row=body.insertRow(),s=seats[seat],tied=rows.some(r=>r.seat!==seat && r.place===place);
@@ -944,6 +1010,7 @@
       const entry=document.createElement('div');entry.append(portrait,label);fighter.append(entry);
       row.insertCell().textContent=kos;row.insertCell().textContent=selfKOs;row.dataset.first=String(place===1);
       if(couchSeries)row.insertCell().textContent=couchSeries.score[couchSeries.side(seat)];
+      if(battle.timePoints)row.insertCell().textContent=battle.timePoints[seat];
     }
     table.tHead.rows[0].cells[0].textContent=battle.teamPartner?'Team':'Place';
     table.hidden=false;
@@ -965,12 +1032,13 @@
     if(finalBattle.endReason==='time'){
       const winningTeam=finalBattle.team(finalBattle.dogs[end]);
       const winners=finalBattle.dogs.filter(f=>winningTeam?finalBattle.team(f)===winningTeam:f.index===end);
-      const rivals=finalBattle.dogs.filter(f=>!winners.includes(f)),sum=(total,f)=>total+f.stocks;
-      const won=winners.reduce(sum,0),next=winningTeam?rivals.reduce(sum,0):Math.max(...rivals.map(f=>f.stocks));
+      const rivals=finalBattle.dogs.filter(f=>!winners.includes(f)),sum=(total,f)=>total+finalBattle.scoreFor(f);
+      const won=winners.reduce(sum,0),next=winningTeam?rivals.reduce(sum,0):Math.max(...rivals.map(f=>finalBattle.scoreFor(f)));
       const names=winningTeam?winners.map(f=>tagFor(seats[f.index],f.index)).join(' & '):roster[seats[end].dog].name;
-      $('outcome').textContent=names+' · Time expired · '+won+(won===1?' stock':' stocks')+' to '+next;
+      $('outcome').textContent=names+' · Time expired · '+won+(finalBattle.timePoints?(won===1?' point':' points'):(won===1?' stock':' stocks'))+' to '+next;
     }
-    if(finalBattle.endReason==='sudden')$('outcome').textContent='Sudden Death · '+$('outcome').textContent;
+    if(finalBattle.endReason==='sudden')$('outcome').textContent=finalBattle.timePoints?
+      'Won the tiebreak at 300%':'Sudden Death · '+$('outcome').textContent;
     if(couchSeries)couchSeries.record(finalBattle);
     if((!practice || lasso && !exercise) && !story)showStandings(finalBattle);
     $('stock-report').hidden=true;reportUntil=0;
@@ -1006,7 +1074,7 @@
     }
     if(net)updateRematch();
     $('review-result').hidden=!(stockTape?.deciding || stockTape?.latest);
-    $('review-result').textContent=net?'Review finish':'Review last stock';
+    $('review-result').textContent=net?'Review finish':finalBattle.timePoints?'Review last KO':'Review last stock';
     if(story && win && currentAct().ending){openStoryFilm(true);return;}
     presentResult(net?$('winner'):$('rematch').hidden?$('again'):$('rematch'));
     if(net)room.reportFinish(end);
@@ -1058,6 +1126,7 @@
   function openFightMenu(lost){
     if(!world || ended || fightMenu.open)return;
     $('review-pause').hidden=!!net || !stockTape?.latest;
+    $('review-pause').textContent=world.timePoints?'Review last KO':'Review last stock';
     syncCameraButton();setMenuNotice(lost);
     if(!net){debt=0;redrawPause=true;}
     resetInputs();scorePads.clear();
@@ -1338,10 +1407,12 @@
       seats.length>2 && !practice && (intro>0 || !!net && net.confirmed<net.openingFrames),ended?null:radarView,net || world,confirmed);
     displayed.dogs.forEach((f,i)=>{
       const tile=$('hud').children[i],el=tile.lastChild;
-      const damage=f.absent?'OUT':Math.round(f.damage)+'%',stock=f.absent || buttonCheck?'':f.stocks+'♥';
+      const damage=f.absent?'OUT':Math.round(f.damage)+'%',points=confirmed.timePoints && !confirmed.suddenDeath,
+        value=points?confirmed.timePoints[i]:f.stocks,
+        stock=f.absent || buttonCheck?'':points?value+(Math.abs(value)===1?' pt':' pts'):value+'♥';
       if(el.firstChild.textContent!==damage)el.firstChild.textContent=damage;
       if(el.lastChild.textContent!==stock){
-        el.lastChild.textContent=stock;el.lastChild.setAttribute('aria-label',f.stocks===1?'1 stock':f.stocks+' stocks');
+        el.lastChild.textContent=stock;el.lastChild.setAttribute('aria-label',points?value+(Math.abs(value)===1?' point':' points'):value===1?'1 stock':value+' stocks');
       }
       const cue=el.previousElementSibling;
       const station=buttonCheck?.stations[i];

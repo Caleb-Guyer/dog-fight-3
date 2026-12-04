@@ -229,3 +229,11 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 #stock-review #touch button{padding:3px}
 #break #review-pause,#result #review-result{background:transparent;color:var(--ink);border:0;text-decoration:underline;font:600 .84rem/1.2 ui-monospace,monospace}
 @media(max-width:550px){#stock-review[open]{border-width:2px}#stock-review footer{align-items:start}.review-actions{flex-wrap:wrap}.review-actions button{flex:1}#stock-review #review-try{font-size:1.1rem}}
+
+#stage-ballot.editing-rules{max-width:36rem}
+#stage-ballot.editing-rules :is(#stage-cards,#stage-families,#button-check-toggle,#couch-series,#match-rules-toggle){display:none}
+#stage-rules fieldset{border:0;border-top:2px solid currentColor;margin:1rem 0;padding:.5rem 0 0;min-width:0}
+#stage-rules legend{padding-right:.6rem;font-weight:bold}
+#stage-rules fieldset div{display:flex;flex-wrap:wrap;gap:.4rem}
+#stage-rules [aria-pressed=true]{background:#f4c96b;color:#222032}
+#stage-rules button:focus-visible{outline:3px solid #eb795a;outline-offset:2px}
