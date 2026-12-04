@@ -1048,7 +1048,7 @@
   $('training-moves').onclick = () => showMoves(world.dogs[world.trainingPlayerSlot].kind);
   function backToMoveCard(source){
     const section=source.side==='lead-snap' || source.side.startsWith('smash-')?'smashes':source.side==='ledge-attack' || source.side==='knot-poke' || source.side==='down-air' || (source.side.startsWith('land-') || source.side.startsWith('tilt-'))?'air':'specials';
-    showMoves(source.kind,section,source.paused,source.side);
+    showMoves(source.kind,source.section || section,source.paused,source.side);
   }
   function showSpecialPreview(source){
     const {kind,side}=source,school=window.FighterSchool;
@@ -3036,7 +3036,7 @@
     }
     const watch=e.target.closest('[data-watch-move]');
     if(watch)return showSpecialPreview({kind:document.querySelector('[data-guide-kind][aria-pressed=true]').dataset.guideKind,
-      side:watch.dataset.watchMove,page,paused:backToPause});
+      side:watch.dataset.watchMove,section:document.querySelector('[data-guide-section][aria-pressed=true]').dataset.guideSection,page,paused:backToPause});
     const guide = e.target.closest('[data-guide-kind]');
     if (guide) {
       const kind = guide.dataset.guideKind;

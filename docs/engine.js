@@ -9432,6 +9432,8 @@
             beat.sweetSpot?.outer?clamp(rival.x,area.x-area.rx,area.x+area.rx):rival.x;
           let bodySweet = overlaps && sweetSpotAt(f, beat, contactX, rival.y - height * 0.52);
           // At full extension the knot can touch the near shoulder while the rival's center is beyond the rope.
+          if (!bodySweet && bodyPoint && attack.moveId==='fernRailSweep')
+            bodySweet=sweetSpotAt(f,beat,contactX,bodyPoint.y);
           if (!bodySweet && bodyPoint && this.ropeTips &&
               (attack.moveId === 'noodleKnotPoke' || attack.moveId === 'noodleLeadSnap' || attack.moveId === 'noodleTug' && this.tugKnot)) {
             bodySweet = sweetSpotAt(f, beat, bodyPoint.x, bodyPoint.y);

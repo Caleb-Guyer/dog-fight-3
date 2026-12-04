@@ -3215,7 +3215,7 @@
     },
     otisBellHoist: {
       ground:true,primed:true,trackPaws:true,openHands:'rear',openRange:[0,3],
-      lip:{startup:12,active:6,front:-1,rear:12,plantCel:5,preview:[[7,-23],[7,-21],[6,-20],[6,-19],[5,-16],[4,-15],[3,-12],[2,-10],[0,-8],[-1,-7],[-3,-4],[-4,-1]]},
+      lip:{startup:12,active:6,front:-1,rear:12,plantCel:5,preview:[[7,-23],[7,-21],[6,-20],[6,-19],[5,-16],[4,-15],[3,-12],[2,-10],[0,-8],[-1,-7],[-3,-4],[-4,-1],[-5,2]]},
       wind:{bodyX:-5,bodyY:8,torsoTurn:-18,fistX:-5,fistY:9,rightX:-5,rightY:5},
       lift:{bodyX:-7,bodyY:5,kneeOut:5,headY:2,headTurn:11,fistX:-7,fistY:12,rearY:5},
       hit:{bodyX:6,bodyY:-4,torsoTurn:17,headX:3,headTurn:-23,fistX:11,fistY:-29,fistTurn:-45,rearX:9,rearY:-18,leftX:4,rightX:-9,ear:-3},
@@ -6175,10 +6175,10 @@
 
   // Effects can follow the painted wrists through grabs, releases and paw strikes.
   function pawPoint(kind, pose, phase = 0.5, side = 'front') {
-    const name = fighterName(kind);
-    if (typeof pose !== 'string' || (!sharedPointPoses.includes(pose) && !captivePoses.includes(pose) && !(tracksKitPaws(pose) && pose.startsWith(name)))) return null;
+    const name = fighterName(kind),skin=skins[kind];
+    if (typeof pose !== 'string' || (!sharedPointPoses.includes(pose) && !captivePoses.includes(pose) && !(tracksKitPaws(pose) && (pose.startsWith(name) || skin && pose.startsWith(skin.id))))) return null;
     const fraction = Number.isFinite(phase) ? Math.max(0, Math.min(1, phase)) : 0.5;
-    const frame = getFrame(name, pose, frameNumber(pose, 0, fraction, name));
+    const frame = getFrame(name, pose, frameNumber(pose, 0, fraction, name),0,skin);
     return frame.paws[side === 'rear' ? 1 : 0].slice();
   }
 
