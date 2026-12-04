@@ -54,4 +54,15 @@ async function ledgeStrike(browser,site,kind,device){
     assert.deepEqual(errors,[]);
   }finally{await page.close();}
 }
+if(require.main===module)(async()=>{
+  if(process.env.GITHUB_ACTIONS!=='true' || process.env.RUNNER_OS!=='Linux')throw Error('Use hosted Linux for browser input.');
+  const {chromium}=require('playwright-core'),{execFileSync}=require('node:child_process');
+  const browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
+  try{
+    for(const [kind,device] of [['fern','keyboard'],['otis','touch'],['otis','controller']]){
+      await ledgeStrike(browser,'http://127.0.0.1:8080/',kind,device);
+      console.log(kind+' ledge attack passed on '+device);
+    }
+  }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
 module.exports={ledgeStrike};

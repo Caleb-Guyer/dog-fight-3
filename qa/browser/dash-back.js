@@ -548,7 +548,6 @@ if(require.main===module)(async()=>{
     for(const touch of [false,true])await require('./bench-crossing.js').crossBenches(browser,'http://127.0.0.1:8080/',touch);
     await require('./pack-time.js').timedCabinet(browser,'http://127.0.0.1:8080/');
     for(const touch of [false,true])await require('./lasso-return.js').lassoReturn(browser,'http://127.0.0.1:8080/',touch);
-    for(const [dog,device] of [['fern','keyboard'],['otis','touch'],['otis','controller']])await require('./ledge-strikes.js').ledgeStrike(browser,'http://127.0.0.1:8080/',dog,device);
     for(const kind of ['fern','otis'])await require('./wide-returns.js').wideReturn(browser,'http://127.0.0.1:8080/',kind,kind==='otis');
     for(const touch of [false,true])await require('./buzzer-finish.js').buzzerFinish(browser,'http://127.0.0.1:8080/',touch);
   }
