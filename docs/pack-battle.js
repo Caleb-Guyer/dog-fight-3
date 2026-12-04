@@ -92,6 +92,27 @@
       if(seat.cpuLevel==='rival')Object.assign(brain,{dashBackEnabled:true,cornerRolls:true,readDashAttacks:true,readLasso:true,readPlatforms:true});
       return brain;
     }
+    openPairFights(){
+      if(!this.layout || this.dogs.length!==4)return false;
+      const human=f=>this.seats[f.index].source!=='cpu';
+      const first=this.dogs.find(human);
+      if(!first)return false;
+      for(const rival of this.dogs){
+        if(first===rival || this.teamPartner && this.team(first)===this.team(rival))continue;
+        const others=this.dogs.filter(f=>f!==first && f!==rival);
+        if(!others.some(human))continue;
+        const floors=this.terrain.filter(p=>!p.thin);
+        const sides=[[first,rival],[...others].sort((a,b)=>Number(human(b))-Number(human(a)))];
+        sides.forEach(([a,b],i)=>{
+          const floor=i?floors[floors.length-1]:floors[0],ground=this.terrain.indexOf(floor);
+          const middle=i?floor.x2-120:floor.x1+120,face=i?-1:1;
+          Object.assign(a,{x:middle-43*face,y:floor.y,ground,face});
+          Object.assign(b,{x:middle+43*face,y:floor.y,ground,face:-face});
+        });
+        return true;
+      }
+      return false;
+    }
     openSmashSpar(){
       const cpu=this.seats.findIndex(seat=>seat.source==='cpu');
       if(this.seats.length!==2 || cpu<0 || this.seats[1-cpu].source==='cpu')return;
