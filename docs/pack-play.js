@@ -1277,9 +1277,12 @@
           stallInput.sample(local,net.head>=net.openingFrames-5);net.tick(window.DogFight.idleInput);
         }else if(net.waiting)stallInput.sample(local,true);
         else{
-          net.tick(stallInput.take(local));
+          const next=stallInput.take(local);
           stallInput.sample(local,false);
+          net.tick(next);
         }
+        // Sending this frame can close a channel and synchronously reset the room's inputs.
+        if(!net || room.holding){debt=0;break;}
         const remaining=net.openingFrames-net.head;
         const label=remaining>0?String(Math.ceil(remaining/24)):net.confirmed<net.openingFrames?'1':remaining>=-18?'Go!':'';
         if(!net.known.suddenDeath && $('call').textContent!==label)$('call').textContent=label;

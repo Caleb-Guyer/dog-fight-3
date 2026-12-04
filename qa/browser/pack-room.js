@@ -295,7 +295,14 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
       const peer=activeRoom.peer,connect=peer.connect;
       peer.connect=()=>{throw Error('Playtest radio offline');};
       window.restoreRadio=()=>{peer.connect=connect;};
-      activeRoom.link.dataChannel.close();
+      // A real send failure closes the channel in the middle of the rollback tick.
+      // Keep the normal PeerJS close, reservation and reconnection paths intact.
+      const link=activeRoom.link,send=link.send;
+      link.send=function(message){
+        if(message[0]!=='frame')return send.call(this,message);
+        this.send=send;
+        throw Error('Playtest transport lost during input send');
+      };
     });
     await Promise.all(pages.map((p,i)=>p.waitForFunction(guest=>{
       const el=document.querySelector('#ledge-cue');
