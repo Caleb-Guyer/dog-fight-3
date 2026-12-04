@@ -23,7 +23,10 @@ async function sample(browser,site,device){
     assert.equal(await page.locator('#rematch-rink output').textContent(),'Contact');
     assert.deepEqual(await page.locator('#rematch-rink figcaption span').allTextContents(),
       ['Pip 0% / Brisket 13%','Pip 7% / Brisket 0%']);
-    assert(await page.locator('#dialog-body').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await page.waitForFunction(()=>document.querySelector('#replays-sheet')?.sheet,null,{polling:25});
+    const size=await page.locator('#dialog-body').evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth,
+      outside:Array.from(el.querySelectorAll('*')).filter(n=>n.getBoundingClientRect().right>el.getBoundingClientRect().right+1).map(n=>n.id || n.tagName)}));
+    assert(size.scroll<=size.width+1,device+' replay layout '+JSON.stringify(size));
     await enter('#smash-takeover');
     if(touch){
       const p=await page.locator('[data-touch=shield]').boundingBox();assert(p);
@@ -91,6 +94,13 @@ if(require.main===module)(async()=>{
   const {chromium}=require('playwright-core'),{execFileSync}=require('node:child_process');
   const b=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
   const site='http://127.0.0.1:8080/';
-  try{for(const d of ['keyboard','touch','controller'])await sample(b,site,d);await personal(b,site);}
+  try{
+    const failures=[];
+    for(const d of ['keyboard','touch','controller','first match']){
+      try{if(d==='first match')await personal(b,site);else await sample(b,site,d);}
+      catch(err){console.error(d,err);failures.push(d);}
+    }
+    assert.deepEqual(failures,[]);
+  }
   finally{await b.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});
