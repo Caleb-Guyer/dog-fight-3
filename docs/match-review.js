@@ -76,7 +76,10 @@
       '<div class="dialog-actions"><button class="primary" data-do="record-solo">Play a solo fight</button></div>');
     const demo=document.createElement('button');demo.type='button';demo.className='utility';
     demo.id='record-example';demo.textContent='Study a sample replay';demo.onclick=sample;
-    document.getElementById('dialog-body').append(demo);
+    const timing=demo.cloneNode(false);timing.id='record-smash';timing.textContent='Study smash timing';
+    timing.onclick=()=>sample('smash');
+    document.getElementById('dialog-body').append(demo,timing);
+    if(focusId==='smash'){timing.focus({preventScroll:true});return;}
     if(focusId==='sample'){demo.focus({preventScroll:true});return;}
     (Array.from(document.querySelectorAll('[data-record-id]')).find(b=>b.dataset.recordId===focusId) ||
       document.querySelector('[data-record-id],[data-do=record-solo]')).focus({preventScroll:true});
@@ -420,7 +423,7 @@
           e.currentTarget.textContent=this.targetView?'Compare first knockouts':'Watch my target';
         };
         if(this.targetView){this.targetView=false;el('rematch-target-film').click();}
-        el('rematch-takeover').onclick=()=>trial(0,0,{rematchFilm:this,from:archived?'archive':'result',slot:0,
+        el('rematch-takeover').onclick=()=>trial(0,0,{schoolFilm:this,from:archived?'archive':'result',slot:0,
           clip:{tape:this.exchange.tape,losses:[]},result:this.exchange.result,finish:true});
       }
       (el('rematch-play') || el('rematch-film-back')).focus({preventScroll:true});
@@ -456,7 +459,9 @@
       stop();now=offset;
       for(const l of lanes){
         l.view=new window.DogFightView.FightView();l.view.shakeEnabled=false;
-        l.replay=l.t.playback(l.at+now,(name,e)=>l.view.event(name,e));
+        const target=l.at+now;
+        l.replay=l.t.playback(Math.max(0,target-1),(name,e)=>l.view.event(name,e));
+        if(target>0)l.replay.step();
       }
       paint(0);
     }
@@ -722,7 +727,93 @@
     tape.captureKnockouts(battle);
     return {film:new MatchFilm(tape.fullMatch()),card:battle.matchCard,sample:true,selection:{sample:true}};
   }
-  function openFilm(context,at,{world,tape,stageName,showDialog,shake,records,cardSheet,resultSheet,stockSheet,trial,clip}){
+  function smashLine(mark){
+    if(!mark || !Number.isSafeInteger(mark.frame) || mark.frame<=0 ||
+        !Object.values(window.DogFight.kits.pip.smashes).includes(mark.move))return '';
+    const move=smashes[mark.move].label;
+    switch(mark.outcome){
+      case 'charge':return 'Brisket’s jab caught Pip while '+move+' was charging.';
+      case 'startup':return 'Pip released '+move+', but Brisket’s jab landed before it could hit.';
+      case 'through':return move+' broke through Brisket’s jab when their swings met.';
+      case 'tie':return move+' and Brisket’s jab met. Both fighters recoiled.';
+      case 'lost':return 'Brisket’s jab won the clash with '+move+'.';
+      default:return '';
+    }
+  }
+  function schoolSmashResult(root,mark,open){
+    const line=smashLine(mark),button=root.querySelector('[data-school-review]');
+    if(!line || !button)return;
+    const drill=button.cloneNode(true);
+    drill.className='utility';root.querySelector('#result-practice').append(drill);
+    button.removeAttribute('data-school-review');button.dataset.smashReview='';
+    button.textContent='Review my smash';button.onclick=open;
+    root.querySelector('.school-verdict').textContent=line;
+  }
+  class SmashFilm{
+    constructor(film,mark,ui){
+      this.mark=mark;this.ui=ui;
+      const start=Math.max(0,mark.frame-(ui.sample?22:60));
+      this.exchange=film.exchange(start,mark.frame-start+35);this.at=mark.frame-start;
+      this.prompt='Pip · Try your timing against Brisket';
+    }
+    panel(){
+      const {showDialog,back,trial,entry,id}=this.ui,{tape,result}=this.exchange;
+      showDialog('finish-rematch',this.ui.sample?'One frame on Picnic Table':'Your smash against the jab','<p id="smash-verdict"></p><div id="rematch-rink"></div>'+
+        '<div class="dialog-actions"><button class="primary" id="smash-takeover">Try as Pip</button>'+
+        '<button class="utility" id="rematch-film-back">'+(this.ui.sample?'Back to Fight Records':entry?'Back to match stats':'Back to results')+'</button></div>',false);
+      document.getElementById('smash-verdict').textContent=this.ui.sample?
+        'Pip charges Bolt Kick for ten frames in both fights. Starting one frame later lets Brisket’s jab hit first.':smashLine(this.mark);
+      const lanes=[{t:tape,at:this.at,label:this.ui.sample?'Earlier kick':smashes[this.mark.move].label}];
+      if(this.ui.sample)lanes.push({t:this.ui.sample.tape,at:this.at,label:'One frame later'});
+      pairedFilm(document.getElementById('rematch-rink'),lanes,
+        'Contact',tape.length-this.at);
+      document.getElementById('smash-takeover').onclick=()=>trial(0,0,{schoolFilm:this,from:entry || this.ui.sample?'archive':'result',entry,id,
+        slot:0,clip:{tape,losses:[]},result,finish:true});
+      document.getElementById('rematch-film-back').onclick=back;
+      document.getElementById('rematch-play').focus({preventScroll:true});
+    }
+    attempt(tape,emit){
+      const player=tape.playback(0,(name,e)=>{
+        const mark=window.FightSchool.smashContact(name,e);
+        if(mark)player.exchangeLine=smashLine({...mark,frame:player.frame+1});
+        else if(!player.exchangeLine && e.f?.index===0 && e.owner?.index===1 && e.moveId===e.owner.kit.ground[0]){
+          if(name==='block')player.exchangeLine='Pip shielded Brisket’s jab.';
+          if(name==='hit')player.exchangeLine='Brisket’s jab hit Pip.';
+        }else if(!player.exchangeLine && name==='hit' && e.owner?.index===0 && e.f.index===1 &&
+          Object.values(e.owner.kit.smashes).includes(e.moveId))player.exchangeLine=smashes[e.moveId].label+' hit Brisket.';
+        emit(name,e);
+      },0);
+      return player;
+    }
+    actions(){return '<div class="dialog-actions"><button class="primary" data-do="trial-retry">Try again</button>'+
+      '<button class="utility" data-do="trial-results">Back to the replay</button></div>';}
+    report(player,showDialog){
+      showDialog('finish-comparison','Your timing','<p id="smash-before"></p><p id="smash-after"></p>'+this.actions(),false);
+      document.getElementById('smash-before').textContent='Original · '+smashLine(this.mark);
+      document.getElementById('smash-after').textContent='This try · '+(player.exchangeLine || 'The jab and smash did not meet.');
+      document.querySelector('[data-do=trial-retry]').focus();
+    }
+  }
+  function smashSample(ui){
+    function record(begin){
+      const tape=new FinishTape(true);let mark;
+      const world=new Battle({mode:'solo',p1:'pip',p2:'brisket',stage:'picnic',form:'original',cpuLevel:'rookie',
+        stockCount:3,minutes:7,fetch:false},(name,e)=>{
+        const contact=window.FightSchool.smashContact(name,e);
+        if(contact && !mark)mark={...contact,frame:tape.count};
+      },seededRandom(42));
+      for(let n=0;n<90;n++){
+        const smash=n>=begin && n<begin+10;
+        const input={...window.DogFight.idleInput,x:n<36?1:0,smash,smashX:smash?1:0};
+        tape.record(world,input,window.DogFight.idleInput);world.step(1/60,input,window.DogFight.idleInput);
+      }
+      return {film:new MatchFilm(tape.fullMatch()),mark};
+    }
+    const early=record(37),late=record(38);
+    const sample=late.film.exchange(late.mark.frame-22,57);
+    return new SmashFilm(early.film,early.mark,{...ui,sample});
+  }
+  function openFilm(context,at,{world,tape,smash,stageName,showDialog,shake,records,cardSheet,resultSheet,stockSheet,trial,clip}){
     if(!context){
       const data=tape?.fullMatch();if(!data)return;
       context={film:new MatchFilm(data)};
@@ -731,6 +822,14 @@
     const card=entry?.card || context.card || world.matchCard;
     const from=entry || sample?'archive':'result';
     const selection=context.selection??={};
+    const mark=entry?entry.smash:smash;
+    if((at==='smash' || selection.smash) && smashLine(mark) && mark.frame<=film.length){
+      const back=()=>{if(entry)cardSheet(0,entry,id,{first:'smash'});else{
+        resultSheet();document.querySelector('[data-smash-review]')?.focus({preventScroll:true});
+      }};
+      return new SmashFilm(film,mark,{showDialog,trial,entry,id,back}).panel();
+    }
+    if(at==='smash')at=0;
     const practice=(frame,slot,mark)=>{
       const landing=mark && ['tech','knockdown'].includes(mark.type) && (origin.mode==='local' || slot===0);
       const start=mark?Math.max(0,frame-(landing?84:24)):frame;
@@ -966,6 +1065,12 @@
           finally{b.disabled=false;}
         };
         b.onclick=()=>load();enableStudy(load);
+        if(schoolPair(entry) && smashLine(entry.smash) && entry.smash.frame<=c.finish.count){
+          const mark=document.createElement('button');mark.className='utility';mark.type='button';
+          mark.dataset.savedClip='smash';mark.textContent='Review my smash';
+          mark.onclick=()=>load({smash:true});actions.append(mark);
+          if(focus?.first==='smash')mark.focus({preventScroll:true});
+        }
         const highlight=document.createElement('button');highlight.type='button';highlight.className='utility';
         highlight.dataset.savedClip='highlight';highlight.textContent='Replay deciding exchange';
         highlight.onclick=()=>load({highlight:true});actions.append(highlight);
@@ -978,6 +1083,26 @@
       }
       status.hidden=true;status.textContent='';
     }catch{if(card.isConnected)status.textContent='The replay is unavailable on this device. Your match stats are saved.';}
+  }
+  function prepareReplayTools(signal,load,attach){
+    const prepare=async()=>{
+      const button=document.getElementById('clip-export');
+      button.disabled=true;
+      try{
+        await load();
+        if(signal.aborted)return;
+        attach();
+        button.textContent='Make GIF';
+        document.getElementById('clip-exchange').disabled=false;
+        document.getElementById('clip-export-status').textContent='';
+      }catch{
+        if(signal.aborted)return;
+        button.textContent='Retry replay tools';
+        document.getElementById('clip-export-status').textContent='Replay tools could not load.';
+      }finally{if(!signal.aborted)button.disabled=false;}
+    };
+    document.getElementById('clip-export').onclick=prepare;
+    prepare();
   }
   function replayPanel(tape,review,result,{showDialog,stageName,cardTime,knockoutLabel}){
     const returning=review?.returning;
@@ -1008,6 +1133,11 @@
       (ko?'<p id="clip-escape-start">Start before the knockout and try to keep that stock.</p>':returning?
         '<p>When the lift turns mint, tap Down, a side, or Jump. Leaving early gives you more protection.</p>':'')+
       '<output id="clip-export-status" aria-live="polite"></output>');
+    const back=document.querySelector('[data-do=clip-back]');
+    if(review?.clinic || review?.launchLab)back.textContent='Back to Fight School';
+    else if(review?.from==='standings' || review?.finish && review.from==='result')back.textContent='Back to results';
+    else if(review?.stockBreak)back.textContent='Back to next stock';
+    else if(review?.moment)back.textContent='Back to full match';
     return {ko,loss,stageClinic,returning};
   }
   function cpuReadReport(world,localSet) {
@@ -1036,5 +1166,5 @@
     }
     return report;
   }
-  window.MatchReview={cpuReadReport,replayPanel,stockPreview,pairedFilm,decidingExchange,resultHighlight,sampleFight,schoolKnockout,rematchStudy,openFilm,enableStudy,defenseReport,defenseCue,defenseActions,recordList,cardHTML,save,attach,pack,restore,resumeTape,MatchFilm,watchFilm,StockRetry,koList};
+  window.MatchReview={prepareReplayTools,smashSample,schoolSmashResult,smashLine,SmashFilm,cpuReadReport,replayPanel,stockPreview,pairedFilm,decidingExchange,resultHighlight,sampleFight,schoolKnockout,rematchStudy,openFilm,enableStudy,defenseReport,defenseCue,defenseActions,recordList,cardHTML,save,attach,pack,restore,resumeTape,MatchFilm,watchFilm,StockRetry,koList};
 })();

@@ -1,3 +1,5 @@
+dialog[data-view='match-card'] { width: min(540px, calc(100% - 20px)); }
+.winner .victory-shot { width:clamp(110px,26vw,176px); height:auto; aspect-ratio:152/104; border:3px solid var(--ink); image-rendering:pixelated; flex:none; }
 dialog:is([data-view='finish-replay'],[data-view='finish-film']) { width:min(760px,calc(100% - 16px)); }
 #clip-arena { display:block; width:100%; aspect-ratio:16/9; height:auto; max-height:52dvh; border:2px solid var(--ink); image-rendering:pixelated; }
 dialog:is([data-view='finish-stock-film'],[data-view='finish-rematch']) { width:min(960px,calc(100% - 16px)); }

@@ -9961,6 +9961,9 @@
       target.righting = 0;
       target.ledge = null;
       target.ledgeLock = 0.28;
+      const interruptedSmash=moveId && moveId===owner.kit?.ground[0] && (target.smashCharge?.moveId ||
+        (stance?.smashSide && stance.time+1e-8<stance.start && stance.moveId));
+      const chargingSmash=!!target.smashCharge;
       target.attack = null;
       cancelCharge(target);
       target.shield = false;
@@ -10019,7 +10022,7 @@
         runoff.hit=true; this.emit('runoffCue',{phase:'backAir',f:owner});
       }
       this.emit('hit', { f: target, owner, speed, name, moveId, face, point, emphatic, power, damage: applied, timing,
-        meteor: !!target.tumble?.meteor, recoveryRestored });
+        meteor: !!target.tumble?.meteor, recoveryRestored, interruptedSmash, chargingSmash });
       const breakaway = this.launchPractice;
       if (breakaway?.pattern==='breakaway' && breakaway.phase==='chase') {
         if (owner.index===0) this.finishBreakaway(use?.hitstunCancelFrames ? 'counter' : 'otherHit',moveId);
