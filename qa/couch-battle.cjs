@@ -303,3 +303,50 @@ test('all six dogs can spar from either station and only their opening stock sta
     assert.equal(world.dogs[cpu].stocks,2);assert.equal(world.dogs[1-cpu].damage,80);
   }
 });
+
+require('../docs/pack-review.js');
+test('a recorded Haymaker stock can be watched and defended without changing the real match or the CPU',()=>{
+  const seats=[{dog:'pip',source:'keys0'},{dog:'brisket',source:'cpu',cpuLevel:'rookie'}];
+  const w=new PackBattle(seats,'nightmail',42,3), tape=new DogPack.StockReview();
+  const [p,r]=w.dogs,floor=w.terrain[0],x=floor.x2-44;
+  Object.assign(p,{x,y:floor.y,ground:0,face:-1,damage:130});
+  Object.assign(r,{x:x-65,y:floor.y,ground:0,face:1});
+  while(!tape.latest && tape.count<180){
+    tape.before(w);const row=[DogFight.idleInput,w.cpuSeat(1)];w.frame(row);tape.after(w,row);
+  }
+  assert.equal(DogPack.contactName(tape.latest.loss.contact),'Haymaker');assert.equal(tape.latest.loss.contact.percent,130);
+  const state=b=>[b.random.state,b.clockFrames,b.matchFrames,b.dogs.map(f=>[f.x,f.y,f.damage,f.stocks]),b.stockLosses];
+  const saved=structuredClone(state(w));
+  for(const live of [false,true,true,false]){
+    const clip=tape.playback(live);
+    while(clip.step({...DogFight.idleInput,shield:true})){}
+    if(!live)assert.deepEqual(state(clip.world),saved);
+    assert.equal(clip.lost(),!live);assert.deepEqual(state(w),saved);
+  }
+});
+test('a four-seat moving-stage replay crosses checkpoint boundaries and keeps only bounded history',()=>{
+  const seats=['pip','otis','clover','fern'].map((dog,i)=>({dog,source:i===1?'keys0':i===3?'keys1':'cpu',cpuLevel:'rival'}));
+  const w=new PackBattle(seats,'wharf',42,3),tape=new DogPack.StockReview();
+  for(let i=0;i<2100;i++){
+    tape.before(w);
+    const row=seats.map((s,i)=>s.source==='cpu'?w.cpuSeat(i):{...DogFight.idleInput,x:i===1?1:-1});
+    w.frame(row);tape.after(w,row);
+    if(tape.latest && tape.count>360 && tape.latest.loss.frame===w.matchFrames){
+      const clip=tape.playback();while(clip.step()){}
+      assert(clip.lost());assert.deepEqual(clip.world.dogs,w.dogs);assert.deepEqual(clip.world.stockLosses,w.stockLosses);
+      assert.deepEqual(clip.world.terrain,w.terrain);assert.equal(clip.world.random.state,w.random.state);
+      assert(tape.blocks.length<=3 && clip.length<=180);return;
+    }
+    if(w.end!==null)break;
+  }
+  assert.fail('Expected a human stock to fall after checkpoint rotation');
+});
+test('last contact identifies projectile, throw, footstool and ledge displacement and expires after ten seconds',()=>{
+  const w=new PackBattle([{dog:'pip'},{dog:'clover'}],'picnic',42,5),[target,owner]=w.dogs;
+  for(const id of ['cloverLineDrive',owner.kit.throws.back,'footstool','trump']){
+    w.creditContact(target,owner,id);w.knockouts([target]);
+    assert.equal(w.stockLosses.at(-1).contact.move,id);assert(DogPack.contactName(w.stockLosses.at(-1).contact));
+  }
+  w.creditContact(target,owner,'pipJab');w.matchFrames+=601;w.knockouts([target]);
+  assert.equal(w.stockLosses.at(-1).by,null);assert.equal(w.stockLosses.at(-1).contact,null);
+});

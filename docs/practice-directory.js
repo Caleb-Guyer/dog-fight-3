@@ -14,7 +14,7 @@
       ['Attack','Move freshness','freshness',['training','ko','rage','drive']],
       ['Defense','Combo escape','escape',['tip','reel','close','counter','break','gripEscape','gripThrow','carry']],
       ['Defense','Shield pressure','shield',['kick','drop','crossup','strike','grab','counterGrab','dodgeTiming','breakEscape','breakPunish','jumpIn','low','high','poke','crossfire']],
-      ['Defense','Launch & survival','launch',['throw','juggle','breakaway','survival','last-stock','escape','stock-return','stock-catch']],
+      ['Defense','Launch & survival','launch',['throw','juggle','breakaway','survival','last-stock','review','escape','stock-return','stock-catch']],
       ['Defense','Air dodge','air',['neutral','edge','lastDodge','interrupted','highReturn']],
       ['Recovery','Edgeguarding','edge',['lip','shortCatch','longCatch','tip','deep','corner','inside','light','crossing','cage']],
       ['Recovery','Ledge recovery','ledge',['training','right','attack-training','cageExit','lantern','wharf']],
@@ -26,6 +26,7 @@
     ];
     const practiceAliases = {
       'turn-practice':'dash dance running turn around skid brake stopping distance',
+      'launch-review':'stock replay last hit loss KO retry Haymaker Pip Brisket',
       'ledge-wharf':'Saltwind Wharf cargo scow mail boat moving platform air jump doubles story edgeguard recovery',
       'ledge-lantern':'blast radar four players recovery basket bridge offstage map lantern viaduct',
       'clock-bell':'four player timed stock match chase protect the lead last ten seconds Sudden Death',
@@ -71,7 +72,7 @@
       'wall-ceiling':'ceiling tech under stage recovery Noodle Pip',
       'wall-spring':'late delayed wall tech jump brace stage spike saved recovery',
     };
-    const practiceTitles = {'turn-practice':'Dash reversals','combo-reel':'Slip Lead into Loop Lift','escape-reel':'Defend the landing','ledge-lantern':'Lantern return','ledge-wharf':'Overboard at Saltwind Wharf','clock-bell':'Beat the bell','shield-crossfire':'Cover both sides','poke-fern':'Hurdle Kick into forward air','poke-otis':'Heel Brake on both sides','poke-intercept':'Meet Pip’s rush','edge-crossing':'Guard the crossing','edge-cage':'Hold the cage','ledge-cageExit':'Find the open roof','combo-pairs':'Viaduct double grab','trump-foundry':'Foundry ledge scramble','roll-scout':'Teach the guard your ledge roll','reset-training':'Free training', 'shield-drop':'Punish Brisket’s Belly Drop',
+    const practiceTitles = {'launch-review':'Replay a lost stock','turn-practice':'Dash reversals','combo-reel':'Slip Lead into Loop Lift','escape-reel':'Defend the landing','ledge-lantern':'Lantern return','ledge-wharf':'Overboard at Saltwind Wharf','clock-bell':'Beat the bell','shield-crossfire':'Cover both sides','poke-fern':'Hurdle Kick into forward air','poke-otis':'Heel Brake on both sides','poke-intercept':'Meet Pip’s rush','edge-crossing':'Guard the crossing','edge-cage':'Hold the cage','ledge-cageExit':'Find the open roof','combo-pairs':'Viaduct double grab','trump-foundry':'Foundry ledge scramble','roll-scout':'Teach the guard your ledge roll','reset-training':'Free training', 'shield-drop':'Punish Brisket’s Belly Drop',
       'shield-strike':'Parry or roll through a strike', 'shield-grab':'Dodge an incoming grab', 'wall-impact':'Tech a heavy impact'};
     function searchWords(value) {
       return value.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -169,6 +170,7 @@
       const button = e.target.closest('button');
       if (!button) return;
       if(['poke-fern','poke-otis'].includes(button.dataset.exercise)){location.href='./pack.html?rush='+button.dataset.exercise.slice(5);return;}
+      if (button.dataset.exercise==='launch-review') { location.href='./pack.html?local&review=haymaker';return; }
       if (button.dataset.exercise==='clock-bell') { location.href='./pack.html?bell';return; }
       if (['combo-reel','escape-reel'].includes(button.dataset.exercise)) { location.href='./pack.html?intercept='+(button.dataset.exercise==='combo-reel'?'guide':'defend');return; }
       if (button.dataset.exercise==='poke-intercept') { location.href='./pack.html?intercept';return; }

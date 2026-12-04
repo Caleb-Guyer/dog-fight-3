@@ -42,9 +42,11 @@
   if(wharfDispatch)chapter=calls.length-1;
   const currentAct=()=>calls[chapter];
   let dog=rush?(query.get('rush')==='otis'?'otis':'fern'):intercept?(query.get('intercept')==='defend'?'pip':'noodle'):story?currentAct().dog:read('dog-fight-3.pack-dog')||'pip';if(!Object.hasOwn(roster,dog))dog='pip';
+  const finishOpening=couch && query.get('review')==='haymaker';
   const openingFrames=72;
   let exercise=null,localSeats=0;
   let couchSeries=null, couchSpar=false, firstToTwo=couch && query.get('set')==='2';
+  let stockTape=null,stockReview=null;
   let world=null,net=null,mine=0,seats=[],roundStage='',intro=0,last=0,debt=0,ended=false;
   const ctx=$('ring').getContext('2d'),flashes=[];
   // Read overlays when their size changes. Camera calculations otherwise stay independent of DOM layout.
@@ -94,6 +96,8 @@
       const report=$('stock-report');
       report.textContent=losses.length>1?'Stocks lost · '+losses.map(item=>tag(item.seat)).join(', '):
         loss.by===null?tag(loss.seat)+' fell':tag(loss.by)+' KO’d '+tag(loss.seat);
+      const move=losses.length===1 && window.DogPack.contactName(loss.contact);
+      if(move)report.textContent+=' · '+move;
       report.hidden=false;reportUntil=performance.now()+2300;
       return;
     }
@@ -147,9 +151,9 @@
   motion.addEventListener('change',syncCameraButton);syncCameraButton();
   const preferences=window.DogPack.packPreferences(config),readPads=window.FightControls.readPads;
   const table=couch?new window.DogPack.CouchTable([0,1,2,3].map(i=>read('dog-fight-3.tag.'+i))):null;
-  if(table && Object.hasOwn(window.DogFight.cpuLevels,query.get('cpu'))){
-    table.setSource(1,'cpu');table.seats[0].dog='brisket';table.choose('pip',table.seats[1]);
-    table.edit=1;table.setLevel(query.get('cpu'));
+  if(table && (finishOpening || Object.hasOwn(window.DogFight.cpuLevels,query.get('cpu')))){
+    table.setSource(1,'cpu');table.seats[0].dog=finishOpening?'pip':'brisket';table.choose(finishOpening?'brisket':'pip',table.seats[1]);
+    table.edit=1;table.setLevel(finishOpening?'rookie':query.get('cpu'));
   }
   const fightMenu=$('break'),menuButton=$('fight-menu');
   let couchPanel,menuHeld=new Set(),missingSeat=null;
@@ -410,7 +414,7 @@
       for(const seat of table.seats)seat.ready=false;
       table.syncPads(readPads());
     }
-    world=net=couchSeries=null;couchSpar=false;ended=false;resetInputs();
+    world=net=couchSeries=stockTape=null;couchSpar=false;ended=false;resetInputs();
     $('select').hidden=false;$('arena').hidden=true;$('call').textContent='';
     const lobby=room.phase==='lobby',busy=room.phase==='connecting';
     $('entry').hidden=solo||lobby||busy;$('room').hidden=solo||!lobby;
@@ -654,19 +658,33 @@
     document.querySelector('.tag').hidden=true;$('switch-mode').href='./index.html#local';$('switch-mode').textContent='Two-player duel rules';
     couchPanel=window.DogPack.mountCouch({table,thumb,select:kind=>{
       choose(kind);stagePreview();
+      $('couch-spar').textContent=haymakerLineup()?'Face Haymaker':'Spar at 80%';
+      if(haymakerLineup() && table.current.source==='cpu')$('couch-hint').textContent='Pip starts at 130% by the edge. After a KO, pause to review the stock and try again.';
       const lost=table.missing(table.lineup(),readPads());
       $('status').textContent=lost?'Reconnect the controller for '+lost.name+', or change its seat.':'';
       if(lost && ballotDialog.open)ballotDialog.close();
     },readPads,bindings:layout.keyboard,saveName:(i,n)=>write('dog-fight-3.tag.'+i,n),launch:openStages,spar:startCouchSpar});
   }else if(!solo){$('switch-mode').href='./index.html#solo';}
+  function haymakerLineup(){
+    const list=table.lineup();
+    return finishOpening && list.length===2 && list[0].source!=='cpu' && list[0].dog==='pip' &&
+      list[1].source==='cpu' && list[1].dog==='brisket' && list[1].cpuLevel==='rookie';
+  }
   function startCouchSpar(){
     if(!table.canSpar || !table.canStart(readPads())){
       if(ended){$('rematch-state').hidden=false;$('rematch-state').textContent='Reconnect the controller to spar again.';}
       return;
     }
     couchSpar=true;couchSeries=null;
-    start(table.lineup(),'nightmail',3,0,false);
-    world.openSmashSpar();
+    const compare=haymakerLineup();
+    if(compare)couchSpar='haymaker';
+    start(table.lineup(),'nightmail',compare?42:3,0,false);
+    if(compare){
+      const [p,r]=world.dogs,floor=world.terrain[0],x=floor.x2-44;
+      Object.assign(p,{x,y:floor.y,ground:0,face:-1,damage:130});
+      Object.assign(r,{x:x-65,y:floor.y,ground:0,face:1});
+      $('stage-title').textContent='Face Haymaker · Night Mail';
+    }else world.openSmashSpar();
   }
   $('couch-spar').onclick=startCouchSpar;
   function launchCouch(choice){
@@ -751,7 +769,8 @@
     return true;
   }
   function start(list,stage,seed,slot,network,storyPartner=0){
-    openingReturn=null;
+    openingReturn=null;stockTape=couch?new window.DogPack.StockReview():null;
+    $('review-pause').hidden=$('review-result').hidden=true;
     if(ballotDialog.open)ballotDialog.close();
     if($('result').open)$('result').close();
     $('next-stage').hidden=true;$('rematch-state').hidden=true;$('rematch').disabled=false;$('rematch').removeAttribute('aria-pressed');$('rematch').removeAttribute('aria-busy');
@@ -775,7 +794,7 @@
     menuButton.textContent=network?'Menu':'Pause';menuButton.classList.toggle('online',network);
     menuButton.title=(network?'Fight menu':'Pause fight')+(couch?' (Esc / P / Start)':' (Esc / Start)');
     $('exit').textContent=network?'Leave room':practice||bell?'Change drill':story?'Back to dispatch':'Fighter select';
-    $('retry-drill').hidden=!practice&&!bell&&!couchSpar;$('retry-drill').textContent=couchSpar?'Restart at 80%':'Retry drill';
+    $('retry-drill').hidden=!practice&&!bell&&!couchSpar;$('retry-drill').textContent=couchSpar==='haymaker'?'Restart opening':couchSpar?'Restart at 80%':'Retry drill';
     $('touch').hidden=(couch&&!seats.some(s=>s.source==='keys0'))||!matchMedia('(pointer:coarse)').matches;
     $('stage-title').textContent=(couchSeries?'Game '+couchSeries.games.length+' · ':'')+stageCatalog[stage].name;$('call').textContent='3';$('hud').replaceChildren();
     for(const [i,s] of seats.entries()){const tile=document.createElement('div'),name=document.createElement('b'),score=document.createElement('strong');
@@ -856,7 +875,7 @@
     $('rematch').hidden=!net&&!couch&&!bell&&!(story&&!win);$('rematch').textContent=story?'Retry mission':bell?'Try again':'Rematch';
     $('again').disabled=false;
     $('next-stage').hidden=!(couch || (net && room.canVoteNext));$('next-stage').disabled=false;$('next-stage').textContent=net?'Vote for stage':'Change stage';
-    if(couchSpar){$('rematch').textContent='Spar again at 80%';$('next-stage').hidden=true;}
+    if(couchSpar){$('rematch').textContent=couchSpar==='haymaker'?'Face Haymaker again':'Spar again at 80%';$('next-stage').hidden=true;}
     if(couchSeries){
       const game=couchSeries.games.length;
       $('result-stage').textContent='Game '+game+' · '+stageCatalog[roundStage].name;
@@ -874,6 +893,7 @@
       }
     }
     if(net)updateRematch();
+    $('review-result').hidden=!stockTape?.latest;
     if(story && win && currentAct().ending){openStoryFilm(true);return;}
     presentResult(net?$('winner'):$('rematch').hidden?$('again'):$('rematch'));
     if(net)room.reportFinish(end);
@@ -913,11 +933,12 @@
   function setMenuNotice(lost){
     missingSeat=lost || null;
     $('break-title').textContent=lost?'Controller disconnected':net?'Fight menu':'Paused';
-    $('break-note').textContent=lost?'Reconnect the controller for '+lost.name+', or change seats in fighter select.':net?'The fight continues online.':couchSpar?'Both dogs open at 80%. Try a side smash, then restart and try Shield.':'';
+    $('break-note').textContent=lost?'Reconnect the controller for '+lost.name+', or change seats in fighter select.':net?'The fight continues online.':couchSpar==='haymaker'?'Try shielding Brisket’s Haymaker at the edge.':couchSpar?'Both dogs open at 80%. Try a side smash, then restart and try Shield.':'';
     $('resume').disabled=!!lost;$('retry-drill').disabled=!!lost;
   }
   function openFightMenu(lost){
     if(!world || ended || fightMenu.open)return;
+    $('review-pause').hidden=!stockTape?.latest;
     syncCameraButton();setMenuNotice(lost);
     if(!net){debt=0;redrawPause=true;}
     resetInputs();scorePads.clear();
@@ -964,7 +985,7 @@
   const keyMaps=layout.keyboard.map(row=>Object.fromEntries(Object.entries(row).map(([a,k])=>[k,a])));
   const menuActions={left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown',attack:'choose',special:'back'};
   if(couch)addEventListener('keydown',e=>{
-    if(e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input,select,textarea,[contenteditable=true]'))return;
+    if(stockReview?.dialog.open || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input,select,textarea,[contenteditable=true]'))return;
     const seat=table.seats.find(s=>s.source.startsWith('keys') && menuActions[keyMaps[Number(s.source.slice(-1))][e.code]]);
     if(!seat || world && !ended && !fightMenu.open)return;
     const action=menuActions[keyMaps[Number(seat.source.slice(-1))][e.code]];
@@ -983,7 +1004,7 @@
     }else moveMenuFocus(action==='ArrowUp' || action==='ArrowLeft'?-1:1,ended?$('result'):fightMenu);
   },true);
   addEventListener('keydown',e=>{
-    if(e.defaultPrevented||!world||ended)return;
+    if(stockReview?.dialog.open||e.defaultPrevented||!world||ended)return;
     if(e.code==='Escape' || couch && e.code==='KeyP'){
       e.preventDefault();if(!e.repeat){if(fightMenu.open)resume();else openFightMenu(table?.missing(seats,readPads()));}return;
     }
@@ -998,10 +1019,10 @@
     }
   });
   addEventListener('keyup',e=>{keyMaps.forEach((map,i)=>keyboards[i].held.delete(map[e.code]));});
-  addEventListener('blur',()=>{resetInputs();});
+  addEventListener('blur',()=>{resetInputs();stockReview?.keys.clear();});
   for(const b of document.querySelectorAll('[data-key]')){
-    b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keyboards[0].press(b.dataset.key,true);};
-    b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keyboards[0].touch.delete(b.dataset.key);
+    b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);(stockReview?.dialog.open?stockReview.keys:keyboards[0]).press(b.dataset.key,true);};
+    b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>(stockReview?.dialog.open?stockReview.keys:keyboards[0]).touch.delete(b.dataset.key);
   }
   function input(pad,index=0,keyboard=true,slot=mine){
     const current=inputsBySeat[slot].read(world.dogs[slot],pad,keyboard?keyboards[index]:null,layout.pad[index],preferences[index]);
@@ -1026,6 +1047,19 @@
     const bits=(p.buttons[0]?.pressed?1:0)|(p.buttons[1]?.pressed?2:0),dx=p.axes[0]||0,dy=p.axes[1]||0;
     const dir=p.buttons[15]?.pressed||dx>.6?1:p.buttons[14]?.pressed||dx<-.6?-1:p.buttons[13]?.pressed||dy>.6?1:p.buttons[12]?.pressed||dy<-.6?-1:0;
     return {bits,dir,horizontal:p.buttons[15]?.pressed||p.buttons[14]?.pressed||Math.abs(dx)>.6};
+  }
+  if(couch){
+    stockReview=window.DogPack.mountStockReview({layout,preferences,menuState,
+      fixedCamera:()=>wideCamera || motion.matches,
+      notifySound:(type,e)=>{if(audible.has(type) && soundOn && volume && mix && audio.state==='running')window.FightAudio.cue(tone,type,e);},
+      onClose:()=>{
+        resetInputs(true);debt=0;last=performance.now();redrawPause=true;
+        const pads=readPads();menuHeld=new Set(pads.filter(p=>p.buttons[9]?.pressed).map(p=>p.index));
+        scorePads.clear();for(const pad of pads)scorePads.set(pad.index,menuState(pad));
+        $(ended?'review-result':'review-pause').focus({preventScroll:true});
+      }
+    });
+    $('review-pause').onclick=$('review-result').onclick=()=>stockReview.open(stockTape);
   }
   function menuPad(p){
     const state=menuState(p),{bits,dir,horizontal}=state;
@@ -1055,6 +1089,7 @@
   }
   function loop(now){
     const pads=readPads(),pad=pads[0];
+    if(stockReview?.dialog.open){stockReview.update(now,pads);last=now;debt=0;requestAnimationFrame(loop);return;}
     const playingPads=couch && world?pads.filter(p=>seats.some(s=>s.source==='pad'+p.index)):pads;
     if(world && !ended){
       const startDown=new Set(playingPads.filter(p=>p.buttons[9]?.pressed).map(p=>p.index));
@@ -1124,7 +1159,9 @@
         if($('ledge-cue').textContent!==exercise.cue)$('ledge-cue').textContent=exercise.cue;
         if(result){endDrill(result);break;}
       }else if(couch){
-        world.frame(seats.map((s,i)=>couchInput(s,i,pads)));
+        stockTape.before(world);
+        const row=seats.map((s,i)=>couchInput(s,i,pads));
+        world.frame(row);stockTape.after(world,row);
         if(!world.suddenDeath && world.matchFrames>=18 && $('call').textContent)$('call').textContent='';
         for(const keyboard of keyboards)keyboard.consume();
       }else{world.frame([input(pad),...seats.slice(1).map((_,i)=>world.cpuSeat(i+1))]);keyboards[0].consume();}

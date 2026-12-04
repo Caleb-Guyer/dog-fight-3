@@ -7351,7 +7351,7 @@
           this.startTumble(target, false);
         }
       }
-      if(airborne)this.creditContact?.(target,f);
+      if(airborne)this.creditContact?.(target,f,'footstool');
       this.emit('footstool', { f, target, airborne, point: { x: target.x, y: head } });
       if (isFootstoolPractice(this.spacingPractice)) this.spacingPractice.stepped = true;
     }
@@ -8544,7 +8544,7 @@
       const guardFrames = ledgeGuardFrames(f), protectedCatch = guardFrames > 0;
       const inward = edge.left ? 1 : -1;
       if (trump) {
-        this.creditContact?.(rival,f);
+        this.creditContact?.(rival,f,'trump');
         rival.ledge = null;
         rival.ledgeTrump = { time: 0, duration: 10 / 60, dir: -inward };
         rival.ledgeLock = 20 / 60 - 1e-8;
@@ -9583,7 +9583,7 @@
     }
     dealDamage(target, damage, preserveCombo, hitId, owner) {
       if (damage > 0) {
-        this.creditContact?.(target,owner);
+        this.creditContact?.(target,owner,hitId);
         if(this.ball?.holder===target.index)this.dropBall(target);
         target.shortHopFlight = false;
         target.ledgeProtectionReady = true;
