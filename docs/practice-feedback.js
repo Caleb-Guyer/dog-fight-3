@@ -1968,12 +1968,6 @@
       $('reach-again').textContent=hasMoment?'Retry moment':'Resume play';
       return;
     }
-    if (mode === 'armed') {
-      status.textContent = world.dogs[world.trainingPlayerSlot].kind === 'brisket' ?
-        'Jump, then tap Down + Attack for Belly Drop. Training will freeze on landing.' :
-        'Jump, then use an aerial. Training will freeze on landing.';
-      return;
-    }
     const slot = world.trainingPlayerSlot, player = world.dogs[slot], rival = world.dogs[1-slot];
     const heldAerial = world.heldAerials && player.command?.type === 'attack' && player.prev[player.command.button || 'attack'];
     const queued = player.heldRecoveryJump ? (heldAerial ? ' · Jump + Attack held' : ' · Jump held') :
