@@ -213,3 +213,18 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 #couch-series[aria-pressed=true]{background:#f7cd73}
 #couch-series::before{content:'◇';margin-right:.4rem}
 #couch-series[aria-pressed=true]::before{content:'◆'}
+
+#stock-review[open]{display:flex;flex-direction:column;position:fixed;inset:0;margin:auto;width:min(1100px,100vw);height:min(760px,100dvh);max-width:100vw;max-height:100dvh;padding:0;overflow:hidden;background:var(--ink);color:var(--paper)}
+#stock-review header,#stock-review footer{padding:8px clamp(8px,2vw,20px);flex:none;gap:8px}
+#stock-review h2{font-size:clamp(1.3rem,4vw,2.2rem);margin:0}
+#stock-review button{margin:0;min-height:40px}
+#stock-review footer{justify-content:space-between;background:var(--paper);color:var(--ink);font-size:.9rem}
+#stock-review footer p{font-size:.8rem}
+.review-ring{position:relative;flex:1;min-height:0}
+#review-ring{width:100%;height:100%;display:block;image-rendering:pixelated}
+#review-count{position:absolute;top:25%;inset-inline:0;text-align:center;font:clamp(2rem,7vw,5rem) Cabinet,monospace;text-shadow:3px 3px var(--ink);pointer-events:none}
+.review-actions{display:flex;gap:8px}
+.review-ring #touch{bottom:3px}
+#stock-review #touch button{padding:3px}
+#break #review-pause,#result #review-result{background:transparent;color:var(--ink);border:0;text-decoration:underline;font:600 .84rem/1.2 ui-monospace,monospace}
+@media(max-width:550px){#stock-review[open]{border-width:2px}#stock-review footer{align-items:start}.review-actions{flex-wrap:wrap}.review-actions button{flex:1}#stock-review #review-try{font-size:1.1rem}}

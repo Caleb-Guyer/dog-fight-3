@@ -264,9 +264,9 @@
       assign(0,0,0,0,0);
       return best;
     }
-    creditContact(target,owner){
+    creditContact(target,owner,move){
       if(owner && owner!==target && this.dogs[owner.index]===owner && (!this.teamPartner || this.team(owner)!==this.team(target)))
-        target.lastContact={by:owner.index,frame:this.matchFrames};
+        target.lastContact={by:owner.index,frame:this.matchFrames,move,percent:target.damage};
     }
     standings(){
       const rows=this.dogs.map(f=>({seat:f.index,place:1,kos:0,selfKOs:0,stocks:f.stocks}));
@@ -322,7 +322,7 @@
       for(const f of out){
         const hit=f.lastContact,by=hit && this.matchFrames-hit.frame<=600?hit.by:null;
         this.loseStock(f);
-        losses.push({seat:f.index,by,frame:this.matchFrames,place:f.stocks===0?stillIn+1:null});
+        losses.push({seat:f.index,by,contact:by!==null?hit:null,frame:this.matchFrames,place:f.stocks===0?stillIn+1:null});
         if(f.stocks>0)this.spawn(f,true,lanes[f.index]??f.index);
         else{
           if(f.grip)this.breakGrapple(false,f.grip);
