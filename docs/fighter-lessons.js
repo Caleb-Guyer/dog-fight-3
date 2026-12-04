@@ -300,7 +300,7 @@
       this.full=settings?.full===true;
       this.startDamage=settings?.percent===120?120:0;
       this.ticks=0;this.damage=0;this.speed=0;this.done=this.missed=false;
-      const deck=world.terrain[0],gap=side==='up'?36:60,x=deck.x2-310;
+      const deck=world.terrain[0],gap=side==='up'?36:60,x=(deck.x1+deck.x2)/2;
       Object.assign(f,{x,y:deck.y,ground:0,face:1,invuln:0});
       Object.assign(r,{x:x+gap,y:deck.y,ground:0,face:-1,invuln:0,damage:this.startDamage});
       const aim=side==='side'?'right':side;
@@ -328,9 +328,12 @@
     }
     afterStep(world){
       if(this.missed)return;
-      if(this.lastHit!==undefined && (this.ko || this.ticks-this.lastHit>=110)){
+      const [f,r]=world.dogs;
+      // Wait for multihits to finish and for the rival to stop sliding on a real floor.
+      const settled=r.ground>=0 && Math.abs(r.vx)<2 && !r.stun && !r.tumble && !f.attack;
+      if(this.lastHit!==undefined && (this.ko || settled)){
         this.done=true;
-        this.info.success=this.note+' \u00b7 '+(this.ko?'KO':world.dogs[1].ground>=0?'Landed':'Still airborne')+'.';
+        this.info.success=this.note+' \u00b7 '+(this.ko?'KO':'Landed')+'.';
       }else if(this.lastHit===undefined && (this.ticks-this.released>65 || this.ticks>200))this.missed=true;
     }
   }
@@ -829,7 +832,7 @@
         }
       }
       this.frame++;
-      this.ended=this.tail>=45 || this.frame>=300;
+      this.ended=this.tail>=45 || this.frame>=(this.trial instanceof SmashTrial?600:300);
     }
   }
   function preview({kind,side,coat,root,shake,reduced,device,keyFor,padFor,showDialog,title,input,canPractice}){

@@ -2160,9 +2160,21 @@ test('every smash guide measures real tap and full-charge hits at zero and 120 p
     const [tap,charged,late,finisher]=outcomes;
     assert(charged.speed>tap.speed && late.speed>tap.speed && finisher.speed>late.speed);
     assert(charged.damage>tap.damage && finisher.damage>late.damage);
-    if(dog==='pip' && side==='side'){assert(!charged.ko);assert(late.ko);}
+    if(dog==='pip' && side==='side'){assert(!charged.ko);assert(!late.ko);assert(finisher.ko);}
     if(dog==='noodle' && side==='side'){assert(!late.ko);assert(finisher.ko);}
   }
+});
+test('a long fall off the roof keeps the launch study running through the actual stock loss',()=>{
+  require('../docs/fighter-lessons.js');
+  const demo=new FighterSchool.Demonstration('noodle','smash-side',0,null,false,false,{percent:120});
+  for(const dog of demo.battle.dogs)dog.x+=130;
+  let falling=false;
+  while(!demo.ended){
+    demo.step();
+    const t=demo.trial;
+    if(t.ticks-t.lastHit>110 && !t.ko){assert(!t.done);falling=true;}
+  }
+  assert(falling);assert(demo.trial.done && demo.trial.ko);assert.match(demo.trial.info.success,/KO/);
 });
 test('smash practice waits for input and rejects a different swing',()=>{
   require('../docs/fighter-lessons.js');
