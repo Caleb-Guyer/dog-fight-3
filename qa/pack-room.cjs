@@ -2637,3 +2637,65 @@ test('Fern can shift, shield or lose the opening stock on Night Mail before play
     assert.equal(fern.stocks,action==='still'?2:3);assert.equal(w.end,null);
   }
 });
+
+test('widescreen couch Follow holds for two sustained rival pairs, then eases back after a KO or reunion',()=>{
+  global.DogArt={draw(){}};require('../docs/pack-art.js');
+  const cast=['pip','brisket','fern','otis'].map((dog,i)=>({dog,source:i<2?'keys'+i:'cpu'}));
+  for(const stage of Object.keys(stages)){
+    for(const partner of [0,1,2,3]){
+      const world=new PackBattle(cast,stage,42,3,partner);
+      assert(world.openPairFights());
+      const advance=(n,mask=3,w=1280,h=720,enabled=true)=>{
+        const now=n*1000/60,shared=DogPack.cameraFrame(world,w,h,now,mask,90,!enabled,55);
+        const split=DogPack.couchViews(world,shared,w,h,now,mask,90,55,enabled);
+        return {shared,split};
+      };
+      const original=world.dogs.map(f=>[f.x,f.y,f.face,f.stocks]);
+      for(let n=0;n<30;n++)assert.equal(advance(n).split,null);
+      const ramp=advance(32).split;assert(ramp && ramp.weight>0 && ramp.weight<.1);
+      for(let n=33;n<68;n++)advance(n);
+      const {shared,split}=advance(68);
+      assert.equal(split.weight,1);
+      const [left,right]=split.panes;
+      assert.equal(left.mask & right.mask,0);assert.equal(left.mask|right.mask,15);
+      for(const pane of split.panes){
+        const dogs=world.dogs.filter(f=>pane.mask&(1<<f.index));
+        assert(dogs.some(f=>f.index<2));
+        if(partner)assert.notEqual(world.team(dogs[0]),world.team(dogs[1]));
+        assert(pane.camera.z>shared.z*1.22);
+        for(const f of dogs){
+          const p=world.terrain[f.ground];assert(f.x>=p.x1 && f.x<=p.x2 && f.y===p.y);
+          const x=pane.width/2+(f.x-pane.camera.x)*pane.camera.z;
+          const feet=360+(f.y-pane.camera.y)*pane.camera.z;
+          assert(x>45 && x<pane.width-45 && feet<630 && feet-f.stats.height*pane.camera.z>55);
+        }
+      }
+      assert.deepEqual(world.dogs.map(f=>[f.x,f.y,f.face,f.stocks]),original);
+      if(partner)world.dogs[2].stockLift={ready:false};
+      else for(const f of world.dogs)f.x=world.stageWidth/2+f.index*30;
+      const returning=advance(69).split;assert(returning.weight>0 && returning.weight<1);
+      for(let n=70;n<90;n++)advance(n);
+      assert.equal(advance(90).split,null);
+    }
+  }
+});
+test('one station, teammates alone, narrow screens, Wide, and sudden death stay in a single couch view',()=>{
+  global.DogArt={draw(){}};require('../docs/pack-art.js');
+  const cast=seats.map((s,i)=>({...s,source:i<2?'keys'+i:'cpu'}));
+  const world=new PackBattle(cast,'wharf',23);world.openPairFights();
+  function frames(mask,w,h,enabled=true){
+    const key={};let split;
+    for(let n=0;n<90;n++){
+      const time=n*1000/60,shared=DogPack.cameraFrame(world,w,h,time,mask,72,!enabled,52,false,key);
+      split=DogPack.couchViews(world,shared,w,h,time,mask,72,52,enabled,key);if(split)return split;
+    }
+    return split;
+  }
+  assert.equal(frames(1,1280,720),null);assert.equal(frames(5,1280,720),null);
+  assert.equal(frames(3,520,850),null);assert.equal(frames(3,1280,720,false),null);
+  assert(frames(15,1280,720));
+  world.teamPartner=2;assert.equal(frames(15,1280,720),null);
+  world.teamPartner=0;world.suddenDeath={frames:0};assert.equal(frames(15,1280,720),null);
+  const solo=new PackBattle(cast.map((s,i)=>({...s,source:i?'cpu':'keys0'})),'garden',99);
+  assert.equal(solo.openPairFights(),false);
+});

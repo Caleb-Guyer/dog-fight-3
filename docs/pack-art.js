@@ -271,17 +271,20 @@
   }
   const cameras=new WeakMap();
   const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
-  // With one human on this screen, two sustained exchanges can be framed independently.
+  function leftPair(world,action,relaxed){
+    if(action.length!==4 || world.suddenDeath)return 0;
+    const [a,b,d,e]=action.slice().sort((f,r)=>f.x-r.x);
+    const close=(f,r)=>Math.abs(f.x-r.x)<(relaxed?300:215) && Math.abs(f.y-r.y)<(relaxed?215:155) &&
+      (!world.teamPartner || world.team(f)!==world.team(r));
+    return d.x-b.x>(relaxed?370:520) && close(a,b) && close(d,e)?(1<<a.index)|(1<<b.index):0;
+  }
+  // A single station follows its own exchange when the other pair moves away.
   function pairShot(world,action,localSeats,c,now){
     if(action.length!==4 || !localSeats || (localSeats & (localSeats-1)) || world.suddenDeath || !c)return null;
     const local=action.find(f=>localSeats===(1<<f.index));
     if(!local)return null;
-    const sorted=action.slice().sort((a,b)=>a.x-b.x);
-    const [a,b,d,e]=sorted,relaxed=c.pairWeight>.05;
-    const close=(f,r)=>Math.abs(f.x-r.x)<(relaxed?300:215) && Math.abs(f.y-r.y)<(relaxed?215:155) &&
-      (!world.teamPartner || world.team(f)!==world.team(r));
-    const split=d.x-b.x>(relaxed?370:520) && close(a,b) && close(d,e);
-    const included=(local===a || local===b)?(1<<a.index)|(1<<b.index):(1<<d.index)|(1<<e.index);
+    const left=leftPair(world,action,c.pairWeight>.05),split=!!left;
+    const included=left & localSeats?left:15 ^ left;
     if(!split || c.candidatePair!==included){c.candidatePair=split?included:0;c.pairSince=now;}
     const lock=split && now-c.pairSince>=420;
     if(lock)c.focusPair=included;
@@ -290,7 +293,7 @@
     c.pairWeight=weight<.001?0:weight;
     return c.pairWeight?{local,mask:c.focusPair,weight:c.pairWeight}:null;
   }
-  function cameraFrame(world,w,h,now,localSeats=0,bottomInset=0,fixed=false,topInset=0,opening=false,cameraKey=world){
+  function cameraFrame(world,w,h,now,localSeats=0,bottomInset=0,fixed=false,topInset=0,opening=false,cameraKey=world,trackMask=0){
     const above=Math.min(h*.30,Math.max(Math.min(52,h*.13),topInset)),below=Math.min(h*.38,Math.max(Math.min(85,h*.17),bottomInset)),usableH=h-above-below;
     if(fixed || opening){
       // Frame the complete stage and leave space below both ledges for a recovery.
@@ -299,7 +302,7 @@
       cameras.set(cameraKey,shot);
       return shot;
     }
-    const live=world.dogs.filter(f=>!f.absent),playing=live.filter(f=>!f.stockLift && !f.respawning);
+    const live=world.dogs.filter(f=>!f.absent && (!trackMask || trackMask&(1<<f.index))),playing=live.filter(f=>!f.stockLift && !f.respawning);
     let c=cameras.get(cameraKey);
     const lastLanding=c?.lastLanding || [];
     const ready=live.filter(f=>(localSeats&(1<<f.index)) && f.stockLift?.ready);
@@ -361,7 +364,7 @@
       viewLeft=Math.min(viewLeft,f.x);viewRight=Math.max(viewRight,f.x);
       viewTop=Math.min(viewTop,f.y-f.stats.height-33);viewBottom=Math.max(viewBottom,f.y+30);
     }
-    const desired=Math.min(w/Math.max(tracked.length>2?635:600,viewRight-viewLeft+230),usableH/Math.max(300,viewBottom-viewTop+110));
+    const desired=Math.min(w/Math.max(trackMask?355:tracked.length>2?635:600,viewRight-viewLeft+(trackMask?135:230)),usableH/Math.max(300,viewBottom-viewTop+110));
     const aimX=(viewLeft+viewRight)/2+lead,aimY=(viewTop+viewBottom)/2+(below-above)/(2*desired);
     if(!c || c.w!==w || c.h!==h)c={x:aimX,y:aimY,z:desired,now,w,h,holdUntil:now};
     const dt=clamp((now-c.now)/1000,0,.1),smooth=rate=>1-Math.exp(-dt*rate);
@@ -381,16 +384,57 @@
     }
     c.now=now;c.lastLanding=lastLanding;cameras.set(cameraKey,c);return c;
   }
+  const couchCameras=new WeakMap();
+  function couchViews(world,shared,w,h,now,localSeats,bottomInset,topInset,enabled,key=world){
+    if(!enabled || !world.layout || !(localSeats & (localSeats-1)) || world.dogs.length!==4 ||
+      w<760 || w<h*1.35 || world.suddenDeath || world.end!==null){
+      couchCameras.delete(key);return null;
+    }
+    let state=couchCameras.get(key);
+    if(!state || state.w!==w || state.h!==h){
+      state={w,h,now,mask:0,candidate:0,since:now,blend:0,keys:[{},{}]};
+      couchCameras.set(key,state);
+    }
+    const dt=clamp(now-state.now,0,100);state.now=now;
+    const live=world.dogs.filter(f=>!f.absent && f.stocks>0 && !f.stockLift && !f.respawning);
+    let left=leftPair(world,live,state.blend>0);
+    if(!(left & localSeats) || !((15 ^ left) & localSeats))left=0;
+    if(left!==state.candidate){state.candidate=left;state.since=now;}
+    if(!state.mask && left && now-state.since>=500){
+      state.mask=left;state.keys=[{},{}];
+    }
+    if(!state.mask)return null;
+    const half=Math.floor(w/2);
+    const panes=[state.mask,15 ^ state.mask].map((mask,i)=>{
+      const offset=i?half:0,width=i?w-half:half;
+      const camera=cameraFrame(world,width,h,now,localSeats & mask,bottomInset,false,topInset,false,state.keys[i],mask);
+      return {mask,offset,width,camera};
+    });
+    // Only divide the screen when both stations gain a visibly larger fighter.
+    const useful=panes.every(p=>p.camera.z>shared.z*(state.blend?1.10:1.22));
+    const hold=left===state.mask && useful;
+    state.blend=clamp(state.blend+(hold?dt/440:-dt/240),0,1);
+    if(!state.blend){state.mask=0;state.since=now;return null;}
+    const t=state.blend*state.blend*(3-2*state.blend);
+    for(const pane of panes){
+      const a=pane.camera,origin=shared.x+(pane.offset+pane.width/2-w/2)/shared.z;
+      // Interpolate projected positions so the first frame matches the undivided image.
+      const z=shared.z+(a.z-shared.z)*t;
+      pane.camera={x:(origin*shared.z*(1-t)+a.x*a.z*t)/z,
+        y:(shared.y*shared.z*(1-t)+a.y*a.z*t)/z,z};
+    }
+    return {panes,weight:t};
+  }
   const seatColors=['#ffd580','#9ce5ed','#c8eaa2','#f3aebb'];
 
-  function groupInsets(world,c,w,h,top,bottom,onlineSeat){
+  function groupInsets(world,c,w,h,top,bottom,onlineSeat,mask=0){
     const markers=[];
     if(world.end!==null || bottom<=top)return markers;
     const screenX=f=>w/2+(f.x-c.x)*c.z;
     const screenY=f=>h/2+(f.y-f.stats.height*.5-c.y)*c.z;
     const playing=f=>f.stocks>0 && !f.absent && !f.stockLift && !f.respawning;
     for(const f of world.dogs){
-      if(!playing(f))continue;
+      if(!playing(f) || mask && !(mask&(1<<f.index)))continue;
       const x=screenX(f),y=screenY(f);
       if(x<0 || x>w || y<top || y>bottom)markers.push({f,x,y});
     }
@@ -480,15 +524,16 @@
     }
   }
   const radarWidth=(w,room)=>Math.floor(Math.min(164,w*.38,(room-12)*.75));
-  function radarSpot(world,c,w,h,top,bottom,markers,previous){
+  function radarSpot(world,c,w,h,top,bottom,markers,previous,panes){
     const gap=6,width=radarWidth(w,bottom-top);
     if(width<68)return null;
     const height=Math.round(width*88/160),left=gap,right=w-gap-width,middle=(w-width)/2,upper=top+gap,lower=bottom-gap-height;
     const obstacles=markers.map(m=>({x:m.px-45*m.scale,y:m.py-31*m.scale,w:90*m.scale,h:62*m.scale}));
     for(const f of world.dogs){
       if(f.absent || f.stocks<=0 || markers.some(m=>m.f===f))continue;
-      const x=w/2+(f.x-c.x)*c.z,y=h/2+(f.y-c.y)*c.z;
-      const half=Math.max(26,f.stats.width*c.z),height=f.stats.height*c.z+24;
+      const pane=panes?.find(p=>p.mask&(1<<f.index)),shot=pane?.camera || c;
+      const x=(pane?pane.offset+pane.width/2:w/2)+(f.x-shot.x)*shot.z,y=h/2+(f.y-shot.y)*shot.z;
+      const half=Math.max(26,f.stats.width*shot.z),height=f.stats.height*shot.z+24;
       obstacles.push({x:x-half,y:y-height,w:2*half,h:height+5});
     }
     const locations=[[right,upper],[left,upper],[right,lower],[left,lower],[middle,upper],[middle,lower]];
@@ -497,14 +542,14 @@
     if(slot<0)return null;
     return {x:locations[slot][0],y:locations[slot][1],width,height,slot};
   }
-  function showGroupRadar(view,world,c,w,h,top,bottom,markers){
+  function showGroupRadar(view,world,c,w,h,top,bottom,markers,panes){
     const left=c.x-w/(2*c.z),upper=c.y+(top-h/2)/c.z,width=radarWidth(w,bottom-top);
     if(width<68){view.radar.hidden=true;return;}
     if(view.radar.width!==width){
       view.radar.width=width;view.radar.height=Math.round(width*88/160);
     }
     if(!window.DogFightView.drawRadar(view,world,left,upper,w/c.z,(bottom-top)/c.z))return;
-    const spot=radarSpot(world,c,w,h,top,bottom,markers,view.slot);
+    const spot=radarSpot(world,c,w,h,top,bottom,markers,view.slot,panes);
     if(!spot){view.radar.hidden=true;return;}
     const last=view.placement;
     if(!last || last.x!==spot.x || last.y!==spot.y || last.width!==spot.width || last.w!==w || last.h!==h){
@@ -522,13 +567,13 @@
     }
     return tagWidths.get(label);
   }
-  function fighterTags(ctx,world,seats,c,w,h,top,bottom,onlineSeat){
+  function fighterTags(ctx,world,seats,c,w,h,top,bottom,onlineSeat,mask=0){
     const scale=clamp(c.z,.8,1.12),height=18*scale,gap=3;
     top=Math.max(2,top+2);bottom=Math.min(h-2,bottom-2);
     if(bottom-top<height+gap)return [];
     const visible=[];
     for(const f of world.dogs){
-      if(f.absent)continue;
+      if(f.absent || mask && !(mask&(1<<f.index)))continue;
       const x=w/2+(f.x-c.x)*c.z,feet=h/2+(f.y-c.y)*c.z,head=feet-f.stats.height*c.z;
       const middle=(head+feet)/2;
       if(x<0 || x>w || middle<top || middle>bottom)continue;
@@ -595,10 +640,28 @@
     }
   }
   function scene(ctx,w,h,world,time,seats,flashes,now,markedEdge,localSeats,bottomInset,onlineSeat,fixed,topInset=0,opening=false,radarView,cameraKey=world,confirmed=world){
-    const stage=world.layout,alive=world.dogs.filter(f=>!f.absent);
-    const c=cameraFrame(world,w,h,now,localSeats,bottomInset,fixed,topInset,opening,cameraKey),z=c.z;
+    const c=cameraFrame(world,w,h,now,localSeats,bottomInset,fixed,topInset,opening,cameraKey);
+    const split=couchViews(world,c,w,h,now,localSeats,bottomInset,topInset,!fixed && !opening && onlineSeat==null,cameraKey);
     ctx.imageSmoothingEnabled=false;
-    if(stage)cover(ctx,backdrop(stage),w,h);
+    if(world.layout)cover(ctx,backdrop(world.layout),w,h);
+    const bottom=h-Math.max(4,bottomInset||0);
+    let markers;
+    if(split){
+      markers=[];
+      for(const pane of split.panes){
+        ctx.save();ctx.translate(pane.offset,0);
+        ctx.beginPath();ctx.rect(0,0,pane.width,h);ctx.clip();
+        const cards=drawFightView(ctx,pane.width,h,world,time,seats,flashes,now,markedEdge,onlineSeat,fixed,topInset,bottom,confirmed,pane.camera,pane.mask);
+        for(const m of cards)markers.push({...m,px:m.px+pane.offset});
+        ctx.restore();
+      }
+      ctx.save();ctx.globalAlpha=.8*split.weight;ctx.fillStyle=ink;
+      ctx.fillRect(split.panes[1].offset-1,topInset,2,bottom-topInset);ctx.restore();
+    }else markers=drawFightView(ctx,w,h,world,time,seats,flashes,now,markedEdge,onlineSeat,fixed,topInset,bottom,confirmed,c,0);
+    if(radarView)showGroupRadar(radarView,world,c,w,h,topInset,bottom,markers,split?.panes);
+  }
+  function drawFightView(ctx,w,h,world,time,seats,flashes,now,markedEdge,onlineSeat,fixed,topInset,bottom,confirmed,c,mask){
+    const stage=world.layout,z=c.z,alive=world.dogs.filter(f=>!f.absent && (!mask || mask&(1<<f.index)));
     ctx.save();ctx.translate(w/2-c.x*z,h/2-c.y*z);ctx.scale(z,z);
     if(!stage){
       window.ArenaArt.draw(ctx,world.stage,time,{left:c.x-w/(2*z),right:c.x+w/(2*z),top:c.y-h/(2*z),bottom:c.y+h/(2*z)},'original',world.terrain);
@@ -731,8 +794,8 @@
     }
     if(focus)for(const f of alive)if(confirmedFinisher(f,confirmed))finalHitArrow(ctx,f,f.tumble.finalAim || f.prev);
     ctx.restore();
-    const bottom=h-Math.max(4,bottomInset||0),markers=groupInsets(world,c,w,h,topInset,bottom,onlineSeat);
-    for(const hit of flashes)if(hit.type==='ko'){
+    const markers=groupInsets(world,c,w,h,topInset,bottom,onlineSeat,mask);
+    for(const hit of flashes)if(hit.type==='ko' && (!mask || mask&(1<<hit.seat))){
       const number=seats[hit.seat]?.slot??hit.seat;
       const unit=Math.max(2,Math.round(Math.min(w,bottom-topInset)/160)),inset=unit*6;
       const vertical=hit.zone==='top' || hit.zone==='bottom';
@@ -750,8 +813,7 @@
       ctx.restore();
     }
     ctx.save();
-    drawFighterTags(ctx,fighterTags(ctx,world,seats,c,w,h,topInset,bottom,onlineSeat));ctx.restore();
-    if(radarView)showGroupRadar(radarView,world,c,w,h,topInset,bottom,markers);
+    drawFighterTags(ctx,fighterTags(ctx,world,seats,c,w,h,topInset,bottom,onlineSeat,mask));ctx.restore();
     for(const m of markers){
       const seat=seats[m.f.index],number=(seat.slot??m.f.index)+1;
       const team=world.team(m.f),color=team?window.DogPack.teamColors[team]:seatColors[number-1],label=m.f.index===onlineSeat?'YOU · P'+number:'P'+number+' '+window.DogPack.roster[seat.dog].name;
@@ -765,6 +827,7 @@
       ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(5,0);ctx.lineTo(-2,-4);ctx.lineTo(-2,4);ctx.fill();
       ctx.restore();
     }
+    return markers;
   }
   function wharfFilm(ctx,reach,time,ending){
     const ease=n=>{n=clamp(n,0,1);return n*n*(3-2*n);};
@@ -841,5 +904,5 @@
     r('#a3aaba',lamp+3,-42,6,3);
     ctx.restore();
   }
-  Object.assign(window.DogPack,{scene,lanternFilm,stageTicket,cameraFrame,fighterTags,groupInsets,radarMarkers,radarSpot});
+  Object.assign(window.DogPack,{scene,lanternFilm,stageTicket,cameraFrame,couchViews,fighterTags,groupInsets,radarMarkers,radarSpot});
 })();

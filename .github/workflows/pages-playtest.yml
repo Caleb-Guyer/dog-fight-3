@@ -5,6 +5,23 @@ on:
 permissions:
   contents: read
 jobs:
+  couch-camera:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Play the paired stock opening and measure frame delivery
+        run: |
+          npm install --prefix "$RUNNER_TEMP/df3" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
+          NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/couch-camera.js --public
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: couch-camera
+          path: pack-paired-couch.png
+          retention-days: 3
   public-rooms:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
