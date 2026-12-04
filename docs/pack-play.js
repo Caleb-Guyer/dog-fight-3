@@ -46,7 +46,7 @@
   let dog=rim?(query.get('rim')==='attack'?'clover':'fern'):rush?(query.get('rush')==='otis'?'otis':'fern'):intercept?(query.get('intercept')==='defend'?'pip':'noodle'):story?currentAct().dog:read('dog-fight-3.pack-dog')||'pip';if(!Object.hasOwn(roster,dog))dog='pip';
   const finishOpening=couch && query.get('review')==='haymaker';
   const openingFrames=72;
-  let exercise=null,localSeats=0;
+  let exercise=null,localSeats=0,waitingSince=0,waitNotice=false;
   let couchSeries=null, couchSpar=false, firstToTwo=couch && query.get('set')==='2';
   let stockTape=null,stockReview=null;
   let checkNext=couch && query.has('check'),buttonCheck=null;
@@ -426,6 +426,7 @@
       for(const seat of table.seats)seat.ready=false;
       table.syncPads(readPads());
     }
+    waitingSince=0;waitNotice=false;
     world=net=couchSeries=stockTape=buttonCheck=null;couchSpar=false;ended=false;resetInputs();
     $('select').hidden=false;$('arena').hidden=true;$('call').textContent='';
     const lobby=room.phase==='lobby',busy=room.phase==='connecting';
@@ -482,6 +483,14 @@
     lobby:(r,note)=>{showSelect();if(r.phase==='lobby'){
       $('status').textContent=note||(r.seats.length===1?'Share the invite to fill up to four places.':r.host?'Ready starts a 10-second countdown. All ready starts now.':'Pick your dog, then ready up.');
       countdown();}},
+    connection:note=>{
+      if(!net)return;
+      waitingSince=0;waitNotice=false;
+      const cue=$('ledge-cue');cue.textContent=note;cue.hidden=!note;
+      resetInputs(true);
+      if(ended)updateRematch();
+      if(fightMenu.open)setMenuNotice(null);
+    },
     input:(i,n,v)=>net?.receive(i,n,v)??false,
     results:updateRematch,
     start:(list,stage,seed,slot)=>start(list,stage,seed,slot,true)
@@ -776,7 +785,7 @@
   $('join-form').onsubmit=e=>{e.preventDefault();const value=$('code').value.trim(),code=parseCode(value);
     if(window.DogOnline.validCode(code)&&/#room\/[a-z2-9]{6}$/i.test(value)){location.href='./index.html#room/'+code;return;}
     $('duel').textContent='Duel rules & sets';$('duel').href='./index.html#online/duel';room.open('join',code);};
-  $('cancel').onclick=$('leave').onclick=()=>{room.close();$('status').textContent='';showSelect();$('quick').focus();};
+  $('cancel').onclick=$('leave').onclick=()=>{room.leave();$('status').textContent='';showSelect();$('quick').focus();};
   $('copy').onclick=async()=>{const u=new URL('pack.html',location.href);u.searchParams.set('room',room.code);
     try{await navigator.clipboard.writeText(u.href);$('status').textContent='Invite copied.';}catch{$('status').textContent=u.href;}};
   $('solo-stage').onchange=stagePreview;
@@ -978,7 +987,7 @@
   }
   function updateRematch(){
     if(!ended || !net)return;
-    const voting=room.phase==='results',button=$('rematch'),note=$('rematch-state');
+    const voting=room.phase==='results' && !room.holding,button=$('rematch'),note=$('rematch-state');
     const mine=!!(room.rematchMask & (1<<room.id)),chosen=room.pendingRematch ?? mine;
     const voters=room.nextBallotSeats(),{pool,counts,leaders}=ballot(voters,room.stagePool());
     button.disabled=!voting || room.sendingVote;button.setAttribute('aria-busy',String(room.pendingRematch!==null || room.sendingVote));
@@ -991,7 +1000,8 @@
     const next=leaders.length?(leaders.length>1?'Tied · ':'Next · ')+leaders.map(stageName).join(' / ')+' — ':'';
     const status=!voting?'Confirming the finish…':waiting.length===1?'Waiting for '+tagFor(waiting[0],seats.indexOf(waiting[0]))+'…':
       (seats.length-waiting.length)+' of '+seats.length+' ready to play again';
-    note.textContent=room.sendingVote?'Sending stage vote…':next+status;
+    $('again').textContent=room.holding?'Leave room':'Fighter select';
+    note.textContent=room.holding?room.connectionNote():room.sendingVote?'Sending stage vote…':next+status;
     if(stockReview?.dialog.open)$('review-room').textContent=note.textContent;
     if(voting && !ballotDialog.open && !button.disabled && document.activeElement===$('winner'))button.focus();
   }
@@ -1009,7 +1019,7 @@
     }
     missingSeat=lost || null;
     $('break-title').textContent=lost?'Controller disconnected':net?'Fight menu':'Paused';
-    $('break-note').textContent=lost?'Reconnect the controller for '+lost.name+', or change seats in fighter select.':net?'The fight continues online.':couchSpar==='haymaker'?'Try shielding Brisket’s Haymaker at the edge.':couchSpar?'Both dogs open at 80%. Try a side smash, then restart and try Shield.':'';
+    $('break-note').textContent=lost?'Reconnect the controller for '+lost.name+', or change seats in fighter select.':net?(room.connectionNote() || 'The fight continues online.'):couchSpar==='haymaker'?'Try shielding Brisket’s Haymaker at the edge.':couchSpar?'Both dogs open at 80%. Try a side smash, then restart and try Shield.':'';
     $('resume').disabled=!!lost;$('retry-drill').disabled=!!lost;
   }
   function openFightMenu(lost){
@@ -1042,7 +1052,7 @@
   $('retry-drill').onclick=()=>{if(couchSpar)startCouchSpar();else if(bell)startBell();else if(practice)startDrill();else if(story)storyRound();else exhibition();};
   fightMenu.oncancel=e=>{e.preventDefault();resume();};
   $('result').oncancel=e=>e.preventDefault();
-  $('again').onclick=()=>{if(net){room.fighterSelect();return;}
+  $('again').onclick=()=>{if(net){if(room.holding){room.leave();showSelect();}else room.fighterSelect();return;}
     if(rim && exercise?.mode==='speed'){location.href='./index.html#solo/slip-the-rim';return;}
     if(reel && exercise?.defend && exercise.outcome==='defended'){
       location.href='./index.html#solo/read-noodle';return;
@@ -1052,7 +1062,7 @@
     else if(couch)$('couch-slots').children[table.edit].focus();
   };
   $('exit').onclick=()=>{
-    if(net){room.close();$('status').textContent='You left the room.';}
+    if(net){room.leave();$('status').textContent='You left the room.';}
     showSelect();
     const pad=readPads()[0];
     if(pad){const state=menuState(pad);padMask=state.bits;stick=state.dir;}
@@ -1219,6 +1229,7 @@
       last=now;requestAnimationFrame(loop);return;
     }
     debt=Math.min(.09,debt+Math.max(0,now-last)/1000);last=now;
+    if(net && room.holding)debt=0;
     while(debt>=1/60 && world && !ended){debt-=1/60;
       if(intro>0){
         if(couch)seats.forEach((s,i)=>couchInput(s,i,pads));else input(pad);
@@ -1265,6 +1276,14 @@
       const end=net?net.known.end:world.end;if(end!==null)finish(end);else if(story&&!world.teamPartner&&world.dogs[0].absent)finish(-1,true);
     }
     if(!world){requestAnimationFrame(loop);return;}
+    if(net && !room.holding){
+      waitingSince=net.waiting && !ended?(waitingSince || now):0;
+      const stalled=!!waitingSince && now-waitingSince>750;
+      if(stalled!==waitNotice){
+        waitNotice=stalled;const cue=$('ledge-cue');
+        cue.textContent=stalled?'Waiting for room inputs…':'';cue.hidden=!stalled;
+      }
+    }
     const confirmed=net?net.known:world,clock=$('match-clock');
     const seconds=Math.ceil((confirmed.clockFrames || 0)/60),sudden=confirmed.suddenDeath;
     const clockText=sudden?(sudden.intro?'':'Sudden Death'):confirmed.clockFrames===null?'':Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
@@ -1300,7 +1319,7 @@
     });
     requestAnimationFrame(loop);
   }
-  addEventListener('pagehide',()=>room.close());
+  addEventListener('pagehide',()=>room.leave());
   choose(dog);showSelect();
   if(!solo&&query.has('room')){
     const code=parseCode(query.get('room'));$('code').value=code;

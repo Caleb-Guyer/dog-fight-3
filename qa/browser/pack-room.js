@@ -33,6 +33,8 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
       if(observing && far.elapsed>elapsed)window.independentHold=true;
       return result;
     };
+    const begin=DogPack.PackRoom.prototype.begin;
+    DogPack.PackRoom.prototype.begin=function(...args){window.activeRoom=this;return begin.apply(this,args);};
     const proto=DogPack.PackRollback.prototype,tick=proto.tick;
     proto.tick=function(...a){
       if(this.count===4 && this.world.teamPartner && !this.teamFixture){
@@ -277,6 +279,43 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     await pages[2].waitForFunction(()=>matchSample.known.dogs[2].ground>=0 && !matchSample.known.dogs[2].attack);
     await pages[2].keyboard.press(keys.aimUp);
     await Promise.all(pages.map(p=>p.waitForFunction(()=>window.sawTilt)));
+    // Drop one real RTC data channel, then let the same tab dial again after all clocks have held.
+    await Promise.all(pages.map(p=>p.evaluate(()=>{
+      window.beforeLoss=matchSample;
+      const run=matchSample.run;
+      matchSample.run=function(world,row,n,review){
+        run.call(this,world,row,n,review);
+        if(world===this.known && n===window.returnFrame)
+          window.afterReturn=[world.matchFrames,world.clockFrames,world.random.state,
+            world.dogs.map(f=>[f.x,f.y,f.vx,f.vy,f.damage,f.stocks])];
+      };
+    })));
+    const returning=pages[3],round=await host.evaluate(()=>activeRoom.round);
+    await returning.evaluate(()=>{
+      const peer=activeRoom.peer,connect=peer.connect;
+      peer.connect=()=>{throw Error('Playtest radio offline');};
+      window.restoreRadio=()=>{peer.connect=connect;};
+      activeRoom.link.dataChannel.close();
+    });
+    await Promise.all(pages.map((p,i)=>p.waitForFunction(guest=>{
+      const el=document.querySelector('#ledge-cue');
+      return activeRoom.holding && !el.hidden &&
+        el.textContent.includes(guest?'Reconnecting to room':'Tester 4');
+    },i===3)));
+    const held=await Promise.all(pages.map(p=>p.evaluate(()=>matchSample.head)));
+    const frame=Math.max(...held)+25;
+    await Promise.all(pages.map(p=>p.evaluate(n=>{window.returnFrame=n;},frame)));
+    await host.waitForTimeout(250);
+    assert.deepEqual(await Promise.all(pages.map(p=>p.evaluate(()=>matchSample.head))),held);
+    await returning.evaluate(()=>restoreRadio());
+    await Promise.all(pages.map(p=>p.waitForFunction(()=>window.afterReturn)));
+    const states=await Promise.all(pages.map(p=>p.evaluate(()=>afterReturn)));
+    for(const [i,p] of pages.entries()){
+      assert.deepEqual(states[i],states[0]);
+      assert(await p.evaluate(seed=>activeRoom.phase==='fight' && activeRoom.round===seed &&
+        !activeRoom.holding && matchSample===beforeLoss && !document.querySelector('#arena').hidden,round));
+    }
+    assert.equal(await returning.evaluate(()=>activeRoom.id),3);
     // Finish the four-player fight with ordinary movement, then vote from the actual scorecards.
     assert((await Promise.all(pages.map(p=>p.evaluate(()=>matchSample.known.crowdHits && matchSample.world.crowdHits)))).every(Boolean));
     const runners=pages.slice(1);
