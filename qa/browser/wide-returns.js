@@ -52,7 +52,7 @@ async function wideReturn(browser,site,kind,touch=false){
     assert.match(await page.locator('#countdown').textContent(),/\+/);
     await hold([side,'up','special']);await page.clock.runFor(80);await hold([side]);
     await page.clock.runFor(3200);await hold([]);
-    assert.equal(await page.locator('#dialog-title').innerText(),'Stock saved!');
+    assert.equal(await page.locator('#dialog-title').textContent(),'Stock saved!');
     await page.evaluate(()=>{
       const draw=DogFightView.FightView.prototype.draw;window.returnMoves=[];
       DogFightView.FightView.prototype.draw=function(c,b,...rest){
