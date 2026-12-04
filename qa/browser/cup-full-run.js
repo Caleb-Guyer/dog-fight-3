@@ -64,6 +64,12 @@ function cupInput(world, tick) {
   const edge = direction > 0 ? floor.x2 : floor.x1;
   if (fighter.kind === 'brisket') {
     if(rival.kind==='noodle' && fighter.ground>=0 && !fighter.ledge && !fighter.grip){
+      // Keep a rooftop under Brisket while Noodle returns. Intercept a low jump before the rope is out.
+      if(rival.stockLift || rival.stockGuard || rival.respawning || rival.ledge || rival.x<floor.x1-12 || rival.x>floor.x2+12)
+        return {x:Math.abs(fighter.x-center)>70?Math.sign(center-fighter.x):0};
+      if(rival.shortHopFlight && rival.ground<0 && distance<125 && Math.abs(dy)<80)
+        return {x:distance>69?direction:0,y:-1,smash:!fighter.smashCharge};
+      if(rival.damage>=70 && distance<92 && Math.abs(dy)<70)return {x:direction,smash:tick%16<6};
       // Block the falling rope, then grab a close landing out of shield.
       const fallingCast=rival.attack?.moveId==='noodleCast' ||
         (rival.ground<0 && rival.vy>0 && rival.face===-direction && dy>=-58 && dy<0);
