@@ -2699,6 +2699,15 @@
       showDialog('finish-comparison',landed?(point?'Point saved!':'Stock saved!'):'Try the return again',
         '<p>'+window.RecoveryCoach.feedback(player,review.coach,review.rescue || review.projection)+'</p>'+
         (landed?'':'<p>'+review.coachLine+'</p>')+trialActions(),false);
+      if(landed && review.rescue && review.kind){
+        const row=document.createElement('div');row.className='dialog-actions';
+        for(const [guard,title] of [[false,'Recover as '+fighters[review.kind].name],[true,'Guard the ledge']]){
+          const button=document.createElement('button');button.className='utility';button.type='button';
+          button.textContent=title;button.onclick=()=>startClinicFight(review.kind,review.wide,guard);row.append(button);
+        }
+        const group=document.createElement('fieldset'),legend=document.createElement('legend');
+        legend.textContent='Three-stock match';group.append(legend,row);$('dialog-body').append(group);
+      }
       document.querySelector('[data-do=trial-'+(landed?'results':'retry')+']').focus();return;
     }
     if(finishTrial.trace){
@@ -3897,7 +3906,7 @@
     LessonGuide:'lesson-guide.js?v=bench-jump-1',
     YardScore:'score.js?v=shared-roster-1',
     StageMusic:'stage-music.js?v=1',
-    RecoveryCoach:'recovery-coach.js?v=cup-fall-1', MatchReview:'match-review.js?v=smash-contact-1',
+    RecoveryCoach:'recovery-coach.js?v=wide-returns-1', MatchReview:'match-review.js?v=smash-contact-1',
     StockCall:'stock-call.js?v=finish-call-1', BellBreak:'bell-break.js?v=shared-roster-1',
     FightCamera:'fight-camera.js?v=recovery-inset-1',
     FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
@@ -4982,6 +4991,12 @@
   function launchLab({clip,result,launch}){
     showFinishReplay(launch.frame-1,{clip,result,from:'school',slot:launch.slot,launchLab:true,
       launchStudy:{...launch,aim:{x:0,y:0}}});
+  }
+  function startClinicFight(kind,right,guard){
+    if(!window.RecoveryCoach)return waitForDispatch('Three-stock match',()=>loadDispatch('RecoveryCoach'),()=>startClinicFight(kind,right,guard),schoolList);
+    leaveOnline();afterStory=null;
+    const config=window.RecoveryCoach.bout(kind,right,guard);
+    startMatch({...config,coats:[savedCoat(0,config.p1),savedCoat(1,config.p2)]},undefined,42);
   }
   function recoveryClinic(wide,fromLaunch=false,kind,study=false){
     if(!window.RecoveryCoach)return waitForDispatch(fromLaunch?'Launch survival':'Recovery clinic',()=>loadDispatch('RecoveryCoach'),()=>recoveryClinic(wide,fromLaunch,kind,study),schoolList);
@@ -6571,6 +6586,8 @@
       recoveryClinic(true,true,undefined,true);
     } else if (hash==='#tutorial/launch-survival') {
       recoveryClinic(false,true);
+    } else if(/^#tutorial\/recovery\/(pip|brisket|noodle|clover|fern|otis)\/(return|guard)$/.test(hash)){
+      const [, , kind,role]=hash.split('/');startClinicFight(kind,false,role==='guard');
     } else if(/^#tutorial\/recovery\/(pip|brisket|noodle|clover|fern|otis)$/.test(hash)){
       recoveryClinic(false,false,hash.split('/')[2]);
     } else if (hash==='#tutorial/recovery' || hash==='#tutorial/recovery/wide') {

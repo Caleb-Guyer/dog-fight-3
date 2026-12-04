@@ -291,23 +291,28 @@ async function check(browser,device) {
       assert.equal(await page.evaluate(()=>stockState()),frozen);
       await choose('[data-do=trial-results]');assert(await page.locator('#dialog').isHidden());
     }
-    const kinds=touch?['brisket']:pad?['clover']:['pip','noodle'];
+    const kinds=touch?['brisket']:pad?['clover','otis']:['pip','noodle'];
     await page.goto(root+'?specials#tutorial/recovery/'+kinds[0]);await route();
     for(const kind of kinds){
-      if(kind!==kinds[0]){await choose('[data-recover-as="'+kind+'"]');await route();}
+      if(kind!==kinds[0]){await choose('#recovery-change');await choose('[data-recover-as="'+kind+'"]');await route();}
       const dir=kind==='clover'||kind==='noodle'?-1:1;
-      if(dir<0){await choose('#recovery-swap');await route();}
+      if((dir<0)!==(await page.locator('#recovery-position').textContent()).includes('Right of the ledge')){await choose('#recovery-swap');await route();}
       assert.equal(await page.locator('[data-recover-as="'+kind+'"]').getAttribute('aria-pressed'),'true');
-      assert.match(await page.locator('#recovery-route').textContent(),/Fence Hopper|Kennel Cannon|Ledge Lasso|Disc Sail/);
+      assert.match(await page.locator('#recovery-route').textContent(),/Fence Hopper|Kennel Cannon|Ledge Lasso|Disc Sail|Wool Bale/);
       assert.match(await page.locator('#recovery-position').textContent(),dir<0?/Right of the ledge/:/Left of the ledge/);
       await choose('#recovery-guide');await page.clock.runFor(1500);
       assert.match(await page.locator('#countdown').textContent(),/\+/,device+' opening recovery cue');
       const cast=()=>hold(dir,false,true,false,false,true);
-      await cast();await page.clock.runFor(kind==='noodle'?100:1100);
+      if(kind==='otis'){
+        await hold(dir,false,false,false,false,true);await page.clock.runFor(200);
+        assert.match(await page.locator('#countdown').textContent(),/Release/);
+        await hold(dir);await page.clock.runFor(1000);
+      }
+      await cast();await page.clock.runFor(kind==='noodle' || kind==='otis'?100:1100);
       if(kind==='pip'){
         assert.match(await page.locator('#countdown').textContent(),/Release/);
         await hold(dir);await page.clock.runFor(600);await cast();await page.clock.runFor(80);
-      }else if(kind!=='noodle')assert.match(await page.locator('#countdown').textContent(),kind==='clover'?/Fold the sail/:/Launch/);
+      }else if(kind!=='noodle' && kind!=='otis')assert.match(await page.locator('#countdown').textContent(),kind==='clover'?/Fold the sail/:/Launch/);
       await hold(dir);await page.clock.runFor(2700);await hold(0);
       assert.equal(await page.locator('#dialog-title').textContent(),'Stock saved!',device+' '+kind);
       await choose('[data-do=trial-replay]');await route();
