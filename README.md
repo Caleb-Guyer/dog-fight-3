@@ -1,5 +1,7 @@
 # Dog Fight 3
 
+Online rooms hold the fight for up to 20 seconds when a guest’s connection drops. Keep the game open. Once the guest reconnects, the players continue the same round with their dogs, damage, stocks and time intact. For a two-device playtest, briefly switch off the guest’s Wi-Fi during a stock fight, then turn it back on when the reconnect notice appears. If the guest cannot return in time, the remaining players go back to fighter select in the same room. [Open an online room](https://caleb-guyer.github.io/dog-fight-3/pack.html)
+
 [Cross the benches](https://caleb-guyer.github.io/dog-fight-3/pack.html?bench=guide) in Training → Aerial spacing. Run into the gap on Picnic Table. Tap Jump + Attack as you leave the bench for your dog's rising aerial, then press Jump again after the swing to reach the far side. Guided takeoff waits for your input at the edge. Full speed lets you time the same crossing in either direction.
 
 [Play two couch fights side by side](https://caleb-guyer.github.io/dog-fight-3/pack.html?local&pairs). Two keyboard stations and two CPU dogs start on opposite ends of the arena. Choose a stage and stay near your first rival for a moment. On a wide screen in Follow, each pair gets its own close view. Bring the two fights together to share the screen again. Wide camera and reduced motion keep the whole stage visible.
