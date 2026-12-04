@@ -131,26 +131,26 @@
     grab: false,
   });
   class StockSet {
-    constructor(stage) {
+    constructor(stage, sides=2) {
       this.games = [{stage, winner:null}];
-      this.score = [0, 0];
+      this.score = Array(sides).fill(0);
     }
     get current() { return this.games[this.games.length - 1]; }
     get openingRead() { return this.games[this.games.length - 2]?.rivalRead ?? null; }
     get champion() { return this.score.includes(2) ? this.score.indexOf(2) : null; }
     get picker() {
-      return this.current.winner !== null && this.champion === null ? 1 - this.current.winner : null;
+      return this.score.length===2 && this.current.winner !== null && this.champion === null ? 1 - this.current.winner : null;
     }
     finish(winner, rivalRead, matchCard) {
-      if (this.current.winner !== null || (winner !== 0 && winner !== 1)) return false;
+      if (this.current.winner !== null || !Number.isInteger(winner) || winner<0 || winner>=this.score.length) return false;
       this.current.winner = winner;
       if (matchCard) this.current.card = structuredClone(matchCard);
       if (rivalRead) this.current.rivalRead = {...rivalRead};
       this.score[winner]++;
       return true;
     }
-    advance(stage) {
-      if (this.picker === null || !Object.hasOwn(arenas, stage)) return false;
+    advance(stage, catalog=arenas) {
+      if (this.current.winner===null || this.champion!==null || !Object.hasOwn(catalog, stage)) return false;
       this.games.push({stage, winner:null});
       return true;
     }

@@ -202,3 +202,54 @@ test('bundled joint compression preserves the original painted pixels and positi
     }
   }
 });
+
+test('a couch set scores stock games once, replays a draw, and settles a 1–1 decider',()=>{
+  const seats=new CouchTable().lineup(),series=new DogPack.CouchSet('picnic',seats,0);
+  const play=out=>{
+    const world=new PackBattle(seats,series.current.stage,31,1);
+    world.knockouts(out.map(i=>world.dogs[i]));
+    series.record(world);series.record(world);
+  };
+  play([0,1]);assert.deepEqual(series.score,[0,0]);assert.equal(series.games.length,1);
+  assert.equal(series.advance('laundry',DogPack.stageCatalog),false);
+  play([1]);assert.deepEqual(series.score,[1,0]);assert(series.canPick('keys1'));assert(!series.canPick('keys0'));
+  assert.equal(series.advance('fake',DogPack.stageCatalog),false);
+  assert(series.advance('viaduct',DogPack.stageCatalog));play([0]);assert.deepEqual(series.score,[1,1]);
+  assert(series.canPick('keys0'));assert(series.advance('wharf',DogPack.stageCatalog));play([0]);
+  assert.equal(series.champion,1);assert.deepEqual(series.score,[1,2]);
+  assert(!series.advance('foundry',DogPack.stageCatalog));
+});
+test('tied last-place fighters share a counterpick and CPU-only counterpicks use eligible stages',()=>{
+  const t=new CouchTable();
+  t.setSource(2,'cpu');t.setSource(3,'pad0');
+  const seats=t.lineup(),series=new DogPack.CouchSet('foundry',seats,0);
+  let battle=new PackBattle(seats,'foundry',23,1);
+  battle.knockouts([battle.dogs[0],battle.dogs[3]]);battle.knockouts([battle.dogs[2]]);
+  series.record(battle);
+  assert.deepEqual(series.score,[0,1,0,0]);assert.deepEqual(series.humans,[0,3]);assert(!series.canPick('keys1'));
+  for(const kind of Object.keys(roster)){
+    seats[2].dog=kind;
+    battle=new PackBattle(seats,'signal',99,1);
+    battle.knockouts([battle.dogs[2]]);battle.knockouts([battle.dogs[0],battle.dogs[3]]);
+    const round=new DogPack.CouchSet('signal',seats,0);
+    round.record(battle);
+    assert.deepEqual(round.humans,[]);assert.deepEqual(round.pickers,[2]);
+    assert(DogPack.stageIdsForPlayers(4).includes(round.cpuStage()));assert.notEqual(round.cpuStage(),'signal');
+  }
+});
+test('each doubles pairing scores teams and gives the stage pick to the human on the losing team',()=>{
+  for(const partner of [1,2,3]){
+    const t=new CouchTable();t.setTeams(partner);
+    for(const [i,seat] of t.seats.entries())if(i!==0)t.setSource(i,'cpu');
+    const blue=t.seats.find(s=>s.slot!==partner && s.slot!==0);
+    t.setSource(blue.slot,'keys1');
+    const seats=t.lineup(),s=new DogPack.CouchSet('foundry',seats,partner);
+    for(let game=0;game<2;game++){
+      const battle=new PackBattle(seats,s.current.stage,99,1,partner);
+      battle.knockouts(battle.dogs.filter(f=>battle.team(f)==='Blue'));s.record(battle);
+      assert.deepEqual(s.score,[game+1,0]);assert.deepEqual(s.humans,[blue.slot]);
+      if(!game)assert(s.advance('viaduct',DogPack.stageCatalog));
+    }
+    assert.equal(s.champion,0);assert.equal(s.side(partner),0);
+  }
+});

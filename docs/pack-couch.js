@@ -89,6 +89,30 @@
       for(const i of this.previous.keys())if(!pads.some(p=>p.index===i))this.previous.delete(i);
     }
   }
+  class CouchSet extends window.DogFight.StockSet {
+    constructor(stage,seats,partner){
+      super(stage,partner?2:seats.length);
+      this.seats=seats;
+      this.partner=partner;
+      this.pickers=[];
+    }
+    side(index){return this.partner?Number(teamFor(this.partner,index)==='Blue'):index;}
+    record(battle){
+      if(battle.end===null || battle.end<0 || !this.finish(this.side(battle.end)))return;
+      const rows=battle.standings(), last=Math.max(...rows.map(r=>r.place));
+      this.pickers=rows.filter(r=>r.place===last && this.side(r.seat)!==this.current.winner).map(r=>r.seat);
+    }
+    get humans(){return this.pickers.filter(i=>this.seats[i].source!=='cpu');}
+    canPick(source){return this.humans.some(i=>this.seats[i].source===source);}
+    cpuStage(){
+      const i=this.pickers[0],pool=window.DogPack.stageIdsForPlayers(this.seats.length);
+      const favorite=this.cpuPick(this.seats[i].dog);
+      if(pool.includes(favorite) && favorite!==this.current.stage)return favorite;
+      const fresh=pool.filter(id=>!this.games.some(game=>game.stage===id));
+      const choices=fresh.length?fresh:pool.filter(id=>id!==this.current.stage);
+      return choices[(i+this.games.length-1)%choices.length];
+    }
+  }
   function mount({table,thumb,select,launch,readPads,saveName,bindings}){
     const el=id=>document.getElementById(id), panel=el('couch-slots');
     let connected='',nameSlot=null;
@@ -166,5 +190,5 @@
       }
     };
   }
-  Object.assign(window.DogPack,{CouchTable,mountCouch:mount});
+  Object.assign(window.DogPack,{CouchTable,CouchSet,mountCouch:mount});
 })();

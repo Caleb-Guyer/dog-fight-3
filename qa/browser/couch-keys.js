@@ -68,6 +68,54 @@ async function arcadeKeys(browser,site,capture=false){
     for(const chip of await page.locator('.roster-seats i').all()){
       assert(await chip.evaluate(c=>{const r=c.getBoundingClientRect(),b=c.closest('button').getBoundingClientRect();return r.left>=b.left && r.right<=b.right && r.bottom<=b.bottom+1;}));
     }
+    // Carry tags and the station assignments through a full cabinet set.
+    await page.locator('#couch-stocks').selectOption('1');
+    await page.locator('#couch-clock').selectOption('0');
+    await page.locator('#couch-start').press('Enter');
+    await page.locator('#stage-ballot[open]').waitFor();
+    for(let i=0;i<12 && !await page.locator('#couch-series:focus').count();i++)await press('w');
+    await page.locator('#couch-series:focus').waitFor();
+    assert.equal(await page.locator('#couch-series').getAttribute('aria-pressed'),'false');
+    await press('b');assert.equal(await page.locator('#couch-series').getAttribute('aria-pressed'),'true');
+    await press('s');await page.locator('[data-vote=random]:focus').waitFor();
+    await pulse(0);await page.clock.runFor(1800);
+    const opener=await page.locator('#stage-title').innerText();assert.match(opener,/^Game 1 · /);
+    async function lose(indices){
+      await page.evaluate(ids=>bout.knockouts(ids.map(i=>bout.dogs[i])),indices);
+      await page.clock.runFor(60);await page.locator('#result[open]').waitFor();
+    }
+    const scores=()=>page.locator('#standings tbody td:last-child').allTextContents();
+    await lose([0,1]);assert.deepEqual(await scores(),['0','0']);
+    assert.equal(await page.locator('#rematch').innerText(),'Replay game 1');
+    await press('b');await page.clock.runFor(1800);assert.equal(await page.locator('#stage-title').innerText(),opener);
+    await lose([1]);assert.deepEqual(await scores(),['1','0']);
+    assert.match(await page.locator('#rematch-state').innerText(),/P2/);
+    await press('b');await page.locator('#stage-ballot[open]').waitFor();
+    assert.match(await page.locator('#ballot-rule').innerText(),/P2/);
+    assert(await page.locator('#couch-series').isHidden());
+    const current=await page.evaluate(()=>document.activeElement.dataset.vote);
+    await press('s');await press('b');assert.equal(await page.evaluate(()=>document.activeElement.dataset.vote),current);
+    await pulse(1);await page.locator('#rematch:focus').waitFor();
+    await pulse(0);await page.locator('#stage-ballot[open]').waitFor();
+    await pulse(0);await page.clock.runFor(1800);
+    assert.match(await page.locator('#stage-title').innerText(),/^Game 2 · /);
+    await lose([0]);assert.deepEqual(await scores(),['1','1']);
+    await pulse(0);await page.locator('#stage-ballot[open]').waitFor();
+    assert.match(await page.locator('#ballot-rule').innerText(),/Bee/);
+    await pulse(0);assert(await page.locator('#stage-ballot').isVisible());
+    await press('b');await page.clock.runFor(1800);
+    await lose([1]);assert.equal(await page.locator('#winner').innerText(),'Bee wins the set');
+    assert.deepEqual(await scores(),['2','1']);
+    assert(await page.locator('#result').evaluate(el=>el.scrollWidth<=el.clientWidth));
+    if(capture)await page.screenshot({path:'pack-couch-set-result.png'});
+    await press('b');await page.locator('#stage-ballot[open]').waitFor();
+    await press('b');await page.clock.runFor(1800);
+    assert.match(await page.locator('#stage-title').innerText(),/^Game 1 · /);
+    await lose([0]);assert.deepEqual(await scores(),['1','0']);
+    await press('k');await page.locator('#couch-start:visible').waitFor();
+    await page.goto(site+'pack.html?local&set=2');
+    await page.locator('#couch-start').press('Enter');
+    assert.equal(await page.locator('#couch-series').getAttribute('aria-pressed'),'true');
     assert.deepEqual(errors,[]);
   }finally{await page.close();}
 }

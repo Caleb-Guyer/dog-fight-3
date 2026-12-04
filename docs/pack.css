@@ -208,3 +208,8 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 .roster-seats{position:absolute;bottom:-3px;left:4px;display:flex;gap:2px;pointer-events:none}
 .roster-seats i{background:#ffd580;color:#252337;font:700 10px/13px monospace;padding:0 2px}
 .roster-seats [data-slot="1"]{background:#9ce5ed}.roster-seats [data-slot="2"]{background:#c8eaa2}.roster-seats [data-slot="3"]{background:#f3aebb}
+
+#couch-series{margin:0 0 .55rem;color:var(--ink);background:var(--paper)}
+#couch-series[aria-pressed=true]{background:#f7cd73}
+#couch-series::before{content:'◇';margin-right:.4rem}
+#couch-series[aria-pressed=true]::before{content:'◆'}
