@@ -4969,15 +4969,21 @@
       (world?.lesson?'Back to lesson':schoolSave.rematch?(schoolSave.rematch.fight?'Rematch Brisket':'Continue rematch practice'):unfinishedLesson()<0?(schoolSave.firstFightDone?'Replay course':'Play first match'):
         schoolSave.started?'Continue course':'Start course')+'</button><button class="utility" id="syllabus-guide">'+
       (settings.guidedLessons && !world?.lesson?.guideError?'Practice at match speed':'Guide my inputs')+'</button>'+stockBreakToggle()+'<button class="utility" data-do="fighter-classes">Fighter lessons</button><button class="utility" data-do="pad-check">Check controller</button><button class="utility" data-do="home">Main menu</button></div>');
-    const clinic=document.createElement('button');clinic.type='button';clinic.className='utility';clinic.textContent='Landing clinic';
-    $('syllabus-guide').after(clinic);clinic.onclick=()=>replayClinic('floor');
-    const rescue=clinic.cloneNode(false);rescue.textContent='Recovery clinic';clinic.after(rescue);rescue.onclick=()=>recoveryClinic(false);
-    const read=clinic.cloneNode(false);read.id='school-read';read.textContent='Read the Rival';clinic.before(read);read.onclick=()=>eventBoard('read-the-rival');
-    const field=clinic.cloneNode(false);field.id='school-field';field.textContent='Learn in a match';read.before(field);field.onclick=()=>startFirstFight(null,true);
-    const launch=clinic.cloneNode(false);launch.textContent='Launch survival';rescue.after(launch);launch.onclick=()=>recoveryClinic(false,true);
-    const chance=clinic.cloneNode(false);chance.textContent='Second Chance';launch.after(chance);chance.onclick=()=>recoveryClinic(true,true,null,'reply');
-    const ledge=clinic.cloneNode(false);ledge.textContent='Ledge clinic';launch.after(ledge);ledge.onclick=()=>replayClinic('ledge');
-    const stage=clinic.cloneNode(false);stage.textContent='Stage tech clinic';ledge.after(stage);stage.onclick=()=>replayClinic('wall');
+    $('syllabus-guide').after(...[
+      ['Learn in a match',()=>startFirstFight(null,true),'school-field'],
+      ['Read the Rival',()=>eventBoard('read-the-rival'),'school-read'],
+      ['Landing clinic',()=>replayClinic('floor')],
+      ['Recovery clinic',()=>recoveryClinic(false)],
+      ['Launch survival',()=>recoveryClinic(false,true)],
+      ['Ledge clinic',()=>replayClinic('ledge')],
+      ['Stage tech clinic',()=>replayClinic('wall')],
+      ['Second Chance',()=>recoveryClinic(true,true,null,'reply')]
+    ].map(([label,open,id])=>{
+      const button=document.createElement('button');
+      button.type='button';button.className='utility';button.textContent=label;button.onclick=open;
+      if(id)button.id=id;
+      return button;
+    }));
     $('syllabus-guide').onclick=toggleGuide;
     $('school-syllabus').onclick=e=>{const button=e.target.closest('[data-lesson]');if(button) startLesson(Number(button.dataset.lesson));};
     $('school-resume').onclick=()=>world?.lesson?dismiss():resumeCourse();

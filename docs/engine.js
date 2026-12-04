@@ -8245,7 +8245,8 @@
           f.skidTime=.14;
           this.emit('skid',{f,face:f.skidFace});
         }
-        if(this.turnPractice && f.index===0 && reversing)this.emit('practiceTurn',{f,run});
+        if(this.turnPractice && f.index===0 && reversing && (entering || f.run!==run))
+          this.emit('practiceTurn',{f,run,entering});
         f.strideDistance += Math.abs(f.vx) * dt;
       } else if (f.ground < 0 && dogMovement && !f.airDodge && f.dodge <= 0 &&
           (!f.attack || (f.attack.airSide && !f.attack.plunge && !f.attack.burst))) {

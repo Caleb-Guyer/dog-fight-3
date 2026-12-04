@@ -175,16 +175,15 @@
     runner.lastMove='';
     return 'Dash left or right, then press the opposite direction. Try a quick flick, then a longer run.';
   }
-  function measureTurn(world,{f,run}) {
+  function measureTurn(world,{f,run,entering}) {
     const sample=world.turnPractice;
-    if(sample.run!==run || world.time-sample.last>1/60+.00001){
-      sample.run=run;sample.x=f.x;sample.frames=0;
+    if(entering || sample.run!==run){
+      sample.run=run;sample.x=f.x;sample.time=world.time;
     }
-    sample.last=world.time;sample.frames++;
     if(f.run!==run){
-      const travel=Math.round(Math.abs(f.x-sample.x));
-      f.lastMove=(sample.frames===1?'Dash reversal':'Run turnaround')+' · '+sample.frames+
-        (sample.frames===1?' frame':' frames')+' · '+travel+' px';
+      const frames=1+Math.round((world.time-sample.time)*60), travel=Math.round(Math.abs(f.x-sample.x));
+      f.lastMove=(run.turned?'Run turnaround':'Dash reversal')+' · '+frames+
+        (frames===1?' frame':' frames')+' · '+travel+' px';
       delete sample.run;
     }
   }

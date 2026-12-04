@@ -2373,6 +2373,18 @@ test('each dog cuts its dash or plants to brake at its own frame on either side'
     }
   }
 });
+test('a stick crossing neutral during a skid keeps the complete stopping distance',()=>{
+  require('../docs/practice-feedback.js');
+  const world=new DogFight.Battle({mode:'training',stage:'nightmail',p1:'otis',p2:'pip'},
+    (n,e)=>{if(n==='practiceTurn')PracticeFeedback.event(world,n,e);});
+  PracticeFeedback.turnPanel(world);
+  const runner=world.dogs[0], step=x=>world.step(1/60,{...empty,x});
+  for(let i=0;i<15;i++)step(-1);
+  const start=runner.x;let distance=0,frames=0;
+  do{step(frames===5?0:1);frames++;distance=Math.max(distance,start-runner.x);}while(runner.vx<=0 && frames<25);
+  assert.equal(frames,12);
+  assert.equal(runner.lastMove,'Run turnaround · 12 frames · '+Math.round(distance)+' px');
+});
 test('all four rollback seats keep dash reversal timing when a remote direction arrives late',()=>{
   const cast=['fern','otis','clover','noodle'].map(dog=>({dog}));
   for(const modern of [true,false]){
