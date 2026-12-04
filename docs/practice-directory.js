@@ -9,7 +9,7 @@
       ['Attack','Match clock','clock',['bell']],
       ['Attack','Ground spacing','poke',['intercept','fern','otis']],
       ['Attack','Combo practice','combo',['example','rim','reel','confirm','throwChase','late','compare','record','defend','mix','tapes','flurry','escapeFlurry','pairs']],
-      ['Attack','Aerial spacing','spacing',['approach','retreat','landing','airPower','fastfall','sweet','cancel','footstool','footstoolTech','reverse','wavebounce']],
+      ['Attack','Aerial spacing','spacing',['approach','retreat','bench','landing','airPower','fastfall','sweet','cancel','footstool','footstoolTech','reverse','wavebounce']],
       ['Attack','Knockdowns','launch',['lock','bait','read','floor-spike','edge-spike']],
       ['Attack','Move freshness','freshness',['training','ko','rage','drive']],
       ['Defense','Combo escape','escape',['tip','reel','close','counter','break','gripEscape','gripThrow','carry']],
@@ -50,7 +50,7 @@
       'footwork-power':'Pip Bolt Kick quick smash charged jab interrupt startup clash Brisket Body Check',
       'footwork-armor':'Brisket Haymaker armor', 'footwork-armorGrab':'Brisket armor grab',
       'footwork-cancelDash':'attack cancel', 'footwork-cancelTurn':'attack cancel',
-      'spacing-landing':'short hop full jump flick', 'spacing-fastfall':'fast fall shield',
+      'spacing-bench':'platform run off short hop aerial air jump bench crossing', 'spacing-landing':'short hop full jump flick', 'spacing-fastfall':'fast fall shield',
       'platform-below':'drop through platform falling down air aerial attack stick right stick',
       'platform-top':'crouch down tilt grounded attack',
       'platform-layers':'fall through platform drop fast fall aerial landing',
@@ -73,7 +73,7 @@
       'wall-ceiling':'ceiling tech under stage recovery Noodle Pip',
       'wall-spring':'late delayed wall tech jump brace stage spike saved recovery',
     };
-    const practiceTitles = {'combo-rim':'Slip the rim','launch-review':'Replay a lost stock','turn-practice':'Dash reversals','combo-reel':'Slip Lead into Loop Lift','escape-reel':'Defend the landing','ledge-lantern':'Lantern return','ledge-wharf':'Overboard at Saltwind Wharf','clock-bell':'Beat the bell','shield-crossfire':'Cover both sides','poke-fern':'Hurdle Kick into forward air','poke-otis':'Heel Brake on both sides','poke-intercept':'Meet Pip’s rush','edge-crossing':'Guard the crossing','edge-cage':'Hold the cage','ledge-cageExit':'Find the open roof','combo-pairs':'Viaduct double grab','trump-foundry':'Foundry ledge scramble','roll-scout':'Teach the guard your ledge roll','reset-training':'Free training', 'shield-drop':'Punish Brisket’s Belly Drop',
+    const practiceTitles = {'spacing-bench':'Cross the benches','combo-rim':'Slip the rim','launch-review':'Replay a lost stock','turn-practice':'Dash reversals','combo-reel':'Slip Lead into Loop Lift','escape-reel':'Defend the landing','ledge-lantern':'Lantern return','ledge-wharf':'Overboard at Saltwind Wharf','clock-bell':'Beat the bell','shield-crossfire':'Cover both sides','poke-fern':'Hurdle Kick into forward air','poke-otis':'Heel Brake on both sides','poke-intercept':'Meet Pip’s rush','edge-crossing':'Guard the crossing','edge-cage':'Hold the cage','ledge-cageExit':'Find the open roof','combo-pairs':'Viaduct double grab','trump-foundry':'Foundry ledge scramble','roll-scout':'Teach the guard your ledge roll','reset-training':'Free training', 'shield-drop':'Punish Brisket’s Belly Drop',
       'shield-strike':'Parry or roll through a strike', 'shield-grab':'Dodge an incoming grab', 'wall-impact':'Tech a heavy impact'};
     function searchWords(value) {
       return value.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -171,6 +171,7 @@
       const button = e.target.closest('button');
       if (!button) return;
       if(['poke-fern','poke-otis'].includes(button.dataset.exercise)){location.href='./pack.html?rush='+button.dataset.exercise.slice(5);return;}
+      if (button.dataset.exercise==='spacing-bench') { location.href='./pack.html?bench=guide';return; }
       if (button.dataset.exercise==='combo-rim') { location.href='./pack.html?rim=attack';return; }
       if (button.dataset.exercise==='launch-review') { location.href='./pack.html?local&review=haymaker';return; }
       if (button.dataset.exercise==='clock-bell') { location.href='./pack.html?bell';return; }

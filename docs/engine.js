@@ -2774,6 +2774,7 @@
         if(config.shoulderContact!==false)this.shoulderContact=true;
       }
       if(config.rimSetup!==false)this.rimSetup=true;
+      if(config.edgeHops!==false)this.edgeHops=true;
       if(config.fighterFootwork!==false)this.fighterFootwork=true;
       if(config.combatRevision!==1)this.combatRevision=2;
       if(config.liftChords!==false)this.liftChords=true;
@@ -3415,7 +3416,7 @@
       // Copy one graph so both ends of a grab and fighter keys in hit ledgers stay linked.
       Object.assign(this, structuredClone(state));
       for(const rule of ['itemDrops','shieldPogo','aimedDrive','groundSpace','wallSpring','risingCatch',
-        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot','signatureDashes','fighterTilts','combatRevision','fighterAerials','fighterSmashes','shoulderContact','fighterFootwork','rimSetup']){
+        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot','signatureDashes','fighterTilts','combatRevision','fighterAerials','fighterSmashes','shoulderContact','fighterFootwork','rimSetup','edgeHops']){
         if(!(rule in state))delete this[rule];
       }
       this.random.state = random.state;
@@ -7566,6 +7567,10 @@
         }
       }
     }
+    playerTapJump(f) {
+      return this.combatRevision===2 && !this.cpuControlled(f) && this.seats?.[f.index]?.source!=='cpu' &&
+        (this.mode!=='training' || this.hasSecondPlayer || f.index===this.trainingPlayerSlot);
+    }
     advanceJumpSquat(f, input, dt) {
       if (!f.jumpSquat) {
         const short = f.queuedShortHop && (f.jumpBuffer > 0 || f.heldRecoveryJump);
@@ -7589,8 +7594,7 @@
         f.jumpBuffer = 0;
         return false;
       }
-      const playerTap=this.combatRevision===2 && !this.cpuControlled(f) && this.seats?.[f.index]?.source!=='cpu' &&
-        (this.mode!=='training' || this.hasSecondPlayer || f.index===this.trainingPlayerSlot);
+      const playerTap=this.playerTapJump(f);
       if(playerTap && !input.jump)squat.short=true;
       if(playerTap && !squat.short)f.tapHopFloor=f.y;
       f.vy = -f.stats.jump * (squat.short ? 0.60 : 1);
@@ -8024,17 +8028,24 @@
           f.righting = 0;
           f.throwBounce = null;
           const groundJump = grounded && !jumpingFromLedge;
+          const edgeJump=!groundJump && f.coyote>0 && this.edgeHops && this.playerTapJump(f);
           if (groundJump) {
             if (!this.advanceJumpSquat(f, input, dt)) return;
           } else {
-            f.shortHopFlight = false;
+            delete f.tapHopFloor;
+            delete f.edgeTapUntil;
+            f.shortHopFlight = !!edgeJump && (!!f.queuedShortHop || !input.jump || f.command?.type==='attack');
             if (f.coyote > 0) f.jumps = 2;
-            f.vy = -f.stats.jump * (f.jumps === 2 ? 1 : 0.91);
+            f.vy = -f.stats.jump * (f.shortHopFlight ? .60 : f.jumps === 2 ? 1 : .91);
+            if(edgeJump && !f.shortHopFlight){
+              f.tapHopFloor=f.y;
+              f.edgeTapUntil=this.time+6/60;
+            }
             if (this.cpuControlled(f)) this.bot.jumpHold = this.bot.hop && f.kind !== 'brisket' ? 0.07 : 0.34;
           }
           f.jumps--;
           f.takeoffWindow = groundJump ? 5 / 60 : 0;
-          f.cutJump = !groundJump && !f.ledgeDropJump;
+          f.cutJump = !groundJump && !edgeJump && !f.ledgeDropJump;
           f.ledgeDropJump = false;
           f.fastFall = false;
           this.emit('jump', { f });
@@ -8155,7 +8166,8 @@
       if(f.tapHopFloor!==undefined){
         // Six input frames for an ordinary tap, with the same three grounded takeoff frames.
         // Match the apex from the current position, including the rise already shown to the player.
-        const rising=f.takeoffWindow>1/60+1e-8 && f.ground<0 && f.vy<0 && !f.dodge && !f.tumble &&
+        const withinTap=f.edgeTapUntil===undefined?f.takeoffWindow>1/60+1e-8:this.time<=f.edgeTapUntil+1e-8;
+        const rising=withinTap && f.ground<0 && f.vy<0 && !f.dodge && !f.tumble &&
           !f.grip && (!f.attack || f.attack.airSide && !f.attack.plunge);
         if(rising && !input.jump){
           const gravity=1540*f.kit.gravity,shortSpeed=.60*f.stats.jump;
@@ -8165,7 +8177,7 @@
           if(f.index===0 && this.spacingPractice?.pattern==='airPower')this.spacingPractice.short=true;
           if(f.index===0 && this.spacingPractice?.peak)this.spacingPractice.peak.short=true;
         }
-        if(!rising || !input.jump)delete f.tapHopFloor;
+        if(!rising || !input.jump){delete f.tapHopFloor;delete f.edgeTapUntil;}
       }
       if (f.cutJump && (!input.jump || f.vy >= 0)) {
         if (!input.jump && f.vy < -265) f.vy *= 0.55;

@@ -1,6 +1,58 @@
 (() => {
   'use strict';
   const {idleInput}=window.DogFight;
+  class BenchCrossing {
+    constructor(world,guided,right){
+      this.guided=guided;this.dir=right?-1:1;this.start=right?2:1;this.target=right?1:2;
+      const [f,r]=world.dogs,deck=world.terrain[this.start],floor=world.terrain[0];
+      Object.assign(f,{x:(deck.x1+deck.x2)/2,y:deck.y,ground:this.start,face:this.dir});
+      Object.assign(r,{x:f.x,y:floor.y,ground:0});
+      this.cue='Run '+(right?'left':'right')+' off the bench.';
+      this.jumps=0;this.airFrames=0;
+      const emit=world.emit;
+      world.emit=(type,e)=>{
+        emit(type,e);
+        if(type!=='jump' || e.f!==f || this.outcome)return;
+        if(!this.jumps){
+          if(!this.leftBench)this.outcome='early';
+          else if(f.jumps!==1 || !f.coyote)this.outcome='late';
+        }
+        this.jumps++;
+      };
+    }
+    step(world,input){
+      const f=world.dogs[0];
+      if(this.waiting){
+        if(!(input.jump || input.shortHop || input.tapped?.jump || input.tapped?.shortHop))return null;
+        this.waiting=false;
+      }
+      world.frame([input,idleInput]);
+      if(!this.leftBench && f.teeter)this.cue='Dash toward the gap. Push the stick fully or double-tap the direction in double-tap dash mode.';
+      if(!this.leftBench && f.ground<0 && !this.jumps){
+        if((f.x-world.terrain[this.start][this.dir>0?'x2':'x1'])*this.dir<0)return 'outside';
+        this.leftBench=true;this.waiting=this.guided;
+        this.cue=f.kind==='otis'?'Aim Up and tap Jump + Attack for Bell Clapper. Keep moving across.':'Tap Jump + Attack. Keep moving toward the other bench.';
+      }
+      if(this.leftBench){
+        this.airFrames++;
+        if(f.attack?.shortHop && !this.swing){
+          this.swing=true;this.cue='Keep moving. Jump again after the swing to reach the far bench.';
+        }
+        if(this.jumps===2)this.cue='Steer onto the far bench. Brake if you are about to pass it.';
+        if(!this.outcome && (f.ground>=0 || this.airFrames>180 || world.end!==null))
+          this.outcome=!this.swing?'miss':f.ground===this.target && this.jumps>=2?'clear':'landing';
+      }
+      return this.outcome;
+    }
+    feedback(result){
+      if(result==='clear')return ['Across both benches','Your short-hop aerial kept an air jump for the crossing.'];
+      if(result==='early')return ['Jumped from the bench','Keep running until all four paws have left the edge.'];
+      if(result==='outside')return ['Other side of the bench','Run toward the gap between the benches.'];
+      if(result==='late')return ['Used your air jump','Tap Jump + Attack just as your paws leave the bench.'];
+      if(result==='landing')return ['Missed the far bench','Hold toward the far bench. Release Jump and press it again as the swing ends.'];
+      return ['Try the takeoff again','Run off the inside edge and tap Jump + Attack together.'];
+    }
+  }
   class RopeIntercept {
     constructor(world,inside){
       this.inside=inside;this.frames=0;this.outcome=null;
@@ -259,5 +311,5 @@
       world.dogs.forEach((dog,i)=>{dog.x=marks[i];dog.face=i===1?-1:1;});
     }
   }
-  Object.assign(window.DogPack,{RopeIntercept,RimRattleDrill,SlipLeadDrill,RunningAttackDrill,CrossfireDrill,setBellFinish});
+  Object.assign(window.DogPack,{BenchCrossing,RopeIntercept,RimRattleDrill,SlipLeadDrill,RunningAttackDrill,CrossfireDrill,setBellFinish});
 })();
