@@ -1829,30 +1829,13 @@
       fetch:false,minutes:7},undefined,30);
   }
   function cpuReadReport() {
-    if (world.mode !== 'solo' || world.cpuLevel !== 'rival') return '';
-    const {spotReads, spotPunishes, rollReads, rollPunishes, shieldHabit} = world.bot;
-    let report = '';
-    const landing=world.bot.coveredLanding;
-    if(landing)report+='<p>Rival covered '+({stay:'your landing spot',through:'a tech roll through them',away:'a tech roll away'})[landing]+' after seeing the same landing twice. Change your Shield direction on the next fall.</p>';
-    if(world.bot.gavePerch)report+='<p>Rival dropped through the platform as you returned with protection. You can keep the high ground or follow through.</p>';
-    if(world.bot.challengedReturn)report+='<p>Rival held the platform and aimed a jab at the end of your protection. Shield when the jab starts to block it.</p>';
-    if(world.bot.heldCenter)report+='<p>Rival played for center stage with a late lead. Dash in, then shield before you reach its attack range.</p>';
-    if(world.bot.chasedLead)report+='<p>Rival came straight in on foot when it needed a KO. Step back and catch the approach with a tilt.</p>';
-    if(world.bot.ledgeRollReads){
-      const reads=world.bot.ledgeRollReads, catches=world.bot.ledgeRollCatches || 0;
-      report+='<p>Rival covered your ledge roll '+reads+(reads===1?' time':' times')+' and grabbed you during '+catches+
-        (catches===1?' roll.':' rolls.')+' A jump or a delayed get-up can leave that grab empty.</p>';
-    }
-    if (spotReads) report += '<p>Rival expected a spot-dodge ' + spotReads + (spotReads === 1 ? ' time' : ' times') +
-      ' and caught ' + (spotPunishes || 0) + ' with a delayed down tilt.</p>';
-    if (rollReads) report += '<p>Rival predicted ' + rollReads + (rollReads === 1 ? ' shield roll' : ' shield rolls') +
-      ' and grabbed you during roll recovery ' + (rollPunishes || 0) + (rollPunishes === 1 ? ' time.' : ' times.') + '</p>';
-    if (localSet && shieldHabit && localSet.champion === null) {
-      const answer = {spot:'spot-dodge', away:'roll away', through:'roll toward Rival'}[shieldHabit.escape];
-      report += '<p>Rival saw you ' + answer + (shieldHabit.count === 1 ? ' after a block.' : ' after consecutive blocks.') +
-        (world.end !== null ? ' It will remember that in the next game.' : '') + '</p>';
-    }
-    return report;
+    if(world.mode!=='solo' || world.cpuLevel!=='rival')return '';
+    if(window.MatchReview)return window.MatchReview.cpuReadReport(world,localSet);
+    const fight=world;
+    loadDispatch('MatchReview').then(()=>{
+      if(world===fight && $('rival-read'))$('rival-read').outerHTML=window.MatchReview.cpuReadReport(fight,localSet);
+    }).catch(()=>{});
+    return '<span hidden id="rival-read"></span>';
   }
   function startFetchMatch(mode) {
     startMatch({...settings,mode,form:'flat',fetch:true,fetchStart:true,stockCount:3,timeBattle:false,
@@ -3962,7 +3945,7 @@
     LessonGuide:'lesson-guide.js?v=bench-jump-1',
     YardScore:'score.js?v=shared-roster-1',
     StageMusic:'stage-music.js?v=1',
-    RecoveryCoach:'recovery-coach.js?v=cup-fall-1', MatchReview:'match-review.js?v=replay-panel-1',
+    RecoveryCoach:'recovery-coach.js?v=cup-fall-1', MatchReview:'match-review.js?v=rival-read-1',
     StockCall:'stock-call.js?v=finish-call-1', BellBreak:'bell-break.js?v=shared-roster-1',
     FightCamera:'fight-camera.js?v=recovery-inset-1',
     FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
@@ -6491,6 +6474,10 @@
       const p1=form==='pip'?'brisket':'pip';
       startMatch({mode:'solo',p1,p2:form,coats:[savedCoat(0,p1),savedCoat(1,form)],stage:'nightmail',form:'flat',
         cpuLevel:'rookie',stockCount:3,minutes:7,fetch:false,spawnDamage:[90,0]},undefined,42);
+    } else if (hash === '#solo/read-noodle') {
+      leaveOnline();afterStory=null;
+      startMatch({mode:'solo',p1:'pip',p2:'noodle',coats:[savedCoat(0,'pip'),savedCoat(1,'noodle')],
+        stage:'nightmail',form:'flat',cpuLevel:'rival',stockCount:3,minutes:7,fetch:false,ropeOpening:true},undefined,42);
     } else if (hash === '#solo/intercept-clover') {
       startCloverApproach();
     } else if (hash === '#solo/box-with-pip') {

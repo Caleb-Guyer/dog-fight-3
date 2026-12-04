@@ -2992,7 +2992,11 @@
       }
       // Solo replays reconstruct the CPU. Older checkpoints retain the footwork they recorded.
       if(this.cpuLevel==='rookie')this.bot.rookieWindup=true;
-      if(this.mode==='solo')this.bot.readLasso=true;
+      if(this.mode==='solo'){this.bot.readLasso=true;this.bot.castApproach=true;}
+      if(config.ropeOpening && this.mode==='solo' && this.dogs[1].kind==='noodle'){
+        const floor=this.terrain[0],mid=(floor.x1+floor.x2)/2;
+        for(const [i,f] of this.dogs.entries())Object.assign(f,{x:mid+(i?93:-93),y:floor.y,ground:0,face:i?-1:1});
+      }
       if (this.cpuLevel === 'rival') this.bot.dashBackEnabled = true;
       if(this.cpuLevel==='rival' || this.mode==='training')this.bot.readDashAttacks=true;
       if (this.mode==='solo' && this.cpuLevel==='rival'){
@@ -3034,7 +3038,7 @@
     resetCpu() {
       const memory = this.bot;
       this.bot = {timer:0, pulse:{}, hold:0, guard:0, landingGuardUntil:0, jumpHold:0, hop:null, hopDelay:0, smashHold:0};
-      if (memory) for (const key of ['rookieWindup','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','liftReadEnabled','returnPerches','readPlatforms','platformCounters','multiGuard','cornerRolls','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
+      if (memory) for (const key of ['rookieWindup','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','castApproach','liftReadEnabled','returnPerches','readPlatforms','platformCounters','multiGuard','cornerRolls','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
         if (memory[key] !== undefined) this.bot[key] = memory[key];
       if(memory?.landingHabit)this.bot.landingHabit=memory.landingHabit;
       if(memory?.coveredLanding)this.bot.coveredLanding=memory.coveredLanding;
@@ -3048,6 +3052,7 @@
         this.bot.ledgeTrap = null;
         this.bot.rollForecast = null;
         this.bot.jumpIn = null;
+        delete this.bot.castHop;
         delete this.bot.dashBack;
         delete this.bot.cornerSwing;
         delete this.bot.missedSmash;
@@ -12170,6 +12175,40 @@
       return this.wallSpring && this.cpuLevel==='rival' && foe.ground<0 && !foe.ledge && !foe.stun &&
         Math.abs(foe.x-f.x)<125 && Math.abs(foe.y-f.y)<145;
     }
+    castApproachInput(f,foe,dt) {
+      const brain=this.bot;
+      if(!brain.castApproach)return null;
+      let plan=brain.castHop;
+      if(plan)brain.jumpHold=0;
+      if(f.stun || f.tumble || f.grip || f.shield || f.dodge || f.airDodge || f.landingLag || f.ledge ||
+          f.stockLift || f.stockGuard || f.floorAction || f.shieldBreak || f.attack || f.command || f.charge>=0 ||
+          foe.absent || protectionTime(foe) || (plan && (foe.index!==plan.target || this.time>=plan.until))){
+        delete brain.castHop;return null;
+      }
+      if(!plan){
+        const floor=this.terrain[f.ground],gap=(foe.x-f.x)*f.face;
+        if(!floor || floor.thin || foe.ground!==f.ground || f.jumpSquat || f.prev.jump || foe.attack || foe.shield ||
+            brain.shieldHabit?.count || brain.pressure || foe.run || (brain.clockAware && this.clockFrames>0 && this.clockFrames<=600) ||
+            foe.dodge || this.time<(brain.nextCastHop || 0) || this.projectiles.length || this.ball ||
+            gap<164 || gap>205 || Math.abs(foe.vx)>35 || Math.min(foe.x-floor.x1,floor.x2-foe.x)<65)return null;
+        // Aim for the spot seen at takeoff. A defender who backs away can make the cast miss.
+        brain.castHop={ground:f.ground,target:foe.index,dir:f.face,mark:foe.x-f.face*99,until:this.time+.78};
+        brain.nextCastHop=this.time+2.2;
+        return {...idleInput,x:f.face,jump:true,shortHop:true,tapped:{jump:true}};
+      }
+      if(f.ground>=0 && !f.jumpSquat){delete brain.castHop;return null;}
+      const floor=this.terrain[plan.ground];
+      const drift=clamp((plan.mark-f.x-f.vx*.10)/43,-1,1);
+      if(f.ground<0 && f.vy>0){
+        const landing=timeToFloor(f,floor.y-f.y);
+        if(this.floorAhead(f,16/60)!==plan.ground){delete brain.castHop;return null;}
+        if(landing<=moves.noodleCast.start+dt){
+          delete brain.castHop;
+          return {...idleInput,x:drift,aimStick:true,smashX:plan.dir,tapped:{aimStick:true}};
+        }
+      }
+      return {...idleInput,x:drift};
+    }
     cpuSlipLead(f,foe,dt) {
       const brain=this.bot, floor=this.terrain[foe.ground];
       if(f.stun || f.grip || f.shield || f.dodge || f.stockLift || f.floorAction || f.ledge ||
@@ -12184,13 +12223,16 @@
       const confirm=brain.slipTarget;
       if(confirm){
         if(confirm.seat!==foe.index || confirm.until<this.time || foe.stun<=0)brain.slipTarget=null;
-        else if(f.ground>=0 && !f.attack && !f.command && !f.run && f.charge<0){
+        else if(confirm.buffered){
+          if(f.command?.button==='aimStick' && f.command.groundDirection==='up')return idleInput;
+          brain.slipTarget=null;
+        }else if(f.ground>=0 && !f.attack && !f.command && !f.run && f.charge<0){
           const tilt=moves.noodleLoopLift,wait=Math.max(0,f.landingLag-dt)+tilt.start;
           const x=(foe.x-f.x+(foe.vx-f.vx)*wait)*f.face;
           if(foe.stun+dt>=wait && Math.abs(x-tilt.box[0])<tilt.box[2]+foe.stats.width &&
               Math.abs(f.y-foe.y)<90){
             if(f.landingLag>3/60+1e-8)return idleInput;
-            brain.slipTarget=null;
+            if(brain.castApproach)confirm.buffered=true;else brain.slipTarget=null;
             return {...idleInput,aimStick:true,tiltMode:true,smashY:-1,tapped:{aimStick:true}};
           }
         }
@@ -12208,7 +12250,7 @@
     cpu(dt, f = this.dogs[1], foe = this.dogs[0]) {
       const brain = this.bot;
       if(f.kind==='noodle' && this.cpuLevel!=='rookie' && f.landingFollowUntil<=this.time){
-        const lead=this.cpuSlipLead(f,foe,dt);
+        const lead=this.castApproachInput(f,foe,dt) || this.cpuSlipLead(f,foe,dt);
         if(lead)return lead;
       }
       const hurdle=f.attack?.moveId==='fernHurdle' && f.attack.connected && f.attack.hitTargets?.has(foe);
