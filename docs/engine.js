@@ -175,6 +175,10 @@
     if(revision!==2 || !(use?.smashSide || use?.type==='drive') || move?.setupHit)return 1;
     return 1+clamp((percent-40)/100,0,1)*(.18+.04*(use.power || 0));
   }
+  // The rim's opening tap keeps Fern in reach at high damage. Its finishing beat uses her full percent.
+  function launchPercent(world,move,use,percent){
+    return world.rimSetup && move?.setupHit && use?.moveId==='cloverRimRattle'?Math.min(60,percent):percent;
+  }
   const launchStun=(speed,rage,move)=>Math.max(move?.stun || 0,clamp(.115+speed*.00036,.14,.58*rage));
   const canStayPlanted = (vx, vy) => Math.hypot(vx, vy) <= 150 && Math.abs(vy) <= 96;
   function groundedLift(move, grounded, speed, sweet) {
@@ -2549,7 +2553,7 @@
       for(const h of contacts){
         const {base,growth}=h.impact;
         const rage=growth>0 && finishingLaunch(h.beat,h.attack.name)?rageScale(damageAtContact[h.f.index]):1;
-        const force=launchStrength(base,growth,percent,target.stats.weight,h.freshness,rage)*smashLaunchScale(world.combatRevision,h.beat,h.attack,percent);
+        const force=launchStrength(base,growth,launchPercent(world,h.beat,h.attack,percent),target.stats.weight,h.freshness,rage)*smashLaunchScale(world.combatRevision,h.beat,h.attack,percent);
         if(force>best){leaders=[h];best=force;}
         else if(force===best)leaders.push(h);
       }
@@ -2769,6 +2773,7 @@
         this.fighterSmashes=true;
         if(config.shoulderContact!==false)this.shoulderContact=true;
       }
+      if(config.rimSetup!==false)this.rimSetup=true;
       if(config.fighterFootwork!==false)this.fighterFootwork=true;
       if(config.combatRevision!==1)this.combatRevision=2;
       if(config.liftChords!==false)this.liftChords=true;
@@ -2915,6 +2920,13 @@
         this.bot.rollHabit={count:2,delay:config.scoutedRoll.delay};
       }
       if (config.driveOpening && this.mode === 'solo') this.placeDriveFighters(config.driveOpening.edge, config.driveOpening.damage);
+      if(config.rimOpening && this.mode==='solo' && this.dogs[1].kind==='clover'){
+        const [fern,clover]=this.dogs,deck=this.terrain[0];
+        Object.assign(fern,{x:deck.x2-70,face:-1,damage:150});
+        Object.assign(clover,{x:fern.x-84,face:1,charge:0});
+        for(const f of this.dogs){f.y=deck.y;f.ground=0;}
+        lockSmash(clover,'smash',1,1);releaseSmash(clover);
+      }
       if (config.benchOpening && this.mode==='solo' && this.terrain[1]?.thin) {
         const [defender,attacker]=this.dogs, bench=this.terrain[1];
         const x=(bench.x1+bench.x2)/2;
@@ -3403,7 +3415,7 @@
       // Copy one graph so both ends of a grab and fighter keys in hit ledgers stay linked.
       Object.assign(this, structuredClone(state));
       for(const rule of ['itemDrops','shieldPogo','aimedDrive','groundSpace','wallSpring','risingCatch',
-        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot','signatureDashes','fighterTilts','combatRevision','fighterAerials','fighterSmashes','shoulderContact','fighterFootwork']){
+        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot','signatureDashes','fighterTilts','combatRevision','fighterAerials','fighterSmashes','shoulderContact','fighterFootwork','rimSetup']){
         if(!(rule in state))delete this[rule];
       }
       this.random.state = random.state;
@@ -9911,7 +9923,7 @@
       this.comboContact(target, name === 'throw' ? 'throw' : 'hit', moveId || name, applied);
       const finish = finishingLaunch(move, name);
       const rage = finish && growth > 0 && name !== 'ball' ? rageScale(ownerDamage) : 1;
-      const speed = launchStrength(base,growth,target.damage,target.stats.weight,power,rage)*smashLaunchScale(this.combatRevision,move,use,target.damage);
+      const speed = launchStrength(base,growth,launchPercent(this,move,use,target.damage),target.stats.weight,power,rage)*smashLaunchScale(this.combatRevision,move,use,target.damage);
       const lift = groundedLift(move, target.ground >= 0, speed * (braced ? crouchLaunchScale : 1), sweet);
       // Brisket's landing shockwave and a weak grounded spike still pop the rival up.
       const meteor = !!move?.meteor && !(use?.plunge && use.landed) && speed * (braced ? crouchLaunchScale : 1) >= tumbleSpeed;

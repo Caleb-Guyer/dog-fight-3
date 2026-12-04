@@ -2564,3 +2564,76 @@ test('an eliminated seat keeps its own last exchange across the remaining four-p
   assert.equal(tape.latest.loss.seat,0);assert(!tape.playback(true,tape.latest).world.dogs[0].absent);
   assert.equal(peers[2].review.latest,null);
 });
+
+test('Rim Rattle carries neutral opponents through high percent and still allows an outward hitstop shift',()=>{
+  for(const [dog,dist] of [['fern',80],['pip',80],['noodle',86],['brisket',88],['clover',80],['otis',88]]){
+    for(const dir of [-1,1])for(const percent of [0,60,150,250])for(const charge of [3,40]){
+      const w=new DogFight.Battle({mode:'local',p1:'clover',p2:dog,stage:'nightmail',form:'flat',fetch:false});
+      const [caster,target]=w.dogs,deck=w.terrain[0];
+      Object.assign(caster,{ground:0,x:480,y:deck.y,face:dir});
+      Object.assign(target,{ground:0,x:480+dist*dir,y:deck.y,face:-dir,damage:percent});
+      const hits=[];w.emit=(n,e)=>{if(n==='hit' && e.owner===caster)hits.push(e.speed);};
+      for(let n=0;n<charge+60;n++)w.step(1/60,{...empty,smash:n<charge,smashY:1},empty);
+      assert.equal(hits.length,2,[dog,dir,percent,charge]);assert(hits[1]>hits[0]);
+    }
+  }
+  for(const mode of ['attack','guide','speed'])for(const respond of [false,true]){
+    const defend=mode!=='attack',cast=(defend?['fern','clover']:['clover','fern']).map(dog=>({dog}));
+    const w=new PackBattle(cast,'viaduct',581),drill=new DogPack.RimRattleDrill(w,mode);
+    let result,frozen=false;
+    for(let frame=0;frame<230 && !result;frame++){
+      let row=empty;
+      if(!defend && frame<3)row={...empty,smash:true,smashY:1};
+      if(defend && drill.hits){
+        if(drill.waitForShift && !frozen){
+          const at=w.matchFrames;
+          for(let j=0;j<20;j++)assert.equal(drill.step(w,empty),null);
+          assert.equal(at,w.matchFrames);frozen=true;
+        }
+        row={...empty,x:respond?1:0,attack:!respond && drill.waitForShift};
+      }
+      result=drill.step(w,row);
+    }
+    assert.equal(result,defend && respond?'escaped':'finish');
+    assert.equal(frozen,mode==='guide');
+    assert.equal(drill.hits,result==='escaped'?1:2);
+  }
+});
+test('late four-seat rim hits replay the agreed rules and keep the other fighters independent',()=>{
+  const cast=['clover','fern','brisket','pip'].map(dog=>({dog})),msg=[];
+  for(const rimSetup of [true,false]){
+    msg.length=0;
+    const base=new PackBattle(cast,'viaduct',42,3,0,0,true,2,true,true,true,true,rimSetup);
+    const peers=cast.map((_,i)=>new PackRollback(cast,'viaduct',42,i,(n,v)=>msg.push({i,n,v}),0,true,0,0,true,2,3,true,true,true,true,rimSetup));
+    for(const w of [base,...peers.flatMap(p=>[p.known,p.world])]){
+      w.dogs.forEach((f,i)=>Object.assign(f,{x:750+[0,80,480,-480][i],y:w.terrain[0].y,ground:0,face:i?-1:1,damage:i===1?150:0}));
+    }
+    function deliver(m){peers.forEach((p,i)=>{if(i!==m.i)assert(p.receive(m.i,m.n,m.v));});}
+    for(let n=0;n<54;n++){
+      msg.filter(m=>m.n===n-5).forEach(deliver);
+      const rows=cast.map((_,i)=>i===0?{...empty,smash:n<3,smashY:1}:empty);
+      peers.forEach((p,i)=>assert(p.tick(rows[i])));
+      base.frame(rows.map(r=>DogOnline.unpack(DogOnline.pack(r,true))));
+    }
+    msg.filter(m=>m.n>=49).forEach(deliver);
+    assert.equal(base.dogs[1].damage>160,rimSetup);
+    for(const p of peers){p.confirm();for(const w of [p.known,p.world])assert.deepEqual(w.dogs,base.dogs);}
+  }
+});
+
+test('Fern can shift, shield or lose the opening stock on Night Mail before playing the rest of the fight',()=>{
+  for(const action of ['still','shift','shield']){
+    const events=[],w=new DogFight.Battle({mode:'solo',p1:'fern',p2:'clover',stage:'nightmail',form:'flat',fetch:false,cpuLevel:'rival',stockCount:3,rimOpening:true},
+      (type,e)=>{if(e.moveId==='cloverRimRattle')events.push(type);},DogFight.seededRandom(42));
+    const [fern,clover]=w.dogs;
+    assert.deepEqual(w.dogs.map(f=>f.stocks),[3,3]);assert.equal(fern.damage,150);
+    for(let n=0;n<100;n++){
+      const shifting=action==='shift' && fern.hitShift?.remaining;
+      w.step(1/60,{...empty,x:shifting?1:0,shield:action==='shield'});
+      if(!clover.attack && events.length && action!=='still' || fern.stocks===2)break;
+    }
+    assert.equal(events.filter(e=>e==='hit').length,action==='still'?2:action==='shift'?1:0);
+    if(action==='shield')assert(events.includes('block'));
+    assert.equal(fern.stocks,action==='still'?2:3);assert.equal(w.end,null);
+  }
+});

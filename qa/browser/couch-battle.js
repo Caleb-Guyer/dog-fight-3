@@ -7,6 +7,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
   const browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
   try{
     for(const device of ['keyboard','pad','touch'])await require('./stock-review.js').stockReview(browser,root,device);
+    await require('./rim-rattle.js').rimRattle(browser,root);
     await require('./couch-cpu.js').couchCpu(browser,root);
     await require('./impact-audio.js').impactAudio(browser,root);
     await require('./couch-keys.js').arcadeKeys(browser,root,true);

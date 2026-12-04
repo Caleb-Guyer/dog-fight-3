@@ -269,6 +269,7 @@ test('friend rooms and quickplay negotiate air drops and closing boundaries acro
           assert.equal(!!world.fighterSmashes,old===null);
           assert.equal(!!world.shoulderContact,old===null);
           assert.equal(!!world.fighterFootwork,old===null);
+          assert.equal(!!world.rimSetup,old===null);
           assert.equal(!!world.ropeTips,old===null);
           assert.equal(!!peer.match.lightGuard,old===null);
           world.startSuddenDeath();
