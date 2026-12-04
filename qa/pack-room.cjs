@@ -2699,3 +2699,90 @@ test('one station, teammates alone, narrow screens, Wide, and sudden death stay 
   const solo=new PackBattle(cast.map((s,i)=>({...s,source:i?'cpu':'keys0'})),'garden',99);
   assert.equal(solo.openPairFights(),false);
 });
+
+test('all six dogs can carry their run into a short-hop aerial and spend their air jump to cross either bench',()=>{
+  require('../docs/pack-spacing.js');
+  for(const dog of Object.keys(roster))for(const dir of [-1,1])for(const guided of [false,true]){
+    const w=new PackBattle([{dog},{dog:'brisket'}],'picnic',581);
+    const d=new DogPack.BenchCrossing(w,guided,dir<0),f=w.dogs[0],deck=w.terrain[d.target],middle=(deck.x1+deck.x2)/2;
+    let pressed=false,second=false,result;
+    for(let n=0;n<180 && !result;n++){
+      const input={...empty,x:dir};
+      if(d.leftBench && !pressed){
+        if(guided){const t=w.time,x=f.x;for(let i=0;i<16;i++)assert.equal(d.step(w,empty),null);assert.equal(w.time,t);assert.equal(f.x,x);}
+        assert(f.vx*dir>150);Object.assign(input,{jump:true,attack:true,y:dog==='otis'?-1:0});pressed=true;
+      }else if(d.swing && !f.attack)second=true;
+      if(second){input.jump=true;input.x=Math.max(-1,Math.min(1,(middle-f.x-f.vx*.14)/35));}
+      result=d.step(w,input);
+      if(pressed && d.airFrames===2){assert(f.attack?.shortHop);assert.equal(f.jumps,1);}
+    }
+    assert.equal(result,'clear',dog+' '+dir);assert.equal(d.jumps,2);assert.equal(f.ground,d.target);
+  }
+});
+test('a late ledge hop keeps ordinary tap timing, dedicated hop and air-jump limits',()=>{
+  for(const dog of Object.keys(roster)){
+    function jump(hold,attack=false,delay=1,short=false,rules=true){
+      const w=new DogFight.Battle({mode:'local',p1:dog,p2:'brisket',stage:'picnic',edgeHops:rules});
+      const [f,r]=w.dogs,deck=w.terrain[1];
+      Object.assign(f,{x:deck.x2-40,y:deck.y,ground:1,face:1});r.x=85;
+      const step=i=>w.step(1/60,{...empty,...i},empty);
+      for(let n=0;n<90 && f.ground>=0;n++)step({x:1});
+      assert(f.ground<0 && f.vx>150);
+      for(let n=1;n<delay;n++)step({x:1});
+      const base=f.y;let peak=0,low,remaining;
+      for(let n=0;n<72;n++){
+        step({jump:!short && n<hold,shortHop:short && n<hold,attack:attack?n===0:n===8});
+        if(n===0)remaining=f.jumps;
+        if(n===(attack?0:8))low=!!f.attack?.shortHop;
+        peak=Math.max(peak,base-f.y);
+      }
+      return {low,peak,remaining};
+    }
+    const full=jump(24),chord=jump(24,true);
+    assert(!full.low && full.peak>chord.peak*2);
+    assert(chord.low && chord.remaining===1);
+    assert.equal(jump(24,true,1,false,false).low,false);
+    for(const frames of [1,3,6])assert(jump(frames).low);
+    assert(!jump(7).low);
+    assert(jump(20,false,1,true).low);
+    const late=jump(24,true,7);assert(!late.low && late.remaining===0);
+  }
+});
+test('delayed room inputs replay the edge aerial on either ruleset in duel and four-seat matches',()=>{
+  for(const count of [2,4])for(const edgeHops of [true,false]){
+    const cast=seats.slice(0,count),map=count===2?'picnic':'garden',platform=count===2?1:0,mail=[];
+    const base=new PackBattle(cast,map,42,3,0,0,true,2,true,true,true,true,true,edgeHops);
+    const peers=cast.map((_,i)=>new PackRollback(cast,map,42,i,(n,v)=>mail.push({i,n,v}),0,true,0,0,true,2,3,true,true,true,true,true,edgeHops));
+    for(const w of [base,...peers.flatMap(p=>[p.known,p.world])]){
+      const deck=w.terrain[platform];Object.assign(w.dogs[0],{x:deck.x2-45,y:deck.y,ground:platform,face:1});
+      w.dogs.slice(1).forEach((f,i)=>{const g=count===2?0:2,p=w.terrain[g];Object.assign(f,{x:p.x1+40+i*70,y:p.y,ground:g});});
+    }
+    const deliver=m=>peers.forEach((p,i)=>{if(i!==m.i)assert(p.receive(m.i,m.n,m.v));});
+    let jumped=false,tagged=false;
+    for(let n=0;n<48;n++){
+      mail.filter(m=>m.n===n-5).forEach(deliver);
+      const f=base.dogs[0],hop=!jumped && f.ground<0;
+      const row=cast.map((_,i)=>i?empty:{...empty,x:1,jump:hop,attack:hop});
+      peers.forEach((p,i)=>assert(p.tick(row[i])));
+      base.frame(row.map(i=>DogOnline.unpack(DogOnline.pack(i,true))));
+      if(hop){jumped=true;tagged=!!f.attack?.shortHop;}
+    }
+    assert(jumped);assert.equal(tagged,edgeHops);
+    mail.filter(m=>m.n>=43).forEach(deliver);
+    for(const p of peers){p.confirm();for(const w of [p.known,p.world])assert.deepEqual(w.dogs,base.dogs);}
+  }
+});
+
+test('Pip’s actual diving kick from the lip deals short-hop damage when the room agrees to edge hops',()=>{
+  for(const edgeHops of [false,true]){
+    const hits=[],w=new DogFight.Battle({mode:'local',p1:'pip',p2:'brisket',stage:'picnic',edgeHops},
+      (n,e)=>{if(n==='hit')hits.push([e.moveId,e.damage]);});
+    const [p,r]=w.dogs,bench=w.terrain[1];
+    Object.assign(p,{x:bench.x2-42,y:bench.y,ground:1,face:1});r.x=80;
+    const step=input=>w.step(1/60,{...empty,...input},empty);
+    for(let n=0;p.ground>=0 && n<90;n++)step({x:1});
+    Object.assign(r,{x:p.x+68,y:p.y-28,ground:-1,vy:-260,invuln:0});
+    for(let n=0;n<30;n++)step({x:1,jump:n<20,attack:n===0});
+    assert.deepEqual(hits,[['pipDiveKick',edgeHops?6.8:8]]);
+  }
+});

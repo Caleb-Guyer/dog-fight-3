@@ -14,6 +14,7 @@ async function main() {
     executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
   try {
     await play(browser,kind,site);
+    if(kind==='clover')for(const touch of [false,true])await require('./bench-crossing.js').crossBenches(browser,site,touch);
     if(kind==='brisket')await require('./couch-keys.js').arcadeKeys(browser,site);
     if(kind==='noodle')await require('./smash-review.js').sample(browser,site,'touch');
     if (kind !== 'pip') return;

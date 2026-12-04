@@ -3,7 +3,7 @@
   const {roster,stageIdsForPlayers,cleanName,validPartner,validMinutes,stockCounts}=window.DogPack;
   const {validCode,roomAlphabet,validInput}=window.DogOnline;
   const prefix='dogfight3-pack-1-', quickCodes=['QUCKAA','QUCKAB','QUCKAC','QUCKAD'];
-  const rulesVersion=11,scorecardStages='scorecard-stages-1',crowdRules='crowd-hits-1',teamRules='team-stock-1',clockRules='stock-clock-1',wharfStage='saltwind-wharf-1',tiltRules='fighter-tilts-1',gardenStage='thistle-steps-1',combatRules='combat-revision-2',stockRules='starting-stocks-1',aerialRules='fighter-aerials-1',smashRules='fighter-smashes-1',shoulderRules='shoulder-contact-1',footworkRules='fighter-footwork-1',rimRules='rim-setup-1';
+  const rulesVersion=11,scorecardStages='scorecard-stages-1',crowdRules='crowd-hits-1',teamRules='team-stock-1',clockRules='stock-clock-1',wharfStage='saltwind-wharf-1',tiltRules='fighter-tilts-1',gardenStage='thistle-steps-1',combatRules='combat-revision-2',stockRules='starting-stocks-1',aerialRules='fighter-aerials-1',smashRules='fighter-smashes-1',shoulderRules='shoulder-contact-1',footworkRules='fighter-footwork-1',rimRules='rim-setup-1',edgeHopRules='edge-hops-1';
   const duelDraw='random-duel';
   const duelIds=Object.keys(window.DogFight.arenas);
   function validVote(id,pool){
@@ -30,7 +30,7 @@
   class PackRoom {
     constructor(events,person,makePeer=id=>new window.Peer(id,{secure:true})){
       this.events=events;this.person=identity(person);this.makePeer=makePeer;
-      this.ticket=crypto.randomUUID();this.resetResult();this.game=0;this.canVoteNext=true;this.crowdHits=false;this.fighterTilts=false;this.fighterAerials=this.fighterSmashes=this.shoulderContact=this.fighterFootwork=this.rimSetup=false;this.combatRevision=1;this.canTeams=false;this.canWharf=false;this.canGarden=false;this.teamPartner=0;this.teamRevision=0;this.canClock=false;this.minutes=7;this.canStocks=false;this.stocks=3;
+      this.ticket=crypto.randomUUID();this.resetResult();this.game=0;this.canVoteNext=true;this.crowdHits=false;this.fighterTilts=false;this.fighterAerials=this.fighterSmashes=this.shoulderContact=this.fighterFootwork=this.rimSetup=this.edgeHops=false;this.combatRevision=1;this.canTeams=false;this.canWharf=false;this.canGarden=false;this.teamPartner=0;this.teamRevision=0;this.canClock=false;this.minutes=7;this.canStocks=false;this.stocks=3;
       this.peers=new Map();this.seats=[];this.stage='viaduct';this.phase='idle';this.id=0;
     }
     status(s){this.events.status(s);}
@@ -46,7 +46,7 @@
       this.phase='idle';this.clearWait();clearTimeout(this.clock);clearTimeout(this.signal);
       clearInterval(this.monitor);
       const peer=this.peer;this.peer=null;peer?.destroy();
-      this.peers.clear();this.resetResult();this.game=0;this.canVoteNext=true;this.crowdHits=false;this.fighterTilts=false;this.fighterAerials=this.fighterSmashes=this.shoulderContact=this.fighterFootwork=this.rimSetup=false;this.combatRevision=1;this.canTeams=false;this.canWharf=false;this.canGarden=false;this.teamPartner=0;this.teamRevision=0;this.canClock=false;this.minutes=7;this.canStocks=false;this.stocks=3;this.seats=[];this.deadline=0;this.code='';this.id=0;this.round=null;
+      this.peers.clear();this.resetResult();this.game=0;this.canVoteNext=true;this.crowdHits=false;this.fighterTilts=false;this.fighterAerials=this.fighterSmashes=this.shoulderContact=this.fighterFootwork=this.rimSetup=this.edgeHops=false;this.combatRevision=1;this.canTeams=false;this.canWharf=false;this.canGarden=false;this.teamPartner=0;this.teamRevision=0;this.canClock=false;this.minutes=7;this.canStocks=false;this.stocks=3;this.seats=[];this.deadline=0;this.code='';this.id=0;this.round=null;
     }
     open(mode,code='',pool=0,attempt=0,quick=mode==='quick'){
       this.close();
@@ -96,7 +96,7 @@
               this.send(c,['busy',this.phase==='fight'?'Match in progress':this.phase==='results'?'Players are choosing a rematch':'Room full']);return;
             }
             clearTimeout(ttl);id=[1,2,3].find(i=>!this.seats.some(s=>s.id===i));this.peers.set(id,c);
-            c.ticket=m[2];c.scorecardStages=m[4]===scorecardStages;c.crowdHits=m[5]===crowdRules;c.teamStock=m[6]===teamRules;c.stockClock=m[7]===clockRules;c.wharf=m[8]===wharfStage;c.fighterTilts=m[9]===tiltRules;c.garden=m[10]===gardenStage;c.modernCombat=m[11]===combatRules;c.stockChoice=m[12]===stockRules;c.fighterAerials=m[13]===aerialRules;c.fighterSmashes=m[14]===smashRules;c.shoulderContact=m[15]===shoulderRules;c.fighterFootwork=m[16]===footworkRules;c.rimSetup=m[17]===rimRules;
+            c.ticket=m[2];c.scorecardStages=m[4]===scorecardStages;c.crowdHits=m[5]===crowdRules;c.teamStock=m[6]===teamRules;c.stockClock=m[7]===clockRules;c.wharf=m[8]===wharfStage;c.fighterTilts=m[9]===tiltRules;c.garden=m[10]===gardenStage;c.modernCombat=m[11]===combatRules;c.stockChoice=m[12]===stockRules;c.fighterAerials=m[13]===aerialRules;c.fighterSmashes=m[14]===smashRules;c.shoulderContact=m[15]===shoulderRules;c.fighterFootwork=m[16]===footworkRules;c.rimSetup=m[17]===rimRules;c.edgeHops=m[18]===edgeHopRules;
             this.resetReady();this.seats.push({...p,id,ready:false});this.seats.sort((a,b)=>a.id-b.id);
             this.send(c,['welcome',id,rulesVersion]);this.publish();return;
           }
@@ -135,7 +135,7 @@
     dial(peer,retry){
       const c=peer.connect(prefix+this.code,{reliable:true,serialization:'json'});
       this.link=c;
-      c.on('open',()=>{if(this.peer===peer){c.heard=Date.now();this.send(c,['hello',this.person,this.ticket,rulesVersion,scorecardStages,crowdRules,teamRules,clockRules,wharfStage,tiltRules,gardenStage,combatRules,stockRules,aerialRules,smashRules,shoulderRules,footworkRules,rimRules]);}});
+      c.on('open',()=>{if(this.peer===peer){c.heard=Date.now();this.send(c,['hello',this.person,this.ticket,rulesVersion,scorecardStages,crowdRules,teamRules,clockRules,wharfStage,tiltRules,gardenStage,combatRules,stockRules,aerialRules,smashRules,shoulderRules,footworkRules,rimRules,edgeHopRules]);}});
       c.on('data',m=>{
         if(this.peer!==peer||!Array.isArray(m))return;
         c.heard=Date.now();
@@ -167,7 +167,7 @@
               if(this.canStocks && m[10]!==this.stocks)return;
               this.minutes=this.canClock && validMinutes(m[7])?m[7]:0;
               this.teamPartner=this.canTeams && m[1].length===4 && validPartner(m[6])?m[6]:0;
-              this.fighterAerials=m[11]===aerialRules;this.fighterSmashes=m[12]===smashRules;this.shoulderContact=m[13]===shoulderRules;this.fighterFootwork=m[14]===footworkRules;this.rimSetup=m[15]===rimRules;this.combatRevision=m[9]===combatRules?2:1;this.fighterTilts=m[8]===tiltRules;this.crowdHits=m[5]===crowdRules;this.canVoteNext=m[4]===scorecardStages;this.begin(m[1],m[2],m[3]);
+              this.fighterAerials=m[11]===aerialRules;this.fighterSmashes=m[12]===smashRules;this.shoulderContact=m[13]===shoulderRules;this.fighterFootwork=m[14]===footworkRules;this.rimSetup=m[15]===rimRules;this.edgeHops=m[16]===edgeHopRules;this.combatRevision=m[9]===combatRules?2:1;this.fighterTilts=m[8]===tiltRules;this.crowdHits=m[5]===crowdRules;this.canVoteNext=m[4]===scorecardStages;this.begin(m[1],m[2],m[3]);
             }break;
           case 'results':{
             const mask=m[2];
@@ -361,10 +361,11 @@
       this.fighterAerials=[...this.peers.values()].every(c=>c.fighterAerials);
       this.fighterSmashes=[...this.peers.values()].every(c=>c.fighterSmashes);
       this.rimSetup=[...this.peers.values()].every(c=>c.rimSetup);
+      this.edgeHops=[...this.peers.values()].every(c=>c.edgeHops);
       this.fighterFootwork=[...this.peers.values()].every(c=>c.fighterFootwork);
       this.shoulderContact=[...this.peers.values()].every(c=>c.shoulderContact);
       this.combatRevision=[...this.peers.values()].every(c=>c.modernCombat)?2:1;
-      this.broadcast(['start',this.seats,this.stage,seed,this.canVoteNext?scorecardStages:null,this.crowdHits?crowdRules:null,this.teamPartner,this.canClock?this.minutes:null,this.fighterTilts?tiltRules:null,this.combatRevision===2?combatRules:null,this.canStocks?this.stocks:null,this.fighterAerials?aerialRules:null,this.fighterSmashes?smashRules:null,this.shoulderContact?shoulderRules:null,this.fighterFootwork?footworkRules:null,this.rimSetup?rimRules:null]);this.begin(this.seats,this.stage,seed);}
+      this.broadcast(['start',this.seats,this.stage,seed,this.canVoteNext?scorecardStages:null,this.crowdHits?crowdRules:null,this.teamPartner,this.canClock?this.minutes:null,this.fighterTilts?tiltRules:null,this.combatRevision===2?combatRules:null,this.canStocks?this.stocks:null,this.fighterAerials?aerialRules:null,this.fighterSmashes?smashRules:null,this.shoulderContact?shoulderRules:null,this.fighterFootwork?footworkRules:null,this.rimSetup?rimRules:null,this.edgeHops?edgeHopRules:null]);this.begin(this.seats,this.stage,seed);}
     begin(seats,stage,seed){
       clearTimeout(this.clock);this.deadline=0;this.game=this.phase==='results'?this.game+1:1;
       this.resetResult();this.seats=seats;this.stage=stage;this.phase='fight';this.round=seed;
