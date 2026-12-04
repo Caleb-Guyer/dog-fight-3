@@ -340,6 +340,15 @@
       return ['Try the double block','Stay in the middle and hold Shield as Brisket jumps.'];
     }
   }
+  function setPointFinish(world,defend){
+    const [pip,brisket]=defend?[world.dogs[1],world.dogs[0]]:world.dogs,floor=world.terrain[0];
+    Object.assign(pip,{x:floor.x2-72,y:floor.y,ground:0,face:1,invuln:0});
+    Object.assign(brisket,{x:floor.x2-15,y:floor.y,ground:0,face:defend?-1:1,damage:142,invuln:0});
+    // Start in the actual move animation, with the usual recovery and counterplay.
+    const charge={...idleInput,smash:true,smashX:1},grab={...idleInput,grab:true};
+    for(let n=0;n<(defend?5:9);n++)world.frame([idleInput,defend?charge:n===0?grab:idleInput]);
+    world.timePoints[pip.index]=-1;world.clockFrames=180;
+  }
   function setBellFinish(world,hold){
     world.clockFrames=600;
     const leader=world.dogs[hold?0:1];
@@ -350,5 +359,5 @@
       world.dogs.forEach((dog,i)=>{dog.x=marks[i];dog.face=i===1?-1:1;});
     }
   }
-  Object.assign(window.DogPack,{placeLassoReturn,LassoReturn,BenchCrossing,RopeIntercept,RimRattleDrill,SlipLeadDrill,RunningAttackDrill,CrossfireDrill,setBellFinish});
+  Object.assign(window.DogPack,{placeLassoReturn,LassoReturn,BenchCrossing,RopeIntercept,RimRattleDrill,SlipLeadDrill,RunningAttackDrill,CrossfireDrill,setBellFinish,setPointFinish});
 })();

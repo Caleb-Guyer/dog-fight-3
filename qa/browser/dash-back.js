@@ -548,6 +548,7 @@ if(require.main===module)(async()=>{
     for(const touch of [false,true])await require('./bench-crossing.js').crossBenches(browser,'http://127.0.0.1:8080/',touch);
     await require('./pack-time.js').timedCabinet(browser,'http://127.0.0.1:8080/');
     for(const touch of [false,true])await require('./lasso-return.js').lassoReturn(browser,'http://127.0.0.1:8080/',touch);
+    for(const touch of [false,true])await require('./buzzer-finish.js').buzzerFinish(browser,'http://127.0.0.1:8080/',touch);
   }
   finally { await browser.close(); }
 })().catch(e=>{console.error(e);console.log('::error::'+e.stack.replaceAll('\n','%0A'));process.exitCode=1;});

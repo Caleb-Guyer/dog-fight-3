@@ -1,5 +1,7 @@
 # Dog Fight 3
 
+[Play the last three seconds as Pip](https://caleb-guyer.github.io/dog-fight-3/pack.html?bell=steal) or [protect the lead as Brisket](https://caleb-guyer.github.io/dog-fight-3/pack.html?bell=guard). In a Time Battle, the fighter who scores a KO gains a point and the fighter who falls loses one. The results screen can replay the exchange that put the winner ahead or the KO that forced a tie. In the replay, choose **Play as** to try the same moment with your own inputs. The scoreboard follows the retry.
+
 Play [Time Battle on one screen](https://caleb-guyer.github.io/dog-fight-3/pack.html?local&time) with two to four dogs, or choose **Time Battle** under **Battle** in an [online room](https://caleb-guyer.github.io/dog-fight-3/pack.html). A KO earns one point. A fall costs one point. All fighters return until the bell. Tied leaders play Sudden Death at 300%. In teams, both partners’ points count.
 
 At couch stage select, either station can open **Match rules**. Use directions to highlight a battle type or time limit and Attack to select it. Special returns to the stages. **Button check** lets both stations try their inputs before the scored round.

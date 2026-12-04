@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window=globalThis;
-for(const name of ['engine','roster','online','pack-battle','pack-room','pack-review'])require('../docs/'+name+'.js');
+for(const name of ['engine','roster','online','pack-battle','pack-room','pack-review','pack-spacing'])require('../docs/'+name+'.js');
 const {idleInput}=DogFight,{PackBattle,PackRollback,PackRoom,StockReview}=DogPack;
 const seats=['pip','brisket','fern','otis'].map((dog,i)=>({dog,name:dog,id:i,ready:false}));
 const row=seats.map(()=>idleInput);
@@ -55,7 +55,7 @@ test('a delayed high-percent Bolt Kick produces the same replay, points and winn
     Object.assign(p,{x:lip-96,y,ground:0,face:1,invuln:0});
     Object.assign(r,{x:lip-40,y,ground:0,face:-1,damage:128,invuln:0});
   }
-  const log=[];sims[0].review=new StockReview(0);
+  const log=[];sims.forEach((s,i)=>{s.review=new StockReview(i);});
   for(let n=0;n<110;n++){
     const inputs=[{...idleInput,x:n<12?1:0,smash:n<12,smashX:1},idleInput];
     log.push(inputs.map(v=>DogOnline.pack(v,true)));direct.frame(log[n].map(DogOnline.unpack));
@@ -69,7 +69,13 @@ test('a delayed high-percent Bolt Kick produces the same replay, points and winn
   for(const [i,s] of sims.entries()){
     for(let n=106;n<110;n++)s.receive(1-i,n,log[n][1-i]);s.confirm();check(s.world);check(s.known);
   }
-  const rec=sims[0].review.playback();while(rec.step()){}check(rec.world);
+  for(const [i,s] of sims.entries()){
+    const tape=s.review,clip=tape.resultClip();assert.equal(clip,tape.leadClip);assert.equal(clip.pilot,i);
+    const lead=tape.playback(false,clip);while(lead.step()){}
+    assert.deepEqual(lead.world.timePoints,[1,-1]);assert.equal(lead.world.end,null);
+    assert.equal(lead.world.stockLosses[0].frame,direct.stockLosses[0].frame);
+    const rec=tape.playback();while(rec.step()){}check(rec.world);
+  }
 });
 test('room host negotiates points, requires a clock and discards stale ready presses when an older guest joins',()=>{
   const sent=[],r=new PackRoom({start(){},status(){},lobby(){}},seats[0]);r.host=true;r.phase='lobby';
@@ -80,4 +86,62 @@ test('room host negotiates points, requires a clock and discards stale ready pre
   r.ready();r.peers.get(1).timeBattle=false;r.publish();
   assert(!r.canTimeBattle);assert.equal(r.stocks,3);assert(r.seats.every(s=>!s.ready));
   r.setStocks('time');assert.equal(r.stocks,3);r.resetReady();
+});
+
+test('the last three seconds can be won or lost from either side; replay takeover changes the score',()=>{
+  for(const defend of [false,true])for(const good of [false,true]){
+    const pair=(defend?['brisket','pip']:['pip','brisket']).map((dog,i)=>({dog,name:dog,source:i?'cpu':'solo',cpuLevel:'rival'}));
+    const w=new PackBattle(pair,'nightmail',581,'time',0,3),rec=new StockReview();
+    DogPack.setPointFinish(w,defend);
+    const play=(n,correct)=>!correct?idleInput:defend?n<11?{...idleInput,x:-1,shield:true}:n<49?{...idleInput,x:-1}:idleInput:
+      n<5?{...idleInput,x:1,smash:true,smashX:1}:idleInput;
+    for(let n=0;n<180;n++){rec.before(w);const inputs=[play(n,good),w.cpuSeat(1)];w.frame(inputs);rec.after(w,inputs);}
+    assert.equal(w.end,good?0:1);assert.equal(w.endReason,'time');
+    const clip=rec.resultClip(),view=rec.playback(false,clip);
+    while(view.step()){}
+    assert.deepEqual(view.world.timePoints,w.timePoints);
+    if(clip.leadChange){
+      assert.equal(clip.loss.contact.move,'pipBoltKick');assert.equal(clip.pilot,0);
+      const retry=rec.playback(true,clip);
+      while(retry.step(play(retry.frame,!good))){}
+      assert.notDeepEqual(retry.world.timePoints,w.timePoints);
+      assert.deepEqual(w.timePoints,good?[0,-1]:[-1,0]);
+    }else assert.equal(clip.reason,'time');
+  }
+});
+test('the held lead change outlives the rolling input buffer and a later unrelated fall',()=>{
+  const pair=seats.slice(0,2).map((s,i)=>({...s,source:'keys'+i})),w=new PackBattle(pair,'nightmail',581,'time',0,3),t=new StockReview();
+  DogPack.setPointFinish(w,false);w.clockFrames=900;
+  for(let n=0;n<900;n++){
+    const attack=n<5?{...idleInput,x:1,smash:true,smashX:1}:idleInput;
+    const walk=n>=340 && n<530?{...idleInput,x:-1}:idleInput,inputs=[attack,walk];
+    t.before(w);w.frame(inputs);t.after(w,inputs);
+  }
+  assert.equal(w.end,0);assert(t.blocks[0].start>t.leadClip.base.matchFrames);
+  assert.notEqual(t.leadClip,t.latest);assert.equal(t.resultClip(),t.leadClip);
+  const replay=t.playback(false,t.leadClip);while(replay.step()){}
+  assert.equal(replay.world.stockLosses.length,1);assert.deepEqual(replay.world.timePoints,[0,-1]);
+  const finish=t.playback(false,t.deciding);while(finish.step()){}
+  assert.deepEqual(finish.world.timePoints,w.timePoints);assert.equal(finish.world.end,0);
+});
+test('team and free-for-all calls use the entire simultaneous frame and retain the KO that forced a tiebreak',()=>{
+  for(const partner of [0,2]){
+    const w=new PackBattle(seats,'garden',37,'time',partner,3);
+    w.timePoints=partner?[1,0,0,0]:[1,0,-1,-1];
+    const events=[];w.emit=(name,e)=>{if(name==='stockReport')events.push(e);};
+    w.knockouts([w.dogs[2],w.dogs[3]]);assert(!events[0].leadChange);
+    w.clockFrames=1;
+    Object.assign(w.dogs[0],{x:w.blastBounds().right+10,y:300,ground:-1});
+    const tape=new StockReview(3);tape.before(w);w.frame(row);tape.after(w,row.map(i=>DogOnline.pack(i,true)));
+    assert(w.suddenDeath);assert.equal(tape.leadClip.leadChange.remaining,0);
+    assert.equal(tape.leadClip.pilot,3);assert.equal(tape.leadClip.leadChange.leaders,3);
+    assert.match(DogPack.pointCall(w,tape.leadClip.leadChange),/tied/i);
+    const atTime=w.timePoints.slice(),lossCount=w.stockLosses.length;
+    w.suddenDeath.intro=0;
+    for(const f of w.dogs.filter(f=>!f.absent && (partner?w.team(f)==='Blue':f.index===1)))
+      Object.assign(f,{x:w.blastBounds().right+10,y:300,ground:-1});
+    tape.before(w);w.frame(row);tape.after(w,row.map(i=>DogOnline.pack(i,true)));
+    assert.equal(w.endReason,'sudden');assert.deepEqual(w.timePoints,atTime);
+    assert.equal(tape.leadClip.leadChange.lossCount,lossCount);assert.equal(tape.resultClip(),tape.deciding);
+  }
 });

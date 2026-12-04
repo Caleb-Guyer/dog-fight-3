@@ -192,6 +192,15 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
       assert.match(await p.locator('#outcome').innerText(),/1 point to -1/);
       assert.equal(await p.locator('#winner').innerText(),'Red team wins');
     }
+    const reviewers=[host,pages[3]];
+    await Promise.all(reviewers.map(p=>p.getByRole('button',{name:'Watch lead change',exact:true}).click()));
+    for(const p of reviewers){
+      await p.waitForFunction(()=>document.querySelector('#review-state').textContent==='End of the scoring exchange.');
+      assert.match(await p.locator('#review-contact').innerText(),/Red takes the lead/);
+      assert.match(await p.locator('#review-score').innerText(),/Red leads · 1 to -1/);
+    }
+    assert.equal(await pages[3].locator('#review-try').innerText(),'Play as Tester 4');
+    await Promise.all(reviewers.map(p=>p.locator('#review-close').click()));
     await host.locator('#again').click();await format.selectOption('0');await stocks.selectOption('3');await clock.selectOption('0');
     await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelector('#room-clock').value==='0')));
     await Promise.all(pages.map(p=>p.waitForFunction(()=>!document.querySelector('#room-format-row').hidden && document.querySelector('#room-format').value==='0')));

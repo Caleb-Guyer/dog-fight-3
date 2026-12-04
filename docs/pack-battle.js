@@ -304,6 +304,12 @@
       }
       return rows.sort((a,b)=>a.place-b.place || a.seat-b.seat);
     }
+    pointStanding(){
+      const scores=this.teamPartner?[0,0]:this.timePoints.slice();
+      if(this.teamPartner)for(const f of this.dogs)scores[this.team(f)==='Red'?0:1]+=this.timePoints[f.index];
+      const high=Math.max(...scores),leaders=scores.reduce((mask,n,i)=>n===high?mask|(1<<i):mask,0);
+      return {scores,leaders,high};
+    }
     scoreFor(f){return this.timePoints?.[f.index] ?? f.stocks;}
     teamStockLead(f){
       const side=this.team(f);
@@ -341,6 +347,7 @@
     }
     knockouts(out){
       const scoring=this.timePoints && !this.suddenDeath;
+      const before=scoring && this.pointStanding();
       const lanes=this.returnLanes(out),losses=[];
       const stillIn=this.dogs.filter(f=>!f.absent && !(out.includes(f) && f.stocks===1)).length;
       for(const f of out){
@@ -359,7 +366,15 @@
         }
       }
       this.stockLosses.push(...losses);
-      if(losses.length)this.emit('stockReport',{losses});
+      let leadChange;
+      if(scoring && losses.length){
+        const after=this.pointStanding();
+        if(after.leaders!==before.leaders){
+          leadChange={...after,remaining:Math.max(0,this.clockFrames-1),lossCount:this.stockLosses.length,multiple:losses.length>1};
+          this.lastLeadChange=leadChange;
+        }
+      }
+      if(losses.length)this.emit('stockReport',{losses,leadChange});
       const left=this.dogs.filter(f=>!f.absent);
       if(left.length===1 || this.teamPartner && left.length && left.every(f=>this.team(f)===this.team(left[0])))this.finishMatch(left[0].index,this.suddenDeath?'sudden':'ko');
       if(!left.length){
