@@ -73,7 +73,8 @@ function cupInput(world, tick) {
         const incoming=world.projectiles.some(d=>d.owner!==fighter.index && (fighter.x-d.x)*d.vx>0 &&
           Math.abs(fighter.x-d.x)<140 && Math.abs(fighter.y-38-d.y)<66);
         if((swinging || incoming) && fighter.shieldHP>.15)return {shield:true};
-        if(fighter.shield && distance<100)return {smash:true,y:-1};
+        // Kennel Cannon can leave shield immediately once the last active beat passes.
+        if(fighter.shield && distance<100)return {special:true,y:-1};
         if(distance<74 && rival.shield)return {x:direction,grab:true};
         if(distance<100 && Math.abs(dy)<58)
           return rival.damage<70?{special:true}:{x:direction,smash:!fighter.smashCharge};
