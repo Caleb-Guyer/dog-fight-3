@@ -266,6 +266,7 @@
     quickAttack2: true,
     flickJump1: false,
     flickJump2: false,
+    tapDash1:false, tapDash2:false,
   };
   try {
     const s = JSON.parse(localStorage.getItem('dog-fight-3.config') || '{}');
@@ -1488,39 +1489,6 @@
   }
   const frameLab = {mode:'live', count:0, pending:0, renderTime:0};
   let trainingMoment = null;
-  function frameState(f) {
-    const frames = seconds => Math.ceil(seconds * 60 - 1e-8);
-    if (world.hitStop > 0 || f.impactLag > 0) return 'Hitstop ' + frames((world.hitStop + world.finalHitHold) || f.impactLag) + 'f';
-    if (f.stockLift) return 'Respawn platform';
-    if (f.grip) return 'Grapple';
-    if (f.ledge) return 'Hanging';
-    if (f.shieldBreak) return f.shieldBreak.phase === 'pop' ? 'Shield break · airborne' : 'Dizzy · ' + frames(f.stun) + 'f';
-    if (f.stun > 0) {
-      const options=[];
-      if (world.canEscapeHitstun(f,false)) options.push('Shield');
-      if (world.canEscapeHitstun(f,true)) options.push('Attack');
-      return 'Hitstun ' + frames(f.stun) + 'f' + (options.length ? ' · ' + options.join(' or ') : '');
-    }
-    if (f.shieldStun > 0) return 'Shieldstun ' + frames(f.shieldStun) + 'f';
-    if (f.landingLag > 1e-8) return 'Landing recovery ' + frames(f.landingLag) + 'f';
-    if (f.jumpSquat) return 'Jump squat ' + Math.round(f.jumpSquat.time * 60) + '/3' +
-      (f.jumpSquat.aerial?.fromWindup ? ' · canceled ' + moves[f.jumpSquat.aerial.fromWindup].label : '');
-    const dodge = f.airDodge || f.floorAction;
-    if (dodge?.wear !== undefined) {
-      const label = f.airDodge ? 'Air dodge' : dodge.type === 'spotDodge' ? 'Spot-dodge' : 'Roll';
-      const safe = dodge.time + 1e-8 >= dodge.safeFrom && dodge.time < dodge.safeUntil - 1e-8;
-      return label + (dodge.wear ? ' · worn ' + dodge.wear : ' · fresh') +
-        (safe ? ' · protected' : ' · vulnerable') + ' · ' + frames(dodge.duration - dodge.time) + 'f left';
-    }
-    if (f.floorAction) return 'Floor action · ' + frames(f.floorAction.duration - f.floorAction.time) + 'f';
-    if (f.clashRecoil) return 'Clash recoil';
-    if (f.attack) return f.lastMove + (f.attack.fromWindup ? ' · from ' + moves[f.attack.fromWindup].label :
-      f.attack.fromJumpSquat ? ' · jump cancel' : '') + ' · frame ' + Math.round(f.attack.time * 60);
-    if (f.smashCharge) return 'Charging ' + smashes[f.smashCharge.moveId].label + (f.smashCharge.fromJumpSquat ? ' · jump cancel' : '');
-    if (f.shield) return 'Shield up';
-    if (f.shieldDrop > 0) return 'Lowering shield';
-    return f.ground < 0 ? (f.vy < 0 ? 'Rising' : 'Falling') : 'Grounded';
-  }
   function showFrameStatus() {
     const status = $('frame-status');
     $('reach-again').hidden=frameLab.mode!=='frozen' || !view?.reachMiss;
@@ -1540,12 +1508,21 @@
         'Jump, then use an aerial. Training will freeze on landing.';
       return;
     }
+    if(!window.PracticeFeedback){
+      status.textContent='Frame +'+frameLab.count;
+      const pausedWorld=world;
+      loadDispatch('PracticeFeedback').then(()=>{
+        if(world===pausedWorld && frameLab.mode==='frozen')showFrameStatus();
+      }).catch(()=>{});
+      return;
+    }
+    const {frameState}=window.PracticeFeedback;
     const slot = world.trainingPlayerSlot, player = world.dogs[slot], rival = world.dogs[1-slot];
     const heldAerial = world.heldAerials && player.command?.type === 'attack' && player.prev[player.command.button || 'attack'];
     const queued = player.heldRecoveryJump ? (heldAerial ? ' · Jump + Attack held' : ' · Jump held') :
       player.jumpBuffer > 1e-8 && !player.jumpSquat ? ' · Jump buffered' : '';
-    status.textContent = 'Frame +' + frameLab.count + '\n' + player.stats.name + ' · ' + frameState(player) + queued +
-      '\n' + rival.stats.name + ' · ' + frameState(rival);
+    status.textContent = 'Frame +' + frameLab.count + '\n' + player.stats.name + ' · ' + frameState(world,player) + queued +
+      '\n' + rival.stats.name + ' · ' + frameState(world,rival);
   }
   function setFrameMode(mode) {
     if(view)view.reachMiss=null;
@@ -3916,7 +3893,7 @@
   let campaign = yardChapter;
   const dispatchSources={
     SoloEvents:'solo-events.js?v=impact-tech-1',
-    PracticeFeedback:'practice-feedback.js?v=fighter-turn-1', DogOnline:'online.js?v=button-check-1',
+    PracticeFeedback:'practice-feedback.js?v=tap-dash-1', DogOnline:'online.js?v=button-check-1',
     LessonGuide:'lesson-guide.js?v=bench-jump-1',
     YardScore:'score.js?v=shared-roster-1',
     StageMusic:'stage-music.js?v=1',
@@ -3925,8 +3902,8 @@
     FightCamera:'fight-camera.js?v=recovery-inset-1',
     FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
     PadFeedback:'pad-feedback.js?v=depot-duo-1',StickCalibration:'stick-calibration.js?v=1',CouchControllers:'couch-controllers.js?v=1',
-    PlayerProfiles:'player-profiles.js?v=rumble-1',
-    VersusRulebook:'versus-rules.js?v=shared-roster-1',
+    PlayerProfiles:'player-profiles.js?v=tap-dash-1',
+    VersusRulebook:'versus-rules.js?v=tap-dash-1',
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=shared-roster-1',
     ComboLab:'combo-lab.js?v=fighter-turn-1', FinishTools:'finish-tools.js?v=replay-panel-1',
@@ -5367,7 +5344,7 @@
   });
   const controls=window.FightControls;
   const layoutStore='dog-fight-3.controls';
-  const prefKeys=i=>['quickAttack'+(i+1),'flickJump'+(i+1),i?'tiltStick2':'tiltStick'];
+  const prefKeys=i=>['quickAttack'+(i+1),'flickJump'+(i+1),i?'tiltStick2':'tiltStick','tapDash'+(i+1)];
   const seatPrefs=i=>prefKeys(i).map(key=>settings[key]);
   let profileTags=['',''], labelStyles=['auto','auto'],rumble=[1,1];
   let layout=controls.load();
@@ -5429,7 +5406,7 @@
         if(strength!==undefined)rumble[i]=strength;
         layout=next;profileTags[i]=tag;
         if(displaced)profileTags[1-i]='';
-        prefKeys(i).forEach((key,n)=>{settings[key]=prefs[n];});
+        prefKeys(i).forEach((key,n)=>{settings[key]=prefs[n] ?? false;});
         flickJumpStates[i]={};
         return applyLayouts(true);
       },
@@ -5917,6 +5894,10 @@
       if (flickJumpStates[i].device !== device) flickJumpStates[i] = {device};
       const gentle = key('walk') || !!fromCenter || (!i && touchTaps.has('gentleUp')) || shieldTiltLocked[i];
       applyFlickJump(flickJumpStates[i],input,y || axis(1),gentle,taps.has(map.up) || (!i && touchTaps.has('flickUp')));
+    }
+    if(settings[i?'tapDash2':'tapDash1']){
+      const source=localLeft || localRight?'keys':padLeft || padRight?'dpad':rawX?'axis':horizontal.paceDevice;
+      horizontal.digitalPace(input,fighter,left || right?x:0,x<0?tapped('left'):x>0 && tapped('right'),source);
     }
     if(!countdown && openingInputs[i]){
       const opening=openingInputs[i];

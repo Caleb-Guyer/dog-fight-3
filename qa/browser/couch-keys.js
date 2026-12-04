@@ -13,7 +13,7 @@ async function arcadeKeys(browser,site,capture=false){
   const pulse=async i=>{await padButton(i,true);await padButton(i,false);};
   try{
     await page.addInitScript(()=>{
-      localStorage.setItem('dog-fight-3.controls',JSON.stringify({keyboard:[{attack:'KeyB'}]}));
+      localStorage.setItem('dog-fight-3.controls',JSON.stringify({keyboard:[{attack:'KeyB'}],prefs:[[true,false,false,true]]}));
       window.pad={id:'Spare controller',index:0,axes:[0,0,0,0],mapping:'standard',connected:true,
         buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
       Object.defineProperty(navigator,'getGamepads',{value:()=>[pad]});
@@ -53,6 +53,12 @@ async function arcadeKeys(browser,site,capture=false){
     assert(map && map!=='random');await press(',');await page.clock.runFor(300);
     assert.match(await page.locator('#stage-title').innerText(),/^Button check/);
     const card=page.locator('#hud .return-cue');assert.match(await card.nth(0).innerText(),/Hold L \+ K/);
+    await page.keyboard.down('d');await page.clock.runFor(36);
+    assert.match(await card.nth(0).innerText(),/Walk →/);
+    await page.keyboard.up('d');await page.clock.runFor(36);
+    await page.keyboard.down('d');await page.clock.runFor(36);
+    assert.match(await card.nth(0).innerText(),/Dash →/);
+    await page.keyboard.up('d');await page.clock.runFor(100);
     await page.keyboard.down('Space');await page.keyboard.down('b');await page.clock.runFor(36);
     assert.match(await card.nth(0).innerText(),/Jump \+ Attack/);
     await page.keyboard.up('Space');await page.keyboard.up('b');

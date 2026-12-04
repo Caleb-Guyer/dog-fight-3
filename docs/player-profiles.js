@@ -14,7 +14,7 @@
     return profile && !!cleanName(profile.name) && cleanName(profile.name)===profile.name &&
       (profile.rumble===undefined || [0,1,2].includes(profile.rumble)) &&
       validMap(profile.keyboard,'keyboard') && validMap(profile.pad,'pad') &&
-      Array.isArray(profile.prefs) && profile.prefs.length===3 && profile.prefs.every(v=>typeof v==='boolean');
+      Array.isArray(profile.prefs) && [3,4].includes(profile.prefs.length) && profile.prefs.every(v=>typeof v==='boolean');
   }
   function library(storage){
     const profiles=new Map();
@@ -117,7 +117,7 @@
         const [quick,flick,tilt]=profile.prefs;
         el('detail').textContent='Attack '+controls.keyName(profile.keyboard.attack)+' / '+(game.padNames?.(slot) || controls.buttons)[profile.pad.attack]+
           ' · '+(quick?'Attack on press':'Hold Attack to smash')+' · Flick jump '+(flick?'on':'off')+' · '+(tilt?'Tilt stick':'Smash stick')+
-          (profile.rumble===undefined?'':' · Rumble '+['off','light','full'][profile.rumble]);
+          (profile.prefs[3]?' · Double-tap dash':'')+(profile.rumble===undefined?'':' · Rumble '+['off','light','full'][profile.rumble]);
         el('use').onclick=()=>use(profile,true);
         el('delete').onclick=()=>{pending={type:'delete',profile};draw();};
       }

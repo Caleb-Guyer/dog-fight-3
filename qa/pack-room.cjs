@@ -696,6 +696,71 @@ test('CPUs board either lift and fight an opponent holding the Signal footbridge
 require('../docs/controls.js');require('../docs/pack-input.js');require('../docs/pack-spacing.js');
 const {PackInput,PackKeys,packPreferences,RopeIntercept}=DogPack;
 const padMap=FightControls.load(null).pad[0];
+test('one digital hold walks every dog to either ledge; a second tap launches its dash attack',()=>{
+  for(const dog of Object.keys(roster))for(const dir of [-1,1]){
+    const w=new PackBattle([{dog},{dog:'pip'}],'picnic',16),[f,other]=w.dogs;
+    const floor=w.terrain[0],lip=dir>0?floor.x2:floor.x1,action=dir>0?'right':'left',back=dir>0?'left':'right';
+    Object.assign(f,{ground:0,x:lip-3*dir,y:floor.y,face:dir});other.x=(floor.x1+floor.x2)/2;
+    const reader=new PackInput(),keys=new PackKeys(),opts=packPreferences(null,[[true,false,false,true]])[0];
+    function tick(){
+      const cmd=reader.read(f,null,keys,padMap,opts);keys.consume();
+      w.frame([DogOnline.unpack(DogOnline.pack(cmd,true)),empty]);return cmd;
+    }
+    keys.press(action);
+    for(let i=0;i<60;i++){assert.equal(tick().x,dir*64/127);assert(!f.run);}
+    assert.equal(f.teeter,dir);assert.equal(f.x,lip);assert.equal(f.ground,0);
+    keys.held.clear();tick();keys.press(back);assert.equal(tick().x,-dir*64/127);
+    // Release and repress in one sim tick. The new key edge must survive.
+    keys.held.clear();keys.press(back);assert.equal(tick().x,-dir);assert.equal(f.run.face,-dir);
+    keys.press('attack');tick();assert.equal(f.attack.moveId,f.kit.dashAttack);
+  }
+});
+test('dash gesture times out and resets across stations while defensive and analog inputs keep their range',()=>{
+  const h=new FightControls.HorizontalInput(),f={ground:0},soft=64/127;
+  function sample(x,pressed,at,patch={},source='keys'){
+    const state={x,...patch};h.digitalPace(state,f,x,pressed,source,at);return state.x;
+  }
+  assert.equal(sample(1,true,0),soft);assert.equal(sample(1,false,140),soft);sample(0,false,215);
+  assert.equal(sample(1,true,220),soft);sample(0,false,235);
+  assert.equal(sample(1,true,250,{},'dpad'),soft);sample(0,false,265,{},'dpad');
+  assert.equal(sample(1,true,280,{},'dpad'),1);h.clear();
+  assert.equal(sample(1,true,290),soft);assert.equal(sample(1,false,310,{shield:true}),1);
+  f.ground=-1;assert.equal(sample(1,false,330),1);f.ground=0;f.grip={};assert.equal(sample(1,false,350),1);
+  const port=new PackInput(),pad={id:'D-pad',index:0,axes:[.9,0,0,0],buttons:Array.from({length:17},()=>({pressed:false}))};
+  const prefs=packPreferences(null,[[true,false,false,true]]);
+  assert.equal(port.read({ground:0},pad,null,padMap,prefs[0]).x,FightControls.movementAxis(.9));
+  pad.buttons[15].pressed=true;const walk=port.read({ground:0},pad,null,padMap,prefs[0]);
+  assert.equal(walk.x,soft);assert.equal(walk.grabX,1);assert.equal(walk.smashX,1);assert.equal(walk.airDodgeX,1);
+  pad.buttons[15].pressed=false;port.read({ground:0},pad,null,padMap,prefs[0]);pad.buttons[15].pressed=true;
+  // Using the analog stick between D-pad taps starts a fresh gesture.
+  assert.equal(port.read({ground:0},pad,null,padMap,prefs[0]).x,soft);
+  assert.equal(new PackInput().read({ground:0},pad,null,padMap,prefs[1]).x,1);
+});
+test('late digital walks, double-tap runs and reversals agree on every rollback seat',()=>{
+  for(const count of [2,4]){
+    const cast=seats.slice(0,count),stage=count===2?'picnic':'viaduct',base=new PackBattle(cast,stage,48),mail=[];
+    const peers=cast.map((_,i)=>new PackRollback(cast,stage,48,i,(frame,v)=>mail.push({frame,i,v})));
+    const keys=cast.map(()=>new PackKeys()),ports=cast.map(()=>new PackInput());
+    const opts={...packPreferences(null)[0],tapDash:true};
+    function deliver(m){peers.forEach((p,j)=>{if(j!==m.i)assert(p.receive(m.i,m.frame,m.v));});}
+    for(let n=0;n<60;n++){
+      for(const m of mail.filter(m=>m.frame===n-5))deliver(m);
+      const rows=cast.map((_,i)=>{
+        const k=keys[i],dir=i%2?'left':'right',other=i%2?'right':'left';
+        if(n===1 || n===5)k.press(dir);
+        if(n===4 || n===16)k.held.clear();
+        if(n===17)k.press(other);
+        const row=ports[i].read(base.dogs[i],null,k,padMap,opts);k.consume();return row;
+      });
+      if(n===1)assert(rows.every(r=>Math.abs(r.x)===64/127));
+      if(n===5)assert(rows.every(r=>Math.abs(r.x)===1));
+      peers.forEach((p,i)=>assert(p.tick(rows[i])));
+      base.frame(rows.map(row=>DogOnline.unpack(DogOnline.pack(row,true))));
+    }
+    for(const m of mail.filter(m=>m.frame>=55))deliver(m);
+    for(const p of peers){p.confirm();assert.equal(p.confirmed,60);for(const w of [p.known,p.world])assert.deepEqual(w.dogs,base.dogs);}
+  }
+});
 test('between-tick directions survive the drop and dodge on every seat through rollback',()=>{
   for(const count of [2,4]){
     const cast=seats.slice(0,count),stage=count===2?'picnic':'signal',seed=689;

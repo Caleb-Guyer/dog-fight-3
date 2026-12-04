@@ -78,6 +78,8 @@ async function run(browser){
   await page.selectOption('[data-pad="jump"]','2');await click('layout-confirm');
   await page.locator('[data-playstyle="quickAttack1"]').click();
   await page.locator('[data-playstyle="tiltStick"]').click();
+  await page.locator('[data-playstyle="tapDash1"]').click();
+  assert.match(await page.locator('#layout-status').innerText(),/twice quickly to dash/);
   await click('layout-back');
   await page.locator('#profile-name').fill('Pup <3');
   await click('profile-save');
@@ -90,7 +92,7 @@ async function run(browser){
   await click('profile-use');await click('profile-pad-only');
   let seats=await stored();
   assert.deepEqual(seats.keyboard.map(k=>k.attack),['KeyQ','Comma']);
-  assert.deepEqual(seats.prefs[1],[false,false,true]);
+  assert.deepEqual(seats.prefs[1],[false,false,true,true]);
   assert.equal(seats.pad[1].attack,0);
   await click('profile-use');await click('profile-confirm');
   await page.reload();
@@ -103,6 +105,12 @@ async function run(browser){
   assert(await page.locator('#lobby-profiles').evaluate(el=>el===document.activeElement));
   await click('lobby-options-back');await click('start');await observe();await page.clock.runFor(2500);
   assert.match(await page.locator('.hud-card.two .hud-name small').textContent(),/P2 · Pup <3/);
+  await page.keyboard.down('ArrowLeft');await page.clock.runFor(36);
+  assert.equal(await page.evaluate(()=>samples.at(-1)[1].x),-64/127);
+  await page.keyboard.up('ArrowLeft');await page.clock.runFor(36);
+  await page.keyboard.down('ArrowLeft');await page.clock.runFor(36);
+  assert.equal(await page.evaluate(()=>samples.at(-1)[1].x),-1);
+  await page.keyboard.up('ArrowLeft');
   await page.keyboard.down('q');await page.clock.runFor(40);
   sample=await page.evaluate(()=>samples.at(-1));
   assert(!sample[0].attack && sample[1].attack && !sample[1].quickAttack);

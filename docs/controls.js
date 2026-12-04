@@ -183,11 +183,26 @@
   }
   class HorizontalInput {
     constructor(){this.clear();}
-    clear(){this.last=0;this.mask=0;this.padSide=0;this.id=null;this.index=null;}
+    clear(){this.last=0;this.clearPace();this.mask=0;this.padSide=0;this.id=null;this.index=null;}
+    clearPace(){this.paceDevice=null;this.paceHeld=0;this.paceSide=0;this.paceAt=-Infinity;this.running=false;}
+    // Resolve digital walk/run before recording the input. Replays and peers receive the same axis.
+    digitalPace(input,f,side,pressed,device,now=performance.now()){
+      if(device!==this.paceDevice){this.clearPace();this.paceDevice=device;}
+      if(side && (side!==this.paceHeld || pressed)){
+        const pivot=f.run && f.run.face===-side;
+        this.running=!!pivot || (side===this.paceSide && now-this.paceAt<=200);
+        this.paceSide=side;this.paceAt=now;
+      }
+      this.paceHeld=side;
+      if(!side){this.running=false;return;}
+      if(this.running || f.ground<0 || f.ledge || f.stockLift || f.grip || f.stun || f.tumble ||
+          f.impactLag || f.floorAction || f.shield || input.shield || input.special || f.jumpSquat)return;
+      input.x=Math.sign(input.x)*Math.min(Math.abs(input.x),64/127);
+    }
     keys(left,right){return left && right ? this.last : Number(right)-Number(left);}
     samplePad(pad,left,right){
       if(this.index!==pad?.index || this.id!==pad?.id){
-        this.mask=0;this.padSide=0;this.index=pad?.index;this.id=pad?.id;
+        this.clearPace();this.mask=0;this.padSide=0;this.index=pad?.index;this.id=pad?.id;
       }
       const mask=Number(left)+2*Number(right);
       if(mask!==this.mask){

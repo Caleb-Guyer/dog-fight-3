@@ -1847,5 +1847,38 @@
         return 'Start at 90%. Hold left or right as the throw hits to bend your launch. Tap Shield just before landing.';
     }
   }
-  window.PracticeFeedback={launchControls,turnPanel,wavePanel,freshnessPanel,firstReach,launchPanel,armReach,setReachOpening,sampleReach,finishedMiss,drawMiss,movementReadout,updateFreshnessReadout,airPanel,trumpPanel,rollPanel,spacingPanel,wallPanel,platformPanel,climbPanel,footworkPanel,edgePanel,shieldPanel,escapePanel,event,techResponses,reversalTip,ledgeTrapCounterTip,crouchCounterPrompt,escapeFeedback,survivalFeedback,meteorFeedback,waveFeedback};
+  function frameState(world,f) {
+    const frames = seconds => Math.ceil(seconds * 60 - 1e-8);
+    if (world.hitStop > 0 || f.impactLag > 0) return 'Hitstop ' + frames((world.hitStop + world.finalHitHold) || f.impactLag) + 'f';
+    if (f.stockLift) return 'Respawn platform';
+    if (f.grip) return 'Grapple';
+    if (f.ledge) return 'Hanging';
+    if (f.shieldBreak) return f.shieldBreak.phase === 'pop' ? 'Shield break · airborne' : 'Dizzy · ' + frames(f.stun) + 'f';
+    if (f.stun > 0) {
+      const options=[];
+      if (world.canEscapeHitstun(f,false)) options.push('Shield');
+      if (world.canEscapeHitstun(f,true)) options.push('Attack');
+      return 'Hitstun ' + frames(f.stun) + 'f' + (options.length ? ' · ' + options.join(' or ') : '');
+    }
+    if (f.shieldStun > 0) return 'Shieldstun ' + frames(f.shieldStun) + 'f';
+    if (f.landingLag > 1e-8) return 'Landing recovery ' + frames(f.landingLag) + 'f';
+    if (f.jumpSquat) return 'Jump squat ' + Math.round(f.jumpSquat.time * 60) + '/3' +
+      (f.jumpSquat.aerial?.fromWindup ? ' · canceled ' + moves[f.jumpSquat.aerial.fromWindup].label : '');
+    const dodge = f.airDodge || f.floorAction;
+    if (dodge?.wear !== undefined) {
+      const label = f.airDodge ? 'Air dodge' : dodge.type === 'spotDodge' ? 'Spot-dodge' : 'Roll';
+      const safe = dodge.time + 1e-8 >= dodge.safeFrom && dodge.time < dodge.safeUntil - 1e-8;
+      return label + (dodge.wear ? ' · worn ' + dodge.wear : ' · fresh') +
+        (safe ? ' · protected' : ' · vulnerable') + ' · ' + frames(dodge.duration - dodge.time) + 'f left';
+    }
+    if (f.floorAction) return 'Floor action · ' + frames(f.floorAction.duration - f.floorAction.time) + 'f';
+    if (f.clashRecoil) return 'Clash recoil';
+    if (f.attack) return f.lastMove + (f.attack.fromWindup ? ' · from ' + moves[f.attack.fromWindup].label :
+      f.attack.fromJumpSquat ? ' · jump cancel' : '') + ' · frame ' + Math.round(f.attack.time * 60);
+    if (f.smashCharge) return 'Charging ' + smashes[f.smashCharge.moveId].label + (f.smashCharge.fromJumpSquat ? ' · jump cancel' : '');
+    if (f.shield) return 'Shield up';
+    if (f.shieldDrop > 0) return 'Lowering shield';
+    return f.ground < 0 ? (f.vy < 0 ? 'Rising' : 'Falling') : 'Grounded';
+  }
+  window.PracticeFeedback={frameState,launchControls,turnPanel,wavePanel,freshnessPanel,firstReach,launchPanel,armReach,setReachOpening,sampleReach,finishedMiss,drawMiss,movementReadout,updateFreshnessReadout,airPanel,trumpPanel,rollPanel,spacingPanel,wallPanel,platformPanel,climbPanel,footworkPanel,edgePanel,shieldPanel,escapePanel,event,techResponses,reversalTip,ledgeTrapCounterTip,crouchCounterPrompt,escapeFeedback,survivalFeedback,meteorFeedback,waveFeedback};
 })();

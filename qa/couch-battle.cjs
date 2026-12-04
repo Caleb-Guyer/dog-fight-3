@@ -358,7 +358,7 @@ test('the cabinet check reads each human independently, survives simultaneous KO
     const idle=DogFight.idleInput,ready={...idle,shield:true,special:true};
     const step=(rows,n=1)=>{while(n-- >0)w.frame(seats.map((_,i)=>rows[i] || idle));};
     step([{...idle,jump:true,attack:true},{...idle,x:-1}],1);
-    assert.equal(w.stations[0].label,'Jump + Attack');assert.equal(w.stations[1].label,'←');
+    assert.equal(w.stations[0].label,'Jump + Attack');assert.equal(w.stations[1].label,'Dash ←');
     for(let n=0;n<6;n++){
       for(const f of w.dogs)Object.assign(f,{ground:-1,x:w.blastBounds().right+80,y:300,stockLift:null,invuln:0,respawning:0});
       step([]);assert.equal(w.end,null);assert(w.dogs.every(f=>!f.absent && f.stocks===3));

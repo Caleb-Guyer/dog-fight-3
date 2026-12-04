@@ -572,7 +572,7 @@
       '<div id="layout-grid"'+(pending?' hidden':'')+'>'+rows+'</div>'+
       (mode==='idle'?'<div class="layout-playstyle" role="group" aria-label="P'+(slot+1)+' fight controls">'+
         prefKeys(slot).map((key,n)=>keyboard && n===1?'':'<button type="button" class="utility" data-playstyle="'+key+'" aria-pressed="'+settings[key]+'">'+
-          ['Ground Attack','Flick jump','Aim stick'][n]+' · '+[settings[key]?'On press':'Hold to smash',settings[key]?'On':'Off',settings[key]?'Tilt':'Smash'][n]+'</button>').join('')+'</div>':'')+
+          ['Ground Attack','Flick jump','Aim stick','Keyboard / D-pad dash'][n]+' · '+[settings[key]?'On press':'Hold to smash',settings[key]?'On':'Off',settings[key]?'Tilt':'Smash',settings[key]?'Double tap':'One press'][n]+'</button>').join('')+'</div>':'')+
       '<div class="dialog-actions">'+(pending?'<button type="button" class="primary" id="layout-confirm">'+(mode==='swap'?'Swap assignments':'Restore defaults')+'</button>':'')+
       (mode==='idle'?'<button type="button" class="primary" id="layout-test">Test layout</button><button type="button" class="utility" id="layout-profiles">Player profiles</button><button type="button" class="utility" id="layout-reset">'+(keyboard?'Restore keyboards':'Restore controller')+'</button>':'')+
       '<button type="button" class="utility" id="layout-back">'+(pending||mode==='capture'?'Cancel':testing?'Done testing':'Done')+'</button></div>';
@@ -677,7 +677,8 @@
         const key=b.dataset.playstyle;
         settings[key]=!settings[key];profileTags[slot]='';
         const stored=applyLayouts(true);
-        drawLayouts(stored?'P'+(slot+1)+' controls saved.':'Controls updated for this visit.');
+        const tip=key.startsWith('tapDash') && settings[key]?' Hold a direction to walk. Tap it twice quickly to dash.':'';
+        drawLayouts((stored?'P'+(slot+1)+' controls saved.':'Controls updated for this visit.')+tip);
         $('dialog-body').querySelector('[data-playstyle="'+key+'"]').focus();
       };
       $('layout-profiles').onclick=()=>openProfiles('bindings',edit.slot);
