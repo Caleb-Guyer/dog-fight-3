@@ -370,6 +370,10 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     }
     assert.equal(await host.locator('#review-contact').innerText(),await pages[3].locator('#review-contact').innerText());
     await pages[3].locator('#review-try').tap();
+    const takeover=await pages[3].evaluate(()=>({title:document.querySelector('#review-title').textContent,
+      state:document.querySelector('#review-state').textContent,count:document.querySelector('#review-count').textContent,
+      touch:!document.querySelector('#touch').hidden,coarse:matchMedia('(pointer:coarse)').matches}));
+    assert(takeover.title==='Your turn · Tester 4' && takeover.touch,JSON.stringify(takeover));
     await pages[3].locator('#stock-review #touch [data-key=jump]').waitFor();
     await pages[3].waitForFunction(()=>document.querySelector('#review-state').textContent==='Playing as Tester 4');
     await pages[3].locator('#stock-review #touch [data-key=jump]').tap();

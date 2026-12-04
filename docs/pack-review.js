@@ -92,7 +92,7 @@
     const tag=(w,i)=>w.seats[i].name || 'P'+((w.seats[i].slot??i)+1);
     const firstButton=()=>buttons.find(b=>!b.hidden);
     const score=(w,end)=>end<0?'Draw':(w.teamPartner?w.team(w.dogs[end])+' team':tag(w,end))+' won';
-    function start(live){
+    function start(live,touchSelected=false){
       const pads=window.FightControls.readPads();
       play=tape.playback(live,selected);pilot=play.clip.pilot;
       const seat=play.world.seats[pilot];
@@ -102,7 +102,7 @@
       reader=new window.DogPack.PackInput();reader.suppressHeld(tape.online?pads[0]:pads.find(p=>source==='pad'+p.index));
       keys.clear();opening=new window.FightControls.OpeningInput();flashes.length=0;
       remaining=live?60:0;last=performance.now();debt=0;done=false;
-      touchControl=live && matchMedia('(pointer:coarse)').matches;
+      touchControl=live && (touchSelected || matchMedia('(pointer:coarse)').matches);
       touch.hidden=!touchControl;
       padsBefore.clear();for(const pad of pads)padsBefore.set(pad.index,{...menuState(pad),start:!!pad.buttons[9]?.pressed});
       const {world,clip}=play,loss=clip.loss,label=contactName(loss?.contact);
@@ -210,7 +210,7 @@
     });
     dialog.addEventListener('keyup',e=>keys.held.delete(actions?.get(e.code)));
     dialog.oncancel=e=>{e.preventDefault();close();};
-    $('review-try').onclick=()=>start(true);$('review-watch').onclick=()=>start(false);$('review-close').onclick=()=>close();
+    $('review-try').onclick=e=>start(true,e.pointerType==='touch' || e.sourceCapabilities?.firesTouchEvents);$('review-watch').onclick=()=>start(false);$('review-close').onclick=()=>close();
     $('review-switch').onclick=()=>{selected=selected===tape.deciding?tape.latest:tape.deciding;start(false);};
     return {dialog,keys,open,update,dismiss:()=>close(false)};
   }
