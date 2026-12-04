@@ -38,11 +38,16 @@ async function playCourse(browser,mobile) {
     assert(await page.locator('#school-welcome').isVisible());
     if (mobile) {
       await press('welcome-play'); await press('school-list');
+      await page.locator('#school-syllabus').waitFor();
       assert.equal(await page.locator('#school-syllabus button').count(),10); await press('school-resume');
     } else {
       await press('welcome-dismiss'); assert(await page.locator('#school-welcome').isHidden());
       await page.reload(); assert(await page.locator('#school-welcome').isHidden());
-      await press('home-school'); assert.equal(await page.locator('#school-syllabus button').count(),10);
+      await page.route('**/lesson-guide.js*',route=>route.abort(),{times:1});
+      await press('home-school');await page.locator('#dispatch-load-retry').waitFor();
+      await press('dispatch-load-retry');await page.locator('#school-syllabus').waitFor();
+      assert.equal(await page.locator('#school-syllabus button').count(),10);
+      assert(await page.locator('#school-resume').evaluate(el=>el===document.activeElement));
       await press('school-resume');
     }
     for (let n=0;n<10;n++) {
