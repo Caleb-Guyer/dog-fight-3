@@ -80,6 +80,7 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 #hud>div{position:relative}
 .return-cue{position:absolute;bottom:100%;left:0;box-sizing:border-box;max-width:100%;padding:3px 5px 5px;
   background:#252434;color:#fff2d0;white-space:nowrap;font:bold clamp(9px,1.2vw,13px)/1.1 ui-monospace,monospace}
+.return-cue.check-input{white-space:normal;overflow-wrap:anywhere;padding-bottom:3px}.check-input::after{display:none}
 .return-cue::after{content:"";position:absolute;inset:auto auto 1px 5px;height:2px;width:calc(var(--pips)*5px);
   background:repeating-linear-gradient(90deg,var(--tint) 0 4px,transparent 4px 5px)}
 .return-cue[data-pips="1"]{--pips:1}.return-cue[data-pips="2"]{--pips:2}
@@ -209,8 +210,8 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 .roster-seats i{background:#ffd580;color:#252337;font:700 10px/13px monospace;padding:0 2px}
 .roster-seats [data-slot="1"]{background:#9ce5ed}.roster-seats [data-slot="2"]{background:#c8eaa2}.roster-seats [data-slot="3"]{background:#f3aebb}
 
-#couch-series{margin:0 0 .55rem;color:var(--ink);background:var(--paper)}
-#couch-series[aria-pressed=true]{background:#f7cd73}
+#couch-series,#button-check-toggle{margin:0 0 .55rem;color:var(--ink);background:var(--paper)}
+#couch-series[aria-pressed=true],#button-check-toggle[aria-pressed=true]{background:#f7cd73}
 #couch-series::before{content:'◇';margin-right:.4rem}
 #couch-series[aria-pressed=true]::before{content:'◆'}
 

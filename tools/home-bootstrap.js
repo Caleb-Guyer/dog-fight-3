@@ -131,13 +131,27 @@
     event.stopImmediatePropagation();
     select(button);
   });
+  let keyboard;
+  function savedKeys() {
+    if (!keyboard) {
+      let layout;
+      try { layout = saved(localStorage, 'controls'); } catch {}
+      keyboard = FightControls.load(layout).keyboard;
+    }
+    return keyboard;
+  }
   listen(window, 'keydown', event => {
     if (event.key === 'Escape' && !error.open) select(null);
-    if (onMenu() && !error.open && options.includes(document.activeElement) &&
-        !event.altKey && !event.metaKey && !event.ctrlKey && /^Arrow(Up|Down|Left|Right)$/.test(event.key) && window.FightControls) {
-      event.preventDefault();
-      moveFocus(event.key.slice(5).toLowerCase());
-    }
+    if (!onMenu() || error.open || !window.FightControls || event.altKey || event.metaKey ||
+        event.ctrlKey && !event.code.startsWith('Control') || event.target.closest?.('input,select,textarea,[contenteditable=true]')) return;
+    const action = FightControls.homeKey(event.code, savedKeys()) ||
+      (/^Arrow(Up|Down|Left|Right)$/.test(event.key) ? event.key.slice(5).toLowerCase() : '');
+    if (!action) return;
+    event.preventDefault();
+    if (action === 'attack') {
+      if (!event.repeat) (options.includes(document.activeElement) ? document.activeElement : options.find(b => !b.closest('[hidden]')))?.click();
+    } else if (action === 'special') select(null);
+    else moveFocus(action);
   });
   // A retry belongs to this tab, history entry and URL. Consume it once.
   const retry = history.state?.dogFightOpening;

@@ -20,7 +20,16 @@ async function arcadeKeys(browser,site,capture=false){
     });
     await page.clock.install({time:new Date('2031-02-01T00:00:00Z')});
     await page.clock.pauseAt(new Date('2031-02-01T00:00:04Z'));
-    await page.goto(site);await page.locator('[data-enter-mode=local]').press('Enter');
+    await page.goto(site);
+    if(await page.locator('#welcome-play:focus').count()){
+      await press('d');await press('d');await press('b');
+    }
+    await page.locator('#home-adventure:focus').waitFor();
+    await press('d');
+    const row=await page.evaluate(()=>[...document.querySelectorAll('.mode-rack button')].indexOf(document.activeElement));
+    assert(row>=0);
+    for(let i=row;i!==2;i+=i>2?-1:1)await press(i>2?'w':'s');
+    await page.locator('[data-enter-mode=local]:focus').waitFor();await press('b');
     await page.locator('#couch-start:visible').waitFor();
     await page.evaluate(()=>{
       const sim=DogPack.PackBattle.prototype.frame;
@@ -37,8 +46,25 @@ async function arcadeKeys(browser,site,capture=false){
     await press('ArrowRight');await press(',');await page.locator('#stage-ballot[open]').waitFor();
     await press('.');assert(!(await page.locator('#stage-ballot').isVisible()));
     await press('k');await press('d');await press('b');await page.locator('#stage-ballot[open]').waitFor();
-    await press('s');const map=await page.evaluate(()=>document.activeElement.dataset.vote);
-    assert(map && map!=='random');await press(',');await page.clock.runFor(1600);
+    await press('w');await page.locator('#couch-series:focus').waitFor();
+    await press('d');await page.locator('#button-check-toggle:focus').waitFor();
+    await press('b');assert.equal(await page.locator('#button-check-toggle').getAttribute('aria-pressed'),'true');
+    await press('s');await press('s');const map=await page.evaluate(()=>document.activeElement.dataset.vote);
+    assert(map && map!=='random');await press(',');await page.clock.runFor(300);
+    assert.match(await page.locator('#stage-title').innerText(),/^Button check/);
+    const card=page.locator('#hud .return-cue');assert.match(await card.nth(0).innerText(),/Hold L \+ K/);
+    await page.keyboard.down('Space');await page.keyboard.down('b');await page.clock.runFor(36);
+    assert.match(await card.nth(0).innerText(),/Jump \+ Attack/);
+    await page.keyboard.up('Space');await page.keyboard.up('b');
+    await page.keyboard.down('l');await page.keyboard.down('k');await page.clock.runFor(640);
+    assert.match(await card.nth(0).innerText(),/Ready/);assert.equal(await page.locator('#match-clock').isVisible(),false);
+    await page.keyboard.down('/');await page.keyboard.down('.');await page.clock.runFor(640);
+    assert.doesNotMatch(await page.locator('#stage-title').innerText(),/Button check/);
+    assert.equal(await page.locator('#call').innerText(),'3');
+    for(const key of ['l','k','/','.'])await page.keyboard.up(key);
+    await page.clock.runFor(1600);
+    assert(await page.evaluate(()=>bout.dogs.every(f=>f.stocks===3 && !f.damage && !f.shield && !f.attack)));
+    assert.equal(await page.locator('#match-clock').isVisible(),true);
     assert.deepEqual(await page.evaluate(()=>firstInputs),[false,false]);
     const lineup=await page.evaluate(()=>bout.dogs.map(f=>f.skin));assert.deepEqual(lineup,['noodle','noodle']);
     await pulse(9);assert(!(await page.locator('#break').isVisible()),'An unassigned controller cannot pause the duel');
@@ -49,7 +75,7 @@ async function arcadeKeys(browser,site,capture=false){
       await page.clock.runFor(40);await page.locator('#result[open]').waitFor();
     }
     await finish();await press(',');await page.clock.runFor(1600);
-    assert.equal(await page.evaluate(()=>bouts),2);
+    assert.equal(await page.evaluate(()=>bouts),3);
     assert.deepEqual(await page.evaluate(()=>bout.dogs.map(f=>f.skin)),lineup);
     await finish();await press('k');await page.locator('#couch-start:visible').waitFor();
     assert.equal(await page.locator('#couch-slots [data-ready=true]').count(),0);
@@ -119,4 +145,36 @@ async function arcadeKeys(browser,site,capture=false){
     assert.deepEqual(errors,[]);
   }finally{await page.close();}
 }
-module.exports={arcadeKeys};
+async function cabinetTouch(browser,site){
+  if(process.env.GITHUB_ACTIONS!=='true' || process.env.RUNNER_OS!=='Linux')throw Error('Run on hosted Linux.');
+  const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  try{
+    await p.clock.install({time:new Date('2032-06-01T00:00:00Z')});await p.clock.pauseAt(new Date('2032-06-01T00:00:04Z'));
+    await p.addInitScript(()=>{
+      window.pad={index:2,id:'Cabinet',connected:true,mapping:'standard',axes:[],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+      Object.defineProperty(navigator,'getGamepads',{value:()=>[null,null,pad.connected?pad:null]});
+    });
+    await p.goto(site+'pack.html?local&check&set=2');
+    await p.locator('#couch-slots [data-slot="1"]').tap();await p.locator('#couch-source').selectOption('pad2');
+    await p.locator('#couch-stocks').selectOption('1');await p.locator('#couch-start').tap();
+    await p.locator('[data-vote=nightmail]').tap();await p.clock.runFor(120);
+    const cues=p.locator('#hud .return-cue');
+    assert.equal(await cues.nth(0).innerText(),'Hold Shield + Special');assert.equal(await cues.nth(1).innerText(),'Hold LB + B');
+    const chord=on=>p.evaluate(on=>{for(const i of [1,4])Object.assign(pad.buttons[i],{pressed:on,value:+on});},on);
+    await chord(true);await p.clock.runFor(600);assert.equal(await cues.nth(1).innerText(),'✓ Ready');
+    await p.evaluate(()=>pad.connected=false);await p.clock.runFor(50);
+    await p.locator('#break[open]').waitFor();await chord(false);await p.evaluate(()=>pad.connected=true);await p.clock.runFor(50);
+    await p.locator('#resume').tap();await p.clock.runFor(30);assert.notEqual(await cues.nth(1).innerText(),'✓ Ready');
+    const cdp=await p.context().newCDPSession(p);
+    const points=await Promise.all(['shield','special'].map(async(key,i)=>{
+      const box=await p.locator('#touch [data-key='+key+']').boundingBox();return {x:box.x+box.width/2,y:box.y+box.height/2,id:i+1};
+    }));
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points});await p.clock.runFor(620);
+    assert.equal(await cues.nth(0).innerText(),'✓ Ready');
+    await chord(true);await p.clock.runFor(620);assert.equal(await p.locator('#stage-title').innerText(),'Game 1 · Night Mail');
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await chord(false);await p.clock.runFor(1600);
+    assert.deepEqual(await p.locator('#hud .stock-count').allTextContents(),['1♥','1♥']);
+    assert(await p.locator('#match-clock').isVisible());assert(await p.locator('#result').isHidden());
+  }finally{await p.close();}
+}
+module.exports={arcadeKeys,cabinetTouch};

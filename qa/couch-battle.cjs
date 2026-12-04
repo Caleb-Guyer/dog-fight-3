@@ -350,3 +350,26 @@ test('last contact identifies projectile, throw, footstool and ledge displacemen
   w.creditContact(target,owner,'pipJab');w.matchFrames+=601;w.knockouts([target]);
   assert.equal(w.stockLosses.at(-1).by,null);assert.equal(w.stockLosses.at(-1).contact,null);
 });
+
+test('the cabinet check reads each human independently, survives simultaneous KOs and never clocks out',()=>{
+  for(const count of [2,3,4]){
+    const seats=dogs.slice(0,count).map((dog,i)=>({dog,source:['keys0','pad4','keys1','cpu'][i],slot:i}));
+    const w=new DogPack.ButtonCheck(seats,'wharf',97,count===4?2:0);
+    const idle=DogFight.idleInput,ready={...idle,shield:true,special:true};
+    const step=(rows,n=1)=>{while(n-- >0)w.frame(seats.map((_,i)=>rows[i] || idle));};
+    step([{...idle,jump:true,attack:true},{...idle,x:-1}],1);
+    assert.equal(w.stations[0].label,'Jump + Attack');assert.equal(w.stations[1].label,'←');
+    for(let n=0;n<6;n++){
+      for(const f of w.dogs)Object.assign(f,{ground:-1,x:w.blastBounds().right+80,y:300,stockLift:null,invuln:0,respawning:0});
+      step([]);assert.equal(w.end,null);assert(w.dogs.every(f=>!f.absent && f.stocks===3));
+    }
+    assert.equal(w.clockFrames,null);assert.equal(w.stockLosses.length,0);
+    step([ready],29);assert(!w.stations[0].ready);step([]);step([ready],30);
+    assert(w.stations[0].ready);assert(!w.allReady);step([ready],70);
+    assert(w.stations[0].ready);step([]);step([ready],30);assert(!w.stations[0].ready);
+    step([]);step(seats.map(s=>s.source==='cpu'?idle:ready),30);assert(w.allReady);
+    const real=new PackBattle(seats,'wharf',w.seed,1,w.teamPartner,3);
+    assert.equal(real.clockFrames,10800);assert(real.dogs.every(f=>f.stocks===1 && f.damage===0));
+    assert.equal(real.matchFrames,0);assert.deepEqual(real.stockLosses,[]);assert.deepEqual(real.seats,w.seats);
+  }
+});

@@ -10,6 +10,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await require('./couch-cpu.js').couchCpu(browser,root);
     await require('./impact-audio.js').impactAudio(browser,root);
     await require('./couch-keys.js').arcadeKeys(browser,root,true);
+    await require('./couch-keys.js').cabinetTouch(browser,root);
     for(const touch of [false,true])await require('./boat-boarding.js').boarding(browser,root,touch);
     const p=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:'reduce'});
     const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack);});p.setDefaultTimeout(10000);

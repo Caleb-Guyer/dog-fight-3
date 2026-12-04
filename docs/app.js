@@ -3916,7 +3916,7 @@
   let campaign = yardChapter;
   const dispatchSources={
     SoloEvents:'solo-events.js?v=impact-tech-1',
-    PracticeFeedback:'practice-feedback.js?v=fighter-turn-1', DogOnline:'online.js?v=fighter-turn-1',
+    PracticeFeedback:'practice-feedback.js?v=fighter-turn-1', DogOnline:'online.js?v=button-check-1',
     LessonGuide:'lesson-guide.js?v=bench-jump-1',
     YardScore:'score.js?v=shared-roster-1',
     StageMusic:'stage-music.js?v=1',
@@ -5218,17 +5218,8 @@
     const warming=page==='match' && !!world?.warmupPartner && phase!=='review';
     if(phase==='review' && page==='match'){online.wasWarming=!!world?.warmupPartner;menuScreen('online-lobby',true);}
     if (room && page === 'match' && !warming) { roomDraft=null;menuScreen('online-lobby', true); }
-    $('online-actions').hidden = busy;
-    $('online-wait').hidden = !busy;
-    $('online-warmup').hidden=!(room || phase==='search');
-    $('online-status').textContent = (room && online.roomSet ? 'Best of three · ' : '') + message;
-    const preview=online.preview, reviewing=phase==='review' || phase==='ready';
-    $('online-rules-summary').textContent = preview && (room || reviewing)?'Room '+code+' · You are P'+(online.side+1):
-      room && online.roomRules?roomRuleLabel(online.roomRules):
-      room ? (online.timeMinutes?'Time Battle · '+online.timeMinutes+' min':'Room · 3 stocks · 7 min') : 'Quickplay · 3 stocks · 7 min';
-    $('online-review').hidden=!(preview && (room || reviewing));
-    window.DogOnline.paintPreview($,online,preview,{portrait,fighters,stageName,roomRuleLabel});
-    window.DogOnline.paintLobby($,{room,reviewing,phase,code,busy,onlineDog,coatNames,savedCoat,portrait});
+    const reviewing=phase==='review' || phase==='ready';
+    window.DogOnline.paintLobby($,{room,reviewing,phase,code,busy,onlineDog,coatNames,savedCoat,portrait,online,message,stageName,roomRuleLabel});
     if(warming){
       if($('warmup-status'))$('warmup-status').textContent=$('online-status').textContent;
     }else if(phase==='review')$('room-ready').focus({preventScroll:true});
@@ -5243,14 +5234,7 @@
       coats:[online.coat,0],fetch:false,warmupPartner:partner});
   }
   function showWarmupMenu(){
-    const buttons=Object.entries(warmupPartners).map(([id,partner])=>'<button class="utility" type="button" data-warmup-partner="'+id+
-      '" aria-pressed="'+(world.warmupPartner===id)+'">'+partner.title+'</button>').join('');
-    showDialog('pause','Online warm-up','<p id="warmup-status"></p><p>'+(online.roomRules?'Your match starts when your opponent is ready.':'Your match starts as soon as an opponent connects.')+'</p>'+
-      '<h3>Practice partner · '+world.dogs[1].stats.name+'</h3><div class="dialog-actions">'+buttons+'</div>'+
-      '<div class="dialog-actions"><button class="primary" data-do="resume">Resume warm-up</button>'+
-      '<button class="utility" id="warmup-reset">Reset positions</button></div>'+
-      '<div class="dialog-actions"><button class="utility" id="warmup-lobby">Waiting room</button>'+
-      '<button class="utility" id="warmup-cancel">'+(online.phase==='room'?'Close room':'Cancel search')+'</button></div>');
+    showDialog('pause','Online warm-up',window.DogOnline.warmupMenu(world,online));
     $('warmup-status').textContent=$('online-status').textContent;
     for(const button of $('dialog-body').querySelectorAll('[data-warmup-partner]'))button.onclick=()=>{
       if(!world?.warmupPartner)return;
@@ -5776,6 +5760,20 @@
     else if (page === 'dispatch-route' || page === 'lobby' || page === 'online-lobby') returnToHome();
   }
   window.addEventListener('keydown', (e) => {
+    if(page==='home' && !$('dialog').open && !e.altKey && !e.metaKey && (!e.ctrlKey || e.code.startsWith('Control')) &&
+        !e.target.closest?.('input,select,textarea,[contenteditable=true]')){
+      const action=controls.homeKey(e.code,keys);
+      if(action){
+        e.preventDefault();
+        if(action==='attack'){
+          if(!e.repeat){
+            const items=menuButtons();
+            (items.includes(document.activeElement)?document.activeElement:items[0])?.click();
+          }
+        }else if(action!=='special')moveMenuFocus(action);
+        return;
+      }
+    }
     if((dialogType==='practice' || dialogType==='rival-matchups') && e.code==='Escape' && !e.isComposing){
       e.preventDefault();
       if(!e.repeat)menuBack();

@@ -68,6 +68,27 @@ async function sample(browser,url,build){
     return {...boot,move:await page.evaluate(()=>window.walkedAt)};
   }finally{await context.close();}
 }
+async function openingCabinet(browser,url){
+  const page=await browser.newPage({viewport:{width:1280,height:720}});let resume;
+  try{
+    await page.addInitScript(()=>localStorage.setItem('dog-fight-3.controls',JSON.stringify({keyboard:[{attack:'KeyB'}]})));
+    const gate=new Promise(resolve=>resume=resolve);
+    await page.route('**/runtime/app.js*',async r=>{await gate;await r.continue();},{times:1});
+    await page.goto(url,{waitUntil:'commit'});
+    await page.waitForFunction(()=>window.FightControls && document.querySelector('#home-bootstrap'));
+    await page.keyboard.press('d');
+    await page.locator('#home-adventure:focus').waitFor();
+    await page.keyboard.press('d');
+    const row=await page.evaluate(()=>[...document.querySelectorAll('.mode-rack button')].indexOf(document.activeElement));
+    assert(row>=0);
+    for(let i=row;i!==2;i+=i>2?-1:1)await page.keyboard.press(i>2?'ArrowUp':'ArrowDown');
+    await page.keyboard.press(',');await page.locator('[data-enter-mode=local][data-opening]').waitFor();
+    await page.keyboard.press('.');assert.equal(await page.locator('[data-opening]').count(),0);
+    await page.keyboard.press('b');await page.locator('[data-enter-mode=local][data-opening]').waitFor();
+    resume();await page.locator('#couch-start').waitFor();assert.match(page.url(),/pack\.html\?local/);
+    assert.equal(await page.locator('#couch-slots [data-ready=true]').count(),0);
+  }finally{resume?.();await page.close();}
+}
 async function optionalModes(browser,url){
   const page=await browser.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -208,6 +229,7 @@ async function recovery(browser,url){
     assert(result.shipping.payload-result.new.payload>75000,'Save at least 75 kB on a cold compressed visit');
     if(rows.old[0].hash!==rows.new[0].hash)console.log('Reference-title '+rows.old[0].png);
     assert.equal(rows.old[0].hash,rows.new[0].hash,'home cover pixels');
+    await openingCabinet(browser,origin+'/new/');
     await recovery(browser,origin+'/new/');
     await optionalModes(browser,origin+'/new/');
     const {firstPress,timeFirstPress}=require('./first-press.js');
