@@ -1028,6 +1028,7 @@
     side: 'Side + Special',
     up: 'Up + Special',
     down: 'Down + Special',
+    'smash-side':'Side + Smash','smash-up':'Up + Smash','smash-down':'Down + Smash',
     'tilt-forward':'Side + Attack on the ground','tilt-up':'Up + Attack on the ground','tilt-down':'Down + Attack on the ground',
     'down-air': 'Down + Attack in midair', 'knot-poke':'Side + Attack', 'lead-snap':'Side smash',
     'land-neutral':'Neutral air landing','land-forward':'Forward air landing','land-back':'Back air landing',
@@ -1045,7 +1046,7 @@
   $('lobby-moves').onclick = () => showMoves(settings[editing ? 'p2' : 'p1']);
   $('training-moves').onclick = () => showMoves(world.dogs[world.trainingPlayerSlot].kind);
   function backToMoveCard(source){
-    const section=source.side==='lead-snap'?'smashes':source.side==='knot-poke' || source.side==='down-air' || (source.side.startsWith('land-') || source.side.startsWith('tilt-'))?'air':'specials';
+    const section=source.side==='lead-snap' || source.side.startsWith('smash-')?'smashes':source.side==='knot-poke' || source.side==='down-air' || (source.side.startsWith('land-') || source.side.startsWith('tilt-'))?'air':'specials';
     showMoves(source.kind,section,source.paused,source.side);
   }
   function showSpecialPreview(source){
@@ -1062,7 +1063,7 @@
     if(canPractice && school.cleared(storage,kind+'-'+move.index))$('move-try').textContent='Practice again · ✓';
     if(canPractice)$('move-try').onclick=()=>{
       startMatch({...settings,mode:'local',stage:move.stage,form:'original',p1:kind,p2:move.rival,coats:[coat,0],fetch:false,
-        minutes:0,lesson:move.index,fighterCourse:kind,specialStudy:source,closeRope:movePreview.closeRope});
+        minutes:0,lesson:move.index,fighterCourse:kind,specialStudy:source,closeRope:movePreview.closeRope,smashStudy:movePreview.smashStudy});
       delete $('school-coach').dataset.key;renderSchool(getPads());
     };
     $('move-play').focus({preventScroll:true});
@@ -1981,7 +1982,7 @@
     if(config.sparring && !visit)spar=resume?.spar || new window.FighterSchool.Sparring(world);
     const reviewCard=config.reviewTicket && records.get(config.reviewTicket)?.card;
     if (config.lesson !== undefined) world.lesson = config.fighterCourse ?
-      window.FighterSchool.makeTrial(config.lesson,world,storage,config.closeRope) : new window.FightSchool.Lesson(config.lesson,world,reviewCard && window.FightRecords.throwLosses(reviewCard,0)>=2);
+      window.FighterSchool.makeTrial(config.lesson,world,storage,config.closeRope,config.smashStudy) : new window.FightSchool.Lesson(config.lesson,world,reviewCard && window.FightRecords.throwLosses(reviewCard,0)>=2);
     if(world.lesson && !world.lesson.course && (settings.guidedLessons || world.lesson.id==='platform'))prepareGuide(world.lesson,world.terrain);
     view.keyHelp=!online.match && (!!world.lesson || (world.mode==='solo' && !keyboardBasicsDone));
     updateKeyLegend();
@@ -3955,7 +3956,7 @@
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=shared-roster-1',
     ComboLab:'combo-lab.js?v=fighter-aerials-1', FinishTools:'finish-tools.js?v=replay-panel-1',
-    MoveGuide:'move-guide.js?v=fighter-aerials-1', FighterSchool:'fighter-lessons.js?v=bench-jump-1',
+    MoveGuide:'move-guide.js?v=smash-study-1', FighterSchool:'fighter-lessons.js?v=smash-study-1',
     DispatchCovers:'dispatch-covers.js?v=disc-range-1', DispatchFilm:'dispatch-film.js?v=film-area-1',
     DispatchActors:'dispatch-actors.js?v=missions-1', YardArt:'yard-art.js?v=letter-lift-1',
     DispatchBridge:'dispatch-bridge.js?v=missions-1', DispatchRun:'dispatch-run.js?v=stock-share-1', DispatchView:'dispatch-view.js?v=cup-intro-1',

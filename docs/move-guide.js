@@ -187,6 +187,7 @@
       '</span>'+((category==='specials' || category==='tilts' || category==='air' && direction==='down')?
         '<button type="button" class="utility" '+(category==='specials'?'data-watch-special="'+direction+'" ':'')+
         'data-watch-move="'+(category==='specials'?direction:category==='tilts'?'tilt-'+direction:'down-air')+'" aria-label="Watch '+move.label+'">Watch move</button>':'')+
+      (category==='smashes'?'<button type="button" class="utility" data-watch-move="smash-'+direction+'" aria-label="Compare '+move.label+' launches">Compare launches</button>':'')+
       (id==='noodleKnotPoke' || id==='noodleLeadSnap'?'<button type="button" class="utility" data-watch-move="'+(id==='noodleKnotPoke'?'knot-poke':'lead-snap')+'">Compare rope spacing</button>':'')+
       (category==='air'?'<button type="button" class="utility" data-watch-move="land-'+direction+'" aria-label="Compare '+move.label+' landings">Compare landings</button>':'')+'</div></li>'
     );
@@ -385,7 +386,7 @@
         '</ul>';
     } else if (section === 'throws') {
       contents =
-        '<p class="recovery-note"><strong>Grab</strong> Use U (P1), M (P2), Y on a gamepad, or Grab on touch. Grab during a run to catch ahead. Reverse and press Grab together to catch behind. For a boost grab, start a dash attack and tap Grab in its first two frames. Hold back as you grab for a sliding pivot catch. After a catch, tap Attack to pummel or tap a direction to throw. Forward follows your new facing. Grab again also throws forward. Tap action buttons when caught to escape.</p><ul class="move-rows guide-throws">' +
+        '<p class="recovery-note"><strong>Grab</strong> Use '+keyFor(0,'grab')+' (P1), '+keyFor(1,'grab')+' (P2), '+padFor(0,'grab')+' on the P1 gamepad, or Grab on touch. Grab during a run to catch ahead. Reverse and press Grab together to catch behind. For a boost grab, start a dash attack and tap Grab in its first two frames. Hold back as you grab for a sliding pivot catch. After a catch, tap Attack to pummel or tap a direction to throw. Forward follows your new facing. Grab again also throws forward. Tap action buttons when caught to escape.</p><ul class="move-rows guide-throws">' +
         rows +
         '</ul>';
     } else if (section === 'smashes') {
@@ -408,7 +409,7 @@
         '</div><p>' +
         kit.combo +
         '</p><p>Walk to a ledge to balance there. Dash to run off. Land an aerial at the tip of a platform with sideways speed to slide off and attack again. Try Training → Edge practice.' +
-        '</p><p>When two ground swings meet, both dogs recoil. A swing worth at least 9 percentage points more carries through. You can also bat Clover’s flying discs. Try Training → Footwork practice → Clash jabs.' +
+        '</p><p>When ground swings clash, a hit worth 9 more damage carries through. A finishing smash hit needs just 2 more damage to beat a first or second jab. A jab can still interrupt the windup. You can also bat Clover’s flying discs. Try Training → Footwork practice → Clash jabs.' +
         '</p><p>If the rival misses a landing, tap neutral Attack for ' + moves[kit.ground[0]].label +
         '. You can jab lock twice before finishing with ' + smashes[kit.smashes.down].label + ' (Down + Smash). Try Training → Launch practice → Jab lock.' +
         '</p><h3 class="guide-section">Ground tilts</h3><p>Aim and tap Attack. Angle a forward tilt with a shallow diagonal on the stick, Walk + a diagonal on keyboard, or a slide from the center dot to a diagonal on touch. Aim high to tag a jumper or low to cover a recovery. With Tilt stick enabled, hold Up or Down and flick the aim stick sideways.</p><p>Out of a run, release forward briefly, then press forward and Attack together to slide into a tilt. Reverse and tap Attack to strike behind you while your paws still skid forward. Up and down tilts work straight out of the run.</p><ul class="move-rows guide-tilts">' +
@@ -419,7 +420,7 @@
         guideMoveRow(moves[kit.dashAttack], 'Run + Attack', 'dash', 'dash', kit.dashAttack) +
         '</ul>' +
         ledgeMove +
-        '<h3 class="guide-section">Aerial attacks</h3><p>Jump + Attack gives a rising short-hop aerial. For a low approach, tap and release Jump, then press Attack as you fall. Flick Down in the last three frames before the apex or as you descend to fast-fall. Forward follows your facing.</p><p>Press Shield during an aerial in the last seven frames before touchdown to halve its landing recovery, rounded up. Mint streaks at the paws mark a landing cancel. Keep holding Shield to block the reply. Try <strong>Training → Aerial practice → Landing cancel</strong>.</p><p>Each forward air has a clean hit and a softer follow-through. Practice landing the late hit into a jab in <strong>Training → Aerial practice → Landing hits</strong>.</p><p>Steer with the left stick and flick the right stick to swing in a separate direction. On keyboard, aim left/right/up/down with '+strikeKeys(0)+' for P1 or '+strikeKeys(1)+' for P2. On touch, flick outward from Smash. For a running back air, reverse direction with Jump and steer back along your original path. Try <strong>Aerial practice → Approach</strong>.</p><ul class="move-rows guide-airs">' +
+        '<h3 class="guide-section">Aerial attacks</h3><p>Jump + Attack gives a rising short-hop aerial. For a short hop, release Jump ('+keyFor(0,'jump')+' for P1, '+padFor(0,'jump')+' on the P1 pad) within six frames, or press Short Hop ('+keyFor(0,'hop')+' for P1). Tap Attack on the way down for a low approach. Short-hop aerials deal 85% damage. Flick Down in the last three frames before the apex or as you descend to fast-fall. Forward follows your facing.</p><p>Press Shield during an aerial in the last seven frames before touchdown to halve its landing recovery, rounded up. Mint streaks at the paws mark a landing cancel. Keep holding Shield to block the reply. Try <strong>Training → Aerial practice → Landing cancel</strong>.</p><p>Each forward air has a clean hit and a softer follow-through. Practice landing the late hit into a jab in <strong>Training → Aerial practice → Landing hits</strong>.</p><p>Steer with the left stick and flick the right stick to swing in a separate direction. On keyboard, aim left/right/up/down with '+strikeKeys(0)+' for P1 or '+strikeKeys(1)+' for P2. On touch, flick outward from Smash. For a running back air, reverse direction with Jump and steer back along your original path. Try <strong>Aerial practice → Approach</strong>.</p><ul class="move-rows guide-airs">' +
         rows +
         '</ul>';
     }

@@ -210,11 +210,18 @@
   const airSides=['neutral','forward','back','up','down'];
   const airDirections={neutral:'',forward:'right',back:'left',up:'up',down:'down'};
   const tiltSides=['forward','up','down'];
+  const smashSides=['side','up','down'];
   const ropeStudies={
     'knot-poke':{index:10,id:'noodleKnotPoke',button:'attack'},
     'lead-snap':{index:11,id:'noodleLeadSnap',button:'smash'},
   };
   function study(kind,side){
+    if(side.startsWith('smash-')){
+      const aim=side.slice(6),index=smashSides.indexOf(aim);
+      if(index<0)throw new RangeError('Unknown smash direction');
+      const id=window.DogFight.kits[kind].smashes[aim];
+      return {index:15+index,id,stage:'nightmail',rival:courses[kind].rival,title:window.DogFight.smashes[id].label};
+    }
     if(side.startsWith('tilt-')){
       const aim=side.slice(5),index=tiltSides.indexOf(aim);
       if(index<0)throw new RangeError('Unknown tilt direction');
@@ -284,6 +291,47 @@
           this.moveId==='otisBellSwing'?'The front swing caught the landing.':this.sweet?'The heel tip caught the jumper.':this.info.title+' connected.';
         this.info.success=note+' '+Number(this.damage.toFixed(1))+'%.';
       }else if(this.damage===undefined && this.ticks>=65)this.missed=true;
+    }
+  }
+  class SmashTrial {
+    constructor(index,world,settings){
+      const [f,r]=world.dogs,side=smashSides[index-15],spec=study(f.kind,'smash-'+side);
+      this.course=f.kind;this.index=index;this.id=f.kind+'-'+index;this.moveId=spec.id;
+      this.full=settings?.full===true;
+      this.startDamage=settings?.percent===120?120:0;
+      this.ticks=0;this.damage=0;this.speed=0;this.done=this.missed=false;
+      const deck=world.terrain[0],gap=side==='up'?36:60,x=deck.x2-310;
+      Object.assign(f,{x,y:deck.y,ground:0,face:1,invuln:0});
+      Object.assign(r,{x:x+gap,y:deck.y,ground:0,face:-1,invuln:0,damage:this.startDamage});
+      const aim=side==='side'?'right':side;
+      this.info={title:spec.title,keys:[[aim,'smash']],
+        task:'Aim '+aim+' and tap or hold Smash. '+r.stats.name+' starts at '+this.startDamage+'% and won\u2019t recover.',
+        miss:'Aim '+aim+' with Smash, then release within reach.'};
+    }
+    canStep(input){
+      if(this.done || this.missed || (!this.ticks && !(input.smash || input.tapped?.smash || input.aimStick || input.tapped?.aimStick)))return false;
+      this.ticks++;return true;
+    }
+    partner(){return idleInput;}
+    contact(type,e){
+      if(type==='smashRelease' && e.f.index===0){
+        if(this.released!==undefined){this.missed=true;this.info.miss='One swing per try. Release Smash and watch the launch.';return;}
+        this.released=this.ticks;this.power=e.f.lastSmashPower;
+        if(e.f.attack?.moveId!==this.moveId)this.missed=true;
+      }
+      if(type==='hit' && e.owner?.index===0 && e.f.index===1){
+        if(e.moveId!==this.moveId){this.missed=true;this.info.miss='Try again using only '+this.info.title+'.';return;}
+        this.lastHit=this.ticks;this.damage+=e.damage;this.speed=Math.max(this.speed,e.speed);
+        this.note=Number(this.damage.toFixed(1))+'% damage \u00b7 '+Math.round(this.speed)+' px/s launch';
+      }
+      if(type==='ko' && e.f.index===1 && this.lastHit!==undefined)this.ko=true;
+    }
+    afterStep(world){
+      if(this.missed)return;
+      if(this.lastHit!==undefined && (this.ko || this.ticks-this.lastHit>=110)){
+        this.done=true;
+        this.info.success=this.note+' \u00b7 '+(this.ko?'KO':world.dogs[1].ground>=0?'Landed':'Still airborne')+'.';
+      }else if(this.lastHit===undefined && (this.ticks-this.released>65 || this.ticks>200))this.missed=true;
     }
   }
   class RopeTrial {
@@ -613,7 +661,7 @@
       }
     }
   }
-  const makeTrial=(index,world,storage,closeRope=false)=>index>=12 && index<15?new TiltTrial(index,world):index===10 || index===11?new RopeTrial(index,world,closeRope):index>=5 && index<10?new LandingTrial(index,world):index===-2?new DiscRange(world):index===-1?new Shuttle(world,storage):index===4?new DownAirTrial(world):index<2?new Trial(index,world):new SpecialTrial(index,world);
+  const makeTrial=(index,world,storage,closeRope=false,smashStudy)=>index>=15 && index<18?new SmashTrial(index,world,smashStudy):index>=12 && index<15?new TiltTrial(index,world):index===10 || index===11?new RopeTrial(index,world,closeRope):index>=5 && index<10?new LandingTrial(index,world):index===-2?new DiscRange(world):index===-1?new Shuttle(world,storage):index===4?new DownAirTrial(world):index<2?new Trial(index,world):new SpecialTrial(index,world);
   // Durations are in fight frames. A short hold before each new input lets the
   // viewer read the cue without changing the timing between real inputs.
   const examples={
@@ -655,7 +703,10 @@
       const extra=extraStudies[kind]?.[Number(index)-2];
       if(id==='shuttle')this.shuttle=lesson;
       if(lesson instanceof LandingTrial){this.landing=lesson;this.afterLanding=afterLanding;}
-      const sequence=lesson instanceof TiltTrial?[[1,lesson.info.keys[0].join(' '),lesson.info.task],[95,'','Watch the windup, contact and recovery.']]:this.landing?[
+      const sequence=lesson instanceof SmashTrial?[
+        [lesson.full?62:1,lesson.info.keys[0].join(' '),lesson.full?'Hold Smash to full charge.':'Tap Smash for an immediate swing.'],
+        [160,'','Release Smash. Watch the rival\u2019s launch.']
+      ]:lesson instanceof TiltTrial?[[1,lesson.info.keys[0].join(' '),lesson.info.task],[95,'','Watch the windup, contact and recovery.']]:this.landing?[
         [1,lesson.keys.join(' '),'Start '+lesson.move.label+' above the roof.'],
         [180,'',afterLanding?'Wait until the paws touch down.':'Watch the paws approach the roof.'],
         [120,'shield',afterLanding?'Hold Shield from touchdown. Watch for the first frame with a bubble.':'Press Shield before touchdown and keep holding it.'],
@@ -759,11 +810,11 @@
     root.querySelector('[aria-pressed=true]').focus({preventScroll:true});
   }
   class Demonstration{
-    constructor(kind,side,coat,event,afterLanding=false,closeRope=false){
+    constructor(kind,side,coat,event,afterLanding=false,closeRope=false,smashStudy){
       const spec=study(kind,side);
       this.battle=new window.DogFight.Battle({mode:'local',stage:spec.stage,p1:kind,p2:spec.rival,fetch:false,
         form:'original',minutes:0,lesson:spec.index,coats:[coat,0]},(name,e)=>{this.trial?.contact(name,e);event?.(name,e);},window.DogFight.seededRandom(11));
-      this.trial=makeTrial(spec.index,this.battle,undefined,closeRope);this.example=new Example(this.trial.id,this.trial,afterLanding);
+      this.trial=makeTrial(spec.index,this.battle,undefined,closeRope,smashStudy);this.example=new Example(this.trial.id,this.trial,afterLanding);
       this.frame=0;this.tail=0;this.ended=false;
     }
     step(){
@@ -783,10 +834,12 @@
   }
   function preview({kind,side,coat,root,shake,reduced,device,keyFor,padFor,showDialog,title,input,canPractice}){
     const name=window.DogFight.fighters[kind].name;
+    const smash=side.startsWith('smash-'),smashStudy={full:false,percent:0};
     const landing=side.startsWith('land-'),rope=Object.hasOwn(ropeStudies,side);
     showDialog('special-preview',title,'<p class="clip-caption">'+name+' · '+input+'</p>'+
       '<canvas id="move-arena" width="720" height="405" role="img" aria-label="'+name+' demonstrates '+title+'"></canvas>'+
       '<div class="clip-status"><strong id="move-cue"></strong><output id="move-frame"></output></div><p id="move-caption"></p>'+
+      (smash?'<p id="move-previous" hidden></p><div class="dialog-actions" role="group" aria-label="Compare smash launches"><button class="utility" id="move-charge">Charge \u00b7 Tap</button><button class="utility" id="move-percent">Rival \u00b7 0%</button></div>':'')+
       (rope?'<div class="dialog-actions" role="group" aria-label="Rope spacing"><button class="utility" id="move-tip" aria-pressed="true">At full reach</button><button class="utility" id="move-shaft" aria-pressed="false">Up close</button></div>':'')+
       (landing?'<div class="dialog-actions" role="group" aria-label="Shield timing"><button class="utility" id="move-before" aria-pressed="true">Shield before landing</button><button class="utility" id="move-after" aria-pressed="false">Shield after landing</button><button class="utility" id="move-touchdown">Go to touchdown</button></div>':'')+
       '<div class="dialog-actions"><button class="utility" id="move-play">Play</button><button class="utility" id="move-step">Step 1 frame</button>'+
@@ -803,13 +856,29 @@
       write(output,'Frame '+demo.frame+' · '+(landing?(demo.trial.landedAt===undefined?'Airborne':'Touchdown +'+(demo.frame-demo.trial.landedAt)+'f'):
         demo.battle.dogs[1].stats.name+' '+Math.round(demo.battle.dogs[1].damage)+'%'));
       write(cue,demo.tail?'Release':phase.keys.length?hint({keys:[phase.keys]},device(),keyFor,padFor):'Release');
-      write(caption,finished?demo.trial.info.success:landing && demo.trial.landedAt!==undefined?demo.trial.note:phase.caption);
+      write(caption,finished?demo.trial.info.success:smash && demo.trial.note?demo.trial.note:landing && demo.trial.landedAt!==undefined?demo.trial.note:phase.caption);
       write(toggle,demo.ended?'Replay':playing?'Pause':'Play');
       el('step').disabled=demo.ended;
     }
     function restart(){
       carry=0;view=new window.DogFightView.FightView();view.shakeEnabled=shake && !reduced;
-      demo=new Demonstration(kind,side,coat,(name,e)=>view.event(name,e),afterLanding,closeRope);paint(0);
+      demo=new Demonstration(kind,side,coat,(name,e)=>view.event(name,e),afterLanding,closeRope,smashStudy);paint(0);
+    }
+    if(smash){
+      const remember=()=>{
+        if(!demo.trial.done)return;
+        const last=el('previous');
+        write(last,'Previous '+(smashStudy.full?'full charge':'tap')+' at '+smashStudy.percent+'%: '+demo.trial.info.success);
+        last.hidden=false;
+      };
+      el('charge').onclick=()=>{
+        remember();smashStudy.full=!smashStudy.full;
+        write(el('charge'),'Charge \u00b7 '+(smashStudy.full?'Full':'Tap'));playing=!reduced;restart();
+      };
+      el('percent').onclick=()=>{
+        remember();smashStudy.percent=smashStudy.percent?0:120;
+        write(el('percent'),'Rival \u00b7 '+smashStudy.percent+'%');playing=!reduced;restart();
+      };
     }
     if(rope){
       for(const [id,close] of [['tip',false],['shaft',true]])el(id).onclick=()=>{
@@ -835,7 +904,7 @@
     el('restart').onclick=()=>{playing=!reduced;restart();};
     speed.onclick=()=>{rate=rate===1?.5:1;write(speed,rate===1?'Speed · 1×':'Speed · ½×');};
     restart();
-    return {get closeRope(){return closeRope;},tick(dt){
+    return {get closeRope(){return closeRope;},get smashStudy(){return smash?{...smashStudy}:undefined;},tick(dt){
       if(!playing || demo.ended)return;
       carry+=dt*60*rate;
       const frames=Math.floor(carry);
