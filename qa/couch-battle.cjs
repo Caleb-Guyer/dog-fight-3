@@ -253,3 +253,53 @@ test('each doubles pairing scores teams and gives the stage pick to the human on
     assert.equal(s.champion,0);assert.equal(s.side(partner),0);
   }
 });
+
+test('CPU seats keep separate levels across fighter changes, player assignment and a doubles tiebreak',()=>{
+  const t=new CouchTable();t.setTeams(2);
+  for(const [index,level] of [[1,'rookie'],[2,'rival'],[3,'arcade']]){
+    t.setSource(index,'cpu');t.edit=index;t.setLevel(level);
+    t.setLevel('__proto__');t.choose('fern');
+  }
+  assert(!t.canSpar);t.edit=0;t.setLevel('rookie');assert.equal(t.current.cpuLevel,undefined);
+  t.setSource(2,'pad0');
+  let world=new PackBattle(t.lineup(),'wharf',6,2,2);
+  assert(!world.brains[2].dashBackEnabled);
+  t.setSource(2,'cpu');world=new PackBattle(t.lineup(),'wharf',6,2,2);
+  const levels=()=>world.brains.map(b=>b.rookieWindup?'rookie':b.dashBackEnabled?'rival':'arcade');
+  const expected=['arcade','rookie','rival','arcade'];assert.deepEqual(levels(),expected);
+  for(let frame=0;frame<360;frame++)
+    world.frame(world.dogs.map((_,i)=>i===0?DogFight.idleInput:world.cpuSeat(i)));
+  for(const f of world.dogs)assert(Number.isFinite(f.x) && Number.isFinite(f.y));
+  world.knockouts([world.dogs[2]]);assert.deepEqual(levels(),expected);
+  world.tiebreak(world.dogs,'time');assert.deepEqual(levels(),expected);assert.equal(world.cpuLevel,'arcade');
+});
+test('the same 80% opener lets Rival bait a smash and lets the player catch the counterattack',()=>{
+  function play(level,guard){
+    const seats=[{dog:'brisket',source:'keys0'},{dog:'pip',source:'cpu',cpuLevel:level}];
+    const world=new PackBattle(seats,'nightmail',3,3);world.openSmashSpar();
+    const events=[];let retreated=false;
+    world.emit=(type,e)=>{if(['hit','grabCatch','block'].includes(type))events.push([type,e.moveId]);};
+    for(let i=0;i<50;i++){
+      const player=guard?{shield:i<22,grab:i===22,tapped:{grab:i===22}}:{smash:i===0,tapped:{smash:i===0},smashX:1};
+      world.frame([{...DogFight.idleInput,...player},world.cpuSeat(1)]);
+      if(world.brains[1].dashBack)retreated=true;
+    }
+    assert.deepEqual(world.dogs.map(f=>f.stocks),[3,3]);
+    return {first:events[0],retreated,events};
+  }
+  assert.deepEqual(play('rookie',false).first,['hit','brisketHaymaker']);
+  assert.deepEqual(play('arcade',false).first,['hit','brisketHaymaker']);
+  const rival=play('rival',false);assert(rival.retreated);assert.deepEqual(rival.first,['hit','pipGrassSkid']);
+  assert.deepEqual(play('rival',true).events.slice(0,2),[['block','pipStampKick'],['grabCatch','brisketBearHug']]);
+});
+test('all six dogs can spar from either station and only their opening stock starts at 80%',()=>{
+  for(const kind of dogs)for(const cpu of [0,1]){
+    const seats=[0,1].map(i=>({dog:i===cpu?'clover':kind,source:i===cpu?'cpu':'keys1',cpuLevel:'rookie'}));
+    const world=new PackBattle(seats,'nightmail',3,3);
+    assert.deepEqual(world.dogs.map(f=>f.damage),[0,0]);world.openSmashSpar();
+    assert.deepEqual(world.dogs.map(f=>f.damage),[80,80]);
+    for(const f of world.dogs)assert.equal(f.face,Math.sign(world.dogs[1-f.index].x-f.x));
+    world.knockouts([world.dogs[cpu]]);assert.equal(world.dogs[cpu].damage,0);
+    assert.equal(world.dogs[cpu].stocks,2);assert.equal(world.dogs[1-cpu].damage,80);
+  }
+});

@@ -6,6 +6,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
 (async()=>{
   const browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
   try{
+    await require('./couch-cpu.js').couchCpu(browser,root);
     await require('./impact-audio.js').impactAudio(browser,root);
     await require('./couch-keys.js').arcadeKeys(browser,root,true);
     for(const touch of [false,true])await require('./boat-boarding.js').boarding(browser,root,touch);

@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const {Battle, fighters, specials, moves, newFighter, seededRandom, idleInput, clamp, perchDropInput} = window.DogFight;
+  const {Battle, fighters, specials, moves, smashes, newFighter, seededRandom, idleInput, clamp, perchDropInput} = window.DogFight;
   const roster=Object.fromEntries(Object.entries(fighters).map(([id,d])=>[id,{
     base:d.base||id,name:d.name,breed:d.breed,style:d.style,tip:d.tip,color:d.color
   }]));
@@ -83,7 +83,26 @@
       this.dogs.forEach(f=>{f.stocks=stocks;this.spawn(f,false);});
       if(this.teamPartner)this.lineUp(this.dogs);
       this.bot.castApproach=true;
-      this.brains=this.dogs.map(()=>structuredClone(this.bot));
+      this.brains=this.seats.map(seat=>this.seatBrain(seat));
+    }
+    seatBrain(seat){
+      const brain=structuredClone(this.bot);
+      if(seat.source!=='cpu')return brain;
+      if(seat.cpuLevel==='rookie')brain.rookieWindup=true;
+      if(seat.cpuLevel==='rival')Object.assign(brain,{dashBackEnabled:true,cornerRolls:true,readDashAttacks:true,readLasso:true,readPlatforms:true});
+      return brain;
+    }
+    openSmashSpar(){
+      const cpu=this.seats.findIndex(seat=>seat.source==='cpu');
+      if(this.seats.length!==2 || cpu<0 || this.seats[1-cpu].source==='cpu')return;
+      const human=this.dogs[1-cpu],rival=this.dogs[cpu],dir=cpu===1?1:-1;
+      const floor=this.terrain[0],move=smashes[human.kit.smashes.side];
+      const gap=Math.max(human.stats.width+rival.stats.width+8,move.box[0]+move.box[2]+rival.stats.width-18);
+      const middle=(floor.x1+floor.x2)/2;
+      for(const f of [human,rival]){
+        const face=f===human?dir:-dir;
+        Object.assign(f,{ground:0,x:middle-face*gap/2,y:floor.y,face,damage:80});
+      }
     }
     lineUp(contenders){
       if(!this.layout)return;
@@ -100,6 +119,8 @@
       f.contactTime=0;f.lastContact=null;
       const seat=this.seats?.[f.index];
       if(!seat)return;
+      if(ko && this.brains && seat.source==='cpu' && (seat.cpuLevel==='rival' || seat.cpuLevel==='rookie'))
+        this.brains[f.index]=this.seatBrain(seat);
       f.skin=seat.dog;
       if(fighters[f.skin].base){f.stats=fighters[f.skin];f.kit=this.kitForRules(f.skin);}
       f.face=f.x < this.stageWidth/2 ? 1 : -1;
@@ -292,7 +313,7 @@
       }
       this.suddenDeath.ceiling=Math.min(...this.terrain.map(p=>p.y))-128;
       this.suddenDeath.floor=Math.max(...this.terrain.filter(p=>!p.thin).map(p=>p.y))+94;
-      this.lineUp(contenders);this.brains=this.dogs.map(()=>structuredClone(this.bot));
+      this.lineUp(contenders);this.brains=this.seats.map(seat=>this.seatBrain(seat));
       this.emit('tiebreak',{});
     }
     knockouts(out){
@@ -605,8 +626,15 @@
           else lead=0;
         }
       }
-      const previous=this.bot;
-      this.bot=this.brains[index];
+      const seat=this.seats[index],previous=this.bot,previousLevel=this.cpuLevel;
+      const level=seat.source==='cpu' && Object.hasOwn(window.DogFight.cpuLevels,seat.cpuLevel)?seat.cpuLevel:'arcade';
+      let brain=this.brains[index];
+      if(level!=='arcade'){
+        // The opponent who missed a swing owns that read, even when a teammate wears the same coat.
+        if(brain.opponent!==undefined && brain.opponent!==pick.index)brain=this.brains[index]=this.seatBrain(seat);
+        brain.opponent=pick.index;
+      }
+      this.bot=brain;this.cpuLevel=level;
       try{
         if(lead){
           const position=this.clockPositionInput(f,pick,this.terrain[f.ground],lead);
@@ -631,8 +659,8 @@
           if(lower)return lower;
         }
         const input=this.cpu(1/60,f,pick);
-        return f.kind==='noodle'?this.ropeApproach(f,pick,input):input;
-      }finally{this.bot=previous;}
+        return f.kind==='noodle' && level!=='rookie'?this.ropeApproach(f,pick,input):input;
+      }finally{this.bot=previous;this.cpuLevel=previousLevel;}
     }
     step(dt,...inputs){
       const move=movingTerrain[this.layout?.id];

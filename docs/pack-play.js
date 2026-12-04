@@ -44,7 +44,7 @@
   let dog=rush?(query.get('rush')==='otis'?'otis':'fern'):intercept?(query.get('intercept')==='defend'?'pip':'noodle'):story?currentAct().dog:read('dog-fight-3.pack-dog')||'pip';if(!Object.hasOwn(roster,dog))dog='pip';
   const openingFrames=72;
   let exercise=null,localSeats=0;
-  let couchSeries=null, firstToTwo=couch && query.get('set')==='2';
+  let couchSeries=null, couchSpar=false, firstToTwo=couch && query.get('set')==='2';
   let world=null,net=null,mine=0,seats=[],roundStage='',intro=0,last=0,debt=0,ended=false;
   const ctx=$('ring').getContext('2d'),flashes=[];
   // Read overlays when their size changes. Camera calculations otherwise stay independent of DOM layout.
@@ -147,6 +147,10 @@
   motion.addEventListener('change',syncCameraButton);syncCameraButton();
   const preferences=window.DogPack.packPreferences(config),readPads=window.FightControls.readPads;
   const table=couch?new window.DogPack.CouchTable([0,1,2,3].map(i=>read('dog-fight-3.tag.'+i))):null;
+  if(table && Object.hasOwn(window.DogFight.cpuLevels,query.get('cpu'))){
+    table.setSource(1,'cpu');table.seats[0].dog='brisket';table.choose('pip',table.seats[1]);
+    table.edit=1;table.setLevel(query.get('cpu'));
+  }
   const fightMenu=$('break'),menuButton=$('fight-menu');
   let couchPanel,menuHeld=new Set(),missingSeat=null;
   const keyboards=[new window.DogPack.PackKeys(),new window.DogPack.PackKeys()];
@@ -406,7 +410,7 @@
       for(const seat of table.seats)seat.ready=false;
       table.syncPads(readPads());
     }
-    world=net=couchSeries=null;ended=false;resetInputs();
+    world=net=couchSeries=null;couchSpar=false;ended=false;resetInputs();
     $('select').hidden=false;$('arena').hidden=true;$('call').textContent='';
     const lobby=room.phase==='lobby',busy=room.phase==='connecting';
     $('entry').hidden=solo||lobby||busy;$('room').hidden=solo||!lobby;
@@ -653,8 +657,18 @@
       const lost=table.missing(table.lineup(),readPads());
       $('status').textContent=lost?'Reconnect the controller for '+lost.name+', or change its seat.':'';
       if(lost && ballotDialog.open)ballotDialog.close();
-    },readPads,bindings:layout.keyboard,saveName:(i,n)=>write('dog-fight-3.tag.'+i,n),launch:openStages});
+    },readPads,bindings:layout.keyboard,saveName:(i,n)=>write('dog-fight-3.tag.'+i,n),launch:openStages,spar:startCouchSpar});
   }else if(!solo){$('switch-mode').href='./index.html#solo';}
+  function startCouchSpar(){
+    if(!table.canSpar || !table.canStart(readPads())){
+      if(ended){$('rematch-state').hidden=false;$('rematch-state').textContent='Reconnect the controller to spar again.';}
+      return;
+    }
+    couchSpar=true;couchSeries=null;
+    start(table.lineup(),'nightmail',3,0,false);
+    world.openSmashSpar();
+  }
+  $('couch-spar').onclick=startCouchSpar;
   function launchCouch(choice){
     const list=table.lineup(),pool=window.DogPack.stageIdsForPlayers(list.length);
     if(!table.canStart(readPads())){
@@ -676,7 +690,7 @@
     }else if(couchSeries && world.end>=0){
       if(!couchSeries.advance(stage,stageCatalog))return;
     }else if(couchSeries && stage!==roundStage)return;
-    start(list,stage,seed,0,false);
+    couchSpar=false;start(list,stage,seed,0,false);
   }
   $('tag').onchange=()=>{$('tag').value=cleanName($('tag').value);write(nameKey,$('tag').value);room.pick(person());};
   $('create').onclick=()=>room.open('create');$('quick').onclick=()=>room.open('quick');
@@ -761,7 +775,7 @@
     menuButton.textContent=network?'Menu':'Pause';menuButton.classList.toggle('online',network);
     menuButton.title=(network?'Fight menu':'Pause fight')+(couch?' (Esc / P / Start)':' (Esc / Start)');
     $('exit').textContent=network?'Leave room':practice||bell?'Change drill':story?'Back to dispatch':'Fighter select';
-    $('retry-drill').hidden=!practice&&!bell;$('retry-drill').textContent='Retry drill';
+    $('retry-drill').hidden=!practice&&!bell&&!couchSpar;$('retry-drill').textContent=couchSpar?'Restart at 80%':'Retry drill';
     $('touch').hidden=(couch&&!seats.some(s=>s.source==='keys0'))||!matchMedia('(pointer:coarse)').matches;
     $('stage-title').textContent=(couchSeries?'Game '+couchSeries.games.length+' · ':'')+stageCatalog[stage].name;$('call').textContent='3';$('hud').replaceChildren();
     for(const [i,s] of seats.entries()){const tile=document.createElement('div'),name=document.createElement('b'),score=document.createElement('strong');
@@ -842,6 +856,7 @@
     $('rematch').hidden=!net&&!couch&&!bell&&!(story&&!win);$('rematch').textContent=story?'Retry mission':bell?'Try again':'Rematch';
     $('again').disabled=false;
     $('next-stage').hidden=!(couch || (net && room.canVoteNext));$('next-stage').disabled=false;$('next-stage').textContent=net?'Vote for stage':'Change stage';
+    if(couchSpar){$('rematch').textContent='Spar again at 80%';$('next-stage').hidden=true;}
     if(couchSeries){
       const game=couchSeries.games.length;
       $('result-stage').textContent='Game '+game+' · '+stageCatalog[roundStage].name;
@@ -889,6 +904,7 @@
     if(voting && !ballotDialog.open && !button.disabled && document.activeElement===$('winner'))button.focus();
   }
   $('rematch').onclick=()=>{if(net){room.toggleRematch();return;}
+    if(couchSpar)return startCouchSpar();
     if(couchSeries){
       if(couchSeries.champion!==null || world.end>=0 && couchSeries.humans.length)return openStages();
       return launchCouch(world.end<0?roundStage:couchSeries.cpuStage());
@@ -897,8 +913,8 @@
   function setMenuNotice(lost){
     missingSeat=lost || null;
     $('break-title').textContent=lost?'Controller disconnected':net?'Fight menu':'Paused';
-    $('break-note').textContent=lost?'Reconnect the controller for '+lost.name+', or change seats in fighter select.':net?'The fight continues online.':'';
-    $('resume').disabled=!!lost;
+    $('break-note').textContent=lost?'Reconnect the controller for '+lost.name+', or change seats in fighter select.':net?'The fight continues online.':couchSpar?'Both dogs open at 80%. Try a side smash, then restart and try Shield.':'';
+    $('resume').disabled=!!lost;$('retry-drill').disabled=!!lost;
   }
   function openFightMenu(lost){
     if(!world || ended || fightMenu.open)return;
@@ -926,7 +942,7 @@
   }
   menuButton.onclick=()=>openFightMenu(table?.missing(seats,readPads()));
   $('resume').onclick=resume;
-  $('retry-drill').onclick=()=>{if(bell)startBell();else if(practice)startDrill();else if(story)storyRound();else exhibition();};
+  $('retry-drill').onclick=()=>{if(couchSpar)startCouchSpar();else if(bell)startBell();else if(practice)startDrill();else if(story)storyRound();else exhibition();};
   fightMenu.oncancel=e=>{e.preventDefault();resume();};
   $('result').oncancel=e=>e.preventDefault();
   $('again').onclick=()=>{if(net){room.fighterSelect();return;}
