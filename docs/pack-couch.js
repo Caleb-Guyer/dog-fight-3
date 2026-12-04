@@ -98,6 +98,42 @@
       for(const i of this.previous.keys())if(!pads.some(p=>p.index===i))this.previous.delete(i);
     }
   }
+  const checkActions=['jump','attack','special','smash','shield','grab'];
+  class ButtonCheck extends window.DogPack.PackBattle {
+    constructor(seats,stage,seed,partner){
+      super(seats,stage,seed,3,partner,0);
+      this.seed=seed;
+      this.stations=seats.map(s=>s.source==='cpu'?null:{ready:false,held:0,label:'',lastInput:-Infinity,buttons:0,x:0,y:0});
+    }
+    get allReady(){return this.stations.every(s=>!s || s.ready);}
+    knockouts(out){
+      super.knockouts(out);
+      for(const f of out)f.stocks=3;
+      this.stockLosses.length=0;
+    }
+    frame(inputs){
+      for(const [i,s] of this.stations.entries()){
+        if(!s)continue;
+        const input=inputs[i];
+        if(input.shield && input.special){
+          if(++s.held===30)s.ready=!s.ready;
+        }else s.held=0;
+        const x=Math.abs(input.x)>.23?Math.sign(input.x):0,y=Math.abs(input.y)>.23?Math.sign(input.y):0;
+        let buttons=0;
+        for(let j=0;j<checkActions.length;j++)if(input[checkActions[j]])buttons|=1<<j;
+        if(x || y || buttons){
+          s.lastInput=this.matchFrames;
+          if(s.buttons!==buttons || s.x!==x || s.y!==y){
+            const direction=(x<0?'←':x>0?'→':'')+(y<0?'↑':y>0?'↓':'');
+            const names=checkActions.filter((_,j)=>buttons&(1<<j)).map(k=>k[0].toUpperCase()+k.slice(1));
+            s.label=[direction,...names].filter(Boolean).join(' + ');
+            Object.assign(s,{buttons,x,y});
+          }
+        }
+      }
+      super.frame(inputs);
+    }
+  }
   class CouchSet extends window.DogFight.StockSet {
     constructor(stage,seats,partner){
       super(stage,partner?2:seats.length);
@@ -227,5 +263,5 @@
       }
     };
   }
-  Object.assign(window.DogPack,{CouchTable,CouchSet,mountCouch:mount});
+  Object.assign(window.DogPack,{CouchTable,CouchSet,ButtonCheck,mountCouch:mount});
 })();

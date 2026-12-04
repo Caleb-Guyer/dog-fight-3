@@ -342,6 +342,13 @@
     }
     return best;
   }
+  // Both stations on a keyboard encoder can use their fight bindings at the main menu.
+  function homeKey(code,maps){
+    for(const map of maps){
+      for(const action of ['left','right','up','down','attack','special'])if(map[action]===code)return action;
+    }
+    return '';
+  }
   function menuDirection(pad, previous, allowStick=true) {
     const pressed=i=>pad.buttons[i]?.pressed;
     const dx=Number(!!pressed(15))-Number(!!pressed(14)), dy=Number(!!pressed(13))-Number(!!pressed(12));
@@ -372,5 +379,5 @@
       return true;
     }
   }
-  window.FightControls={load,defaults,allowed,occupant,assign,keyName,buttons,names,labelStyles,padLegend,Seats,SoloSeat,FighterShuffle,menuNeighbor,menuDirection,MenuRepeat,sticks,readPads,rawPad,stickAxes,tuneAxes,movementAxis,HorizontalInput,StrikeStick,OpeningInput};
+  window.FightControls={load,defaults,allowed,occupant,assign,keyName,buttons,names,labelStyles,padLegend,Seats,SoloSeat,FighterShuffle,menuNeighbor,menuDirection,homeKey,MenuRepeat,sticks,readPads,rawPad,stickAxes,tuneAxes,movementAxis,HorizontalInput,StrikeStick,OpeningInput};
 })();

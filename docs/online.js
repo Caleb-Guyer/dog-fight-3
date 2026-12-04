@@ -798,7 +798,17 @@
       $('room-ready').hidden=host&&!online.dualReady;$('room-ready').disabled=online.phase==='ready';
     }
   }
-  function paintLobby($,{room,reviewing,phase,code,busy,onlineDog,coatNames,savedCoat,portrait}){
+  function paintLobby($,{room,reviewing,phase,code,busy,onlineDog,coatNames,savedCoat,portrait,online,message,stageName,roomRuleLabel}){
+    $('online-actions').hidden = busy;
+    $('online-wait').hidden = !busy;
+    $('online-warmup').hidden=!(room || phase==='search');
+    $('online-status').textContent = (room && online.roomSet ? 'Best of three · ' : '') + message;
+    const preview=online.preview;
+    $('online-rules-summary').textContent = preview && (room || reviewing)?'Room '+code+' · You are P'+(online.side+1):
+      room && online.roomRules?roomRuleLabel(online.roomRules):
+      room ? (online.timeMinutes?'Time Battle · '+online.timeMinutes+' min':'Room · 3 stocks · 7 min') : 'Quickplay · 3 stocks · 7 min';
+    $('online-review').hidden=!(preview && (room || reviewing));
+    paintPreview($,online,preview,{portrait,fighters:window.DogFight.fighters,stageName,roomRuleLabel});
     $('online-connect-title').textContent = reviewing ? 'Match preview' : room ? 'Friend room' : phase === 'search' ? 'Quickplay' : 'Matchmaking';
     $('online-cancel').textContent = room ? 'Close room' : phase === 'search' ? 'Cancel search' : 'Cancel';
     $('online-invite').hidden = !room;
@@ -817,6 +827,16 @@
       button.setAttribute('aria-pressed', String(button.dataset.dog === onlineDog));
     }
   }
+  function warmupMenu(world,online){
+    const buttons=Object.entries(window.DogFight.warmupPartners).map(([id,partner])=>'<button class="utility" type="button" data-warmup-partner="'+id+
+      '" aria-pressed="'+(world.warmupPartner===id)+'">'+partner.title+'</button>').join('');
+    return '<p id="warmup-status"></p><p>'+(online.roomRules?'Your match starts when your opponent is ready.':'Your match starts as soon as an opponent connects.')+'</p>'+
+      '<h3>Practice partner · '+world.dogs[1].stats.name+'</h3><div class="dialog-actions">'+buttons+'</div>'+
+      '<div class="dialog-actions"><button class="primary" data-do="resume">Resume warm-up</button>'+
+      '<button class="utility" id="warmup-reset">Reset positions</button></div>'+
+      '<div class="dialog-actions"><button class="utility" id="warmup-lobby">Waiting room</button>'+
+      '<button class="utility" id="warmup-cancel">'+(online.phase==='room'?'Close room':'Cancel search')+'</button></div>';
+  }
   function fillRoster($){
     const {arenas,stageForms,fighters}=window.DogFight;
     const roster = $('online-roster');
@@ -833,5 +853,5 @@
       }
     }
   }
-  window.DogOnline = { paintPreview, paintLobby, fillRoster, OnlineSession, validCode, roomAlphabet, pack, unpack, validInput, heldInput };
+  window.DogOnline = { paintPreview, paintLobby, warmupMenu, fillRoster, OnlineSession, validCode, roomAlphabet, pack, unpack, validInput, heldInput };
 })();
