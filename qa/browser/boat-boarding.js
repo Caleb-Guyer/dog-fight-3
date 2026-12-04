@@ -54,6 +54,58 @@ async function boarding(browser,site,touch=false){
     await chord(['shield']);await page.clock.runFor(850);
     const end=await page.evaluate(()=>trip);
     assert.equal(end.dodge,'neutralAirDodge');assert(end.boarded,'Pip lands on the opposing boat');
+    async function watchReturn(slot){
+      await page.evaluate(slot=>{
+        const frame=DogPack.PackBattle.prototype.frame;
+        window.returnTrip={frames:0,land:null,initial:null,specials:[]};
+        DogPack.PackBattle.prototype.frame=function(inputs){
+          const f=this.dogs[slot],trip=window.returnTrip;
+          if(!trip.frames)trip.initial=[f.jumps,this.teamPartner,this.dogs.map(d=>d.stocks)];
+          frame.call(this,inputs);trip.frames++;
+          if(f.ground>=0 && !trip.land)trip.land=[f.ground,f.stocks];
+          if(f.attack?.specialSide==='up' && !trip.specials.includes(f.attack.moveId))trip.specials.push(f.attack.moveId);
+        };
+      },slot);
+    }
+    const devices=touch?['touch']:['keyboard','controller'];
+    for(const device of devices){
+      if(device==='controller')await page.addInitScript(()=>{
+        const pad={index:0,id:'Hosted Wharf pad',mapping:'standard',connected:true,axes:[0,0,0,0],
+          buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+        Object.defineProperty(navigator,'getGamepads',{value:()=>[pad]});
+        window.jumpOnPad=held=>Object.assign(pad.buttons[0],{pressed:held,value:Number(held)});
+      });
+      await page.goto(site+'pack.html?story=wharf&opening=catch');
+      assert.equal(await page.locator('#wharf-opening').inputValue(),'catch');
+      const box=await page.locator('#wharf-opening').boundingBox();
+      assert(box && box.width>0 && box.x>=0 && box.x+box.width<=page.viewportSize().width+1);
+      await select('#take-call');await page.locator('#film[open]').waitFor();
+      await watchReturn(0);await select('#roll');
+      assert.match(await page.locator('#stage-title').textContent(),/Air jump/);
+      await page.clock.runFor(1180);
+      for(let i=0;i<10 && !(await page.evaluate(()=>returnTrip.frames));i++)await page.clock.runFor(16);
+      const frames=await page.evaluate(()=>returnTrip.frames);assert(frames>0 && frames<5,device+' opening frame '+frames);
+      let point;
+      if(device==='touch'){const jump=await page.locator('[data-key=jump]').boundingBox();assert(jump);
+        point={x:jump.x+jump.width/2,y:jump.y+jump.height/2,id:1};}
+      async function hold(on){
+        if(device==='controller')await page.evaluate(on=>jumpOnPad(on),on);
+        else if(device==='touch')await cdp.send('Input.dispatchTouchEvent',{type:on?'touchStart':'touchEnd',touchPoints:on?[point]:[]});
+        else if(on)await page.keyboard.down('Space');else await page.keyboard.up('Space');
+      }
+      await hold(true);await page.clock.runFor(300);await hold(false);await page.clock.runFor(650);
+      const trip=await page.evaluate(()=>returnTrip);
+      assert.deepEqual(trip.initial,[1,1,[3,3,3,3]]);assert(trip.land && [2,3].includes(trip.land[0]) && trip.land[1]===3,device+' '+JSON.stringify(trip));
+      assert.equal(await page.locator('#stage-title').textContent(),'Saltwind Wharf');
+      await select('#fight-menu');assert.equal(await page.locator('#retry-drill').textContent(),'Replay opening');
+      await select('#retry-drill');assert.match(await page.locator('#stage-title').textContent(),/Air jump/);
+    }
+    await page.goto(site+'pack.html?solo&stage=wharf&opening=guard');
+    await page.locator('#rival').selectOption('brisket');await watchReturn(1);
+    await select('#spar');await page.clock.runFor(3100);
+    const guarded=await page.evaluate(()=>returnTrip);
+    assert.deepEqual(guarded.initial,[0,0,[3,3]]);assert(guarded.specials.includes('brisketCannon'));
+    assert.deepEqual(guarded.land,[3,3]);
     assert.deepEqual(errors,[]);
   }finally{await page.close();}
 }
