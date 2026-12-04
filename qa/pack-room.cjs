@@ -2093,3 +2093,46 @@ test('all six fighters can tap ordinary Jump for up to six frames and follow it 
     assert(heights[6]>heights[0]*2,dog+' full jump');
   }
 });
+
+test('Noodle commits to a falling cast from neutral and leaves room for shield, retreat or an anti-air',()=>{
+  for(const mode of ['arcade','rival','couch'])for(const dir of [-1,1])for(const answer of ['stay','shield','retreat','antiAir']){
+    const cast=['pip','noodle','fern','clover'].map((dog,i)=>({dog,source:i===1?'cpu':'keys'}));
+    const w=mode==='couch'?new PackBattle(cast,'viaduct',42):
+      new DogFight.Battle({mode:'solo',cpuLevel:mode,p1:'pip',p2:'noodle',stage:'nightmail',form:'flat',ropeOpening:true,fetch:false},undefined,DogFight.seededRandom(42));
+    const floor=w.terrain[0],mid=(floor.x1+floor.x2)/2,[p,f]=w.dogs;
+    for(const [i,d] of w.dogs.entries())Object.assign(d,{x:mid+[93,-93,530,-530][i]*dir,y:floor.y,ground:0,face:i===1?dir:-dir,invuln:0});
+    const hits=[];let hopped=false,swung=false;
+    w.emit=(name,e)=>{if(name==='hit' || name==='block')hits.push([name,e.moveId,e.owner.index]);};
+    for(let n=0;n<49;n++){
+      const input={...empty};
+      if(answer==='shield' && n>=12)input.shield=true;
+      if(answer==='retreat' && n>=8)input.x=dir;
+      if(answer==='antiAir' && n>=9 && n<22)input.x=-dir;
+      if(answer==='antiAir' && n===22)Object.assign(input,{smash:true,y:-1});
+      if(mode==='couch')w.frame([input,w.cpuSeat(1),empty,empty]);else w.step(1/60,input);
+      hopped ||= f.ground<0 && f.shortHopFlight;
+      swung ||= f.attack?.moveId==='noodleCast';
+    }
+    const msg=[mode,dir,answer].join(' ');
+    assert(hopped,msg);
+    if(answer==='antiAir'){assert.deepEqual(hits[0],['hit','pipScissors',0],msg);continue;}
+    assert(swung,msg);
+    const expected=answer==='stay'?[['hit','noodleCast',1],['hit','noodleLoopLift',1]]:
+      answer==='shield'?[['block','noodleCast',1]]:[];
+    assert.deepEqual(hits,expected,msg);
+    if(answer==='stay')assert.equal(p.damage,11.1,msg);
+  }
+});
+test('a Noodle stock replay keeps its committed landing mark and older recordings keep their original CPU',()=>{
+  for(const legacy of [false,true]){
+    const w=new DogFight.Battle({mode:'solo',cpuLevel:'rival',p1:'pip',p2:'noodle',stage:'nightmail',form:'flat',ropeOpening:true,fetch:false},undefined,DogFight.seededRandom(42));
+    if(legacy)delete w.bot.castApproach;
+    const tape=new DogFight.FinishTape(true);
+    for(let n=0;n<60;n++){tape.record(w,empty,empty);w.step(1/60,empty);if(n===8)assert.equal(!!w.bot.castHop,!legacy);}
+    for(const frame of [0,15,36]){
+      const replay=tape.playback(frame);while(replay.step()){}
+      assert.deepEqual(replay.battle.dogs,w.dogs);assert.equal(replay.battle.random.state,w.random.state);
+      replay.battle.resetCpu();assert.equal(!!replay.battle.bot.castApproach,!legacy);
+    }
+  }
+});

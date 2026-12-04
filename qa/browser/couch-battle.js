@@ -587,6 +587,23 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     const guardButton=await p.evaluate(()=>FightControls.load(null).pad[0].shield);
     await padDown(0,guardButton,true);await p.clock.runFor(900);await padDown(0,guardButton,false);
     assert.equal(await p.locator('#winner').innerText(),'Found the gap');
+    await p.getByRole('button',{name:'Fight Noodle · 3 stocks'}).click();
+    await p.locator('#match:visible').waitFor();
+    await p.evaluate(()=>{
+      const step=DogFight.Battle.prototype.step;
+      DogFight.Battle.prototype.step=function(...args){
+        if(!window.stockCast && this.mode==='solo'){
+          window.stockCast={seats:this.dogs.map(f=>[f.kind,f.stocks]),moves:[]};
+          const emit=this.emit;
+          this.emit=(type,e)=>{if(type==='hit')stockCast.moves.push(e.moveId);emit(type,e);};
+        }
+        return step.apply(this,args);
+      };
+    });
+    await p.clock.runFor(4300);
+    const opening=await p.evaluate(()=>window.stockCast);
+    assert.deepEqual(opening.seats,[['pip',3],['noodle',3]]);
+    assert.deepEqual(opening.moves.slice(0,2),['noodleCast','noodleLoopLift']);
     // Enter both new drills from the directory and play the moves with normal keyboard bindings.
     for(const kind of ['fern','otis']){
       await p.goto(root+'index.html#training/practice');

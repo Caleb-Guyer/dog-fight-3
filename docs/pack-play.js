@@ -616,6 +616,7 @@
       $('ledge-role').value=exercise.inside?'tip':'inside';$('ledge-role').onchange();
       $('rematch').textContent=exercise.inside?'Try full reach':'Try close range';
     }
+    if(reel && exercise.defend && outcome==='defended')$('again').textContent='Fight Noodle · 3 stocks';
     presentResult($('rematch'));
   }
   if(couch){
@@ -846,6 +847,9 @@
   fightMenu.oncancel=e=>{e.preventDefault();resume();};
   $('result').oncancel=e=>e.preventDefault();
   $('again').onclick=()=>{if(net){room.fighterSelect();return;}
+    if(reel && exercise?.defend && exercise.outcome==='defended'){
+      location.href='./index.html#solo/read-noodle';return;
+    }
     if(story && nextChapter!==null){chapter=nextChapter;nextChapter=null;}
     showSelect();if(story)$('take-call').focus();
     else if(couch)$('couch-slots').children[table.edit].focus();

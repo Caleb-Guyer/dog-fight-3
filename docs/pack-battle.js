@@ -81,6 +81,7 @@
       this.dogs=seats.map((s,i)=>newFighter(roster[s.dog].base,i));
       this.dogs.forEach(f=>{f.stocks=stocks;this.spawn(f,false);});
       if(this.teamPartner)this.lineUp(this.dogs);
+      this.bot.castApproach=true;
       this.brains=this.dogs.map(()=>structuredClone(this.bot));
     }
     lineUp(contenders){
