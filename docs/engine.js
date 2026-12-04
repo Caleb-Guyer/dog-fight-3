@@ -2929,6 +2929,12 @@
         for(const f of this.dogs){f.y=deck.y;f.ground=0;}
         lockSmash(clover,'smash',1,1);releaseSmash(clover);
       }
+      if(config.stompOpening && this.mode==='solo' && this.dogs[1].kind==='brisket'){
+        const [hero,rival]=this.dogs,deck=this.terrain[0],mid=(deck.x1+deck.x2)/2;
+        Object.assign(hero,{x:mid-31,y:deck.y,ground:0,face:1});
+        Object.assign(rival,{x:mid+31,y:deck.y,ground:0,face:-1,charge:0});
+        lockSmash(rival,'smash',1,-1);this.bot.smashHold=.35;
+      }
       if (config.benchOpening && this.mode==='solo' && this.terrain[1]?.thin) {
         const [defender,attacker]=this.dogs, bench=this.terrain[1];
         const x=(bench.x1+bench.x2)/2;
