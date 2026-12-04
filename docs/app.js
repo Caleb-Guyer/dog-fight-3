@@ -1499,6 +1499,12 @@
     const status = $('frame-status');
     $('reach-again').hidden=frameLab.mode!=='frozen' || !view?.reachMiss;
     if (frameLab.mode === 'live') return;
+    if (frameLab.mode === 'armed') {
+      status.textContent = world.dogs[world.trainingPlayerSlot].kind === 'brisket' ?
+        'Jump, then tap Down + Attack for Belly Drop. Training will freeze on landing.' :
+        'Jump, then use an aerial. Training will freeze on landing.';
+      return;
+    }
     if(!window.PracticeFeedback){
       status.textContent='Frame +'+frameLab.count;
       const pausedWorld=world;
