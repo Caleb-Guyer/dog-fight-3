@@ -4,6 +4,8 @@ Online rooms hold the fight for up to 20 seconds when a guest’s connection dro
 
 [Cross the benches](https://caleb-guyer.github.io/dog-fight-3/pack.html?bench=guide) in Training → Aerial spacing. Run into the gap on Picnic Table. Tap Jump + Attack as you leave the bench for your dog's rising aerial, then press Jump again after the swing to reach the far side. Guided takeoff waits for your input at the edge. Full speed lets you time the same crossing in either direction.
 
+In [Last-rope return](https://caleb-guyer.github.io/dog-fight-3/pack.html?lasso=guide), drift toward either Night Mail ledge as Noodle and cast Up + Special when the roof comes into reach. Try the catch at full speed or [guard the same opening as Pip in a three-stock fight](https://caleb-guyer.github.io/dog-fight-3/pack.html?lasso=guard).
+
 [Play two couch fights side by side](https://caleb-guyer.github.io/dog-fight-3/pack.html?local&pairs). Two keyboard stations and two CPU dogs start on opposite ends of the arena. Choose a stage and stay near your first rival for a moment. On a wide screen in Follow, each pair gets its own close view. Bring the two fights together to share the screen again. Wide camera and reduced motion keep the whole stage visible.
 
 [Try the bench jump in Fight School](https://caleb-guyer.github.io/dog-fight-3/#tutorial/guided/platform). Tap Jump once and let Pip land to mark the height of a short hop. Hold the same button to clear the bench, or press and hold it again near the top of a short hop to reach the bench with an air jump.

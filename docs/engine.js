@@ -11314,17 +11314,19 @@
             Math.abs(foe.y-f.y) < 35 && !protectionTime(foe)) return dir;
       }
     }
-    lassoAfterLock(f,axis) {
+    lassoOnDrift(f,axis,lookAhead) {
       const path={x:f.x,y:f.y,ledgeCatches:f.ledgeCatches};
-      const frames=Math.ceil(f.ledgeLock*60);
+      const unlock=Math.ceil(f.ledgeLock*60), bounds=this.blastBounds();
       let vx=f.vx,vy=f.vy;
-      for(let i=0;i<frames;i++){
+      for(let frame=1;frame<=Math.max(unlock,lookAhead);frame++){
         vx=airVelocity(f,vx,axis,1/60);
         vy=fallVelocity(f,vy,1/60,true);
         path.x+=vx/60;
         path.y+=vy/60;
+        if(blastZone(path.x,path.y,bounds))break;
+        if(frame>=unlock && this.lassoAnchor(path))return true;
       }
-      return this.lassoAnchor(path);
+      return false;
     }
     cpuRoofInput(f, foe, under, unsafe) {
       const brain=this.bot;
@@ -11389,8 +11391,12 @@
           const secondHop = f.kind === 'pip' && f.hopWindow > 0 && f.vy > -395;
           const lasso=f.kind==='noodle' && !f.usedUp;
           const canHook=lasso && (this.bot.readLasso?this.lassoAnchor(f):this.nearestLedge(f,180,-24,155));
-          if(lasso && this.bot.readLasso && f.ledgeLock && !f.attack && this.lassoAfterLock(f,result.x))
-            return {...idleInput,x:result.x};
+          if(lasso && this.bot.readLasso && !canHook && !f.attack){
+            const lowReturn=this.cpuLevel==='rival' && !f.jumps && !f.tumble && !f.airDodge &&
+              f.y>closest.y+5 && f.vy>-140;
+            if((f.ledgeLock || lowReturn) && this.lassoOnDrift(f,result.x,lowReturn?16:0))
+              return {...idleInput,x:result.x};
+          }
           if (!canHook && this.cpuLevel === 'rival' && !f.attack && !f.usedAir && !f.usedUp &&
               !f.command && !f.tumble && !f.airDodge && !f.wallAction && !f.impactLag) {
             const aim = this.crossingSpecial(f, closest, result.x);

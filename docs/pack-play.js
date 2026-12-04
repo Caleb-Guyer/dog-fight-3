@@ -10,7 +10,8 @@
   const crossfire=query.has('crossfire') && !story && !couch && !ledge && !grabs && !intercept && !rush;
   const rim=query.has('rim') && !story && !couch && !ledge && !grabs && !intercept && !rush && !crossfire;
   const bench=query.has('bench') && !story && !couch && !ledge && !grabs && !intercept && !rush && !crossfire && !rim;
-  const practice=ledge||grabs||intercept||rush||crossfire||rim||bench;
+  const lasso=query.has('lasso') && !story && !couch && !ledge && !grabs && !intercept && !rush && !crossfire && !rim && !bench;
+  const practice=ledge||grabs||intercept||rush||crossfire||rim||bench||lasso;
   const bell=query.has('bell') && !couch && !story && !practice;
   const solo=query.has('solo')||story||couch||practice||bell;
   const read=k=>{try{return localStorage.getItem(k);}catch{return null;}};
@@ -43,7 +44,7 @@
   let cleared=readProgress(),chapter=Math.min(cleared,calls.length-1),nextChapter=null;
   if(wharfDispatch)chapter=calls.length-1;
   const currentAct=()=>calls[chapter];
-  let dog=rim?(query.get('rim')==='attack'?'clover':'fern'):rush?(query.get('rush')==='otis'?'otis':'fern'):intercept?(query.get('intercept')==='defend'?'pip':'noodle'):story?currentAct().dog:read('dog-fight-3.pack-dog')||'pip';if(!Object.hasOwn(roster,dog))dog='pip';
+  let dog=lasso?'noodle':rim?(query.get('rim')==='attack'?'clover':'fern'):rush?(query.get('rush')==='otis'?'otis':'fern'):intercept?(query.get('intercept')==='defend'?'pip':'noodle'):story?currentAct().dog:read('dog-fight-3.pack-dog')||'pip';if(!Object.hasOwn(roster,dog))dog='pip';
   const finishOpening=couch && query.get('review')==='haymaker';
   const openingFrames=72;
   let exercise=null,localSeats=0,waitingSince=0,waitNotice=false;
@@ -190,7 +191,7 @@
     window.DogArt.draw(c,kind,canvas.width*.5,canvas.height*.93,{scale,coat,face:1,time,pose:'idle'});
   }
   function choose(id){
-    dog=id;if(!story&&!couch&&!intercept&&!rush&&!rim)write('dog-fight-3.pack-dog',dog);
+    dog=id;if(!story&&!couch&&!intercept&&!rush&&!rim&&!lasso)write('dog-fight-3.pack-dog',dog);
     $('dog-name').textContent=roster[dog].name;
     $('tip').textContent=roster[dog].tip;document.documentElement.style.setProperty('--accent',roster[dog].color);
     for(const b of $('roster').children)b.setAttribute('aria-pressed',String(b.dataset.dog===dog));
@@ -214,7 +215,7 @@
   if(['catch','special','guard'].includes(query.get('opening')))boatOpening.value=query.get('opening');
   function stagePreview(){
     const lastCouchStage=couch && window.DogPack.stageIdsForPlayers(table.lineup().length).includes(roundStage)?roundStage:'viaduct';
-    const id=bench?'picnic':grabs||intercept||rush||crossfire||rim||bell||lantern?'viaduct':ledge?'foundry':story?currentAct().stage:couch?lastCouchStage:solo?$('solo-stage').value:room.stage;
+    const id=lasso?'nightmail':bench?'picnic':grabs||intercept||rush||crossfire||rim||bell||lantern?'viaduct':ledge?'foundry':story?currentAct().stage:couch?lastCouchStage:solo?$('solo-stage').value:room.stage;
     openingRow.hidden=id!=='wharf' || !solo || couch || practice || bell;
     if(!openingRow.hidden){
       const button=$(story?'take-call':'spar');
@@ -432,8 +433,8 @@
     const lobby=room.phase==='lobby',busy=room.phase==='connecting';
     $('entry').hidden=solo||lobby||busy;$('room').hidden=solo||!lobby;
     $('couch').hidden=!couch;$('ledge-setup').hidden=!practice&&!bell;$('offline').hidden=!solo||story||couch||practice||bell;$('story').hidden=!story;$('cancel').hidden=!busy;
-    $('choose').hidden=story||intercept||rush||rim;$('duel').hidden=solo||lobby||busy;
-    $('room-title').textContent=story?'After the Night Mail':couch?'Choose a seat':bell?'Beat the bell':bench?'Cross the benches':rim?'Rim Rattle':crossfire?'Cover both sides':rush?'Running attacks':reel?'Slip Lead into Loop Lift':intercept?'Meet the rush':lantern?'Lantern return':ledge?'Foundry ledge scramble':grabs?'Viaduct grab practice':solo?'Exhibition':lobby?'Fight room':'Matchmaking';
+    $('choose').hidden=story||intercept||rush||rim||lasso;$('duel').hidden=solo||lobby||busy;
+    $('room-title').textContent=story?'After the Night Mail':couch?'Choose a seat':bell?'Beat the bell':lasso?'Last-rope return':bench?'Cross the benches':rim?'Rim Rattle':crossfire?'Cover both sides':rush?'Running attacks':reel?'Slip Lead into Loop Lift':intercept?'Meet the rush':lantern?'Lantern return':ledge?'Foundry ledge scramble':grabs?'Viaduct grab practice':solo?'Exhibition':lobby?'Fight room':'Matchmaking';
     $('seats').replaceChildren();
     if(!lobby && ballotDialog.open)ballotDialog.close();
     if(lobby){
@@ -522,6 +523,24 @@
       'You have two stocks at 135%. Three rivals have one each. Keep your lead for ten seconds.':
       'Ten seconds left. The leader is on your right with two stocks at 135%. Take their stock before the bell.';
     role.onchange();$('ledge-start').textContent='Fight';$('ledge-start').onclick=startBell;
+  }else if(lasso){
+    $('mode').textContent='Night Mail';$('switch-mode').hidden=true;
+    $('home').href='./index.html#training/practice';$('home').textContent='‹ Find a drill';
+    const role=$('ledge-role');
+    role.replaceChildren(new Option('Guided return','guide'),new Option('Full speed','speed'),new Option('Guard the ledge · 3 stocks','guard'));
+    role.value=['speed','guard'].includes(query.get('lasso'))?query.get('lasso'):'guide';
+    $('roof-label').textContent='Starting ledge';
+    $('ledge-roof').replaceChildren(new Option('Left ledge','0'),new Option('Right ledge','1'));
+    $('ledge-roof').value=query.get('side')==='right'?'1':'0';
+    role.onchange=()=>{
+      const guard=role.value==='guard';
+      choose(guard?'pip':'noodle');$('heading').textContent='Play as '+roster[dog].name;
+      $('ledge-start').textContent=guard?'Fight Noodle':'Try the return';
+      $('ledge-brief').textContent=guard?'Play Pip in a three-stock fight. Noodle starts low with one way back. Cover his return.':
+        'Your jump and air dodge are spent. Drift toward the roof, then cast Ledge Lasso with Up + Special.'+
+        (role.value==='guide'?' Time pauses when the rope can reach.':'');
+    };
+    role.onchange();$('ledge-start').onclick=startDrill;
   }else if(bench){
     $('mode').textContent='Training · Picnic Table';$('heading').textContent='Choose your dog';
     $('home').href='./index.html#training/practice';$('home').textContent='‹ Find a drill';$('switch-mode').hidden=true;
@@ -622,7 +641,17 @@
   function startDrill(){
     const others=Object.keys(roster).filter(id=>id!==dog);
     const rescue=grabs && $('ledge-role').value==='rescue';
-    if(bench){
+    if(lasso){
+      const mode=$('ledge-role').value,right=$('ledge-roof').value==='1',guard=mode==='guard';
+      const rival=guard?'noodle':'pip';
+      start([person(),{dog:rival,name:roster[rival].name,source:'cpu',cpuLevel:'rival'}],'nightmail',581,0,false,0,guard?3:1);
+      if(guard){
+        exercise=null;$('ledge-cue').hidden=true;window.DogPack.placeLassoReturn(world,1,right);
+        $('retry-drill').textContent='Restart opening';
+        $('stage-title').textContent='Guard the return · Night Mail';return;
+      }
+      exercise=new window.DogPack.LassoReturn(world,mode==='guide',right);
+    }else if(bench){
       const rival=dog==='brisket'?'pip':'brisket';
       start([person(),{dog:rival,name:roster[rival].name}],'picnic',581,0,false);
       exercise=new window.DogPack.BenchCrossing(world,$('ledge-role').value==='guide',$('ledge-roof').value==='1');
@@ -666,7 +695,7 @@
       exercise=new window.DogPack.FoundryPractice(world,$('ledge-role').value,Number($('ledge-roof').value));
     }
     $('ledge-cue').textContent=exercise.cue;$('ledge-cue').hidden=false;
-    $('stage-title').textContent=bench?'Cross the benches':lantern?'Lantern return':rim?'Rim Rattle':crossfire?'Cover both sides':rush?(dog==='fern'?'Hurdle Kick':'Heel Brake'):reel?(exercise.defend?'Defend the landing':'Slip Lead into Loop Lift'):intercept?'Meet the rush':rescue?'Viaduct rescue':grabs?'Viaduct double grab':window.DogPack.ledgePracticeRoles[exercise.role].title;
+    $('stage-title').textContent=lasso?'Last-rope return':bench?'Cross the benches':lantern?'Lantern return':rim?'Rim Rattle':crossfire?'Cover both sides':rush?(dog==='fern'?'Hurdle Kick':'Heel Brake'):reel?(exercise.defend?'Defend the landing':'Slip Lead into Loop Lift'):intercept?'Meet the rush':rescue?'Viaduct rescue':grabs?'Viaduct double grab':window.DogPack.ledgePracticeRoles[exercise.role].title;
   }
   function endDrill(outcome){
     ended=true;
@@ -692,6 +721,10 @@
         'After the bump, use your air jump to cross the gap.':exercise.caught?'Try a ledge jump or roll past the guard.':'Steer toward the marked lip as you fall.';
     }
     $('again').disabled=false;$('again').textContent='Change drill';$('rematch').hidden=false;$('rematch').textContent='Try again';
+    if(lasso && outcome==='clear'){
+      $('ledge-role').value=exercise.guided?'speed':'guard';$('ledge-role').onchange();
+      $('rematch').textContent=exercise.guided?'Try at full speed':'Guard the return';
+    }
     if(bench && outcome==='clear'){
       if(exercise.guided){$('ledge-role').value='speed';$('ledge-role').onchange();$('rematch').textContent='Try at full speed';}
       else{$('ledge-roof').value=exercise.dir===1?'1':'0';$('rematch').textContent='Cross the other way';}
@@ -836,7 +869,7 @@
     $('retry-drill').hidden=false;$('retry-drill').textContent='Replay opening';
     return true;
   }
-  function start(list,stage,seed,slot,network,storyPartner=0){
+  function start(list,stage,seed,slot,network,storyPartner=0,stocks=practice||bell?1:3){
     stockReview?.dismiss();openingReturn=null;
     stockTape=(couch && !buttonCheck || network)?new window.DogPack.StockReview(network?slot:null):null;
     $('review-pause').hidden=$('review-result').hidden=true;
@@ -847,7 +880,7 @@
     localSeats=couch?seats.reduce((mask,s,i)=>s.source==='cpu'?mask:mask|(1<<i),0):1<<mine;
     net=network?new PackRollback(seats,stage,seed,mine,(n,v)=>room.frame(n,v),openingFrames,room.crowdHits,room.teamPartner,room.canClock?room.minutes:0,room.fighterTilts,room.combatRevision,room.stocks,room.fighterAerials,room.fighterSmashes,room.shoulderContact,room.fighterFootwork,room.rimSetup,room.edgeHops):null;
     if(net)net.review=stockTape;
-    world=buttonCheck || (net?net.world:new PackBattle(seats,stage,seed,couch?Number($('couch-stocks').value):practice||bell?1:3,couch?table.teamPartner:storyPartner,couch?Number($('couch-clock').value):bell?3:0));intro=network || buttonCheck?0:openingFrames;ended=false;debt=0;last=performance.now();
+    world=buttonCheck || (net?net.world:new PackBattle(seats,stage,seed,couch?Number($('couch-stocks').value):stocks,couch?table.teamPartner:storyPartner,couch?Number($('couch-clock').value):bell?3:0));intro=network || buttonCheck?0:openingFrames;ended=false;debt=0;last=performance.now();
     if(pairOpening && !buttonCheck && !couchSpar)world.openPairFights();
     const numbers=seats.map((s,i)=>(s.slot??i)+1);
     const labels=seats.map((s,i)=>{
@@ -939,7 +972,7 @@
     }
     if(finalBattle.endReason==='sudden')$('outcome').textContent='Sudden Death · '+$('outcome').textContent;
     if(couchSeries)couchSeries.record(finalBattle);
-    if(!practice && !story)showStandings(finalBattle);
+    if((!practice || lasso && !exercise) && !story)showStandings(finalBattle);
     $('stock-report').hidden=true;reportUntil=0;
     if(story && win){
       $('outcome').textContent=currentAct().clear;
@@ -950,8 +983,8 @@
         nextChapter=Math.min(cleared,calls.length-1);
       }
     }
-    $('again').textContent=story?'Back to dispatch':bell?'Change setup':'Fighter select';
-    $('rematch').hidden=!net&&!couch&&!bell&&!(story&&!win);$('rematch').textContent=story?'Retry mission':bell?'Try again':'Rematch';
+    $('again').textContent=story?'Back to dispatch':bell||lasso?'Change setup':'Fighter select';
+    $('rematch').hidden=!net&&!couch&&!bell&&!lasso&&!(story&&!win);$('rematch').textContent=story?'Retry mission':bell?'Try again':'Rematch';
     $('again').disabled=false;
     $('next-stage').hidden=!(couch || (net && room.canVoteNext));$('next-stage').disabled=false;$('next-stage').textContent=net?'Vote for stage':'Change stage';
     if(couchSpar){$('rematch').textContent=couchSpar==='haymaker'?'Face Haymaker again':'Spar again at 80%';$('next-stage').hidden=true;}
