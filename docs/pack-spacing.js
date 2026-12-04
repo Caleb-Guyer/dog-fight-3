@@ -1,6 +1,45 @@
 (() => {
   'use strict';
   const {idleInput}=window.DogFight;
+  function placeLassoReturn(world,slot,right){
+    const noodle=world.dogs[slot],guard=world.dogs[1-slot],floor=world.terrain[0];
+    const inward=right?-1:1,lip=right?floor.x2:floor.x1;
+    Object.assign(noodle,{x:lip-inward*220,y:floor.y+50,vx:inward*160,vy:140,ground:-1,
+      jumps:0,coyote:0,usedDodge:true,face:inward,invuln:0});
+    Object.assign(guard,{x:lip+inward*52,y:floor.y,ground:0,face:-inward,invuln:0});
+  }
+  class LassoReturn {
+    constructor(world,guided,right){
+      placeLassoReturn(world,0,right);
+      this.guided=guided;this.right=right;this.frames=0;this.started=false;
+      this.cue='Drift '+(right?'left':'right')+' toward the roof.';
+    }
+    step(world,input){
+      const f=world.dogs[0],anchor=world.lassoAnchor(f);
+      if(this.guided && !this.started && !input.x && !input.special && !input.tapped?.special)return;
+      this.started=true;
+      if(anchor && !f.usedUp && !f.attack){
+        this.cue='In reach. Aim up and tap Special.';
+        if(this.guided && !(input.special || input.tapped?.special))return;
+      }
+      world.frame([input,idleInput]);this.frames++;
+      if(f.attack?.moveId==='noodleLasso'){
+        if(f.attack.anchor){
+          this.hooked=true;this.cue='Hooked! Let the rope pull you in.';
+        }else{
+          this.missedAt??=this.frames;this.cue='The rope fell short.';
+        }
+      }
+      if(this.missedAt && this.frames-this.missedAt>=18)return 'miss';
+      if(this.hooked && f.ledge)return 'clear';
+      if(world.end!==null || f.stocks===0 || this.frames>=180)return 'fall';
+    }
+    feedback(result){
+      if(result==='clear')return ['Caught the ledge','Noodle made it back with his jump and air dodge spent.'];
+      if(result==='miss')return ['The rope missed','Drift toward the roof a moment longer before casting.'];
+      return ['Missed the return','Hold toward the ledge, then aim up and tap Special while the roof is in reach.'];
+    }
+  }
   class BenchCrossing {
     constructor(world,guided,right){
       this.guided=guided;this.dir=right?-1:1;this.start=right?2:1;this.target=right?1:2;
@@ -311,5 +350,5 @@
       world.dogs.forEach((dog,i)=>{dog.x=marks[i];dog.face=i===1?-1:1;});
     }
   }
-  Object.assign(window.DogPack,{BenchCrossing,RopeIntercept,RimRattleDrill,SlipLeadDrill,RunningAttackDrill,CrossfireDrill,setBellFinish});
+  Object.assign(window.DogPack,{placeLassoReturn,LassoReturn,BenchCrossing,RopeIntercept,RimRattleDrill,SlipLeadDrill,RunningAttackDrill,CrossfireDrill,setBellFinish});
 })();
