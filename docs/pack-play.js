@@ -131,6 +131,7 @@
   const nameKey='dog-fight-3.tag.0';$('tag').value=cleanName(read(nameKey));
   const person=()=>({dog,name:cleanName($('tag').value)});
   let layout;try{layout=JSON.parse(read('dog-fight-3.controls'));}catch{}
+  const preferences=window.DogPack.packPreferences(config,layout?.prefs);
   layout=window.FightControls.load(layout);
   const motion=matchMedia('(prefers-reduced-motion: reduce)'),cameraButton=$('camera-mode');
   let wideCamera=config?.fixedCamera===true;
@@ -152,7 +153,7 @@
     syncCameraButton();
   };
   motion.addEventListener('change',syncCameraButton);syncCameraButton();
-  const preferences=window.DogPack.packPreferences(config),readPads=window.FightControls.readPads;
+  const readPads=window.FightControls.readPads;
   const table=couch?new window.DogPack.CouchTable([0,1,2,3].map(i=>read('dog-fight-3.tag.'+i))):null;
   if(table && (finishOpening || Object.hasOwn(window.DogFight.cpuLevels,query.get('cpu')))){
     table.setSource(1,'cpu');table.seats[0].dog=finishOpening?'pip':'brisket';table.choose(finishOpening?'brisket':'pip',table.seats[1]);

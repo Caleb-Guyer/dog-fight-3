@@ -132,6 +132,12 @@
         }
       }
       super.frame(inputs);
+      for(const [i,s] of this.stations.entries()){
+        const f=this.dogs[i];
+        if(!s || s.buttons || s.y || !inputs[i].x || f.ground<0 || f.attack || f.shield || f.grip || f.stun)continue;
+        const arrow=inputs[i].x<0?'←':'→';
+        s.label=f.teeter?'At ledge '+arrow:f.run?'Dash '+arrow:f.vx?'Walk '+arrow:arrow;
+      }
     }
   }
   class CouchSet extends window.DogFight.StockSet {

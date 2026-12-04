@@ -98,14 +98,19 @@
         if(this.flick.device!==device)this.flick={device};
         applyFlickJump(this.flick,state,y,walk || this.guardAim,tap('up'));
       }
+      if(options.tapDash){
+        const source=left || right?'keys':padLeft || padRight?'dpad':x?'axis':this.horizontal.paceDevice;
+        this.horizontal.digitalPace(state,f,digitalX?x:0,x<0?tap('left'):x>0 && tap('right'),source);
+      }
       return state;
     }
   }
-  function packPreferences(config){
+  function packPreferences(config,saved){
     return [0,1].map(i=>({
-      quickAttack:config?.['quickAttack'+(i+1)]!==false,
-      tiltStick:(i && typeof config?.tiltStick2==='boolean'?config.tiltStick2:config?.tiltStick)===true,
-      flickJump:config?.['flickJump'+(i+1)]===true
+      quickAttack:saved?.[i]?.[0] ?? config?.['quickAttack'+(i+1)]!==false,
+      tiltStick:saved?.[i]?.[2] ?? (i && typeof config?.tiltStick2==='boolean'?config.tiltStick2:config?.tiltStick)===true,
+      flickJump:saved?.[i]?.[1] ?? config?.['flickJump'+(i+1)]===true,
+      tapDash:saved?.[i]?.[3]===true
     }));
   }
   Object.assign(window.DogPack,{PackKeys,PackInput,packPreferences});
