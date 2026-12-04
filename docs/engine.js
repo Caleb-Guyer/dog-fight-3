@@ -3010,7 +3010,12 @@
       }
       // Solo replays reconstruct the CPU. Older checkpoints retain the footwork they recorded.
       if(this.cpuLevel==='rookie')this.bot.rookieWindup=true;
-      if(this.mode==='solo'){this.bot.readLasso=true;this.bot.castApproach=true;}
+      if(this.mode==='solo'){this.bot.readLasso=true;this.bot.castApproach=true;this.bot.wideReturns=true;}
+      if(config.clinicReturn && this.mode==='solo'){
+        const {slot,right}=config.clinicReturn,floor=this.terrain[0],dir=right?-1:1;
+        this.placeClinicReturn(slot,right);
+        Object.assign(this.dogs[1-slot],{x:(right?floor.x2:floor.x1)+dir*65,y:floor.y,ground:0,face:-dir});
+      }
       if(config.whiffOpening && this.mode==='solo' && this.dogs[0].kind==='brisket' && ['fern','otis'].includes(this.dogs[1].kind)){
         const [player,rival]=this.dogs,floor=this.terrain[0],mid=(floor.x1+floor.x2)/2;
         Object.assign(player,{x:mid-34,y:floor.y,ground:0,face:-1});
@@ -3063,7 +3068,7 @@
     resetCpu() {
       const memory = this.bot;
       this.bot = {timer:0, pulse:{}, hold:0, guard:0, landingGuardUntil:0, jumpHold:0, hop:null, hopDelay:0, smashHold:0};
-      if (memory) for (const key of ['rookieWindup','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','castApproach','liftReadEnabled','returnPerches','readPlatforms','platformCounters','multiGuard','cornerRolls','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
+      if (memory) for (const key of ['rookieWindup','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','castApproach','wideReturns','liftReadEnabled','returnPerches','readPlatforms','platformCounters','multiGuard','cornerRolls','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
         if (memory[key] !== undefined) this.bot[key] = memory[key];
       if(memory?.landingHabit)this.bot.landingHabit=memory.landingHabit;
       if(memory?.coveredLanding)this.bot.coveredLanding=memory.coveredLanding;
@@ -11294,9 +11299,27 @@
       brain.ledgeTrap = {edge, deadline:this.time + ((f.kind==='clover'?18:52) + Math.floor(this.random()*18))/60};
       return {...idleInput,smash:true,smashX:f.face,smashY:verticalAim(side)};
     }
+    placeClinicReturn(slot,right) {
+      const f=this.dogs[slot],floor=this.terrain[0],dir=right?-1:1;
+      const kind=f.skin || f.kind;
+      const [gap,depth]={pip:[50,215],brisket:[105,244],noodle:[120,140],clover:[226,92],fern:[160,146],otis:[270,-75]}[kind];
+      const lip=right?floor.x2:floor.x1;
+      Object.assign(f,{x:lip-dir*gap,y:floor.y+depth,ground:-1,coyote:0,jumps:0,usedDodge:kind==='fern' || kind==='otis',vx:0,vy:75,face:dir});
+    }
     crossingSpecial(f, floor, dir) {
       const gap = Math.max(floor.x1 - f.x, f.x - floor.x2), height = floor.y - f.y;
       if (gap <= 60) return;
+      if (this.bot.wideReturns && f.kit.specials.side==='otisside') {
+        // Wool Bale carries Otis across open air. From low down he needs the lift immediately.
+        if(!f.jumps && f.usedDodge && gap>=200 && gap<=275 && height>=64 && f.vy>=-120)return dir;
+        return;
+      }
+      if (this.bot.wideReturns && f.kit.specials.up==='fernup') {
+        // Only run horizontally if Fern can reach deck height before Needle Run carries her under it.
+        const flight=gap/590;
+        if(gap>120 && flight<specials[f.kit.specials.side].end && height>770*f.kit.gravity*flight*flight-82*flight+8)return dir;
+        return;
+      }
       if (f.kind === 'clover') {
         const disc = this.chaseDisc(f, dir);
         if (disc && (disc.x-f.x)*dir > 20 && disc.y < floor.y-20 && height > -65) return dir;

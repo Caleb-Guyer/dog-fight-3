@@ -32,7 +32,8 @@
         }
         this.frame++;
         if(dog.jumps<jumps && dog.ground<0 && !dog.ledge && dog.vy<0)this.jumped=true;
-        if(dog.attack?.specialSide==='up')this.cast=true;
+        if(dog.attack?.specialSide==='up'){this.cast=true;this.upMove=dog.attack.moveId;}
+        if(dog.attack?.moveId==='otisside')this.baled=true;
         if(dog.attack?.secondHop)this.secondHop=true;
         if(dog.attack?.moveId==='brisketCannon' && !dog.attack.charging && dog.attack.power>=.8)this.charged=true;
         if(dog.attack?.moveId==='cloverSail' && dog.attack.folded && !this.folded){
@@ -60,6 +61,7 @@
     if (!tick && route.aim) return route.releaseInput || {...idleInput,...route.aim};
     if (route.dodge && tick===(route.dodgeAt ?? 0)) return {...idleInput,...route.dodge,shield:true,tapped:{shield:true}};
     if(tick===route.rollAt)return {...idleInput,shield:true,tapped:{shield:true}};
+    if (tick===route.sideAt) return {...idleInput,x:dir,special:true,tapped:{special:true}};
     if (tick===upAt || tick===route.secondAt) return {...idleInput,x:dir,y:-1,special:true,tapped:{special:true}};
     if ((route.technique==='cannon' || route.technique==='sail') && upAt!==null && tick>upAt &&
         (route.releaseAt===undefined || tick<route.releaseAt))return {...idleInput,x:dir,special:true};
@@ -87,21 +89,25 @@
       plan.meteor=options.meteor;
       if(options.jump && options.up)plan.upAt=15;
     }
+    if(options.cross){plan.sideAt=0;plan.upAt=null;}
     if(options.dodge)plan.dodge=options.dodge;
     if(options.technique)plan.technique=options.technique;
     const p=attempt(tape,plan,undefined,follow), f=p.battle.dogs[slot];
-    if ((options.jump && !f.jumps) || (options.up && f.usedUp)) return null;
+    if ((options.jump && !f.jumps) || (options.up && f.usedUp) || (options.cross && (f.usedAir || f.usedUp))) return null;
     while (!p.outcome) {
       const tick=p.frame-start;
       if(options.roll && f.ledge && plan.rollAt===undefined)plan.rollAt=tick;
       if (options.jump && options.up && plan.upAt===null && tick>=15 && f.vy>=0 && !f.ledge && f.ground<0)
         plan.upAt=tick;
+      if(options.cross && p.baled && plan.upAt===null && !f.attack && !f.command && !f.ledge && f.ground<0)plan.upAt=tick;
       if(plan.technique)followSpecial(plan,p,f,tick);
       p.step(controls(plan,tick));
     }
     if (p.outcome!=='landed' || (options.jump && !p.jumped) || (options.up && !p.cast) ||
         (plan.dodge && !(p.dodged && p.caught)) || (options.roll && !p.rolled) ||
-        !usedTechnique(plan,p)) return null;
+        !usedTechnique(plan,p) || (options.cross && !(p.baled && p.upMove==='otisup'))) return null;
+    if(p.upMove==='fernup')plan.technique='switchback';
+    if(p.upMove==='otisup')plan.technique=options.cross?'baleLift':'lift';
     if(p.hooked && p.caught)plan.technique='lasso';
     plan.end=p.frame;
     return plan;
@@ -143,6 +149,7 @@
     samples.sort((a,b)=>a.score-b.score);
     const technique=techniques[original.battle.dogs[slot].kind];
     const returns=[{},{jump:true},{up:true},{jump:true,up:true}];
+    if(original.battle.dogs[slot].kit.specials.side==='otisside')returns.push({cross:true});
     if(technique)returns.push({up:true,technique},{jump:true,up:true,technique});
     for (const {start,dir,dodge,meteor} of samples) {
       const optionsForFall=meteor?[{meteor,jump:true},{meteor,up:true},{meteor,jump:true,up:true}]:
@@ -224,6 +231,9 @@
     if(plan.technique){
       const up=label('up')+' + '+label('special');
       const jump=plan.jumpAt===null?'':'Hold '+direction+' and use '+label('jump')+' first. ';
+      if(plan.technique==='switchback')return jump+'Aim '+direction+' and '+label('up')+' together, then tap '+label('special')+' for Switchback. Keep steering toward the roof as Fern rises.';
+      if(plan.technique==='lift')return jump+'Steer '+direction+', aim '+label('up')+' and tap '+label('special')+' for Boiler Lift. Keep drifting toward the lip.';
+      if(plan.technique==='baleLift')return 'Aim '+direction+' and tap '+label('special')+' for Wool Bale. Release it as Otis crosses the gap. When the roll ends, aim up and inward and tap '+label('special')+' again for Boiler Lift.';
       if(plan.technique==='double')return jump+'Steer '+direction+' and tap '+up+' for Fence Hopper. Release '+label('special')+', then tap '+up+' again as the first rise slows.';
       if(plan.technique==='cannon')return jump+'Hold '+up+' to charge Kennel Cannon. Keep aiming '+direction+' and release '+label('special')+' to launch.';
       if(plan.technique==='sail')return jump+'Hold '+up+' to open Disc Sail. Steer '+direction+' with '+label('special')+' held. Release it over the deck to fold the sail.';
@@ -256,6 +266,8 @@
     }
     if(dog?.ledge)return input.x*(dog.ledge.left?1:-1)>.5?'':label(dog.ledge.left?'right':'left')+' · Climb';
     const inward=input.x*plan.dir>.5, side=label(plan.dir>0?'right':'left');
+    if(tick===plan.sideAt && (!inward || Math.abs(input.y)>.5 || !(input.special || input.tapped?.special)))return side+' + '+label('special')+' · Wool Bale';
+    if(plan.sideAt!==undefined && tick===plan.sideAt+1 && input.special)return 'Release '+label('special')+' for Boiler Lift';
     if(plan.releaseAt!==undefined && tick>plan.upAt && tick<=plan.releaseAt){
       if(tick===plan.releaseAt && input.special)return 'Release '+label('special')+(plan.technique==='cannon'?' · Launch':' · Fold the sail');
       if(tick<plan.releaseAt && !input.special)return 'Hold '+label('special')+(plan.technique==='cannon'?' · Charge':' · Keep sailing');
@@ -290,6 +302,8 @@
     if(plan.dodge)return p.dodged?'Your dodge missed the ledge. Watch the direction of the example when the dodge starts.':
       'The directional air dodge never started. Aim before you tap Shield.';
     if(plan.jumpAt!==null && !p.jumped)return 'Your air jump never came out. Press Jump as you turn toward the stage.';
+    if(plan.technique==='baleLift' && !p.baled)return 'Start with Wool Bale. Aim sideways and tap Special to cross the gap.';
+    if(plan.technique==='baleLift' && !p.cast)return 'Wool Bale crossed the gap. Release Special, then tap Up + Special as the roll ends.';
     if(plan.upAt!==null && !p.cast)return 'Your Up Special never came out. Aim up as you press Special.';
     if(plan.technique==='double' && !p.secondHop)return 'The second hop never came out. Release Special after the first hop, then aim up and press it again.';
     if(plan.technique==='cannon' && !p.charged)return 'The cannon needs more charge from here. Hold Special until the launch cue.';
@@ -307,8 +321,8 @@
       (compare?'<button class="utility" id="recovery-compare">Compare launch steering</button>':'')+
       (swap?'<button class="utility" id="recovery-swap">'+swap.title+'</button>':'')+
       '<button class="utility" id="recovery-back">'+(backLabel || (swap?'Fight School':'Back'))+'</button></div>'+
-      (chooseFighter?'<fieldset><legend>Practice a recovery</legend><div class="dialog-actions">'+
-        [['','Last dodge'],['pip','Pip · Fence Hopper'],['brisket','Brisket · Kennel Cannon'],['noodle','Noodle · Ledge Lasso'],['clover','Clover · Disc Sail']].map(([id,name])=>
+      (chooseFighter?'<button class="utility" type="button" id="recovery-change" aria-expanded="false" aria-controls="recovery-fighters">Change recovery</button><fieldset id="recovery-fighters" hidden><legend>Choose a recovery</legend><div class="dialog-actions">'+
+        [['','Last dodge'],['pip','Pip · Fence Hopper'],['brisket','Brisket · Kennel Cannon'],['noodle','Noodle · Ledge Lasso'],['clover','Clover · Disc Sail'],['fern','Fern · Switchback'],['otis','Otis · Wool Bale into Boiler Lift']].map(([id,name])=>
           '<button class="utility" data-recover-as="'+id+'" aria-pressed="'+(id===(kind || ''))+'">'+name+'</button>').join('')+'</div></fieldset>':''));
     const el=id=>document.getElementById(id), backButton=el('recovery-back'), canvas=el('clip-arena');
     const task=launch?searchLaunch(tape,launch,follow):search(tape,slot,follow);
@@ -316,6 +330,11 @@
     backButton.onclick=()=>{cancelAnimationFrame(raf);back();}; backButton.focus();
     if(swap)el('recovery-swap').onclick=()=>{cancelAnimationFrame(raf);swap.open();};
     if(compare)el('recovery-compare').onclick=()=>{cancelAnimationFrame(raf);compare();};
+    if(chooseFighter)el('recovery-change').onclick=()=>{
+      const list=el('recovery-fighters'),toggle=el('recovery-change');
+      list.hidden=!list.hidden;toggle.setAttribute('aria-expanded',String(!list.hidden));
+      if(!list.hidden)list.querySelector('[aria-pressed=true]').focus();
+    };
     if(chooseFighter)for(const button of backButton.closest('dialog').querySelectorAll('[data-recover-as]')){
       button.onclick=()=>{cancelAnimationFrame(raf);chooseFighter(button.dataset.recoverAs);};
     }
@@ -342,8 +361,8 @@
             const action=!t && plan.aim?'Steer the launch · '+stickName(plan.aim,label):
               plan.dodge && t===(plan.dodgeAt ?? 0)?'Air dodge · '+dodgeAim(plan,label):
               t===1 && plan.aim?'Drift · '+label(plan.dir>0?'right':'left'):t===plan.rollAt?'Ledge roll · '+label('shield'):
-              t===plan.secondAt?'Fence Hopper · second hop':t===plan.releaseAt?(plan.technique==='sail'?'Fold the sail':'Release the cannon'):
-              plan.secondAt!==undefined && t===plan.upAt+1?'Release Special':t===plan.upAt?({cannon:'Charge the cannon',sail:'Hold the sail open',lasso:'Hook the ledge'}[plan.technique] || 'Up Special'):t===plan.jumpAt?'Air jump':'';
+              t===plan.sideAt?'Wool Bale · cross the gap':t===plan.secondAt?'Fence Hopper · second hop':t===plan.releaseAt?(plan.technique==='sail'?'Fold the sail':'Release the cannon'):
+              plan.secondAt!==undefined && t===plan.upAt+1?'Release Special':t===plan.upAt?({cannon:'Charge the cannon',sail:'Hold the sail open',lasso:'Hook the ledge',switchback:'Switchback · rise diagonally',baleLift:'Boiler Lift · rise to the lip',lift:'Boiler Lift'}[plan.technique] || 'Up Special'):t===plan.jumpAt?'Air jump':'';
             if (action || !t) cue.textContent=action || 'Steer toward the stage';
             p.step(controls(plan,t));
           } else p.step();
@@ -401,13 +420,15 @@
     const battle=new Battle(config,undefined,seededRandom(fromLaunch?31:42));
     if(fromLaunch)return {config,...recordFall(battle,true)};
     const floor=battle.terrain[0];
-    if(kind){
-      const [gap,depth]={pip:[50,215],brisket:[105,244],noodle:[120,140],clover:[226,92]}[kind];
-      const dir=wide?-1:1;
-      Object.assign(battle.dogs[0],{x:(wide?floor.x2:floor.x1)-dir*gap,y:floor.y+depth,ground:-1,coyote:0,jumps:0,vx:0,vy:75,face:dir});
-    }else battle.placeLastDodge(wide?'right':'left',wide,0);
+    if(kind)battle.placeClinicReturn(0,wide);
+    else battle.placeLastDodge(wide?'right':'left',wide,0);
     battle.dogs[1].x=(floor.x1+floor.x2)/2;
     return {config,...recordFall(battle)};
+  }
+  function bout(kind,right,guard){
+    const rival=kind==='brisket'?'pip':'brisket';
+    return {mode:'solo',stage:'picnic',p1:guard?rival:kind,p2:guard?kind:rival,cpuLevel:'rival',
+      minutes:7,stockCount:3,fetch:false,clinicReturn:{slot:guard?1:0,right:!!right}};
   }
   function actions(review){
     const exit=review.rescue || review.launchLab?'Fight School':review.from==='pause'?'Back to fight':review.from==='cup'?'Back to Cup scorecard':
@@ -417,5 +438,5 @@
       '<button class="utility" data-do="trial-replay">Back to demonstration</button>'+
       '<button class="utility" data-do="trial-results">'+exit+'</button></div>';
   }
-  window.RecoveryCoach={attempt,controls,search,searchLaunch,instruction,feedback,sheet,gate,example,recordFall,actions};
+  window.RecoveryCoach={attempt,controls,search,searchLaunch,instruction,feedback,sheet,gate,example,recordFall,bout,actions};
 })();

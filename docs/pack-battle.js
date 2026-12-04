@@ -90,7 +90,7 @@
       const brain=structuredClone(this.bot);
       if(seat.source!=='cpu')return brain;
       if(seat.cpuLevel==='rookie')brain.rookieWindup=true;
-      if(seat.cpuLevel==='rival')Object.assign(brain,{dashBackEnabled:true,cornerRolls:true,readDashAttacks:true,readLasso:true,readPlatforms:true});
+      if(seat.cpuLevel==='rival')Object.assign(brain,{dashBackEnabled:true,cornerRolls:true,readDashAttacks:true,readLasso:true,wideReturns:true,readPlatforms:true});
       return brain;
     }
     openPairFights(){
