@@ -1,5 +1,7 @@
 # Dog Fight 3
 
+In **Rival matchups → Footwork**, try **Bait Crown Lift**. Pip is mid-hop and Brisket has seen this approach twice. Hold right and he catches you. Hold left at GO, then turn right and tap Attack as his paws swing up. In a regular Rival fight, Brisket has to see the first two approaches himself. [Play the three-stock matchup](https://caleb-guyer.github.io/dog-fight-3/#solo/hop-read)
+
 In Fight School’s **Attack in the air** lesson, land your first aerial and choose **Hop Brisket’s stomp**. Wait for Brisket to raise his foot, then tap and release Jump. When the stomp passes underneath, tap Attack to catch him on the way down. Guided practice waits for each input. Try it at match speed for a personal best or take the same opening into a three-stock fight. [Play Underfoot](https://caleb-guyer.github.io/dog-fight-3/#solo/events/underfoot) · [Start the aerial lesson](https://caleb-guyer.github.io/dog-fight-3/#tutorial/guided/air)
 
 Tap Attack while hanging from the ledge. Fern’s **Rail Sweep** kicks low and hits hardest at the tip of her boot. Otis’s **Bell Hoist** swings upward into a jumping guard. In the Move List, choose **Practice from the ledge** to try either edge with each of the six dogs. Choose **Hold Shield** to see the block, or take the guard’s side in a three-stock fight. [Try Rail Sweep](https://caleb-guyer.github.io/dog-fight-3/#moves/fern/ledge-attack) · [Try Bell Hoist](https://caleb-guyer.github.io/dog-fight-3/#moves/otis/ledge-attack)
