@@ -41,8 +41,9 @@
     const shift=signalTravel*Math.sin(time*Math.PI/3.6);
     return stages.signal.terrain.map((p,i)=>i===1 || i===2?{...p,y:p.y+(i===1?shift:-shift)}:p);
   }
+  const boatTravel=time=>160*(1-Math.cos(time*Math.PI/3.6));
   function wharfTerrain(time){
-    const travel=160*(1-Math.cos(time*Math.PI/3.6));
+    const travel=boatTravel(time);
     return stages.wharf.terrain.map((p,i)=>{
       if(i<2)return p;
       const dx=i===2?travel:-travel;
@@ -344,6 +345,92 @@
       brain.gardenLanding={to,x,until:this.time+1.8,boost:false};
       return {...idleInput,x:dir,jump:true,tapped:{jump:true}};
     }
+    placeWharfReturn(slot,jumps=1){
+      if(this.layout?.id!=='wharf' || !this.dogs[slot])return;
+      // Both boats are moving through mid-channel. Let the match run normally from this first stock.
+      this.time=1.8;
+      this.terrain=this.layout.terrain=wharfTerrain(this.time);
+      const [west,east,mail,scow]=this.terrain, swimmerX=scow.x1+(scow.x2-scow.x1)*.75;
+      const carry=(wharfTerrain(this.time+1/60)[3].x1-scow.x1)*60;
+      const guard=slot===0?(this.teamPartner?2:1):0;
+      for(const f of this.dogs){
+        if(f.index===slot){
+          Object.assign(f,{x:swimmerX,y:scow.y+16,ground:-1,vx:carry,vy:170,jumps,face:-1});
+        }else{
+          const ground=f.index===guard?2:this.team(f)===this.team(this.dogs[0])?0:1;
+          const x=ground===2?(slot===0?mail.x2-36:mail.x1+36):ground===0?west.x2-90:east.x1+90;
+          Object.assign(f,{x,y:this.terrain[ground].y,ground,face:x<swimmerX?1:-1});
+        }
+      }
+    }
+    wharfRecovery(f,rival){
+      const [west,east,mail,scow]=this.terrain,brain=this.bot;
+      const returning=brain.boatReturn, up=f.attack?.specialSide==='up';
+      // Leave nearby pier ledges, deliberate crossings and close aerial fights to the normal CPU.
+      if(f.ground>=0 || f.ledge || f.grip || f.stun || f.dodge || f.airDodge || (f.attack && !(up && returning)) || f.stockLift ||
+          f.wallAction || f.impactLag || f.x<west.x2+55 || f.x>east.x1-55 ||
+          !returning && ((!f.usedUp && (f.y<mail.y-12 || f.vy<0)) ||
+            f.y<scow.y && Math.abs(f.x-rival.x)<70 && Math.abs(f.y-rival.y)<55)){
+        brain.boatReturn=0;return null;
+      }
+      if(up && returning){
+        const deck=wharfTerrain(this.time+.22)[returning],aim=(deck.x1+deck.x2)/2;
+        // Release the cannon after a short charge. Fold the sail above the approaching deck.
+        const hold=f.attack.charging?f.attack.chargeTime<.22:f.attack.moveId==='cloverSail' && f.y>deck.y-36;
+        return {...idleInput,x:clamp((aim-f.x-f.vx*.1)/40,-1,1),special:hold};
+      }
+      const gravity=1540*f.kit.gravity,drift=f.kit.airDrift;
+      for(let jump=0;jump<=(f.jumps>0?1:0);jump++){
+        // Intersect the descending arc with each deck, then look up its horizontal position at touchdown.
+        const vy=jump ? -f.stats.jump*(f.jumps===2?1:.91) : f.vy;
+        let best=null;
+        // After spending recovery, a dog carried past its boat can coast onto the pier.
+        for(let boat=f.usedUp && !jump?0:2;boat<=3;boat++){
+          const deck=stages.wharf.terrain[boat],height=deck.y-f.y;
+          if(!jump && height<0 && vy>=0)continue;
+          const squared=vy*vy+2*gravity*height;
+          if(squared<=0)continue;
+          const flight=(Math.sqrt(squared)-vy)/gravity;
+          if(flight<=0 || flight>1.4)continue;
+          const shift=boat<2?0:(boat===2?1:-1)*boatTravel(this.time+flight);
+          const left=deck.x1+shift+20,right=deck.x2+shift-20;
+          const still=f.x+f.vx*Math.min(.12,flight), aim=clamp(still,left,right);
+          const distance=Math.abs(aim-still);
+          const direction=Math.sign(aim-still), speed=Math.min(drift.speed,Math.max(0,f.vx*direction));
+          const ramp=Math.min(flight,(drift.speed-speed)/f.kit.airAccel);
+          const reach=speed*ramp+.5*f.kit.airAccel*ramp*ramp+drift.speed*(flight-ramp);
+          // Aim a paw-length inside; an existing approach can still touch down at the rim.
+          const rim=boat<2?20+f.stats.width:boat===returning?20:5;
+          if(distance>reach+rim)continue;
+          const cost=distance+flight*25-(boat>=2 && boat===returning?15:0);
+          if(!best || cost<best.cost)best={boat,aim,cost};
+        }
+        if(best){
+          brain.boatReturn=best.boat<2?0:best.boat;
+          return {...idleInput,x:clamp((best.aim-f.x-f.vx*.12)/22,-1,1),jump:!!jump || f.vy<0 && f.prev.jump,
+            ...(jump?{tapped:{jump:true}}:{})};
+        }
+      }
+      if(!f.jumps && !f.usedUp && f.vy>=0){
+        // Use a lift underneath a passing hull. Let a reachable pier take the lasso first.
+        const future=wharfTerrain(this.time+.45);
+        // An unanchored lasso hop carries Noodle sideways toward the retreating edge.
+        const lasso=f.kit.specials.up==='noodleLasso', margin=24+(lasso?f.kit.airDrift.speed*.22:0);
+        let nearest;
+        for(const boat of [3,2]){
+          const deck=future[boat],rise=f.y-deck.y;
+          if(rise<0 || rise>68 || f.x<deck.x1-margin || f.x>deck.x2+margin)continue;
+          nearest=boat;break;
+        }
+        if(nearest && !(lasso && this.lassoAnchor(f))){
+          brain.boatReturn=nearest;
+          const deck=future[nearest],offset=(deck.x1+deck.x2)/2-f.x;
+          return {...idleInput,x:Math.abs(offset)<25?0:Math.sign(offset),y:-1,special:true,tapped:{special:true}};
+        }
+      }
+      brain.boatReturn=0;
+      return null;
+    }
     wharfCrossing(f,foe){
       const brain=this.brains[f.index],source=f.ground,target=foe.ground;
       if(f.stockLift || f.ledge || f.grip || f.stun || f.tumble || f.dodge || f.shieldBreak || f.attack){
@@ -532,7 +619,9 @@
           const crossing=this.gardenCrossing(f,pick);if(crossing)return crossing;
         }
         if(this.layout?.id==='wharf'){
-          const crossing=this.wharfCrossing(f,pick);if(crossing)return crossing;
+          const crossing=this.wharfCrossing(f,pick);
+          if(crossing){this.bot.boatReturn=0;return crossing;}
+          const rescue=this.wharfRecovery(f,pick);if(rescue)return rescue;
         }
         if(this.layout?.id==='signal'){
           const climb=this.signalClimb(f,pick);if(climb)return climb;

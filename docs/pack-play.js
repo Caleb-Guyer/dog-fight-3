@@ -193,9 +193,16 @@
       button.querySelector('img').src=window.DogArt.portrait(kind,coat);
     }
   }
+  const openingRow=$('wharf-opening-row'), boatOpening=$('wharf-opening');
+  if(['catch','special','guard'].includes(query.get('opening')))boatOpening.value=query.get('opening');
   function stagePreview(){
     const lastCouchStage=couch && window.DogPack.stageIdsForPlayers(table.lineup().length).includes(roundStage)?roundStage:'viaduct';
     const id=grabs||intercept||rush||crossfire||bell||lantern?'viaduct':ledge?'foundry':story?currentAct().stage:couch?lastCouchStage:solo?$('solo-stage').value:room.stage;
+    openingRow.hidden=id!=='wharf' || !solo || couch || practice || bell;
+    if(!openingRow.hidden){
+      const button=$(story?'take-call':'spar');
+      if(openingRow.nextElementSibling!==button)button.before(openingRow);
+    }
     const lobby=room.phase==='lobby',leaders=lobby?ballot(room.seats,room.stagePool()).leaders:[];
     const preview=stageCatalog[lobby?(leaders.length===1?leaders[0]:null):id];
     const ticket=$('stage-ticket');ticket.hidden=!preview;
@@ -652,7 +659,15 @@
     try{await navigator.clipboard.writeText(u.href);$('status').textContent='Invite copied.';}catch{$('status').textContent=u.href;}};
   $('solo-stage').onchange=stagePreview;
   $('ready').onclick=()=>room.ready();
-  $('spar').onclick=()=>start([person(),{dog:$('rival').value,name:'CPU'}],$('solo-stage').value,Date.now()>>>0,0,false);
+  function fightSeed(stage){
+    return stage==='wharf' && boatOpening.value!=='standard'?39:crypto.getRandomValues(new Uint32Array(1))[0];
+  }
+  function exhibition(){
+    const stage=$('solo-stage').value;
+    start([person(),{dog:$('rival').value,name:'CPU'}],stage,fightSeed(stage),0,false);
+    applyBoatOpening();
+  }
+  $('spar').onclick=exhibition;
   let filmTime=0,endingFilm=false,captionHeight=0;
   new ResizeObserver(()=>{captionHeight=$('film-caption').offsetHeight;}).observe($('film-caption'));
   $('story-act').onchange=()=>{chapter=Number($('story-act').value);showSelect();};
@@ -667,7 +682,8 @@
   function storyRound(){
     const act=currentAct(),crew=act.partner?[act.partner,...act.rivals]:act.rivals;
     const cast=[{...person(),dog:act.dog},...crew.map(id=>({dog:id,name:roster[id].name}))];
-    start(cast,act.stage,crypto.getRandomValues(new Uint32Array(1))[0],0,false,act.partner?1:0);
+    start(cast,act.stage,fightSeed(act.stage),0,false,act.partner?1:0);
+    if(applyBoatOpening())return;
     act.opening?.forEach(([ground,across,face],i)=>{
       const deck=world.terrain[ground];
       Object.assign(world.dogs[i],{ground,face,x:deck.x1+(deck.x2-deck.x1)*across,y:deck.y});
@@ -678,7 +694,19 @@
     e.preventDefault();$('film').close();
     if(endingFilm)presentResult($('again'));else $('take-call').focus();
   };
+  let openingReturn=null;
+  function applyBoatOpening(){
+    if(roundStage!=='wharf' || boatOpening.value==='standard')return false;
+    const role=boatOpening.value;
+    openingReturn=role==='guard'?(world.teamPartner?2:1):0;
+    world.placeWharfReturn(openingReturn,role==='catch'?1:0);
+    $('stage-title').textContent=role==='catch'?'Air jump, then ease off above the scow':
+      role==='special'?'Aim up and use Special to reach a boat':'Cover the returning fighter';
+    $('retry-drill').hidden=false;$('retry-drill').textContent='Replay opening';
+    return true;
+  }
   function start(list,stage,seed,slot,network,storyPartner=0){
+    openingReturn=null;
     if(ballotDialog.open)ballotDialog.close();
     if($('result').open)$('result').close();
     $('next-stage').hidden=true;$('rematch-state').hidden=true;$('rematch').disabled=false;$('rematch').removeAttribute('aria-pressed');$('rematch').removeAttribute('aria-busy');
@@ -702,7 +730,7 @@
     menuButton.textContent=network?'Menu':'Pause';menuButton.classList.toggle('online',network);
     menuButton.title=(network?'Fight menu':'Pause fight')+(couch?' (Esc / P / Start)':' (Esc / Start)');
     $('exit').textContent=network?'Leave room':practice||bell?'Change drill':story?'Back to dispatch':'Fighter select';
-    $('retry-drill').hidden=!practice&&!bell;
+    $('retry-drill').hidden=!practice&&!bell;$('retry-drill').textContent='Retry drill';
     $('touch').hidden=(couch&&!seats.some(s=>s.source==='keys0'))||!matchMedia('(pointer:coarse)').matches;
     $('stage-title').textContent=stageCatalog[stage].name;$('call').textContent='3';$('hud').replaceChildren();
     for(const [i,s] of seats.entries()){const tile=document.createElement('div'),name=document.createElement('b'),score=document.createElement('strong');
@@ -843,7 +871,7 @@
   }
   menuButton.onclick=()=>openFightMenu(table?.missing(seats,readPads()));
   $('resume').onclick=resume;
-  $('retry-drill').onclick=()=>{if(bell)startBell();else if(practice)startDrill();};
+  $('retry-drill').onclick=()=>{if(bell)startBell();else if(practice)startDrill();else if(story)storyRound();else exhibition();};
   fightMenu.oncancel=e=>{e.preventDefault();resume();};
   $('result').oncancel=e=>e.preventDefault();
   $('again').onclick=()=>{if(net){room.fighterSelect();return;}
@@ -1025,6 +1053,12 @@
         if(!world.suddenDeath && world.matchFrames>=18 && $('call').textContent)$('call').textContent='';
         for(const keyboard of keyboards)keyboard.consume();
       }else{world.frame([input(pad),...seats.slice(1).map((_,i)=>world.cpuSeat(i+1))]);keyboards[0].consume();}
+      if(openingReturn!==null){
+        const swimmer=world.dogs[openingReturn];
+        if(swimmer.ground>=0 || swimmer.ledge || swimmer.stocks<3 || world.matchFrames>=240){
+          openingReturn=null;$('stage-title').textContent=stageCatalog[roundStage].name;
+        }
+      }
       const end=net?net.known.end:world.end;if(end!==null)finish(end);else if(story&&!world.teamPartner&&world.dogs[0].absent)finish(-1,true);
     }
     if(!world){requestAnimationFrame(loop);return;}
