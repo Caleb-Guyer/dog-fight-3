@@ -3587,7 +3587,7 @@
     if(active && !world.comboPractice)drill('combo',false,'example');
     window.ComboLab.shelf(hash,active?world:null,showDialog,back,(card,source,slot)=>{
       leaveOnline();afterStory=null;
-      startMatch({...settings,...card.config,combatRevision:card.config.combatRevision??1,fighterFootwork:!!card.config.fighterFootwork,shoulderContact:!!card.config.shoulderContact,fighterSmashes:!!card.config.fighterSmashes,fighterAerials:!!card.config.fighterAerials,fighterTilts:!!card.config.fighterTilts,signatureDashes:!!card.config.signatureDashes,tugKnot:!!card.config.tugKnot,ropeTips:!!card.config.ropeTips,dropAerials:!!card.config.dropAerials,heldAerials:!!card.config.heldAerials,dashSmash:!!card.config.dashSmash,impactTech:!!card.config.impactTech,risingCatch:!!card.config.risingCatch,wallSpring:!!card.config.wallSpring,groundSpace:!!card.config.groundSpace,mode:'training',fetch:false},undefined,undefined,null,{visit:active?practiceFight:null});
+      startMatch({...settings,...card.config,combatRevision:card.config.combatRevision??1,fighterFootwork:!!card.config.fighterFootwork,rimSetup:!!card.config.rimSetup,shoulderContact:!!card.config.shoulderContact,fighterSmashes:!!card.config.fighterSmashes,fighterAerials:!!card.config.fighterAerials,fighterTilts:!!card.config.fighterTilts,signatureDashes:!!card.config.signatureDashes,tugKnot:!!card.config.tugKnot,ropeTips:!!card.config.ropeTips,dropAerials:!!card.config.dropAerials,heldAerials:!!card.config.heldAerials,dashSmash:!!card.config.dashSmash,impactTech:!!card.config.impactTech,risingCatch:!!card.config.risingCatch,wallSpring:!!card.config.wallSpring,groundSpace:!!card.config.groundSpace,mode:'training',fetch:false},undefined,undefined,null,{visit:active?practiceFight:null});
       window.ComboLab.restore(world,card);
       drill('combo',false,source,'stand',slot);
       if(world.comboPractice.slow!==card.slow)$('combo-slow').click();
@@ -3893,7 +3893,7 @@
   let campaign = yardChapter;
   const dispatchSources={
     SoloEvents:'solo-events.js?v=impact-tech-1',
-    PracticeFeedback:'practice-feedback.js?v=tap-dash-1', DogOnline:'online.js?v=button-check-1',
+    PracticeFeedback:'practice-feedback.js?v=tap-dash-1', DogOnline:'online.js?v=rim-rattle-1',
     LessonGuide:'lesson-guide.js?v=bench-jump-1',
     YardScore:'score.js?v=shared-roster-1',
     StageMusic:'stage-music.js?v=1',
@@ -3906,12 +3906,12 @@
     VersusRulebook:'versus-rules.js?v=tap-dash-1',
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=shared-roster-1',
-    ComboLab:'combo-lab.js?v=fighter-turn-1', FinishTools:'finish-tools.js?v=replay-panel-1',
+    ComboLab:'combo-lab.js?v=rim-rattle-1', FinishTools:'finish-tools.js?v=replay-panel-1',
     MoveGuide:'move-guide.js?v=fighter-smashes-1', FighterSchool:'fighter-lessons.js?v=shoulder-read-1',
     DispatchCovers:'dispatch-covers.js?v=disc-range-1', DispatchFilm:'dispatch-film.js?v=film-area-1',
     DispatchActors:'dispatch-actors.js?v=missions-1', YardArt:'yard-art.js?v=letter-lift-1',
     DispatchBridge:'dispatch-bridge.js?v=missions-1', DispatchRun:'dispatch-run.js?v=stock-share-1', DispatchView:'dispatch-view.js?v=cup-intro-1',
-    ParcelPunt:'parcel-punt.js?v=shared-roster-1', DispatchSuspend:'dispatch-suspend.js?v=cup-save-1', PracticeDirectory:'practice-directory.js?v=stock-review-1',
+    ParcelPunt:'parcel-punt.js?v=shared-roster-1', DispatchSuspend:'dispatch-suspend.js?v=cup-save-1', PracticeDirectory:'practice-directory.js?v=rim-rattle-1',
   };
   const dispatchLoads=new Map();
   let versusStylesheet, versusStyled=false;
@@ -6436,10 +6436,11 @@
         cpuLevel:'rookie',stockCount:3,minutes:7,fetch:false,spawnDamage:[90,0]},undefined,42);
     } else if(hash==='#solo/read-fern' || hash==='#solo/read-otis'){
       fightSmashRival(hash.slice(11));
-    } else if (hash === '#solo/read-noodle') {
+    } else if (hash === '#solo/read-noodle' || hash === '#solo/slip-the-rim') {
       leaveOnline();afterStory=null;
-      startMatch({mode:'solo',p1:'pip',p2:'noodle',coats:[savedCoat(0,'pip'),savedCoat(1,'noodle')],
-        stage:'nightmail',form:'flat',cpuLevel:'rival',stockCount:3,minutes:7,fetch:false,ropeOpening:true},undefined,42);
+      const rim=hash==='#solo/slip-the-rim',p1=rim?'fern':'pip',p2=rim?'clover':'noodle';
+      startMatch({mode:'solo',p1,p2,coats:[savedCoat(0,p1),savedCoat(1,p2)],
+        stage:'nightmail',form:'flat',cpuLevel:'rival',stockCount:3,minutes:7,fetch:false,ropeOpening:!rim,rimOpening:rim},undefined,42);
     } else if (hash === '#solo/intercept-clover') {
       startCloverApproach();
     } else if (hash === '#solo/box-with-pip') {

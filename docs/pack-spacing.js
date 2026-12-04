@@ -42,6 +42,55 @@
       return [result==='caught'?'Pip got through':'Try the approach again',this.inside?'Hold your ground and tap Attack as Pip reaches your paws.':'Let Pip approach. Aim toward him and tap Attack before he reaches you.'];
     }
   }
+  class RimRattleDrill {
+    constructor(world,mode){
+      this.mode=mode;this.defend=mode!=='attack';this.frames=0;this.hits=0;this.shifted=false;
+      const [clover,fern]=this.defend?[world.dogs[1],world.dogs[0]]:world.dogs;
+      const floor=world.terrain[0],center=(floor.x1+floor.x2)/2;
+      Object.assign(clover,{x:center-40,y:floor.y,face:1,ground:0,invuln:0});
+      Object.assign(fern,{x:center+40,y:floor.y,face:-1,ground:0,invuln:0,damage:150});
+      this.cue=this.defend?'Let the first tap hit. Flick right during the flash.':'Fern is at 150%. Aim down and tap Smash.';
+      const emit=world.emit;
+      world.emit=(type,e)=>{
+        emit(type,e);
+        if(this.outcome || e.f!==fern)return;
+        if(type==='hitShift' && this.hits===1 && e.dx>0)this.shifted=true;
+        if((type==='block' || type==='parry') && e.owner===clover)this.outcome='guard';
+        if(type!=='hit' || e.owner!==clover)return;
+        if(e.moveId!=='cloverRimRattle'){this.outcome='other';return;}
+        const swing=clover.attack;
+        if(swing && swing.time+1e-8>=swing.second.start){
+          this.outcome=this.hits?'finish':'tip';this.hits++;
+        }else{
+          this.hits=1;
+          this.cue=this.defend?'Flick right now to slip the rim.':'First hit landed.';
+          if(this.mode==='guide')this.waitForShift=true;
+        }
+      };
+    }
+    step(world,input){
+      if(this.waitForShift){
+        if(input.x<=.55 && !input.attack)return null;
+        this.waitForShift=false;
+      }
+      const n=this.frames++,caster=world.dogs[this.defend?1:0];
+      const script=n>=38 && n<41?{...idleInput,smash:true,y:1,smashY:1}:idleInput;
+      world.frame(this.defend?[input,script]:[input,idleInput]);
+      if(caster.attack?.moveId==='cloverRimRattle')this.swung=true;
+      if(!this.outcome && (this.swung && !caster.attack || n>=600 || world.end!==null))
+        this.outcome=this.hits?(this.shifted?'escaped':'one'):'miss';
+      if(this.outcome && this.doneAt===undefined)this.doneAt=n+20;
+      return n>=this.doneAt?this.outcome:null;
+    }
+    feedback(result){
+      if(result==='finish')return this.defend?['Caught by the second hit','Flick right when the first tap freezes Fern. A direction held before contact uses up the flick.']:['Both hits landed','The opening tap held Fern in reach. The second swing supplied the launch.'];
+      if(result==='escaped')return ['Slipped the rim','Fern took the opening tap and shifted beyond the second swing.'];
+      if(result==='tip')return ['Finisher only','The tip of the second swing reached farther than the opening hit.'];
+      if(result==='guard')return ['Guarded the swing','Try taking the first tap, then flick right during impact.'];
+      if(result==='one')return ['One hit landed','The second swing missed Fern.'];
+      return [result==='other'?'Different move':'Out of reach',this.defend?'Start still and wait for the flash.':'From the starting spot, aim down and tap Smash.'];
+    }
+  }
   class SlipLeadDrill {
     constructor(world,mode){
       this.mode=mode;this.defend=mode==='defend';this.frames=0;this.airborne=false;
@@ -210,5 +259,5 @@
       world.dogs.forEach((dog,i)=>{dog.x=marks[i];dog.face=i===1?-1:1;});
     }
   }
-  Object.assign(window.DogPack,{RopeIntercept,SlipLeadDrill,RunningAttackDrill,CrossfireDrill,setBellFinish});
+  Object.assign(window.DogPack,{RopeIntercept,RimRattleDrill,SlipLeadDrill,RunningAttackDrill,CrossfireDrill,setBellFinish});
 })();
