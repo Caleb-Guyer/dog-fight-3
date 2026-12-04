@@ -6,7 +6,7 @@
       ['Movement','Footwork','footwork', footworkPatterns],
       ['Movement','Wavedash','wave',['back','platform']],
       ['Movement','Platforms','platform',['below','top','hold','ferry','shield-drop','layers']],
-      ['Attack','Match clock','clock',['bell']],
+      ['Attack','Match clock','clock',['bell','points']],
       ['Attack','Ground spacing','poke',['intercept','fern','otis']],
       ['Attack','Combo practice','combo',['example','rim','reel','confirm','throwChase','late','compare','record','defend','mix','tapes','flurry','escapeFlurry','pairs']],
       ['Attack','Aerial spacing','spacing',['approach','retreat','bench','landing','airPower','fastfall','sweet','cancel','footstool','footstoolTech','reverse','wavebounce']],
@@ -31,6 +31,7 @@
       'ledge-lasso':'Noodle Ledge Lasso tether hook timing drift low recovery Night Mail guard',
       'ledge-wharf':'Saltwind Wharf cargo scow mail boat moving platform air jump doubles story edgeguard recovery',
       'ledge-lantern':'blast radar four players recovery basket bridge offstage map lantern viaduct',
+      'clock-points':'Time Battle points knockout last three seconds final score comeback hold lead clock Pip Brisket smash roll lead change replay',
       'clock-bell':'four player timed stock match chase protect the lead last ten seconds Sudden Death',
       'poke-fern':'Fern dash attack running Hurdle Kick jump cancel forward aerial Slipstream',
       'poke-otis':'Otis dash attack running shoulder Heel Brake stomp stamp crowd control',
@@ -74,7 +75,7 @@
       'wall-ceiling':'ceiling tech under stage recovery Noodle Pip',
       'wall-spring':'late delayed wall tech jump brace stage spike saved recovery',
     };
-    const practiceTitles = {'ledge-lasso':'Last-rope return','spacing-bench':'Cross the benches','combo-rim':'Slip the rim','launch-review':'Replay a lost stock','turn-practice':'Dash reversals','combo-reel':'Slip Lead into Loop Lift','escape-reel':'Defend the landing','ledge-lantern':'Lantern return','ledge-wharf':'Overboard at Saltwind Wharf','clock-bell':'Beat the bell','shield-crossfire':'Cover both sides','poke-fern':'Hurdle Kick into forward air','poke-otis':'Heel Brake on both sides','poke-intercept':'Meet Pip’s rush','edge-crossing':'Guard the crossing','edge-cage':'Hold the cage','ledge-cageExit':'Find the open roof','combo-pairs':'Viaduct double grab','trump-foundry':'Foundry ledge scramble','roll-scout':'Teach the guard your ledge roll','reset-training':'Free training', 'shield-drop':'Punish Brisket’s Belly Drop',
+    const practiceTitles = {'clock-points':'Last three seconds','ledge-lasso':'Last-rope return','spacing-bench':'Cross the benches','combo-rim':'Slip the rim','launch-review':'Replay a lost stock','turn-practice':'Dash reversals','combo-reel':'Slip Lead into Loop Lift','escape-reel':'Defend the landing','ledge-lantern':'Lantern return','ledge-wharf':'Overboard at Saltwind Wharf','clock-bell':'Beat the bell','shield-crossfire':'Cover both sides','poke-fern':'Hurdle Kick into forward air','poke-otis':'Heel Brake on both sides','poke-intercept':'Meet Pip’s rush','edge-crossing':'Guard the crossing','edge-cage':'Hold the cage','ledge-cageExit':'Find the open roof','combo-pairs':'Viaduct double grab','trump-foundry':'Foundry ledge scramble','roll-scout':'Teach the guard your ledge roll','reset-training':'Free training', 'shield-drop':'Punish Brisket’s Belly Drop',
       'shield-strike':'Parry or roll through a strike', 'shield-grab':'Dodge an incoming grab', 'wall-impact':'Tech a heavy impact'};
     function searchWords(value) {
       return value.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -176,6 +177,7 @@
       if (button.dataset.exercise==='spacing-bench') { location.href='./pack.html?bench=guide';return; }
       if (button.dataset.exercise==='combo-rim') { location.href='./pack.html?rim=attack';return; }
       if (button.dataset.exercise==='launch-review') { location.href='./pack.html?local&review=haymaker';return; }
+      if (button.dataset.exercise==='clock-points') { location.href='./pack.html?bell=steal';return; }
       if (button.dataset.exercise==='clock-bell') { location.href='./pack.html?bell';return; }
       if (['combo-reel','escape-reel'].includes(button.dataset.exercise)) { location.href='./pack.html?intercept='+(button.dataset.exercise==='combo-reel'?'guide':'defend');return; }
       if (button.dataset.exercise==='poke-intercept') { location.href='./pack.html?intercept';return; }

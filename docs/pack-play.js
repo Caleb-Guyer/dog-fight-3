@@ -13,6 +13,7 @@
   const lasso=query.has('lasso') && !story && !couch && !ledge && !grabs && !intercept && !rush && !crossfire && !rim && !bench;
   const practice=ledge||grabs||intercept||rush||crossfire||rim||bench||lasso;
   const bell=query.has('bell') && !couch && !story && !practice;
+  const buzzer=bell && ['steal','guard'].includes(query.get('bell'));
   const solo=query.has('solo')||story||couch||practice||bell;
   const read=k=>{try{return localStorage.getItem(k);}catch{return null;}};
   const write=(k,v)=>{try{localStorage.setItem(k,v);}catch{}};
@@ -44,7 +45,7 @@
   let cleared=readProgress(),chapter=Math.min(cleared,calls.length-1),nextChapter=null;
   if(wharfDispatch)chapter=calls.length-1;
   const currentAct=()=>calls[chapter];
-  let dog=lasso?'noodle':rim?(query.get('rim')==='attack'?'clover':'fern'):rush?(query.get('rush')==='otis'?'otis':'fern'):intercept?(query.get('intercept')==='defend'?'pip':'noodle'):story?currentAct().dog:read('dog-fight-3.pack-dog')||'pip';if(!Object.hasOwn(roster,dog))dog='pip';
+  let dog=buzzer?(query.get('bell')==='guard'?'brisket':'pip'):lasso?'noodle':rim?(query.get('rim')==='attack'?'clover':'fern'):rush?(query.get('rush')==='otis'?'otis':'fern'):intercept?(query.get('intercept')==='defend'?'pip':'noodle'):story?currentAct().dog:read('dog-fight-3.pack-dog')||'pip';if(!Object.hasOwn(roster,dog))dog='pip';
   const finishOpening=couch && query.get('review')==='haymaker';
   const openingFrames=72;
   let exercise=null,localSeats=0,waitingSince=0,waitNotice=false;
@@ -102,6 +103,7 @@
       const report=$('stock-report');
       report.textContent=losses.length>1?(world?.timePoints && !world.suddenDeath?'KOs · ':'Stocks lost · ')+losses.map(item=>tag(item.seat)).join(', '):
         loss.by===null?tag(loss.seat)+' fell':tag(loss.by)+' KO’d '+tag(loss.seat);
+      if(e.leadChange)report.textContent=window.DogPack.pointCall(net?net.known:world,e.leadChange,true);
       const move=losses.length===1 && window.DogPack.contactName(loss.contact);
       if(move)report.textContent+=' · '+move;
       report.hidden=false;reportUntil=performance.now()+2300;
@@ -191,7 +193,7 @@
     window.DogArt.draw(c,kind,canvas.width*.5,canvas.height*.93,{scale,coat,face:1,time,pose:'idle'});
   }
   function choose(id){
-    dog=id;if(!story&&!couch&&!intercept&&!rush&&!rim&&!lasso)write('dog-fight-3.pack-dog',dog);
+    dog=id;if(!story&&!couch&&!intercept&&!rush&&!rim&&!lasso&&!buzzer)write('dog-fight-3.pack-dog',dog);
     $('dog-name').textContent=roster[dog].name;
     $('tip').textContent=roster[dog].tip;document.documentElement.style.setProperty('--accent',roster[dog].color);
     for(const b of $('roster').children)b.setAttribute('aria-pressed',String(b.dataset.dog===dog));
@@ -215,7 +217,7 @@
   if(['catch','special','guard'].includes(query.get('opening')))boatOpening.value=query.get('opening');
   function stagePreview(){
     const lastCouchStage=couch && window.DogPack.stageIdsForPlayers(table.lineup().length).includes(roundStage)?roundStage:'viaduct';
-    const id=lasso?'nightmail':bench?'picnic':grabs||intercept||rush||crossfire||rim||bell||lantern?'viaduct':ledge?'foundry':story?currentAct().stage:couch?lastCouchStage:solo?$('solo-stage').value:room.stage;
+    const id=lasso||buzzer?'nightmail':bench?'picnic':grabs||intercept||rush||crossfire||rim||bell||lantern?'viaduct':ledge?'foundry':story?currentAct().stage:couch?lastCouchStage:solo?$('solo-stage').value:room.stage;
     openingRow.hidden=id!=='wharf' || !solo || couch || practice || bell;
     if(!openingRow.hidden){
       const button=$(story?'take-call':'spar');
@@ -497,8 +499,8 @@
     const lobby=room.phase==='lobby',busy=room.phase==='connecting';
     $('entry').hidden=solo||lobby||busy;$('room').hidden=solo||!lobby;
     $('couch').hidden=!couch;$('ledge-setup').hidden=!practice&&!bell;$('offline').hidden=!solo||story||couch||practice||bell;$('story').hidden=!story;$('cancel').hidden=!busy;
-    $('choose').hidden=story||intercept||rush||rim||lasso;$('duel').hidden=solo||lobby||busy;
-    $('room-title').textContent=story?'After the Night Mail':couch?'Choose a seat':bell?'Beat the bell':lasso?'Last-rope return':bench?'Cross the benches':rim?'Rim Rattle':crossfire?'Cover both sides':rush?'Running attacks':reel?'Slip Lead into Loop Lift':intercept?'Meet the rush':lantern?'Lantern return':ledge?'Foundry ledge scramble':grabs?'Viaduct grab practice':solo?'Exhibition':lobby?'Fight room':'Matchmaking';
+    $('choose').hidden=story||intercept||rush||rim||lasso||buzzer;$('duel').hidden=solo||lobby||busy;
+    $('room-title').textContent=story?'After the Night Mail':couch?'Choose a seat':buzzer?'Last three seconds':bell?'Beat the bell':lasso?'Last-rope return':bench?'Cross the benches':rim?'Rim Rattle':crossfire?'Cover both sides':rush?'Running attacks':reel?'Slip Lead into Loop Lift':intercept?'Meet the rush':lantern?'Lantern return':ledge?'Foundry ledge scramble':grabs?'Viaduct grab practice':solo?'Exhibition':lobby?'Fight room':'Matchmaking';
     $('seats').replaceChildren();
     if(!lobby && ballotDialog.open)ballotDialog.close();
     if(lobby){
@@ -578,7 +580,21 @@
     $('switch-mode').textContent='Online versus';$('switch-mode').href='./pack.html';
     $('rival').value='otis';if(story){$('home').href='./index.html#adventure';$('home').textContent='‹ Story map';}
   }
-  if(bell){
+  if(buzzer){
+    $('mode').textContent='Time Battle · Night Mail';$('switch-mode').hidden=true;
+    $('home').href='./index.html#training/practice';$('home').textContent='‹ Find a drill';
+    $('ledge-roof').parentElement.hidden=true;
+    const role=$('ledge-role');
+    role.replaceChildren(new Option('Pip · Take the lead','steal'),new Option('Brisket · Keep the lead','guard'));
+    role.value=query.get('bell');
+    role.onchange=()=>{
+      const defend=role.value==='guard';choose(defend?'brisket':'pip');
+      $('heading').textContent='Play as '+roster[dog].name;
+      $('ledge-brief').textContent=defend?'You lead by one at 142%. Pip is charging at the right ledge. Roll left past him and hold the lead until the bell.':
+        'You trail by one. Brisket’s grab missed at 142%. Tap a side smash toward the ledge. A KO puts you ahead.';
+    };
+    role.onchange();$('ledge-start').textContent='Fight';$('ledge-start').onclick=startBell;
+  }else if(bell){
     $('mode').textContent='Training · Lantern Viaduct';$('heading').textContent='Choose your dog';
     $('home').href='./index.html#training/practice';$('home').textContent='‹ Find a drill';$('switch-mode').hidden=true;
     $('ledge-roof').parentElement.hidden=true;
@@ -699,6 +715,11 @@
     role.onchange();$('ledge-start').onclick=startDrill;
   }
   function startBell(){
+    if(buzzer){
+      const defend=$('ledge-role').value==='guard',rival=defend?'pip':'brisket';
+      start([{...person(),source:'solo'},{dog:rival,name:roster[rival].name,source:'cpu',cpuLevel:'rival'}],'nightmail',581,0,false,0,'time');
+      window.DogPack.setPointFinish(world,defend);return;
+    }
     const opponents=['brisket','clover','noodle','pip'].filter(id=>id!==dog).slice(0,3);
     const cast=[person(),...opponents.map(id=>({dog:id,name:roster[id].name}))];
     start(cast,'viaduct',581,0,false);
@@ -937,7 +958,7 @@
   }
   function start(list,stage,seed,slot,network,storyPartner=0,stocks=practice||bell?1:3){
     stockReview?.dismiss();openingReturn=null;
-    stockTape=(couch && !buttonCheck || network)?new window.DogPack.StockReview(network?slot:null):null;
+    stockTape=(couch && !buttonCheck || network || buzzer)?new window.DogPack.StockReview(network?slot:null):null;
     $('review-pause').hidden=$('review-result').hidden=true;
     if(ballotDialog.open)ballotDialog.close();
     if($('result').open)$('result').close();
@@ -1074,7 +1095,8 @@
     }
     if(net)updateRematch();
     $('review-result').hidden=!(stockTape?.deciding || stockTape?.latest);
-    $('review-result').textContent=net?'Review finish':finalBattle.timePoints?'Review last KO':'Review last stock';
+    const highlight=stockTape?.resultClip();
+    $('review-result').textContent=highlight?.leadChange?'Watch lead change':net || finalBattle.timePoints?'Review finish':'Review last stock';
     if(story && win && currentAct().ending){openStoryFilm(true);return;}
     presentResult(net?$('winner'):$('rematch').hidden?$('again'):$('rematch'));
     if(net)room.reportFinish(end);
@@ -1246,7 +1268,7 @@
     const dir=p.buttons[15]?.pressed||dx>.6?1:p.buttons[14]?.pressed||dx<-.6?-1:p.buttons[13]?.pressed||dy>.6?1:p.buttons[12]?.pressed||dy<-.6?-1:0;
     return {bits,dir,horizontal:p.buttons[15]?.pressed||p.buttons[14]?.pressed||Math.abs(dx)>.6};
   }
-  if(couch || !solo){
+  if(couch || !solo || buzzer){
     stockReview=window.DogPack.mountStockReview({layout,preferences,menuState,
       fixedCamera:()=>wideCamera || motion.matches,
       notifySound:(type,e)=>{if(audible.has(type) && soundOn && volume && mix && audio.state==='running')window.FightAudio.cue(tone,type,e);},
@@ -1258,7 +1280,7 @@
         $(ended?'review-result':'review-pause').focus({preventScroll:true});
       }
     });
-    $('review-pause').onclick=$('review-result').onclick=()=>{if(!net || ended)stockReview.open(stockTape);};
+    $('review-pause').onclick=$('review-result').onclick=()=>{if(!net || ended)stockReview.open(stockTape,ended);};
   }
   function menuPad(p){
     const state=menuState(p),{bits,dir,horizontal}=state;
@@ -1371,7 +1393,11 @@
         }
         if(!world.suddenDeath && world.matchFrames>=18 && $('call').textContent)$('call').textContent='';
         for(const keyboard of keyboards)keyboard.consume();
-      }else{world.frame([input(pad),...seats.slice(1).map((_,i)=>world.cpuSeat(i+1))]);keyboards[0].consume();}
+      }else{
+        stockTape?.before(world);
+        const row=[input(pad),...seats.slice(1).map((_,i)=>world.cpuSeat(i+1))];
+        world.frame(row);stockTape?.after(world,row);keyboards[0].consume();
+      }
       if(openingReturn!==null){
         const swimmer=world.dogs[openingReturn];
         if(swimmer.ground>=0 || swimmer.ledge || swimmer.stocks<3 || world.matchFrames>=240){

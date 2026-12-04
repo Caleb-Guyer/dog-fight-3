@@ -237,3 +237,5 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 #stage-rules fieldset div{display:flex;flex-wrap:wrap;gap:.4rem}
 #stage-rules [aria-pressed=true]{background:#f4c96b;color:#222032}
 #stage-rules button:focus-visible{outline:3px solid #eb795a;outline-offset:2px}
+
+#review-score{position:absolute;top:5px;left:5px;max-width:calc(100% - 10px);box-sizing:border-box;padding:.18em .4em;background:#262437;color:#ffe9ab;font:clamp(.7rem,1.5vw,1rem) Cabinet,monospace;pointer-events:none}
