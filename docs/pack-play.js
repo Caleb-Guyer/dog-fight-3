@@ -659,8 +659,12 @@
     try{await navigator.clipboard.writeText(u.href);$('status').textContent='Invite copied.';}catch{$('status').textContent=u.href;}};
   $('solo-stage').onchange=stagePreview;
   $('ready').onclick=()=>room.ready();
+  function fightSeed(stage){
+    return stage==='wharf' && boatOpening.value!=='standard'?39:crypto.getRandomValues(new Uint32Array(1))[0];
+  }
   function exhibition(){
-    start([person(),{dog:$('rival').value,name:'CPU'}],$('solo-stage').value,Date.now()>>>0,0,false);
+    const stage=$('solo-stage').value;
+    start([person(),{dog:$('rival').value,name:'CPU'}],stage,fightSeed(stage),0,false);
     applyBoatOpening();
   }
   $('spar').onclick=exhibition;
@@ -678,7 +682,7 @@
   function storyRound(){
     const act=currentAct(),crew=act.partner?[act.partner,...act.rivals]:act.rivals;
     const cast=[{...person(),dog:act.dog},...crew.map(id=>({dog:id,name:roster[id].name}))];
-    start(cast,act.stage,crypto.getRandomValues(new Uint32Array(1))[0],0,false,act.partner?1:0);
+    start(cast,act.stage,fightSeed(act.stage),0,false,act.partner?1:0);
     if(applyBoatOpening())return;
     act.opening?.forEach(([ground,across,face],i)=>{
       const deck=world.terrain[ground];
@@ -696,7 +700,7 @@
     const role=boatOpening.value;
     openingReturn=role==='guard'?(world.teamPartner?2:1):0;
     world.placeWharfReturn(openingReturn,role==='catch'?1:0);
-    $('stage-title').textContent=role==='catch'?'Air jump toward the passing boats':
+    $('stage-title').textContent=role==='catch'?'Air jump, then ease off above the scow':
       role==='special'?'Aim up and use Special to reach a boat':'Cover the returning fighter';
     $('retry-drill').hidden=false;$('retry-drill').textContent='Replay opening';
     return true;

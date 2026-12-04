@@ -350,14 +350,15 @@
       // Both boats are moving through mid-channel. Let the match run normally from this first stock.
       this.time=1.8;
       this.terrain=this.layout.terrain=wharfTerrain(this.time);
-      const [west,east,mail,scow]=this.terrain, swimmerX=(scow.x1+scow.x2)/2;
+      const [west,east,mail,scow]=this.terrain, swimmerX=scow.x1+(scow.x2-scow.x1)*.75;
+      const carry=(wharfTerrain(this.time+1/60)[3].x1-scow.x1)*60;
       const guard=slot===0?(this.teamPartner?2:1):0;
       for(const f of this.dogs){
         if(f.index===slot){
-          Object.assign(f,{x:swimmerX,y:scow.y+16,ground:-1,vx:0,vy:170,jumps,face:-1});
+          Object.assign(f,{x:swimmerX,y:scow.y+16,ground:-1,vx:carry,vy:170,jumps,face:-1});
         }else{
           const ground=f.index===guard?2:this.team(f)===this.team(this.dogs[0])?0:1;
-          const x=ground===2?mail.x1+36:ground===0?west.x2-90:east.x1+90;
+          const x=ground===2?(slot===0?mail.x2-36:mail.x1+36):ground===0?west.x2-90:east.x1+90;
           Object.assign(f,{x,y:this.terrain[ground].y,ground,face:x<swimmerX?1:-1});
         }
       }

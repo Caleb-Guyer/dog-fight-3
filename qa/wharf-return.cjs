@@ -58,11 +58,11 @@ test('the three-stock opening can be recovered, missed, or edgeguarded with real
     w.emit=(name,e)=>{if(name==='hit' && e.f===f && e.owner?.index===0 && !landing)hits.push(e.moveId);};
     for(let n=0;n<100;n++){
       const player=role==='catch'?{...idle,jump:n<18}:role==='guard'?
-        {...idle,y:n===0?1:0,jump:n===0,attack:n===6,quickAttack:true}:idle;
+        {...idle,x:n<6?1:0,y:n===0?1:0,jump:n===0,attack:n===6,quickAttack:true}:idle;
       w.frame([player,...w.dogs.slice(1).map(d=>w.cpuSeat(d.index))]);
       if(!landing && f.ground>=0)landing={deck:f.ground,stocks:f.stocks};
     }
-    if(role==='catch')assert.deepEqual(landing,{deck:2,stocks:3});
+    if(role==='catch')assert.deepEqual(landing,{deck:3,stocks:3});
     if(role==='miss')assert.equal(f.stocks,2);
     if(role==='guard')assert(hits.includes('pipSpin'));
     if(role==='watch')assert.deepEqual(landing,{deck:3,stocks:3});

@@ -62,6 +62,8 @@ async function boarding(browser,site,touch=false){
           const f=this.dogs[slot],trip=window.returnTrip;
           if(!trip.frames)trip.initial=[f.jumps,this.teamPartner,this.dogs.map(d=>d.stocks)];
           frame.call(this,inputs);trip.frames++;
+          if(inputs[0].jump && !trip.firstJump)trip.firstJump=trip.frames;
+          trip.state=[Math.round(f.x),Math.round(f.y),f.jumps,f.stocks];
           if(f.ground>=0 && !trip.land)trip.land=[f.ground,f.stocks];
           if(f.attack?.specialSide==='up' && !trip.specials.includes(f.attack.moveId))trip.specials.push(f.attack.moveId);
         };
