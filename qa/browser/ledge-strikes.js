@@ -36,6 +36,9 @@ async function ledgeStrike(browser,site,kind,device){
     await enter('#school-next');
     const row=page.locator('[data-watch-move="ledge-attack"]');await row.waitFor();
     assert(await row.evaluate(b=>document.activeElement===b));
+    await enter('[data-guide-section="specials"]');await enter('[data-watch-move="ledge-attack"]');await enter('#move-back');
+    assert.equal(await page.locator('[data-guide-section="specials"]').getAttribute('aria-pressed'),'true');
+    assert(await row.evaluate(b=>document.activeElement===b));
     await enter('[data-watch-move="ledge-attack"]');await enter('#move-edge');
     await page.evaluate(()=>{
       const original=DogFight.Battle.prototype.step;window.ledgeOpening={};

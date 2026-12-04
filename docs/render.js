@@ -632,9 +632,10 @@
     ctx.translate(rootX, rootY);
     ctx.scale(f.face, 1);
     const lip = a.edge ? [(a.edge.x - rootX) * f.face, a.edge.y - rootY] : null;
-    const letGo = a.start + (f.kind === 'noodle' ? a.active : f.kind === 'pip' ? 2 / 60 : 0);
+    const frontGrip=a.moveId==='pipRailKick' || a.moveId==='fernRailSweep';
+    const letGo = a.start + (f.kind === 'noodle' ? a.active : a.moveId==='pipRailKick' ? 2 / 60 : 0);
     if (lip && !a.planted && a.time < letGo - 1e-8) {
-      const support = window.DogArt.pawPoint(f.kind, a.moveId, phase, f.kind === 'pip' ? 'front' : 'rear');
+      const support = window.DogArt.pawPoint(f.skin || f.kind, a.moveId, phase, frontGrip ? 'front' : 'rear');
       if (support && Math.hypot(support[0] - lip[0], support[1] - lip[1]) < 13) {
         // The scrape belongs to the fixed corner. The animated paw lets go as the body rises.
         pixelLine(ctx, lip[0] - 3, lip[1] + 2, lip[0] - 7, lip[1] + 5, '#ddb280', 2, 2);

@@ -18,6 +18,24 @@ for(const kind of Object.keys(kits))test(kind+' can attack on either ledge, and 
     assert(demo.battle.dogs[0].ground>=0);
   }
 });
+test('the boot tip rewards spacing against every dog and the hoist catches a jumper over the sweep',()=>{
+  function damage(kind,rival,offset,height,right){
+    const b=new Battle({mode:'local',stage:'nightmail',p1:kind,p2:rival},undefined,seededRandom(11));
+    b.placeLedgeStrike(0,right,true);
+    const target=b.dogs[1];target.x+=offset*(right?-1:1);
+    if(height){target.y-=height;target.ground=-1;}
+    for(let tick=0;tick<35;tick++)b.step(1/60,tick===0?attack:idleInput,idleInput);
+    return target.damage;
+  }
+  for(const right of [false,true]){
+    for(const rival of Object.keys(kits)){
+      assert.equal(damage('fern',rival,0,0,right),8);
+      assert.equal(damage('fern',rival,-28,0,right),6);
+    }
+    assert.equal(damage('fern','pip',0,86,right),0);
+    assert.equal(damage('otis','pip',0,86,right),11);
+  }
+});
 test('the guard can play the three-stock opening from either side and block both new attacks',()=>{
   for(const kind of ['fern','otis'])for(const right of [false,true])for(const block of [false,true]){
     const hits=[];
