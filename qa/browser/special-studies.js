@@ -159,10 +159,26 @@ async function downAirs(browser,device,site=root,kinds=['pip','brisket','noodle'
         }
         await page.locator('#countdown.whiff-read').waitFor();
         assert.match(await page.locator('#countdown').getAttribute('data-caption'),/Hold Shield/);
+        await page.evaluate(()=>{
+          window.openingContacts=[];
+          const battle=DogFight.Battle.prototype,step=battle.step;
+          battle.step=function(...args){
+            battle.step=step;
+            const emit=this.emit;
+            this.emit=function(type,event){
+              if((type==='hit'||type==='block') && event.f===this.dogs[0])
+                openingContacts.push([type,event.moveId]);
+              return emit.call(this,type,event);
+            };
+            return step.apply(this,args);
+          };
+        });
         const guard=device!=='keyboard';
         if(guard)await steer(['shield']);
-        await page.clock.runFor(2740);
-        const damage=Number((await page.locator('#runner-percent').innerText()).replace(/[^0-9.]/g,''));
+        await page.clock.runFor(2840);
+        const contact=await page.evaluate(k=>({first:openingContacts[0],move:DogFight.kits[k].smashes.side}),kind);
+        assert.deepEqual(contact.first,[guard?'block':'hit',contact.move],kind+' contact '+device);
+        const damage=parseFloat(await page.locator('#hud .hud-card .percentage').first().textContent());
         assert.equal(damage,guard?0:kind==='fern'?13:18,kind+' stock opener '+device);
         assert.equal(await page.locator('#countdown.whiff-read').count(),0);
         if(guard)await steer([]);
