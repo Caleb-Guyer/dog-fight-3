@@ -3463,7 +3463,7 @@
     $('roll-status').hidden = $('roll-patterns').hidden = !roll;
     $('climb-status').hidden = $('climb-patterns').hidden = !climb;
     $('trump-status').hidden = $('trump-patterns').hidden = !trump;
-    let message = ledge==='turn' ? window.PracticeFeedback.turnPanel(world) : 'Positions reset.';
+    let message = 'Positions reset.';
     if (combo) {
       message=window.ComboLab.setup(world,drill,()=>world);
     } else if (wave) {
@@ -3494,7 +3494,8 @@
       message=window.PracticeFeedback.shieldPanel(world,pattern,player);
     } else if (launch) {
       message=window.PracticeFeedback.launchPanel(world,pattern,result);
-    } else if (fromHang)
+    } else if (ledge==='turn') message=window.PracticeFeedback.turnPanel(world);
+    else if (fromHang)
       message =
         'Hanging from the ' + ledge + ' ledge. Tap Attack for ' + moves[player.kit.ledgeAttack].label + '.';
     else if (partner) message = 'P2 uses the arrow keys or a controller. Press 1 to save an exchange and 2 to retry.';
