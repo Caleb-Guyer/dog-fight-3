@@ -10,6 +10,8 @@
   // New attacks use the same frame-based hit and shield resolution as the original cast.
   kits.fern={...kits.pip,specials:{...kits.pip.specials},tilts:{...kits.pip.tilts}};
   kits.otis={...kits.brisket,specials:{...kits.brisket.specials},tilts:{...kits.brisket.tilts}};
+  kits.fern.footwork={...kits.pip.footwork,reverseFrames:9,turnBrake:4000};
+  kits.otis.footwork={...kits.brisket.footwork,reverseFrames:3,turnBrake:1290};
   kits.fern.recovery='Switchback rises diagonally. Face the stage, aim up and tap Special.';
   kits.otis.recovery='Boiler Lift rises almost straight up. Drift underneath the lip before using Up Special.';
   for(const [kind,base,id,pose,label,frames,box,dmg,angle] of [

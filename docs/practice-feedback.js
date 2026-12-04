@@ -167,7 +167,28 @@
       return li;
     }));
   }
+  function turnPanel(world) {
+    world.turnPractice={};
+    const [runner,partner]=world.dogs, floor=world.terrain[0];
+    runner.x=(floor.x1+floor.x2)/2;
+    partner.x=floor.x2-partner.stats.width;
+    runner.lastMove='';
+    return 'Dash left or right, then press the opposite direction. Try a quick flick, then a longer run.';
+  }
+  function measureTurn(world,{f,run,entering}) {
+    const sample=world.turnPractice;
+    if(entering || sample.run!==run){
+      sample.run=run;sample.x=f.x;sample.time=world.time;
+    }
+    if(f.run!==run){
+      const frames=1+Math.round((world.time-sample.time)*60), travel=Math.round(Math.abs(f.x-sample.x));
+      f.lastMove=(run.turned?'Run turnaround':'Dash reversal')+' · '+frames+
+        (frames===1?' frame':' frames')+' · '+travel+' px';
+      delete sample.run;
+    }
+  }
   function event(world,name,e,practiceFight) {
+    if(name==='practiceTurn' && world?.turnPractice)measureTurn(world,e);
     if (world?.launchPractice && e.f?.index === 0) launchFeedback(world, name, e);
     if (world?.meteorPractice && e.f?.index === 0) meteorFeedback(world, name, e);
     if (world?.survivalPractice && e.f?.index === 0) survivalFeedback(world, name, e);
@@ -1375,6 +1396,41 @@
     status.textContent = label;
     $('recovery-tip').textContent = tip;
   }
+  function launchControls(world,pattern) {
+    const juggle=pattern==='juggle', breakaway=pattern==='breakaway', survival=!!world.survivalPractice,
+      baitSweep=pattern==='bait' || pattern==='baitBack',
+      readTech=pattern==='readTech', chase=!!world.chasePractice;
+    $('juggle-chase').hidden = !juggle;
+    $('breakaway-pause').hidden=$('breakaway-late').hidden=!breakaway;
+    if (breakaway) {
+      $('breakaway-pause').setAttribute('aria-pressed',String(world.launchPractice.pauseAtWindow));
+      $('breakaway-late').setAttribute('aria-pressed',String(world.launchPractice.late));
+    }
+    if (juggle) $('juggle-chase').setAttribute('aria-pressed', String(world.launchPractice.chase));
+    const launchOptions = world.survivalPractice || world.stockPractice || world.meteorPractice || world.chasePractice ||
+      ((juggle || breakaway) && world.launchPractice);
+    $('launch-side').hidden = $('launch-slow').hidden = !launchOptions;
+    $('launch-study').hidden = !survival;
+    $('launch-study').setAttribute('aria-pressed', String(!!world.survivalPractice?.study));
+    $('launch-throw').setAttribute('aria-pressed', String(!launchOptions));
+    $('launch-juggle').setAttribute('aria-pressed', String(juggle));
+    $('launch-breakaway').setAttribute('aria-pressed',String(breakaway));
+    $('launch-survival').setAttribute('aria-pressed', String(pattern === 'survival'));
+    $('launch-last-stock').setAttribute('aria-pressed', String(pattern === 'lastStock'));
+    $('launch-stock-return').setAttribute('aria-pressed', String(pattern === 'stockReturn'));
+    $('launch-stock-catch').setAttribute('aria-pressed', String(pattern === 'stockCatch'));
+    $('launch-floor-spike').setAttribute('aria-pressed', String(pattern === 'spikeFloor'));
+    $('launch-edge-spike').setAttribute('aria-pressed', String(pattern === 'spikeEdge'));
+    $('launch-lock').setAttribute('aria-pressed', String(chase && pattern === 'attack'));
+    $('launch-escape').setAttribute('aria-pressed', String(chase && pattern === 'defend'));
+    $('launch-bait').setAttribute('aria-pressed', String(baitSweep));
+    $('launch-read').setAttribute('aria-pressed',String(readTech));
+    $('launch-response').hidden=!readTech;
+    if(readTech)$('launch-response').textContent='Response · '+techResponses[world.chasePractice.response];
+    $('launch-behind').hidden = !baitSweep;
+    $('launch-behind').setAttribute('aria-pressed', String(pattern === 'baitBack'));
+    if (launchOptions) $('launch-slow').setAttribute('aria-pressed', String(launchOptions.slow));
+  }
   function movementReadout(world) {
     const landing = world.spacingPractice?.pattern === 'landing' && world.spacingPractice;
     const compare = $('hop-compare');
@@ -1791,5 +1847,5 @@
         return 'Start at 90%. Hold left or right as the throw hits to bend your launch. Tap Shield just before landing.';
     }
   }
-  window.PracticeFeedback={wavePanel,freshnessPanel,firstReach,launchPanel,armReach,setReachOpening,sampleReach,finishedMiss,drawMiss,movementReadout,updateFreshnessReadout,airPanel,trumpPanel,rollPanel,spacingPanel,wallPanel,platformPanel,climbPanel,footworkPanel,edgePanel,shieldPanel,escapePanel,event,techResponses,reversalTip,ledgeTrapCounterTip,crouchCounterPrompt,escapeFeedback,survivalFeedback,meteorFeedback,waveFeedback};
+  window.PracticeFeedback={launchControls,turnPanel,wavePanel,freshnessPanel,firstReach,launchPanel,armReach,setReachOpening,sampleReach,finishedMiss,drawMiss,movementReadout,updateFreshnessReadout,airPanel,trumpPanel,rollPanel,spacingPanel,wallPanel,platformPanel,climbPanel,footworkPanel,edgePanel,shieldPanel,escapePanel,event,techResponses,reversalTip,ledgeTrapCounterTip,crouchCounterPrompt,escapeFeedback,survivalFeedback,meteorFeedback,waveFeedback};
 })();

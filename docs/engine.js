@@ -2285,7 +2285,7 @@
         // A full run must brake. The old facing remains available for a pivot grab.
         run.turned = true;
         run.grace = Math.max(0, run.grace - dt);
-        f.vx = toward(f.vx, 0, kit.traction * 1.3 * dt);
+        f.vx = toward(f.vx, 0, (kit.turnBrake || kit.traction * 1.3) * dt);
         if (run.grace > 1e-8 || Math.abs(f.vx) > 1e-8) return;
       }
       run = null;
@@ -2769,6 +2769,7 @@
         this.fighterSmashes=true;
         if(config.shoulderContact!==false)this.shoulderContact=true;
       }
+      if(config.fighterFootwork!==false)this.fighterFootwork=true;
       if(config.combatRevision!==1)this.combatRevision=2;
       if(config.liftChords!==false)this.liftChords=true;
       if(config.dashSmash!==false)this.dashSmash=true;
@@ -3191,6 +3192,7 @@
       this.lastCombo = { hits: 0, damage: 0 };
     }
     resetTraining(ledge = false, fromHang = false, needsPlatforms = false) {
+      delete this.turnPractice;
       this.trainingPartner = false;
       if (this.grapple) this.breakGrapple(false);
       if (this.launchPractice?.original) {
@@ -3384,8 +3386,9 @@
     get trainingPlayerSlot() { return this.comboPractice?.defending ? 1 : 0; }
     kitForRules(kind) {
       const kit=kits[kind],base=kits[fighters[kind].base];
-      if(!base || this.signatureDashes && this.fighterTilts && this.fighterAerials && this.fighterSmashes)return kit;
+      if(!base || this.signatureDashes && this.fighterTilts && this.fighterAerials && this.fighterSmashes && this.fighterFootwork)return kit;
       return {...kit,
+        footwork:this.fighterFootwork?kit.footwork:base.footwork,
         smashes:this.fighterSmashes?kit.smashes:base.smashes,
         dashAttack:this.signatureDashes?kit.dashAttack:base.dashAttack,
         air:this.fighterAerials?kit.air:{...base.air,forward:kit.air.forward},
@@ -3400,7 +3403,7 @@
       // Copy one graph so both ends of a grab and fighter keys in hit ledgers stay linked.
       Object.assign(this, structuredClone(state));
       for(const rule of ['itemDrops','shieldPogo','aimedDrive','groundSpace','wallSpring','risingCatch',
-        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot','signatureDashes','fighterTilts','combatRevision','fighterAerials','fighterSmashes','shoulderContact']){
+        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot','signatureDashes','fighterTilts','combatRevision','fighterAerials','fighterSmashes','shoulderContact','fighterFootwork']){
         if(!(rule in state))delete this[rule];
       }
       this.random.state = random.state;
@@ -7989,7 +7992,7 @@
       f.crawling = !!(f.crouch && !f.dropPrep && f.kit.crawl && (Math.abs(input.x) > .23 || wasCrawling));
       if (grounded && free && !jumpTap && !f.crouch && !dropNow && Math.abs(input.x) > 0.16 && f.charge < 0 && !f.shield)
         f.face = Math.sign(input.x);
-      if (
+      if (!this.fighterFootwork &&
         grounded &&
         free &&
         !f.shield &&
@@ -8232,7 +8235,18 @@
         }
         f.run = null;
       } else if (onFoot) {
+        const run=f.run, speed=f.vx, reversing=run && f.sprintDir===-run.face;
+        const entering=!!reversing && !run.turned;
+        if(this.fighterFootwork && run?.turned && f.sprintDir===run.face)f.skidTime=0;
         moveOnFoot(f, input.x, dt);
+        if(this.fighterFootwork && ((entering && f.run===run) ||
+            (!f.sprintDir && !f.skidTime && Math.abs(speed)>f.stats.speed*.68 && input.x*Math.sign(speed)<.1))){
+          f.skidFace=Math.sign(speed) || run?.face || f.face;
+          f.skidTime=.14;
+          this.emit('skid',{f,face:f.skidFace});
+        }
+        if(this.turnPractice && f.index===0 && reversing && (entering || f.run!==run))
+          this.emit('practiceTurn',{f,run,entering});
         f.strideDistance += Math.abs(f.vx) * dt;
       } else if (f.ground < 0 && dogMovement && !f.airDodge && f.dodge <= 0 &&
           (!f.attack || (f.attack.airSide && !f.attack.plunge && !f.attack.burst))) {
