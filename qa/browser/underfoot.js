@@ -40,7 +40,7 @@ async function underfoot(browser,site,device){
     }
     await page.clock.install({time:new Date('2031-03-01Z')});await page.clock.pauseAt(new Date('2031-03-01T00:00:02Z'));
     await page.goto(site+'#tutorial/guided/air');
-    await page.locator('#school-coach[data-state=guided]').waitFor();
+    await until(()=>document.querySelector('#school-coach')?.dataset.state==='guided');
     assert(!(await page.locator('#school-stomp').isVisible()));
     await page.evaluate(()=>{
       const draw=DogFightView.FightView.prototype.draw;
@@ -48,7 +48,7 @@ async function underfoot(browser,site,device){
     });
     await press('jump',true);await press('attack',true);await page.clock.runFor(48);
     await press('jump',false);await press('attack',false);await page.clock.runFor(500);
-    await page.locator('#school-coach[data-state=passed]').waitFor();
+    await until(()=>document.querySelector('#school-coach')?.dataset.state==='passed');
     if(pad){await press('trial',true);await page.clock.runFor(48);await press('trial',false);}
     else await choose('#school-stomp');
     await until(()=>window.shown?.guidedHop && shown.dogs[1].attack?.moveId==='brisketQuake');
@@ -78,7 +78,7 @@ async function underfoot(browser,site,device){
       const stock=await page.evaluate(()=>({damage:shown.dogs[0].damage,stocks:shown.dogs.map(f=>f.stocks),cpu:shown.cpuLevel,end:shown.end}));
       assert(stock.damage>0);assert.deepEqual(stock.stocks,[3,3]);assert.equal(stock.cpu,'rookie');assert.equal(stock.end,null);
     }
-    assert.deepEqual(errors,[]);
+    assert.deepEqual(errors,[]);console.log('Underfoot from Fight School passed on '+device);
   }finally{await page.close();}
 }
 module.exports={underfoot};
