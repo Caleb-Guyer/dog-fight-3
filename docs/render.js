@@ -364,7 +364,7 @@
   function drawSmashCharge(ctx, f) {
     const { side, face, moveId } = f.smashCharge;
     const power = clamp(f.charge / window.DogFight.smashChargeTime, 0, 1);
-    const tint = chargeColors[f.kind];
+    const tint = chargeColors[f.kind], style = f.stats.base || f.kind;
     const up = side === 'up',
       down = side === 'down';
     ctx.save();
@@ -386,15 +386,15 @@
     const py = up ? -f.stats.height - 4 : down ? -6 : -39+(f.smashCharge.pitch || 0)*9;
     if (power > 0.1) {
       const step = Math.min(3, Math.ceil(3 * power));
-      if (f.kind === 'pip') {
+      if (style === 'pip') {
         pixelLine(ctx, px - 8, py - 2, px - 3 - (up ? 1 : 0), py - 4 - step, tint);
         if (step >= 2) pixelLine(ctx, px - 3, py + 4, px + 3, py + 2, cream);
-      } else if (f.kind === 'brisket') {
+      } else if (style === 'brisket') {
         for (const dir of [-1, 1]) {
           pixelLine(ctx, dir * 25, -4, dir * (28 + step * 3), -8, tint);
           if (step >= 2) pixelLine(ctx, dir * 28, -10, dir * 32, -13 - step, cream);
         }
-      } else if (f.kind === 'noodle') {
+      } else if (style === 'noodle') {
         const [hx, hy] = window.DogArt.itemPoint(f.kind, moveId, 0.08 + power * 0.26);
         arc(ctx, hx + 4, hy + 3, 5 + step * 2, 5, 0.3, 4.9, tint);
       } else {
