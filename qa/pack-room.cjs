@@ -2348,3 +2348,60 @@ test('Otis practice tapes retain shoulder contact rules and a pre-update tape st
     assert(read);assert.equal(!!read.config.shoulderContact,shoulderContact);assert.equal(read.config.fighterSmashes,true);
   }
 });
+
+test('each dog cuts its dash or plants to brake at its own frame on either side',()=>{
+  require('../docs/practice-feedback.js');
+  const windows={pip:7,brisket:4,noodle:5,clover:6,fern:9,otis:3};
+  for(const [kind,limit] of Object.entries(windows))for(const dir of [-1,1]){
+    for(const [frames,early] of [[limit-1,true],[limit,false],[15,false]]){
+      const dust=[];
+      const world=new DogFight.Battle({mode:'training',stage:'nightmail',form:'flat',p1:kind,p2:'brisket',fetch:false},
+        (name,e)=>{if(name==='skid')dust.push(e.face);if(name==='practiceTurn')PracticeFeedback.event(world,name,e);});
+      PracticeFeedback.turnPanel(world);
+      const f=world.dogs[0], floor=world.terrain[0];
+      Object.assign(f,{x:(floor.x1+floor.x2)/2,y:floor.y,ground:0});world.dogs[1].x=floor.x2-15;
+      const step=(x,extra)=>world.step(1/60,{...empty,x,...extra});
+      for(let i=0;i<frames;i++)step(dir);
+      const x=f.x;let distance=0,ticks=0;
+      do{step(-dir);distance=Math.max(distance,(f.x-x)*dir);ticks++;}while(ticks<24 && f.vx*dir>=0);
+      assert(f.vx*dir<0);assert.equal(f.run.face,-dir);assert.equal(ticks===1,early,kind+' after '+frames);
+      assert.deepEqual(dust,early?[]:[dir]);
+      assert.equal(f.lastMove,early?'Dash reversal · 1 frame · 0 px':
+        'Run turnaround · '+ticks+' frames · '+Math.round(distance)+' px');
+      if(kind==='otis' && frames===15){assert.equal(ticks,12);assert.equal(Math.round(distance),23);}
+      world.resetTraining();assert.equal(world.turnPractice,undefined);
+    }
+  }
+});
+test('all four rollback seats keep dash reversal timing when a remote direction arrives late',()=>{
+  const cast=['fern','otis','clover','noodle'].map(dog=>({dog}));
+  for(const modern of [true,false]){
+    const base=new PackBattle(cast,'viaduct',71,3,0,0,true,2,true,true,true,modern),mail=[];
+    const peers=cast.map((_,mine)=>new PackRollback(cast,'viaduct',71,mine,(n,v)=>{
+      cast.forEach((_,i)=>{if(i!==mine)mail.push({at:n+2+(i+mine)%5,i,mine,n,v});});
+    },0,true,0,0,true,2,3,true,true,true,modern));
+    const worlds=[base,...peers.flatMap(p=>[p.world,p.known])];
+    for(const w of worlds){
+      assert.deepEqual(w.dogs.slice(0,2).map(f=>f.kit.footwork.reverseFrames),modern?[9,3]:[7,4]);
+      for(const [i,f] of w.dogs.entries())Object.assign(f,{x:w.terrain[0].x1+150+i*200,y:w.terrain[0].y,ground:0});
+    }
+    for(let n=0;n<64;n++){
+      for(const m of mail.filter(m=>m.at===n))assert(peers[m.i].receive(m.mine,m.n,m.v));
+      const row=cast.map((_,i)=>({...empty,x:(i%2?-1:1)*(n%18<8?1:-1)}));
+      base.frame(row.map(v=>DogOnline.unpack(DogOnline.pack(v,true))));
+      peers.forEach((c,i)=>assert(c.tick(row[i])));
+    }
+    for(const m of mail.filter(m=>m.at>=64))assert(peers[m.i].receive(m.mine,m.n,m.v));
+    for(const peer of peers){peer.confirm();assert.equal(peer.confirmed,64);assert.deepEqual(peer.known.dogs,base.dogs);}
+  }
+});
+test('practice tape links preserve the recorded movement rules',()=>{
+  require('../docs/combo-lab.js');
+  for(const fighterFootwork of [true,false]){
+    const world=new DogFight.Battle({mode:'training',stage:'nightmail',p1:'fern',p2:'otis',fighterFootwork});
+    const card=ComboLab.capture(world);card.takes=[[{...empty,x:1}],null];
+    const config=ComboLab.decode(ComboLab.encode(card)).config;
+    const replay=new DogFight.Battle({...config,fighterFootwork:!!config.fighterFootwork});
+    assert.deepEqual(replay.dogs.map(f=>f.kit.footwork.reverseFrames),fighterFootwork?[9,3]:[7,4]);
+  }
+});

@@ -684,7 +684,7 @@
     $('next-stage').hidden=true;$('rematch-state').hidden=true;$('rematch').disabled=false;$('rematch').removeAttribute('aria-pressed');$('rematch').removeAttribute('aria-busy');
     seats=list.map(s=>({...s}));mine=slot;roundStage=stage;
     localSeats=couch?seats.reduce((mask,s,i)=>s.source==='cpu'?mask:mask|(1<<i),0):1<<mine;
-    net=network?new PackRollback(seats,stage,seed,mine,(n,v)=>room.frame(n,v),openingFrames,room.crowdHits,room.teamPartner,room.canClock?room.minutes:0,room.fighterTilts,room.combatRevision,room.stocks,room.fighterAerials,room.fighterSmashes,room.shoulderContact):null;
+    net=network?new PackRollback(seats,stage,seed,mine,(n,v)=>room.frame(n,v),openingFrames,room.crowdHits,room.teamPartner,room.canClock?room.minutes:0,room.fighterTilts,room.combatRevision,room.stocks,room.fighterAerials,room.fighterSmashes,room.shoulderContact,room.fighterFootwork):null;
     world=net?net.world:new PackBattle(seats,stage,seed,couch?Number($('couch-stocks').value):practice||bell?1:3,couch?table.teamPartner:storyPartner,couch?Number($('couch-clock').value):bell?3:0);intro=network?0:openingFrames;ended=false;debt=0;last=performance.now();
     const numbers=seats.map((s,i)=>(s.slot??i)+1);
     const labels=seats.map((s,i)=>{

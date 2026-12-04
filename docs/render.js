@@ -350,6 +350,8 @@
     }
     if (f.teeter) return ['teeter', 0];
     if (f.landTime > 0) return ['land', clamp(1 - f.landTime / (f.landDuration || 0.12), 0, 1)];
+    if (f.run?.turned && f.sprintDir===-f.run.face)
+      return ['skid',clamp(1-Math.abs(f.vx)/f.stats.speed,.12,.85)];
     if (f.skidTime > 0) return ['skid', 1 - f.skidTime / 0.14];
     if (f.run && f.sprintDir === f.run.face && f.run.age < f.kit.footwork.reverseFrames / 60)
       return ['dashStart', clamp(f.run.age * 60 / f.kit.footwork.reverseFrames, 0, 1)];
@@ -1712,7 +1714,7 @@
     } else if (f.airDodge) {
       spriteTime = reduced.matches ? 0 : f.airDodge.time;
     } else if (state === 'parry') face = f.parryFace || f.face;
-    else if (state === 'skid') face = f.skidFace;
+    else if (state === 'skid') face = f.run?.turned ? f.run.face : f.skidFace;
     else if (state === 'walk' || state === 'run')
       spriteTime = f.strideDistance / (state === 'walk' ? 100 : 235);
     else if (f.stun > 0 && f.reaction) face = f.reaction.face;

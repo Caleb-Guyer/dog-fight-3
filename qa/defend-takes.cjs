@@ -139,8 +139,10 @@ test('a named take rebuilds the recorded matchup and every combat frame at the s
   const card=lab.capture(source);
   card.name='Mina’s return 🐶';
   const code=lab.encode(card),copy=lab.decode(code);
-  assert.deepEqual(copy.config,{p1:c.p1,p2:c.p2,stage:c.stage,coats:c.coats,combatRevision:2,shieldPogo:false,aimedDrive:true,groundSpace:true,wallSpring:true,risingCatch:true,impactTech:true,dashSmash:true,heldAerials:true,dropAerials:true,ropeTips:true,tugKnot:true});
+  assert.deepEqual(copy.config,{p1:c.p1,p2:c.p2,stage:c.stage,coats:c.coats,combatRevision:2,shieldPogo:false,aimedDrive:true,groundSpace:true,wallSpring:true,risingCatch:true,impactTech:true,dashSmash:true,heldAerials:true,dropAerials:true,ropeTips:true,tugKnot:true,fighterFootwork:true});
   const old=JSON.parse(Buffer.from(code,'base64url').toString());
+  assert.equal(old.shift(),19);
+  assert(!lab.decode(Buffer.from(JSON.stringify(old)).toString('base64url')).config.fighterFootwork);
   assert.equal(old.shift(),15);
   assert(!lab.decode(Buffer.from(JSON.stringify(old)).toString('base64url')).config.combatRevision);
   assert.equal(old.shift(),12);

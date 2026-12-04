@@ -268,6 +268,7 @@ test('friend rooms and quickplay negotiate air drops and closing boundaries acro
           assert.equal(!!world.tiltedGrabs,old===null);
           assert.equal(!!world.fighterSmashes,old===null);
           assert.equal(!!world.shoulderContact,old===null);
+          assert.equal(!!world.fighterFootwork,old===null);
           assert.equal(!!world.ropeTips,old===null);
           assert.equal(!!peer.match.lightGuard,old===null);
           world.startSuddenDeath();
@@ -277,5 +278,15 @@ test('friend rooms and quickplay negotiate air drops and closing boundaries acro
       }
       if(round===1){deliver();peers.forEach(p=>p.rematch());deliver();}
     }
+  }
+});
+
+test('the last release and a new host or guest agree on the original dash and skid rules',()=>{
+  const beforeTurns=process.env.DF3_BEFORE_TURNS ? fs.readFileSync(process.env.DF3_BEFORE_TURNS,'utf8') : execFileSync('git',['show','30915b31e38c43a2b20344f724505062f5e46564:docs/online.js'],{cwd:root,encoding:'utf8'});
+  for(const format of ['single','quick'])for(const side of [0,1]){
+    const sources=[current,current];sources[1-side]=beforeTurns;
+    const {peers}=room(sources,0,null,format);
+    assert.equal(!!peers[side].match.confirmedWorld.fighterFootwork,false);
+    assert.equal(peers[side].match.confirmedWorld.shoulderContact,true);
   }
 });

@@ -81,6 +81,16 @@ async function play(browser,device,publicSite) {
       assert.deepEqual(await page.evaluate(()=>clashMatch),['rival',7*60*60,[['brisket',3,120],['pip',3,0]]]);
       assert(await page.locator('#training-tools').isHidden());
     }
+    for(const dog of ['fern','otis']){
+      const site=publicSite || 'http://127.0.0.1:8080/';
+      await page.goto(site+'?turn-'+dog+'#training/turn/'+dog);
+      await page.locator('#recovery-tip').filter({hasText:'Dash left or right'}).waitFor();
+      await page.clock.runFor(350);
+      await hold('left',true);await page.clock.runFor(100);
+      await hold('left',false);await hold('right',true);await page.clock.runFor(300);await hold('right',false);
+      assert.equal(await page.locator('#training-move').textContent(),dog==='fern'?'Dash reversal · 1 frame · 0 px':
+        'Run turnaround · 12 frames · 23 px',device+' '+dog);
+    }
     await testClash(publicSite || 'http://127.0.0.1:8080/');
     async function cornerFight(site,role){
       await page.goto(site+'?'+role+'#solo/dash-back/'+role);await page.locator('#match').waitFor();
