@@ -170,5 +170,25 @@
       ctx.fillStyle='#f6cc73';ctx.fillRect(x,y,24,2);ctx.restore();
     }
   }
-  window.LessonGuide={Guide,BenchJump};
+  function syllabus({lessons,save,active,complete,guided,stockToggle,clinics,showDialog,toggleGuide,startLesson,resume}) {
+    const $=id=>document.getElementById(id);
+    showDialog('school','Fight School',
+      '<p>'+save.passed.length+' of '+lessons.length+' lessons cleared. Choose a lesson to play as Pip.</p><div id="school-syllabus">'+
+      lessons.map((l,i)=>'<button type="button" class="utility" data-lesson="'+i+'">'+(i+1)+'. '+l.title+
+        (save.passed.includes(l.id)?' ✓':'')+'</button>').join('')+'</div><div class="dialog-actions"><button class="primary" id="school-resume">'+
+      (active?'Back to lesson':save.rematch?(save.rematch.fight?'Rematch Brisket':'Continue rematch practice'):complete?(save.firstFightDone?'Replay course':'Play first match'):
+        save.started?'Continue course':'Start course')+'</button><button class="utility" id="syllabus-guide">'+
+      (guided?'Practice at match speed':'Guide my inputs')+'</button>'+stockToggle+'<button class="utility" data-do="fighter-classes">Fighter lessons</button><button class="utility" data-do="pad-check">Check controller</button><button class="utility" data-do="home">Main menu</button></div>');
+    $('syllabus-guide').after(...clinics.map(([label,open,id])=>{
+      const button=document.createElement('button');
+      button.type='button';button.className='utility';button.textContent=label;button.onclick=open;
+      if(id)button.id=id;
+      return button;
+    }));
+    $('syllabus-guide').onclick=toggleGuide;
+    $('school-syllabus').onclick=e=>{const button=e.target.closest('[data-lesson]');if(button) startLesson(Number(button.dataset.lesson));};
+    $('school-resume').onclick=resume;
+    $('school-resume').focus({preventScroll:true});
+  }
+  window.LessonGuide={Guide,BenchJump,syllabus};
 })();

@@ -2693,23 +2693,7 @@
       }
       document.querySelector('[data-do=trial-results]').focus();return;
     }
-    if(review?.coach){
-      const landed=player.outcome==='landed';
-      const point=player.battle.matchCard.points && !player.battle.suddenDeath;
-      showDialog('finish-comparison',landed?(point?'Point saved!':'Stock saved!'):'Try the return again',
-        '<p>'+window.RecoveryCoach.feedback(player,review.coach,review.rescue || review.projection)+'</p>'+
-        (landed?'':'<p>'+review.coachLine+'</p>')+trialActions(),false);
-      if(landed && review.rescue && review.kind){
-        const row=document.createElement('div');row.className='dialog-actions';
-        for(const [guard,title] of [[false,'Recover as '+fighters[review.kind].name],[true,'Guard the ledge']]){
-          const button=document.createElement('button');button.className='utility';button.type='button';
-          button.textContent=title;button.onclick=()=>startClinicFight(review.kind,review.wide,guard);row.append(button);
-        }
-        const group=document.createElement('fieldset'),legend=document.createElement('legend');
-        legend.textContent='Three-stock match';group.append(legend,row);$('dialog-body').append(group);
-      }
-      document.querySelector('[data-do=trial-'+(landed?'results':'retry')+']').focus();return;
-    }
+    if(review?.coach)return window.RecoveryCoach.report(player,review,showDialog,startClinicFight);
     if(finishTrial.trace){
       const rows=window.FinishTools.returnComparison(review.recordedReturn,finishTrial.trace,review.clip.losses,finishTrial.returnNames);
       showDialog('finish-comparison','Stock return complete','<table class="finish-comparison"><thead><tr>'+
@@ -3903,7 +3887,7 @@
   const dispatchSources={
     SoloEvents:'solo-events.js?v=impact-tech-1',
     PracticeFeedback:'practice-feedback.js?v=tap-dash-1', DogOnline:'online.js?v=edge-hops-1',
-    LessonGuide:'lesson-guide.js?v=bench-jump-1',
+    LessonGuide:'lesson-guide.js?v=recovery-syllabus-1',
     YardScore:'score.js?v=shared-roster-1',
     StageMusic:'stage-music.js?v=1',
     RecoveryCoach:'recovery-coach.js?v=wide-returns-1', MatchReview:'match-review.js?v=smash-contact-1',
@@ -4949,14 +4933,10 @@
     startLesson(index<0?0:index);
   }
   function schoolList() {
-    showDialog('school','Fight School',
-      '<p>'+schoolSave.passed.length+' of '+schoolLessons.length+' lessons cleared. Choose a lesson to play as Pip.</p><div id="school-syllabus">'+
-      schoolLessons.map((l,i)=>'<button type="button" class="utility" data-lesson="'+i+'">'+(i+1)+'. '+l.title+
-        (schoolSave.passed.includes(l.id)?' ✓':'')+'</button>').join('')+'</div><div class="dialog-actions"><button class="primary" id="school-resume">'+
-      (world?.lesson?'Back to lesson':schoolSave.rematch?(schoolSave.rematch.fight?'Rematch Brisket':'Continue rematch practice'):unfinishedLesson()<0?(schoolSave.firstFightDone?'Replay course':'Play first match'):
-        schoolSave.started?'Continue course':'Start course')+'</button><button class="utility" id="syllabus-guide">'+
-      (settings.guidedLessons && !world?.lesson?.guideError?'Practice at match speed':'Guide my inputs')+'</button>'+stockBreakToggle()+'<button class="utility" data-do="fighter-classes">Fighter lessons</button><button class="utility" data-do="pad-check">Check controller</button><button class="utility" data-do="home">Main menu</button></div>');
-    $('syllabus-guide').after(...[
+    if(!window.LessonGuide)return waitForDispatch('Fight School',()=>loadDispatch('LessonGuide'),schoolList,()=>page==='match'?showPause():$('home-school').focus());
+    window.LessonGuide.syllabus({lessons:schoolLessons,save:schoolSave,active:!!world?.lesson,complete:unfinishedLesson()<0,
+      guided:settings.guidedLessons && !world?.lesson?.guideError,stockToggle:stockBreakToggle(),showDialog,toggleGuide,startLesson,
+      resume:()=>world?.lesson?dismiss():resumeCourse(),clinics:[
       ['Learn in a match',()=>startFirstFight(null,true),'school-field'],
       ['Read the Rival',()=>eventBoard('read-the-rival'),'school-read'],
       ['Landing clinic',()=>replayClinic('floor')],
@@ -4965,16 +4945,7 @@
       ['Ledge clinic',()=>replayClinic('ledge')],
       ['Stage tech clinic',()=>replayClinic('wall')],
       ['Second Chance',()=>recoveryClinic(true,true,null,'reply')]
-    ].map(([label,open,id])=>{
-      const button=document.createElement('button');
-      button.type='button';button.className='utility';button.textContent=label;button.onclick=open;
-      if(id)button.id=id;
-      return button;
-    }));
-    $('syllabus-guide').onclick=toggleGuide;
-    $('school-syllabus').onclick=e=>{const button=e.target.closest('[data-lesson]');if(button) startLesson(Number(button.dataset.lesson));};
-    $('school-resume').onclick=()=>world?.lesson?dismiss():resumeCourse();
-    $('school-resume').focus({preventScroll:true});
+    ]});
   }
   function replayClinic(kind){
     const ledge=kind==='ledge',stage=['wall','heavy','ceiling'].includes(kind);

@@ -425,6 +425,22 @@
     battle.dogs[1].x=(floor.x1+floor.x2)/2;
     return {config,...recordFall(battle)};
   }
+  function report(player,review,showDialog,startFight){
+    const landed=player.outcome==='landed';
+    const point=player.battle.matchCard.points && !player.battle.suddenDeath;
+    const match=landed && review.rescue && review.kind;
+    const bouts=match?'<fieldset><legend>Three-stock match</legend><div class="dialog-actions">'+
+      '<button type="button" class="utility" id="clinic-return">Recover as '+window.DogFight.fighters[review.kind].name+'</button>'+
+      '<button type="button" class="utility" id="clinic-guard">Guard the ledge</button></div></fieldset>':'';
+    showDialog('finish-comparison',landed?(point?'Point saved!':'Stock saved!'):'Try the return again',
+      '<p>'+feedback(player,review.coach,review.rescue || review.projection)+'</p>'+
+      (landed?'':'<p>'+review.coachLine+'</p>')+actions(review)+bouts,false);
+    if(match){
+      document.getElementById('clinic-return').onclick=()=>startFight(review.kind,review.wide,false);
+      document.getElementById('clinic-guard').onclick=()=>startFight(review.kind,review.wide,true);
+    }
+    document.querySelector('[data-do=trial-'+(landed?'results':'retry')+']').focus();
+  }
   function bout(kind,right,guard){
     const rival=kind==='brisket'?'pip':'brisket';
     return {mode:'solo',stage:'picnic',p1:guard?rival:kind,p2:guard?kind:rival,cpuLevel:'rival',
@@ -438,5 +454,5 @@
       '<button class="utility" data-do="trial-replay">Back to demonstration</button>'+
       '<button class="utility" data-do="trial-results">'+exit+'</button></div>';
   }
-  window.RecoveryCoach={attempt,controls,search,searchLaunch,instruction,feedback,sheet,gate,example,recordFall,bout,actions};
+  window.RecoveryCoach={attempt,controls,search,searchLaunch,instruction,feedback,sheet,gate,example,recordFall,bout,actions,report};
 })();
