@@ -216,6 +216,10 @@
     'lead-snap':{index:11,id:'noodleLeadSnap',button:'smash'},
   };
   function study(kind,side){
+    if(side==='ledge-attack'){
+      const id=window.DogFight.kits[kind].ledgeAttack;
+      return {index:18,id,stage:'nightmail',rival:courses[kind].rival,title:window.DogFight.moves[id].label};
+    }
     if(side.startsWith('smash-')){
       const aim=side.slice(6),index=smashSides.indexOf(aim);
       if(index<0)throw new RangeError('Unknown smash direction');
@@ -252,6 +256,35 @@
     noodle:['Swing Underhook from above Pip and pull him up from the roof.','Underhook lifted Pip off the roof.'],
     clover:['Spike Pip outside the right edge. Land back on the mail car.','Skip Shot sent Pip below the lip and Clover landed on the roof.']
   };
+  class LedgeTrial {
+    constructor(world,settings){
+      const [f,r]=world.dogs;
+      this.course=f.kind;this.index=18;this.id=f.kind+'-18';this.moveId=f.kit.ledgeAttack;
+      this.shield=!!settings?.shield;this.ticks=0;this.done=this.missed=false;
+      world.placeLedgeStrike(0,!!settings?.right,this.shield);
+      this.info={title:window.DogFight.moves[this.moveId].label,keys:[['attack']],
+        task:this.shield?'Tap Attack from the ledge while '+r.stats.name+' holds Shield.':
+          this.moveId==='otisBellHoist'?'Tap Attack from the ledge as '+r.stats.name+' drops toward the roof.':'Tap Attack from the ledge to catch '+r.stats.name+' on the roof.'};
+    }
+    canStep(input){
+      if(this.done || this.missed || !this.ticks && !(input.attack || input.tapped?.attack))return false;
+      this.ticks++;return true;
+    }
+    partner(){return this.shield?{...idleInput,shield:true}:idleInput;}
+    contact(name,e){
+      if(e.moveId!==this.moveId || e.owner?.index!==0 || e.f?.index!==1)return;
+      if(name==='block')this.outcome='blocked';
+      if(name==='hit')this.outcome='hit';
+    }
+    afterStep(world){
+      const [f,r]=world.dogs;
+      if(this.outcome && f.ground>=0 && !f.attack){
+        this.done=true;
+        this.info.success=this.outcome==='blocked'?r.stats.name+' blocked the climb and took no damage.':
+          this.info.title+' dealt '+Number(r.damage.toFixed(1))+'%. '+f.stats.name+' finished on the roof.';
+      }else if(this.ticks>=100){this.missed=true;this.info.miss='Tap Attack while your paws are still on the ledge.';}
+    }
+  }
   class TiltTrial {
     constructor(index,world){
       const [f,r]=world.dogs,side=tiltSides[index-12],spec=study(f.kind,'tilt-'+side),move=window.DogFight.moves[spec.id];
@@ -672,7 +705,7 @@
       }
     }
   }
-  const makeTrial=(index,world,storage,closeRope=false,smashStudy)=>index>=15 && index<18?new SmashTrial(index,world,smashStudy):index>=12 && index<15?new TiltTrial(index,world):index===10 || index===11?new RopeTrial(index,world,closeRope):index>=5 && index<10?new LandingTrial(index,world):index===-2?new DiscRange(world):index===-1?new Shuttle(world,storage):index===4?new DownAirTrial(world):index<2?new Trial(index,world):new SpecialTrial(index,world);
+  const makeTrial=(index,world,storage,closeRope=false,smashStudy,ledgeStudy)=>index===18?new LedgeTrial(world,ledgeStudy):index>=15 && index<18?new SmashTrial(index,world,smashStudy):index>=12 && index<15?new TiltTrial(index,world):index===10 || index===11?new RopeTrial(index,world,closeRope):index>=5 && index<10?new LandingTrial(index,world):index===-2?new DiscRange(world):index===-1?new Shuttle(world,storage):index===4?new DownAirTrial(world):index<2?new Trial(index,world):new SpecialTrial(index,world);
   // Durations are in fight frames. A short hold before each new input lets the
   // viewer read the cue without changing the timing between real inputs.
   const examples={
@@ -717,7 +750,7 @@
       const sequence=lesson instanceof SmashTrial?[
         [lesson.full?62:1,lesson.info.keys[0].join(' '),lesson.full?'Hold Smash to full charge.':'Tap Smash for an immediate swing.'],
         [160,'','Release Smash. Watch the rival\u2019s launch.']
-      ]:lesson instanceof TiltTrial?[[1,lesson.info.keys[0].join(' '),lesson.info.task],[95,'','Watch the windup, contact and recovery.']]:this.landing?[
+      ]:(lesson instanceof TiltTrial || lesson instanceof LedgeTrial)?[[1,lesson.info.keys[0].join(' '),lesson.info.task],[95,'','Watch the windup, contact and recovery.']]:this.landing?[
         [1,lesson.keys.join(' '),'Start '+lesson.move.label+' above the roof.'],
         [180,'',afterLanding?'Wait until the paws touch down.':'Watch the paws approach the roof.'],
         [120,'shield',afterLanding?'Hold Shield from touchdown. Watch for the first frame with a bubble.':'Press Shield before touchdown and keep holding it.'],
@@ -821,11 +854,11 @@
     root.querySelector('[aria-pressed=true]').focus({preventScroll:true});
   }
   class Demonstration{
-    constructor(kind,side,coat,event,afterLanding=false,closeRope=false,smashStudy){
+    constructor(kind,side,coat,event,afterLanding=false,closeRope=false,smashStudy,ledgeStudy){
       const spec=study(kind,side);
       this.battle=new window.DogFight.Battle({mode:'local',stage:spec.stage,p1:kind,p2:spec.rival,fetch:false,
         form:'original',minutes:0,lesson:spec.index,coats:[coat,0]},(name,e)=>{this.trial?.contact(name,e);event?.(name,e);},window.DogFight.seededRandom(11));
-      this.trial=makeTrial(spec.index,this.battle,undefined,closeRope,smashStudy);this.example=new Example(this.trial.id,this.trial,afterLanding);
+      this.trial=makeTrial(spec.index,this.battle,undefined,closeRope,smashStudy,ledgeStudy);this.example=new Example(this.trial.id,this.trial,afterLanding);
       this.frame=0;this.tail=0;this.ended=false;
     }
     step(){
@@ -846,17 +879,20 @@
   function preview({kind,side,coat,root,shake,reduced,device,keyFor,padFor,showDialog,title,input,canPractice}){
     const name=window.DogFight.fighters[kind].name;
     const smash=side.startsWith('smash-'),smashStudy={full:false,percent:0,alternate:false};
+    const ledge=side==='ledge-attack',ledgeStudy={right:false,shield:false};
     const position=smash && smashPositions[study(kind,side).id];
     const landing=side.startsWith('land-'),rope=Object.hasOwn(ropeStudies,side);
     showDialog('special-preview',title,'<p class="clip-caption">'+name+' · '+input+'</p>'+
       '<canvas id="move-arena" width="720" height="405" role="img" aria-label="'+name+' demonstrates '+title+'"></canvas>'+
       '<div class="clip-status"><strong id="move-cue"></strong><output id="move-frame"></output></div><p id="move-caption"></p>'+
+      (ledge?'<div class="dialog-actions"><button type="button" class="utility" id="move-edge">Ledge · Left</button><button type="button" class="utility" id="move-guard" aria-pressed="false">Hold Shield</button></div>':'')+
       (smash?'<p id="move-previous" hidden></p><div class="dialog-actions" role="group" aria-label="Compare smash launches"><button class="utility" id="move-charge">Charge \u00b7 Tap</button><button class="utility" id="move-percent">Rival \u00b7 0%</button>'+(position?'<button class="utility" id="move-position">'+position[0]+'</button>':'')+'</div>':'')+
       (rope?'<div class="dialog-actions" role="group" aria-label="Rope spacing"><button class="utility" id="move-tip" aria-pressed="true">At full reach</button><button class="utility" id="move-shaft" aria-pressed="false">Up close</button></div>':'')+
       (landing?'<div class="dialog-actions" role="group" aria-label="Shield timing"><button class="utility" id="move-before" aria-pressed="true">Shield before landing</button><button class="utility" id="move-after" aria-pressed="false">Shield after landing</button><button class="utility" id="move-touchdown">Go to touchdown</button></div>':'')+
       '<div class="dialog-actions"><button class="utility" id="move-play">Play</button><button class="utility" id="move-step">Step 1 frame</button>'+
       '<button class="utility" id="move-speed">Speed · ½×</button><button class="utility" id="move-restart">Restart</button></div>'+
       '<div class="dialog-actions">'+(canPractice?'<button class="primary" id="move-try">'+(landing?'Practice this landing':'Try this move')+'</button>':'')+
+      (canPractice && ledge?'<button class="utility" id="move-guard-fight">Guard '+name+' in a stock match</button>':'')+
       (canPractice && side==='smash-side' && ['fern','otis'].includes(kind)?'<button class="utility" id="move-rival">Face '+name+' as Brisket</button>':'')+
       '<button class="utility" id="move-back">Back to moves</button></div>');
     const el=id=>root.querySelector('#move-'+id);
@@ -875,7 +911,11 @@
     }
     function restart(){
       carry=0;view=new window.DogFightView.FightView();view.shakeEnabled=shake && !reduced;
-      demo=new Demonstration(kind,side,coat,(name,e)=>view.event(name,e),afterLanding,closeRope,smashStudy);paint(0);
+      demo=new Demonstration(kind,side,coat,(name,e)=>view.event(name,e),afterLanding,closeRope,smashStudy,ledgeStudy);paint(0);
+    }
+    if(ledge){
+      el('edge').onclick=()=>{ledgeStudy.right=!ledgeStudy.right;write(el('edge'),'Ledge · '+(ledgeStudy.right?'Right':'Left'));playing=!reduced;restart();};
+      el('guard').onclick=()=>{ledgeStudy.shield=!ledgeStudy.shield;el('guard').setAttribute('aria-pressed',String(ledgeStudy.shield));playing=!reduced;restart();};
     }
     if(smash){
       const remember=()=>{
@@ -921,7 +961,7 @@
     el('restart').onclick=()=>{playing=!reduced;restart();};
     speed.onclick=()=>{rate=rate===1?.5:1;write(speed,rate===1?'Speed · 1×':'Speed · ½×');};
     restart();
-    return {get closeRope(){return closeRope;},get smashStudy(){return smash?{...smashStudy}:undefined;},tick(dt){
+    return {get ledgeStudy(){return ledge?{...ledgeStudy}:undefined;},get closeRope(){return closeRope;},get smashStudy(){return smash?{...smashStudy}:undefined;},tick(dt){
       if(!playing || demo.ended)return;
       carry+=dt*60*rate;
       const frames=Math.floor(carry);

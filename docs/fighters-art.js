@@ -3205,6 +3205,22 @@
     },
     // The lip coordinates are in sprite pixels for stand-alone sheets.
     // In a match the supporting wrists follow the ledgePosition for each climb frame.
+    fernRailSweep: {
+      ground:true,primed:true,trackPaws:true,openHands:'rear',openRange:[1,5],
+      lip:{startup:6,active:4,front:6,rear:-1,plantCel:5,preview:[[7,-23],[6,-19],[5,-15],[4,-13],[2,-9],[0,-5],[-3,-3]]},
+      wind:{bodyX:-6,bodyY:7,torsoTurn:-16,headTurn:-8,leftY:4,rightX:-6,rightY:7},
+      lift:{bodyX:-5,bodyY:4,torsoTurn:-25,headX:-2,rearX:-10,leftX:5,leftY:-6,rightX:-5,scarf:5},
+      hit:{bodyX:2,bodyY:8,torsoTurn:-34,headTurn:19,leftX:30,leftY:-9,leftFootTurn:62,rightX:-7,rightY:1,rearX:-16,ear:-5,scarf:8},
+      follow:{bodyX:4,bodyY:4,torsoTurn:7,leftX:12,rightX:-5,kneeOut:3,scarf:4}
+    },
+    otisBellHoist: {
+      ground:true,primed:true,trackPaws:true,openHands:'rear',openRange:[0,3],
+      lip:{startup:12,active:6,front:-1,rear:12,plantCel:5,preview:[[7,-23],[7,-21],[6,-20],[6,-19],[5,-16],[4,-15],[3,-12],[2,-10],[0,-8],[-1,-7],[-3,-4],[-4,-1]]},
+      wind:{bodyX:-5,bodyY:8,torsoTurn:-18,fistX:-5,fistY:9,rightX:-5,rightY:5},
+      lift:{bodyX:-7,bodyY:5,kneeOut:5,headY:2,headTurn:11,fistX:-7,fistY:12,rearY:5},
+      hit:{bodyX:6,bodyY:-4,torsoTurn:17,headX:3,headTurn:-23,fistX:11,fistY:-29,fistTurn:-45,rearX:9,rearY:-18,leftX:4,rightX:-9,ear:-3},
+      follow:{bodyX:5,bodyY:4,torsoTurn:9,headTurn:-7,fistX:8,fistY:-12,rearY:-6,kneeOut:5}
+    },
     pipRailKick: {
       ground: true, primed: true, trackPaws: true, sole: 'both', openHands: 'rear', openRange: [1, 5],
       lip: { startup: 7, active: 5, front: 8, rear: -1, plantCel: 5,
