@@ -3046,6 +3046,7 @@
         this.bot.cornerRolls=true;
         this.bot.clockAware=true;
         this.bot.landingHabit={choice:0,count:0};
+        this.bot.perchTech=true;
         if(this.dogs[1].kind==='brisket'){
           this.bot.hopHabit={count:0,seen:false,until:0,reads:0};
           if(config.hopRead){
@@ -3056,10 +3057,12 @@
           }
         }
       }
-      if(this.mode==='solo' && ['stay','through'].includes(config.landingRead)){
-        const [falling,guard]=this.dogs,deck=this.terrain[0],x=(deck.x1+deck.x2)/2;
-        Object.assign(falling,{x,y:deck.y-48,ground:-1,face:1,vx:32,vy:175,stun:.52,jumps:1,damage:45});
-        Object.assign(guard,{x:x+65,y:deck.y,ground:0,face:-1,landingLag:.28});
+      if(this.mode==='solo' && ['stay','through','bench'].includes(config.landingRead)){
+        const [falling,guard]=this.dogs,deck=this.terrain[0];
+        const perch=config.landingRead==='bench' && this.terrain.find(p=>p.thin);
+        const floor=perch || deck,x=(floor.x1+floor.x2)/2;
+        Object.assign(falling,{x,y:floor.y-48,ground:-1,face:1,vx:32,vy:175,stun:.52,jumps:1,damage:45});
+        Object.assign(guard,{x:x+(perch?10:65),y:deck.y,ground:0,face:-1,landingLag:perch ? .22 : .28});
         this.startTumble(falling,false);
         if(this.bot.landingHabit)this.bot.landingHabit={choice:config.landingRead==='through'?1:0,count:2};
       }
@@ -3085,11 +3088,12 @@
     resetCpu() {
       const memory = this.bot;
       this.bot = {timer:0, pulse:{}, hold:0, guard:0, landingGuardUntil:0, jumpHold:0, hop:null, hopDelay:0, smashHold:0};
-      if (memory) for (const key of ['rookieWindup','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','castApproach','wideReturns','liftReadEnabled','returnPerches','readPlatforms','platformCounters','multiGuard','cornerRolls','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
+      if (memory) for (const key of ['rookieWindup','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','castApproach','wideReturns','liftReadEnabled','returnPerches','readPlatforms','perchTech','platformCounters','multiGuard','cornerRolls','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
         if (memory[key] !== undefined) this.bot[key] = memory[key];
       if(memory?.hopHabit)this.bot.hopHabit={...memory.hopHabit,seen:false};
       if(memory?.landingHabit)this.bot.landingHabit=memory.landingHabit;
       if(memory?.coveredLanding)this.bot.coveredLanding=memory.coveredLanding;
+      if(memory?.coveredPlatformMove)this.bot.coveredPlatformMove=memory.coveredPlatformMove;
     }
     spawn(f, fromKO, useLift = this.mode !== 'training' || !!this.stockPractice, lane = f.index) {
       if (this.bot.runoff && (f.index===1 || this.bot.runoff.phase!=='home')) this.bot.runoff=null;
@@ -7411,8 +7415,7 @@
       f.invuln = safe / 60;
       const duration = type === 'floorAttack' ? moves[f.kit.floorAttack].end : total / 60;
       f.floorAction = { type, time: 0, duration, dir };
-      if(f.index===0 && this.bot.landingHabit && ['tech','techRoll','downed'].includes(type))
-        this.readLanding(f,type,dir);
+      if(type==='tech' || type==='techRoll' || type==='downed')this.observeLanding(f,type,dir);
       if(read && (type==='tech' || type==='techRoll'))f.floorAction.techChoice=read;
       if (type === 'floorAttack') beginAttack(f, 'floorAttack', 0, 0, f.kit.floorAttack);
       const event =
@@ -10938,21 +10941,57 @@
       f.tumble.rollDir=choice==='away'?away:choice==='through'?-away:0;
       return f.tumble.rollDir;
     }
-    readLanding(target,type,dir){
-      const guard=this.dogs[1],habit=this.bot.landingHabit;
-      if(guard.respawning || guard.stockLift || Math.abs(guard.x-target.x)>280 || Math.abs(guard.y-target.y)>130)return;
+    observeLanding(target,type,dir){
+      if(target.index===0 && this.bot.landingHabit)this.readLanding(target,type,dir,this.dogs[1],this.bot);
+    }
+    readLanding(target,type,dir,guard,brain){
+      const habit=brain.landingHabit,floor=this.terrain[target.ground];
+      if(!floor || guard.absent || guard.respawning || guard.stockLift || Math.abs(guard.x-target.x)>280)return;
+      const height=guard.y-target.y,perch=brain.perchTech && floor.thin && height>=65 && height<=170;
+      if(!perch && Math.abs(height)>130)return;
       if(type==='downed'){habit.count=0;return;}
       const towardGuard=Math.sign(guard.x-target.x) || -guard.face;
       // Choose the destination from earlier landings. A new roll cannot redirect the attempt.
-      if(habit.count===2 && guard.ground>=0 && guard.ground===target.ground && !guard.attack && !guard.grip && !guard.stun){
-        const floor=this.terrain[guard.ground], predicted=habit.choice*towardGuard;
+      if(habit.count===2 && guard.ground>=0 && (guard.ground===target.ground || perch) && !guard.attack && !guard.grip && !guard.stun){
+        const predicted=habit.choice*towardGuard;
         const x=clamp(target.x+predicted*rollDistance(target,{type:'techRoll'}),floor.x1+2,floor.x2-2);
-        if(Math.abs(guard.x-x)<135)this.bot.coverTech={offset:x-floor.x1,ground:guard.ground,at:this.matchFrames,choice:habit.choice};
+        if(Math.abs(guard.x-x)<(perch?73:135)){
+          brain.coverTech={offset:x-floor.x1,ground:target.ground,at:this.matchFrames,choice:habit.choice};
+          if(perch)brain.coverTech.perch=true;
+        }
       }
       const choice=dir*towardGuard || 0;
       habit.count=choice===habit.choice?Math.min(2,habit.count+1):1;habit.choice=choice;
     }
+    coverPerchTech(f,foe,mark){
+      const floor=this.terrain[mark.ground],age=this.matchFrames-mark.at;
+      const [total,safe]=floorFrames[mark.choice?'techRoll':'tech'];
+      if(age>=total || !floor || f.stun || f.grip || f.attack || f.command || f.floorAction || f.shield || f.shieldStun ||
+          f.charge>=0 || f.dodge || f.tumble || f.ledge || f.stockLift || foe.absent || (f.ground<0 && !mark.jumped)){
+        delete this.bot.coverTech;return null;
+      }
+      const gap=floor.x1+mark.offset-f.x,move=moves[f.kit.air.up];
+      const base=this.terrain[f.ground];
+      const aim=base?clamp(f.x+gap,base.x1+8,base.x2-8)-f.x:gap;
+      const drift=clamp((aim-f.vx*.08)/35,-1,1);
+      // Meet the end of the predicted tech's protection at the height of this dog's own up air.
+      // The destination moves with the platform. A different choice by the defender cannot move it.
+      const contact=safe+(mark.choice?4:2);
+      if(f.ground>=0){
+        const rise=Math.max(0,f.y-floor.y+foe.stats.height*.5+move.box[1]),gravity=1540*f.kit.gravity;
+        const speed=f.stats.jump,flight=(speed-Math.sqrt(Math.max(0,speed*speed-2*gravity*rise)))/gravity;
+        if(f.landingLag || age+60*(jumpSquatTime+flight)<contact)return {...idleInput,x:drift};
+        mark.jumped=true;
+        return {...idleInput,x:drift,jump:true};
+      }
+      if(age+move.start*60<contact)return {...idleInput,x:drift,jump:true};
+      delete this.bot.coverTech;
+      this.bot.coveredPlatformMove=f.kit.air.up;
+      this.bot.coveredLanding=mark.choice===0?'stay':mark.choice>0?'through':'away';
+      return {...idleInput,x:drift,jump:true,aimStick:true,smashY:-1};
+    }
     coverLanding(f,foe,mark){
+      if(mark.perch)return this.coverPerchTech(f,foe,mark);
       const age=this.matchFrames-mark.at,low=moves[f.kit.tilts.down];
       const [total,safe]=floorFrames[mark.choice?'techRoll':'tech'];
       if(age>total || f.ground!==mark.ground || f.stun || f.grip || f.attack || f.command || f.floorAction || f.shield || f.charge>=0){
@@ -10962,6 +11001,7 @@
       if(Math.abs(gap)>low.box[0]+low.box[2]+foe.stats.width-4)return {...idleInput,x:Math.sign(gap)*.6};
       if(age+low.start*60<safe+1 || f.landingLag)return idleInput;
       delete this.bot.coverTech;
+      delete this.bot.coveredPlatformMove;
       this.bot.coveredLanding=mark.choice===0?'stay':mark.choice>0?'through':'away';
       return {...idleInput,x:Math.sign(gap)*.5,y:1,tapped:{attack:true}};
     }

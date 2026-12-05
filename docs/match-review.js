@@ -1146,7 +1146,10 @@
     let report = '';
     if(world.bot.hopHabit?.reads)report+='<p>Brisket recognized your short hop and went for Crown Lift. Drift back to make it miss, then step in as his paws come down.</p>';
     const landing=world.bot.coveredLanding;
-    if(landing)report+='<p>Rival covered '+({stay:'your landing spot',through:'a tech roll through them',away:'a tech roll away'})[landing]+' after seeing the same landing twice. Change your Shield direction on the next fall.</p>';
+    if(moves[world.bot.coveredPlatformMove]){
+      const spot=landing==='stay'?'your landing spot':landing==='through'?'the roll toward them':'the roll away';
+      report+='<p>Rival jumped through the platform with '+moves[world.bot.coveredPlatformMove].label+' to cover '+spot+'. Try a different direction as you tap Shield on the next landing.</p>';
+    }else if(landing)report+='<p>Rival covered '+({stay:'your landing spot',through:'a tech roll through them',away:'a tech roll away'})[landing]+' after seeing the same landing twice. Change your Shield direction on the next fall.</p>';
     if(world.bot.gavePerch)report+='<p>Rival dropped through the platform as you returned with protection. You can keep the high ground or follow through.</p>';
     if(world.bot.challengedReturn)report+='<p>Rival held the platform and aimed a jab at the end of your protection. Shield when the jab starts to block it.</p>';
     if(world.bot.heldCenter)report+='<p>Rival played for center stage with a late lead. Dash in, then shield before you reach its attack range.</p>';

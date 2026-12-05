@@ -420,7 +420,8 @@
             fight('perch-fight','Fight under the bench','Watch the drop, then shield the aerial or jump the grab.');
           break;
         case 'landings':
-          rows=bout('data-do="landing-read" data-landing-read="stay"','Rival expects you to stay','Hold a side and tap Shield just before landing.')+
+          rows=bout('data-do="landing-read" data-landing-read="bench"','Escape the platform read','Tap Shield before you land. Add a side to roll clear of the rising aerial.')+
+            bout('data-do="landing-read" data-landing-read="stay"','Rival expects you to stay','Hold a side and tap Shield just before landing.')+
             bout('data-do="landing-read" data-landing-read="through"','Rival expects a roll through','Center the stick and tap Shield to land in place.')+
             fight('throw-read-perch','Escape the up throw','Start at 110% on the top platform. Steer away and air dodge.','pip','brisket')+
             fight('throw-read-edge','Interrupt the ledge grab','Start at 80%. Jab before Brisket closes his paws.','pip','brisket');
