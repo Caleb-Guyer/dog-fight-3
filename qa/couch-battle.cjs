@@ -406,6 +406,34 @@ test('the cabinet check reads each human independently, survives simultaneous KO
   }
 });
 
+test('either station can practice the same side smash at three starting percentages on mirrored ledges',()=>{
+  const idle=DogFight.idleInput;
+  function attempt(dog,attacker,damage,guard=false){
+    const seats=[{dog:'brisket',source:'keys1',slot:1},{dog:'brisket',source:'pad2',slot:3}];
+    seats[attacker].dog=dog;
+    const w=new PackBattle(seats,'nightmail',3);
+    w.openEdgeDuel(attacker,damage);
+    const defender=1-attacker,f=w.dogs[attacker],r=w.dogs[defender],floor=w.terrain[0],face=attacker?-1:1;
+    assert.deepEqual([r.x,r.damage,r.face,f.damage,f.face],[attacker?floor.x1+24:floor.x2-24,damage,-face,0,face]);
+    assert((r.x-f.x)*face>0);assert.deepEqual(w.dogs.map(d=>d.stocks),[3,3]);
+    const events=[];
+    w.emit=(name,e)=>{if(name==='hit' || name==='block')events.push({name,move:e.moveId,owner:e.owner?.index,speed:e.speed});};
+    for(let frame=0;frame<70;frame++)w.frame(seats.map((_,i)=>i===attacker?{...idle,smash:frame<3}:{...idle,shield:guard}));
+    assert.equal(events.length,1);assert.equal(events[0].name,guard?'block':'hit');
+    if(guard){assert.equal(r.damage,damage);return;}
+    assert.deepEqual([events[0].owner,events[0].move],[attacker,f.kit.smashes.side]);
+    return events[0].speed;
+  }
+  for(const dog of dogs){
+    let forward;
+    for(const station of [0,1]){
+      const speeds=[0,60,120].map(damage=>attempt(dog,station,damage));
+      assert(speeds[0]<speeds[1] && speeds[1]<speeds[2],dog);
+      if(forward)assert.deepEqual(speeds,forward,dog);else forward=speeds;
+      attempt(dog,station,120,true);
+    }
+  }
+});
 test('both people can replay their edge duel, change the attack and the defense, then watch the original KO',()=>{
   const seats=[{dog:'pip',source:'keys1',slot:1},{dog:'brisket',source:'pad2',slot:3}];
   const w=new PackBattle(seats,'nightmail',3,3), tape=new DogPack.StockReview(),idle=DogFight.idleInput;

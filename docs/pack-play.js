@@ -46,6 +46,8 @@
   if(wharfDispatch)chapter=calls.length-1;
   const currentAct=()=>calls[chapter];
   let dog=buzzer?(query.get('bell')==='guard'?'brisket':'pip'):lasso?'noodle':rim?(query.get('rim')==='attack'?'clover':'fern'):rush?(query.get('rush')==='otis'?'otis':'fern'):intercept?(query.get('intercept')==='defend'?'pip':'noodle'):story?currentAct().dog:read('dog-fight-3.pack-dog')||'pip';if(!Object.hasOwn(roster,dog))dog='pip';
+  let edgeEntry=couch && query.get('duel')==='edge';
+  let edgeOpening={attacker:0,damage:120},nextEdgeOpening;
   const finishOpening=couch && query.get('review')==='haymaker';
   const openingFrames=72;
   let exercise=null,localSeats=0,waitingSince=0,waitNotice=false;
@@ -217,7 +219,7 @@
   if(['catch','special','guard'].includes(query.get('opening')))boatOpening.value=query.get('opening');
   function stagePreview(){
     const lastCouchStage=couch && window.DogPack.stageIdsForPlayers(table.lineup().length).includes(roundStage)?roundStage:'viaduct';
-    const id=lasso||buzzer?'nightmail':bench?'picnic':grabs||intercept||rush||crossfire||rim||bell||lantern?'viaduct':ledge?'foundry':story?currentAct().stage:couch?lastCouchStage:solo?$('solo-stage').value:room.stage;
+    const id=lasso||buzzer||(edgeEntry && table.edgeDuel)?'nightmail':bench?'picnic':grabs||intercept||rush||crossfire||rim||bell||lantern?'viaduct':ledge?'foundry':story?currentAct().stage:couch?lastCouchStage:solo?$('solo-stage').value:room.stage;
     openingRow.hidden=id!=='wharf' || !solo || couch || practice || bell;
     if(!openingRow.hidden){
       const button=$(story?'take-call':'spar');
@@ -550,6 +552,7 @@
     }
     waitingSince=0;waitNotice=false;
     world=net=couchSeries=stockTape=buttonCheck=null;couchSpar=false;ended=false;resetInputs();
+    edgeOpening={attacker:0,damage:120};
     $('select').hidden=false;$('arena').hidden=true;$('call').textContent='';
     const lobby=room.phase==='lobby',busy=room.phase==='connecting';
     $('entry').hidden=solo||lobby||busy;$('room').hidden=solo||!lobby;
@@ -892,16 +895,21 @@
     presentResult($('rematch'));
   }
   if(couch){
-    document.body.classList.add('couch-game');$('mode').textContent='Local versus · 2–4 fighters';
+    document.body.classList.add('couch-game');
     document.querySelector('.tag').hidden=true;$('switch-mode').href='./index.html#local';$('switch-mode').textContent='Two-player duel rules';
     couchPanel=window.DogPack.mountCouch({table,thumb,select:kind=>{
       choose(kind);stagePreview();
       $('couch-spar').textContent=table.edgeDuel?'Edge duel · 120%':haymakerLineup()?'Face Haymaker':'Spar at 80%';
+      const enterEdge=edgeEntry && table.edgeDuel;
+      $('mode').textContent=enterEdge?'Local versus · Edge duel':'Local versus · 2–4 fighters';
+      $('couch-start').textContent=enterEdge?'Start edge duel':'Choose stage';
+      $('couch-start').setAttribute('aria-haspopup',enterEdge?'false':'dialog');
+      if(enterEdge)$('couch-spar').hidden=true;
       if(haymakerLineup() && table.current.source==='cpu')$('couch-hint').textContent='Pip starts at 130% by the edge. After a KO, pause to review the stock and try again.';
       const lost=table.missing(table.lineup(),readPads());
       $('status').textContent=lost?'Reconnect the controller for '+lost.name+', or change its seat.':'';
       if(lost && ballotDialog.open)ballotDialog.close();
-    },readPads,bindings:layout.keyboard,saveName:(i,n)=>write('dog-fight-3.tag.'+i,n),launch:openStages,spar:startCouchSpar});
+    },readPads,bindings:layout.keyboard,saveName:(i,n)=>write('dog-fight-3.tag.'+i,n),launch:()=>edgeEntry && table.edgeDuel?startCouchSpar():openStages(),spar:startCouchSpar});
   }else if(!solo){$('switch-mode').href='./index.html#solo';}
   function haymakerLineup(){
     const list=table.lineup();
@@ -913,6 +921,7 @@
       if(ended){$('rematch-state').hidden=false;$('rematch-state').textContent='Reconnect the controller to spar again.';}
       return;
     }
+    edgeEntry=false;
     couchSpar=true;couchSeries=null;
     const compare=haymakerLineup();
     if(compare)couchSpar='haymaker';
@@ -924,7 +933,7 @@
       Object.assign(r,{x:x-65,y:floor.y,ground:0,face:1});
       $('stage-title').textContent='Face Haymaker · Night Mail';
     }else if(couchSpar==='edgeDuel'){
-      world.openEdgeDuel();
+      world.openEdgeDuel(edgeOpening.attacker,edgeOpening.damage);
       $('stage-title').textContent='Edge duel · Night Mail';
     }else world.openSmashSpar();
   }
@@ -945,7 +954,7 @@
     const stage=choice==='random'?window.DogPack.resolveStage(list.map(s=>({...s,vote:'random'})),
       window.DogFight.seededRandom(seed),ended?roundStage:undefined):choice;
     if(!pool.includes(stage))return;
-    if(!ended || couchSeries?.champion!=null){
+    if(!ended || couchSpar || couchSeries?.champion!=null){
       couchSeries=firstToTwo?new window.DogPack.CouchSet(stage,list,table.teamPartner):null;
     }else if(couchSeries && world.end>=0){
       const i=couchSeries.fighterPicker;
@@ -1139,7 +1148,11 @@
     $('rematch').hidden=!net&&!couch&&!bell&&!lasso&&!(story&&!win);$('rematch').textContent=story?'Retry mission':bell?'Try again':'Rematch';
     $('again').disabled=false;
     $('next-stage').hidden=!(couch || (net && room.canVoteNext));$('next-stage').disabled=false;$('next-stage').textContent=net?'Vote for stage':'Change stage';
-    if(couchSpar){$('rematch').textContent=couchSpar==='edgeDuel'?'Replay edge duel':couchSpar==='haymaker'?'Face Haymaker again':'Spar again at 80%';$('next-stage').hidden=true;}
+    if(couchSpar){
+      $('rematch').textContent=couchSpar==='edgeDuel'?'Replay edge duel':couchSpar==='haymaker'?'Face Haymaker again':'Spar again at 80%';
+      $('next-stage').hidden=couchSpar!=='edgeDuel';
+      if(couchSpar==='edgeDuel')$('next-stage').textContent='Even match · Choose stage';
+    }
     if(couchSeries){
       const game=couchSeries.games.length;
       $('result-stage').textContent='Game '+game+' · '+stageCatalog[roundStage].name;
@@ -1198,20 +1211,35 @@
       return launchCouch(world.end<0?roundStage:couchSeries.cpuStage());
     }
     $('result').close();if(practice)startDrill();else if(bell)startBell();else if(story)storyRound();else if(couch)launchCouch(roundStage);};
+  function edgeSettings(){
+    const seat=seats[nextEdgeOpening.attacker];
+    $('edge-attacker').textContent='P'+(seat.slot+1)+' attacks';
+    $('edge-attacker').setAttribute('aria-label',$('edge-attacker').textContent+' as '+roster[seat.dog].name+'. Swap roles');
+    $('edge-damage').textContent='Start at '+nextEdgeOpening.damage+'%';
+    $('edge-damage').setAttribute('aria-label',$('edge-damage').textContent+' defender damage. Change damage');
+  }
+  $('edge-attacker').onclick=()=>{nextEdgeOpening.attacker=1-nextEdgeOpening.attacker;edgeSettings();};
+  $('edge-damage').onclick=()=>{nextEdgeOpening.damage=(nextEdgeOpening.damage+60)%180;edgeSettings();};
   function setMenuNotice(lost){
     if(buttonCheck){
       for(const station of buttonCheck.stations)if(station)station.held=0;
       if(lost)buttonCheck.stations[seats.indexOf(lost)].ready=false;
     }
     missingSeat=lost || null;
+    $('edge-opening').hidden=$('even-match').hidden=couchSpar!=='edgeDuel';
+    if(couchSpar==='edgeDuel'){
+      edgeSettings();
+      $('edge-attacker').disabled=$('edge-damage').disabled=$('even-match').disabled=!!lost;
+    }
     $('break-title').textContent=lost?'Controller disconnected':net?'Fight menu':'Paused';
-    $('break-note').textContent=lost?'Reconnect the controller for '+lost.name+', or change seats in fighter select.':net?(room.connectionNote() || 'The fight continues online.'):couchSpar==='edgeDuel'?'The second fighter starts at the edge at 120%. After a KO, review the stock to play the exchange together.':couchSpar==='haymaker'?'Try shielding Brisket’s Haymaker at the edge.':couchSpar?'Both dogs open at 80%. Try a side smash, then restart and try Shield.':'';
+    $('break-note').textContent=lost?'Reconnect the controller for '+lost.name+', or change seats in fighter select.':net?(room.connectionNote() || 'The fight continues online.'):couchSpar==='edgeDuel'?'Restart opening to try these roles and damage at the ledge.':couchSpar==='haymaker'?'Try shielding Brisket’s Haymaker at the edge.':couchSpar?'Both dogs open at 80%. Try a side smash, then restart and try Shield.':'';
     $('resume').disabled=!!lost;$('retry-drill').disabled=!!lost;
   }
   function openFightMenu(lost){
     if(!world || ended || fightMenu.open)return;
     $('review-pause').hidden=!!net || !stockTape?.latest;
     $('review-pause').textContent=world.timePoints?'Review last KO':'Review last stock';
+    nextEdgeOpening={...edgeOpening};
     syncCameraButton();setMenuNotice(lost);
     if(!net){debt=0;redrawPause=true;}
     resetInputs();scorePads.clear();
@@ -1236,7 +1264,15 @@
   }
   menuButton.onclick=()=>openFightMenu(table?.missing(seats,readPads()));
   $('resume').onclick=resume;
-  $('retry-drill').onclick=()=>{if(couchSpar)startCouchSpar();else if(bell)startBell();else if(practice)startDrill();else if(story)storyRound();else exhibition();};
+  $('even-match').onclick=()=>{if(couchSpar==='edgeDuel')launchCouch(roundStage);};
+  $('retry-drill').onclick=()=>{
+    if(couchSpar==='edgeDuel')edgeOpening={...nextEdgeOpening};
+    if(couchSpar)startCouchSpar();
+    else if(bell)startBell();
+    else if(practice)startDrill();
+    else if(story)storyRound();
+    else exhibition();
+  };
   fightMenu.oncancel=e=>{e.preventDefault();resume();};
   $('result').oncancel=e=>e.preventDefault();
   $('again').onclick=()=>{if(net){if(room.holding){room.leave();showSelect();}else room.fighterSelect();return;}

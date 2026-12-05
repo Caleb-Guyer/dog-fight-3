@@ -135,13 +135,14 @@
       }
       return false;
     }
-    openEdgeDuel(){
+    openEdgeDuel(attackingSeat=0,damage=120){
       if(this.seats.length!==2 || this.seats.some(s=>s.source==='cpu'))return;
-      const [attacker,defender]=this.dogs,floor=this.terrain[0];
+      const attacker=this.dogs[attackingSeat],defender=this.dogs[1-attackingSeat],floor=this.terrain[0];
+      const face=attackingSeat===0?1:-1;
       const swing=smashes[attacker.kit.smashes.side],reach=swing.box[0]+swing.box[2]+defender.stats.width;
       const gap=Math.max(attacker.stats.width+defender.stats.width+6,Math.min(65,reach-8));
-      Object.assign(defender,{x:floor.x2-24,y:floor.y,ground:0,face:-1,damage:120});
-      Object.assign(attacker,{x:defender.x-gap,y:floor.y,ground:0,face:1});
+      Object.assign(defender,{x:face>0?floor.x2-24:floor.x1+24,y:floor.y,ground:0,face:-face,damage});
+      Object.assign(attacker,{x:defender.x-face*gap,y:floor.y,ground:0,face});
     }
     openSmashSpar(){
       const cpu=this.seats.findIndex(seat=>seat.source==='cpu');

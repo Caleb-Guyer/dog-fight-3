@@ -16,7 +16,13 @@ async function sharedStock(browser,site,touch=false){
       Object.defineProperty(navigator,'getGamepads',{value:()=>linked?[pad]:[]});
     });
     await page.clock.install({time:new Date('2031-05-01Z')});await page.clock.pauseAt(new Date('2031-05-01T00:00:02Z'));
-    await page.goto(site+'pack.html?local');
+    if(touch)await page.goto(site+'pack.html?local');
+    else{
+      await page.goto(site+'#training/practice');
+      await page.locator('#practice-query').fill('two-player edge duel');
+      await choose('[data-exercise=edge-duel]');
+      assert.equal(await page.locator('#couch-start').innerText(),'Start edge duel');
+    }
     if(touch){
       await choose('#couch-slots [data-slot="1"]');await page.locator('#couch-source').selectOption('pad0');
     }
@@ -28,7 +34,12 @@ async function sharedStock(browser,site,touch=false){
       };
       window.state=()=>[bout.clockFrames,bout.matchFrames,bout.random.state,bout.dogs.map(f=>[f.x,f.y,f.damage,f.stocks]),bout.stockLosses];
     });
-    await choose('#couch-spar');
+    if(touch)await choose('#couch-spar');
+    else{
+      await page.keyboard.press('j');
+      assert(await page.locator('#select').isVisible());
+      await page.keyboard.press(',');
+    }
     await frames(1600);
     assert.equal(await page.locator('#stage-title').innerText(),'Edge duel · Night Mail');
     assert.deepEqual(await page.evaluate(()=>bout.dogs.map(f=>f.damage)),[0,120]);
@@ -100,6 +111,35 @@ async function sharedStock(browser,site,touch=false){
     assert.deepEqual(await page.evaluate(()=>state()),original);
     assert(await page.locator('#stock-review').evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1));
     await choose('#review-close');await page.locator('#review-pause:focus').waitFor();
+    await choose('#edge-attacker');await choose('#edge-damage');
+    assert.match(await page.locator('#edge-attacker').innerText(),/P2 attacks/);
+    assert.match(await page.locator('#edge-damage').innerText(),/0%/);
+    await choose('#resume');await choose('#fight-menu');
+    assert.match(await page.locator('#edge-attacker').innerText(),/P1 attacks/);
+    assert.match(await page.locator('#edge-damage').innerText(),/120%/);
+    await choose('#edge-attacker');await choose('#edge-damage');await choose('#edge-damage');
+    await choose('#retry-drill');await frames(1600);
+    assert.deepEqual(await page.evaluate(()=>bout.dogs.map(f=>[f.damage,f.face,f.stocks])),[[60,1,3],[0,-1,3]]);
+    if(touch)await page.evaluate(()=>Object.assign(pad.buttons[7],{pressed:true,value:1}));else await page.keyboard.down('n');
+    await frames(120);
+    if(touch)await page.evaluate(()=>Object.assign(pad.buttons[7],{pressed:false,value:0}));else await page.keyboard.up('n');
+    await frames(2300);
+    assert.equal(await page.evaluate(()=>bout.stockLosses[0]?.seat),0);
+    await choose('#fight-menu');await choose('#review-pause');
+    assert.match(await page.locator('#review-contact').innerText(),/Haymaker at 60%/);
+    await choose('#review-close');await choose('#even-match');await frames(1600);
+    assert.deepEqual(await page.evaluate(()=>bout.dogs.map(f=>[f.skin,f.damage,f.stocks])),[['pip',0,3],['brisket',0,3]]);
+    assert(await page.evaluate(()=>Math.abs(bout.dogs[1].x-bout.dogs[0].x)>150 && bout.stockLosses.length===0));
+    await choose('#fight-menu');assert(await page.locator('#edge-opening').isHidden());
+    if(!touch){
+      await choose('#exit');await page.locator('#couch-stocks').selectOption('1');
+      await choose('#couch-spar');await frames(1600);
+      await page.keyboard.down('i');await frames(160);await page.keyboard.up('i');await frames(1700);
+      assert.match(await page.locator('#next-stage').innerText(),/Even match/);
+      await choose('#next-stage');await choose('[data-vote=picnic]');await frames(1600);
+      assert.deepEqual(await page.evaluate(()=>bout.dogs.map(f=>[f.skin,f.stocks,f.damage])),[['pip',1,0],['brisket',1,0]]);
+      assert.equal(await page.locator('#stage-title').innerText(),'Picnic Table');
+    }
     assert.deepEqual(errors,[]);console.log('Shared stock retry passed on '+(touch?'touch and controller':'two keyboards'));
   }finally{await page.close();}
 }
