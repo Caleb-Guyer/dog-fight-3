@@ -159,6 +159,17 @@
     }
     get humans(){return this.pickers.filter(i=>this.seats[i].source!=='cpu');}
     canPick(source){return this.humans.some(i=>this.seats[i].source===source);}
+    get fighterPicker(){
+      const i=this.picker;
+      return this.seats.length===2 && i!==null && this.seats[i].source!=='cpu'?i:null;
+    }
+    advance(stage,catalog,dog){
+      const i=this.fighterPicker;
+      if(dog!=null && (i===null || !Object.hasOwn(roster,dog)))return false;
+      if(!super.advance(stage,catalog))return false;
+      if(dog!=null)this.seats=this.seats.map((seat,n)=>n===i?{...seat,dog}:seat);
+      return true;
+    }
     cpuStage(){
       const i=this.pickers[0],pool=window.DogPack.stageIdsForPlayers(this.seats.length);
       const favorite=this.cpuPick(this.seats[i].dog);

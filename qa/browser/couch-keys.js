@@ -196,4 +196,72 @@ async function cabinetTouch(browser,site){
     assert(await p.locator('#match-clock').isVisible());assert(await p.locator('#result').isHidden());
   }finally{await p.close();}
 }
-module.exports={arcadeKeys,cabinetTouch};
+async function counterpickPads(browser,site,capture=false){
+  if(process.env.GITHUB_ACTIONS!=='true' || process.env.RUNNER_OS!=='Linux')throw Error('Use hosted Linux.');
+  const p=await browser.newPage({viewport:{width:1280,height:720},hasTouch:true,reducedMotion:'reduce'});
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(6000);
+  try{
+    await p.addInitScript(()=>{
+      window.pads=[0,1].map(index=>({id:'Duel pad '+index,index,connected:true,mapping:'standard',
+        axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}));
+      Object.defineProperty(navigator,'getGamepads',{value:()=>pads});
+    });
+    await p.clock.install({time:new Date('2032-11-01Z')});await p.clock.pauseAt(new Date('2032-11-01T00:00:01Z'));
+    await p.goto(site+'pack.html?local&set=2');await p.clock.runFor(50);
+    const pulse=async(seat,key)=>{
+      for(const on of [true,false]){
+        await p.evaluate(([i,k,v])=>Object.assign(pads[i].buttons[k],{pressed:v,value:+v}),[seat,key,on]);
+        await p.clock.runFor(36);
+      }
+    };
+    const upToChange=async i=>{
+      for(let n=0;n<18 && !await p.locator('#change-set-fighter:focus').count();n++)await pulse(i,12);
+      await p.locator('#change-set-fighter:focus').waitFor();await pulse(i,0);
+      await p.locator('#set-roster[open]').waitFor();
+    };
+    async function runOff(i){
+      await p.evaluate(i=>pads[i].axes[0]=i?1:-1,i);
+      for(let n=0;n<14 && !await p.locator('#result[open]').count();n++)await p.clock.runFor(660);
+      await p.evaluate(i=>pads[i].axes[0]=0,i);await p.clock.runFor(50);
+      await p.locator('#result[open]').waitFor();
+    }
+    await pulse(0,9);await pulse(1,9);
+    for(const i of [0,1])assert.match(await p.locator('#couch-slots [data-slot="'+i+'"]').getAttribute('aria-label'),new RegExp('Pad '+(i+1)));
+    await pulse(0,0);await pulse(1,0);await p.locator('[data-vote=random]:focus').waitFor();
+    assert(await p.locator('#change-set-fighter').isHidden());
+    // Select a one-stock duel using the first station's own menu buttons.
+    for(const key of [12,15,15,0])await pulse(0,key);
+    await p.locator('#stage-rules:visible').waitFor();
+    for(let n=0;n<6 && !await p.locator('#score-choices button[value="1"]:focus').count();n++)await pulse(0,14);
+    await p.locator('#score-choices button[value="1"]:focus').waitFor();
+    for(const key of [0,13,13,0,13,0])await pulse(0,key);
+    await p.locator('#arena:visible').waitFor();await p.clock.runFor(1420);
+    await runOff(1);assert.match(await p.locator('#winner').innerText(),/P1 wins/);
+    await pulse(1,0);await upToChange(1);
+    for(const [width,height] of [[1280,720],[390,844]]){
+      await p.setViewportSize({width,height});await p.clock.runFor(35);
+      assert(await p.locator('#set-roster').evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1));
+      assert.equal(await p.locator('#set-dogs button').count(),6);
+      if(capture)await p.screenshot({path:'pack-counterpick-'+width+'.png'});
+    }
+    assert.match(await p.locator('#set-matchup').innerText(),/Game 2 · 0–1 vs Pip/);
+    await pulse(0,15);await pulse(0,0);await p.locator('[data-counter-dog=brisket]:focus').waitFor();
+    await pulse(1,14);await pulse(1,0);assert.match(await p.locator('#change-set-fighter').innerText(),/Pip/);
+    await pulse(1,1);await p.locator('#rematch:focus').waitFor();
+    await pulse(1,0);assert.match(await p.locator('#change-set-fighter').innerText(),/Brisket/);
+    await upToChange(1);await pulse(1,14);await pulse(1,0);
+    await pulse(1,0);await p.clock.runFor(1450);
+    assert.match(await p.locator('#stage-title').innerText(),/^Game 2/);
+    assert.deepEqual(await p.locator('#hud .fighter-mug img').evaluateAll(imgs=>imgs.map(i=>i.src)),
+      await p.evaluate(()=>[DogArt.portrait('pip',0),DogArt.portrait('pip',1)]));
+    await runOff(0);await pulse(0,0);await upToChange(0);
+    assert.match(await p.locator('#set-matchup').innerText(),/Game 3 · 1–1 vs Pip/);
+    // The touch roster can choose a new dog for the losing station too.
+    await p.locator('[data-counter-dog=otis]').tap();await pulse(0,0);await p.clock.runFor(1450);
+    assert.match(await p.locator('#hud > div').first().getAttribute('aria-label'),/Otis/);
+    await runOff(1);assert.match(await p.locator('#winner').innerText(),/P1 wins the set/);
+    await pulse(1,1);await p.locator('#couch-start:visible').waitFor();
+    assert.deepEqual(errors,[]);console.log('Two joined controllers played a three-game set with a mirror counterpick and a new deciding matchup.');
+  }finally{await p.close();}
+}
+module.exports={arcadeKeys,cabinetTouch,counterpickPads};

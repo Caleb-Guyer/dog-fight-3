@@ -322,6 +322,50 @@
       else{count.removeAttribute('title');count.removeAttribute('aria-label');}
     }
   }
+  const setRoster=$('set-roster'),changeFighter=$('change-set-fighter');
+  let nextDog=null;
+  function showCounterpickDog(){
+    const i=couchSeries?.fighterPicker;
+    changeFighter.hidden=i==null;
+    if(i!=null)changeFighter.textContent=roster[nextDog].name+' · Change fighter';
+  }
+  function backToStages(){
+    setRoster.close();
+    changeFighter.focus();
+  }
+  $('back-to-stages').onclick=backToStages;
+  setRoster.oncancel=e=>{e.preventDefault();backToStages();};
+  function moveCounterpickFocus(key){
+    const grid=$('set-dogs'),buttons=[...grid.children],at=buttons.indexOf(document.activeElement);
+    const columns=getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+    const step={ArrowUp:-columns,ArrowDown:columns,ArrowLeft:-1,ArrowRight:1}[key];
+    if(step)buttons[(Math.max(0,at)+step+buttons.length)%buttons.length].focus();
+  }
+  setRoster.onkeydown=e=>{
+    if(e.key.startsWith('Arrow')){e.preventDefault();moveCounterpickFocus(e.key);}
+  };
+  changeFighter.onclick=()=>{
+    const i=couchSeries?.fighterPicker;
+    if(i==null || !ballotDialog.open)return;
+    const other=1-i,grid=$('set-dogs');
+    $('set-roster-title').textContent=tagFor(seats[i],i)+' · Choose fighter';
+    $('set-matchup').textContent='Game '+(couchSeries.games.length+1)+' · '+couchSeries.score[i]+'–'+couchSeries.score[other]+
+      ' vs '+roster[seats[other].dog].name;
+    grid.replaceChildren();
+    for(const [kind,info] of Object.entries(roster)){
+      const card=document.createElement('button');
+      card.type='button';card.dataset.counterDog=kind;
+      card.innerHTML=window.DogArt.rosterFace(kind,seatCoat(seats,i,kind));
+      card.querySelector('small').textContent=info.style;
+      card.setAttribute('aria-pressed',String(kind===nextDog));
+      card.onclick=()=>{
+        nextDog=kind;showCounterpickDog();setRoster.close();
+        ballotDialog.querySelector('[data-vote][aria-pressed=true]:enabled')?.focus();
+      };
+      grid.append(card);
+    }
+    setRoster.showModal();grid.querySelector('[aria-pressed=true]').focus();
+  };
   const seriesToggle=$('couch-series');
   const isCounterpick=()=>ended && couchSeries?.champion===null && couchSeries.current.winner!==null;
   function pickerNames(indices){
@@ -362,6 +406,8 @@
   }
   rulesToggle.onclick=()=>editRules(true);$('rules-done').onclick=()=>editRules(false);
   function openStages(){
+    nextDog=couchSeries?.fighterPicker!=null?seats[couchSeries.fighterPicker].dog:null;
+    showCounterpickDog();
     rulesPanel.hidden=true;ballotDialog.classList.remove('editing-rules');rulesToggle.setAttribute('aria-expanded','false');
     rulesToggle.hidden=!couch || ended;
     ballotDialog.showModal();
@@ -457,6 +503,8 @@
       return;
     }
     const first=ballotDialog.querySelector('[data-vote]:enabled');
+    if(!changeFighter.hidden && active===first && key==='ArrowUp'){changeFighter.focus();return;}
+    if(active===changeFighter && key==='ArrowDown'){first?.focus();return;}
     if(!seriesToggle.hidden && key==='ArrowUp' && active===first){seriesToggle.focus();return;}
     if(active===seriesToggle && key==='ArrowRight' && !checkToggle.hidden){checkToggle.focus();return;}
     if(active===checkToggle && key==='ArrowRight' && !rulesToggle.hidden){rulesToggle.focus();return;}
@@ -475,11 +523,18 @@
   });
   function couchStageInput(action){
     if(!ballotDialog.open)return;
+    if(setRoster.open){
+      if(action==='back')backToStages();
+      else if(action==='choose')document.activeElement?.click();
+      else moveCounterpickFocus(action);
+      return;
+    }
     if(action==='back')backFromStages();
     else if(action==='choose')document.activeElement?.click();
     else moveStageFocus(action);
   }
   ballotDialog.addEventListener('close',()=>{
+    if(setRoster.open)setRoster.close();
     if(ended && $('result').open)$(couchSeries?'rematch':'next-stage').focus();
     else if(couch&&!world)$('couch-start').focus();
   });
@@ -893,7 +948,11 @@
     if(!ended || couchSeries?.champion!=null){
       couchSeries=firstToTwo?new window.DogPack.CouchSet(stage,list,table.teamPartner):null;
     }else if(couchSeries && world.end>=0){
-      if(!couchSeries.advance(stage,stageCatalog))return;
+      const i=couchSeries.fighterPicker;
+      if(!couchSeries.advance(stage,stageCatalog,nextDog))return;
+      if(i!==null && nextDog!=null){
+        list[i].dog=nextDog;table.choose(nextDog,table.seats[list[i].slot]);
+      }
     }else if(couchSeries && stage!==roundStage)return;
     couchSpar=false;
     if(!ended && checkNext){
@@ -961,7 +1020,7 @@
     return true;
   }
   function start(list,stage,seed,slot,network,storyPartner=0,stocks=practice||bell?1:3){
-    stockReview?.dismiss();openingReturn=null;
+    stockReview?.dismiss();openingReturn=null;nextDog=null;
     stockTape=(couch && !buttonCheck || network || buzzer)?new window.DogPack.StockReview(network?slot:null):null;
     $('review-pause').hidden=$('review-result').hidden=true;
     if(ballotDialog.open)ballotDialog.close();
@@ -1080,7 +1139,7 @@
     $('rematch').hidden=!net&&!couch&&!bell&&!lasso&&!(story&&!win);$('rematch').textContent=story?'Retry mission':bell?'Try again':'Rematch';
     $('again').disabled=false;
     $('next-stage').hidden=!(couch || (net && room.canVoteNext));$('next-stage').disabled=false;$('next-stage').textContent=net?'Vote for stage':'Change stage';
-    if(couchSpar){$('rematch').textContent=couchSpar==='haymaker'?'Face Haymaker again':'Spar again at 80%';$('next-stage').hidden=true;}
+    if(couchSpar){$('rematch').textContent=couchSpar==='edgeDuel'?'Replay edge duel':couchSpar==='haymaker'?'Face Haymaker again':'Spar again at 80%';$('next-stage').hidden=true;}
     if(couchSeries){
       const game=couchSeries.games.length;
       $('result-stage').textContent='Game '+game+' · '+stageCatalog[roundStage].name;
@@ -1292,6 +1351,12 @@
     const previous=modal?(scorePads.get(p.index)||state):{bits:padMask,dir:stick};
     if(modal)scorePads.set(p.index,state);else{padMask=bits;stick=dir;}
     if(ballotDialog.open && isCounterpick() && !couchSeries.canPick('pad'+p.index))return;
+    if(couch && ballotDialog.open){
+      if(dir && dir!==previous.dir)couchStageInput(horizontal?(dir>0?'ArrowRight':'ArrowLeft'):(dir>0?'ArrowDown':'ArrowUp'));
+      if((bits&2)&&!(previous.bits&2))couchStageInput('back');
+      else if((bits&1)&&!(previous.bits&1))couchStageInput('choose');
+      return;
+    }
     if(fightMenu.open){
       if(dir && dir!==previous.dir)moveMenuFocus(dir);
       if((bits&2)&&!(previous.bits&2))resume();
@@ -1309,6 +1374,7 @@
     if((bits&1)&&!(previous.bits&1))document.activeElement?.click();
     if((bits&2)&&!(previous.bits&2)){
       if(ballotDialog.open)ballotDialog.close();
+      else if(couch && ended)$('again').click();
       else if(!world){if(room.phase!=='idle')$('leave').click();else $('home').click();}
     }
   }

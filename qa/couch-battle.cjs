@@ -219,6 +219,38 @@ test('a couch set scores stock games once, replays a draw, and settles a 1–1 d
   assert.equal(series.champion,1);assert.deepEqual(series.score,[1,2]);
   assert(!series.advance('foundry',DogPack.stageCatalog));
 });
+test('a singles fighter counterpick commits with the next stage and preserves the previous bout and both stations',()=>{
+  for(const loser of [0,1])for(const dog of Object.keys(roster)){
+    const table=new CouchTable(['Bee','Graham']);
+    table.setSource(0,'pad2');table.setSource(1,'pad0');
+    const seats=table.lineup(),original=structuredClone(seats),series=new DogPack.CouchSet('picnic',seats,0);
+    const w=new PackBattle(seats,'picnic',31,1);
+    assert.equal(series.fighterPicker,null);
+    w.knockouts([w.dogs[loser]]);series.record(w);assert.equal(series.fighterPicker,loser);
+    assert(!series.advance('missing',DogPack.stageCatalog,dog));
+    assert(!series.advance('nightmail',DogPack.stageCatalog,'missing'));
+    assert.equal(series.games.length,1);assert.deepEqual(seats,original);
+    assert(series.advance('nightmail',DogPack.stageCatalog,dog));
+    const next=original.map((s,i)=>i===loser?{...s,dog}:s);
+    assert.deepEqual(series.seats,next);assert.deepEqual(w.seats,original);
+    assert.equal(series.score[1-loser],1);assert.equal(series.fighterPicker,null);
+    const second=new PackBattle(series.seats,'nightmail',32,1);
+    assert.equal(second.dogs[loser].skin,dog);assert.equal(second.dogs[loser].kit.smashes.side,DogFight.kits[dog].smashes.side);
+    second.knockouts([second.dogs[1-loser]]);series.record(second);assert.deepEqual(series.score,[1,1]);
+    assert.equal(series.fighterPicker,1-loser);assert(series.advance('picnic',DogPack.stageCatalog));
+    const third=new PackBattle(series.seats,'picnic',33,1);
+    third.knockouts([third.dogs[1-loser]]);series.record(third);
+    assert.equal(series.champion,loser);assert.equal(series.fighterPicker,null);
+  }
+  const t=new CouchTable();t.setSource(1,'cpu');
+  for(const count of [2,3,4]){
+    if(count>2)t.setSource(count-1,'cpu');
+    const seats=t.lineup(),series=new DogPack.CouchSet('signal',seats,0),w=new PackBattle(seats,'signal',5,1);
+    w.knockouts(w.dogs.slice(1));series.record(w);assert.equal(series.fighterPicker,null);
+    assert(!series.advance('foundry',DogPack.stageCatalog,'fern'));
+    assert(series.advance('foundry',DogPack.stageCatalog));
+  }
+});
 test('tied last-place fighters share a counterpick and CPU-only counterpicks use eligible stages',()=>{
   const t=new CouchTable();
   t.setSource(2,'cpu');t.setSource(3,'pad0');
