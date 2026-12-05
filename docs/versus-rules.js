@@ -429,10 +429,12 @@
         default:{
           const returning=topic==='guard';
           const cues=returning?['Jump and attack as Double Pounce approaches.','Shield at the lip against Shoulder Charge.',
-            'Wait for the rope to catch before intercepting.','Watch the disc. Clover can chase it past the ledge.']:
+            'Wait for the rope to catch before intercepting.','Watch the disc. Clover can chase it past the ledge.',
+            'Jump out early and meet Needle Run with a forward air.','Shield Wool Bale as Otis rolls toward the lip.']:
             ['Scissor Kick catches jumps. Try a ledge attack.','Haymaker catches an early climb. Try jumping.',
-            'Lead Snap covers your landing. Roll in to close the gap.','Jump over Line Drive and steer back onstage.'];
-          rows=['pip','brisket','noodle','clover'].map((id,i)=>bout((returning?'data-returner':'data-ledge-guard')+'="'+id+'"',
+            'Lead Snap covers your landing. Roll in to close the gap.','Jump over Line Drive and steer back onstage.',
+            'Split Stance catches a roll behind Fern. Attack from the ledge.','Cross Ties sweeps in front, then behind. Strike before the first sweep.'];
+          rows=['pip','brisket','noodle','clover','fern','otis'].map((id,i)=>bout((returning?'data-returner':'data-ledge-guard')+'="'+id+'"',
             (returning?'Intercept ':'Get past ')+fighters[id].name,cues[i],hero,id)).join('');
         }
       }

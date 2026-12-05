@@ -3760,7 +3760,7 @@
     FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
     PadFeedback:'pad-feedback.js?v=depot-duo-1',StickCalibration:'stick-calibration.js?v=1',CouchControllers:'couch-controllers.js?v=1',
     PlayerProfiles:'player-profiles.js?v=tap-dash-1',
-    VersusRulebook:'versus-rules.js?v=bench-tech-1',
+    VersusRulebook:'versus-rules.js?v=return-six',
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=shared-roster-1',
     ComboLab:'combo-lab.js?v=ledge-strikes-1', FinishTools:'finish-tools.js?v=replay-panel-1',

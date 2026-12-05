@@ -167,6 +167,10 @@
   const topBlastY = -172;
   const floorCrossing = (from, to, floor) => to === from ? 1 : clamp((floor - from) / (to - from), 0, 1);
   const crouchLaunchScale = 2 / 3;
+  const specialVelocity = {
+    fernup:[320,-780], fernside:[590,-82], fernneutral:[-345,-96],
+    otisup:[80,-880], otisside:[390,-155]
+  };
   const rageScale = damage => 1 + .10 * clamp((damage - 35) / 115, 0, 1);
   const finishingLaunch = (move, name) => !move?.setupHit && !move?.second && !move?.pull && !move?.bounce && name !== 'snare';
   const launchStrength=(base,growth,damage,weight,power,rage)=>(base+damage*growth)*(.75+.25*power)*rage/weight;
@@ -2835,6 +2839,7 @@
       this.hitStop = 0;
       this.finalHitHold = 0;
       this.resetCpu();
+      if (this.cpuLevel === 'rival') this.bot.lipRoutes=true;
       if (this.cpuLevel === 'rival' && config.rivalRead) this.bot.shieldHabit = {...config.rivalRead};
       if (this.mode === 'training') this.resetTraining();
       else if (versus && config.suddenStart) {
@@ -3088,7 +3093,7 @@
     resetCpu() {
       const memory = this.bot;
       this.bot = {timer:0, pulse:{}, hold:0, guard:0, landingGuardUntil:0, jumpHold:0, hop:null, hopDelay:0, smashHold:0};
-      if (memory) for (const key of ['rookieWindup','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','castApproach','wideReturns','liftReadEnabled','returnPerches','readPlatforms','perchTech','platformCounters','multiGuard','cornerRolls','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
+      if (memory) for (const key of ['rookieWindup','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','castApproach','wideReturns','liftReadEnabled','lipRoutes','returnPerches','readPlatforms','perchTech','platformCounters','multiGuard','cornerRolls','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
         if (memory[key] !== undefined) this.bot[key] = memory[key];
       if(memory?.hopHabit)this.bot.hopHabit={...memory.hopHabit,seen:false};
       if(memory?.landingHabit)this.bot.landingHabit=memory.landingHabit;
@@ -9133,10 +9138,8 @@
           break;
       }
       if(id.startsWith('fern') || id.startsWith('otis')){
-        if(side==='up' || side==='side' || (side==='neutral' && id.startsWith('fern'))){
-          const velocity=id.startsWith('fern') ? {up:[320,-780],side:[590,-82],neutral:[-345,-96]} :
-            {up:[80,-880],side:[390,-155]};
-          const [x,y]=velocity[side];f.ground=-1;f.vx=x*(side==='up' ? command.face || f.face : f.face);f.vy=y;
+        if(specialVelocity[id]){
+          const [x,y]=specialVelocity[id];f.ground=-1;f.vx=x*(side==='up' ? command.face || f.face : f.face);f.vy=y;
           a.motionLocked=true;f.cutJump=false;
         }else if(side==='down'){f.vx=0;if(f.ground<0)f.vy=id.startsWith('otis')?790:590;}
       }
@@ -11326,6 +11329,7 @@
       return {...idleInput,grab:true,tapped:{grab:true}};
     }
     ledgeTrapSpacing(guard,climber) {
+      if(this.bot.lipRoutes && ['fernSplitStance','otisCrossTies'].includes(guard.kit.smashes.down))return 30;
       const move=smashes[guard.kit.smashes.side];
       if(guard.kind==='pip')return 55;
       if(guard.kind==='clover')return 205;
@@ -11336,7 +11340,8 @@
       const edge = foe.ledge, plan = brain.ledgeTrap;
       if (plan && !f.smashCharge) plan.released = true;
       if (f.stun || f.grip || f.shieldBreak || f.floorAction || f.attack || f.ground < 0) return null;
-      const side=f.kind==='pip'?'up':'side';
+      const sweep=brain.lipRoutes && ['fernSplitStance','otisCrossTies'].includes(f.kit.smashes.down);
+      const side=sweep?'down':f.kind==='pip'?'up':'side';
       if (plan && !plan.released && f.smashCharge?.side === side) {
         const action = foe.floorAction;
         const move=smashes[f.smashCharge.moveId];
@@ -11347,6 +11352,11 @@
         if(f.kind==='pip')exposed=!edge && !foe.attack?.edge && !action && foe.vy<-100;
         if(f.kind==='noodle')exposed=climb && action.time*60>=opening;
         if(f.kind==='clover')exposed=false;
+        if(sweep){
+          // Fern strikes as the roll crosses behind her. Otis commits to both sweeps on one beat.
+          exposed=move===smashes.fernSplitStance && action?.type==='ledgeRoll' &&
+            action.time*60>=foe.kit.ledgeRoll.safe[1]+2-move.frames[0];
+        }
         if (exposed || this.time + 1e-8 >= plan.deadline) {
           plan.released = true;
           return idleInput;
@@ -11357,7 +11367,8 @@
           f.run || f.ground !== edge.index || f.face !== (edge.left ? -1 : 1)) return null;
       const gap=(edge.x-f.x)*f.face, spacing=this.ledgeTrapSpacing(f,foe);
       if (gap < spacing-(f.kind==='brisket'?4:18) || gap > spacing+(f.kind==='brisket'?foe.kit.ledgeClimb.distance-7:20))return null;
-      brain.ledgeTrap = {edge, deadline:this.time + ((f.kind==='clover'?18:52) + Math.floor(this.random()*18))/60};
+      const wait=sweep?(f.kit.smashes.down==='otisCrossTies'?24:42):f.kind==='clover'?18:52;
+      brain.ledgeTrap = {edge, deadline:this.time + (wait + Math.floor(this.random()*(sweep?7:18)))/60};
       return {...idleInput,smash:true,smashX:f.face,smashY:verticalAim(side)};
     }
     placeLedgeStrike(slot,right,shield=false) {
@@ -11381,6 +11392,11 @@
       if (gap <= 60) return;
       if (this.bot.wideReturns && f.kit.specials.side==='otisside') {
         // Wool Bale carries Otis across open air. From low down he needs the lift immediately.
+        if(this.bot.lipRoutes && gap>125){
+          const [speed,rise]=specialVelocity.otisside;
+          const t=(gap-28)/speed,depth=-height+rise*t+770*f.kit.gravity*t*(t+1/60);
+          if(t<specials.otisside.end && depth<65 && f.ledgeLock<=t && f.vy>=-120)return dir;
+        }
         if(!f.jumps && f.usedDodge && gap>=200 && gap<=275 && height>=64 && f.vy>=-120)return dir;
         return;
       }
@@ -13171,6 +13187,16 @@
             result.x = 0;
             result.y = 1;
           } else result.x = Math.sign(dx);
+          // A locked lunge keeps travelling even after its hit. Leave room to stop at the lip.
+          if(brain.lipRoutes && !result.y){
+            const id=f.kit.specials[result.x?'side':'neutral'],velocity=specialVelocity[id];
+            if(velocity){
+              const endX=f.x+(result.x || f.face)*velocity[0]*specials[id].end;
+              if(endX<closest.x1+f.stats.width || endX>closest.x2-f.stats.width){
+                result.special=false;result.x=0;
+              }
+            }
+          }
         }
       }
       if (f.ground < 0 && foe.y > f.y + 90 && !unsafe) result.y = 1;

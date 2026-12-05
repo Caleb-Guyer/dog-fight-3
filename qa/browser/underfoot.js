@@ -129,6 +129,42 @@ async function underfoot(browser,site,device){
     await until(()=>techBout.matchFrames>=33);await press('attack',true);await page.clock.runFor(36);await press('attack',false);
     await until(()=>techBout.dogs[1].damage>0);
     assert.deepEqual(await page.evaluate(()=>[techBout.bot.coveredPlatformMove,techBout.dogs[0].damage,...techBout.dogs.map(f=>f.stocks),techBout.end]),['brisketCrown',45,3,3,null]);
+    async function edge(route){
+      await page.goto(site+'?ledge-fight='+encodeURIComponent(route)+'#solo/'+route);
+      await page.evaluate(()=>{
+        const step=DogFight.Battle.prototype.step;
+        DogFight.Battle.prototype.step=function(...args){
+          if(this.mode==='solo' && window.shown!==this){
+            window.shown=this;window.edgeEvents=[];
+            const send=this.emit;
+            this.emit=(type,event)=>{
+              if(['hit','sweetSpot','block','ledge'].includes(type))edgeEvents.push([type,event.moveId,event.f.index]);
+              send(type,event);
+            };
+          }
+          return step.apply(this,args);
+        };
+      });
+      await until(()=>window.shown?.matchFrames>=6);
+    }
+    await edge('guard-the-return/fern/left');
+    await press('left',true);await press('jump',true);
+    await until(()=>shown.matchFrames>=9);
+    await press('attack',true);await page.clock.runFor(48);await press('attack',false);
+    await until(()=>edgeEvents.some(([type,id,i])=>type==='hit' && id==='pipDiveKick' && i===1));
+    await press('jump',false);await press('left',false);
+    await edge('guard-the-return/otis/right');
+    await press('shield',true);
+    await until(()=>edgeEvents.some(([type,id])=>type==='block' && id==='otisside'));
+    await until(()=>edgeEvents.some(([type,,i])=>type==='ledge' && i===1));
+    await press('shield',false);
+    await edge('ledge-trap/fern/right');
+    await press('shield',true);await page.clock.runFor(48);await press('shield',false);
+    await until(()=>edgeEvents.some(([type,id])=>type==='sweetSpot' && id==='fernSplitStance'));
+    await edge('ledge-trap/otis/left');
+    await press('attack',true);await page.clock.runFor(48);await press('attack',false);
+    await until(()=>edgeEvents.some(([type,id,i])=>type==='hit' && id==='pipRailKick' && i===1));
+    console.log('Intercepted Needle Run, blocked Wool Bale, rolled into Split Stance and interrupted Cross Ties on '+device);
     assert.deepEqual(errors,[]);console.log('Planted tech caught, rolling tech escaped and jab punished the missed up air on '+device);
   }finally{await page.close();}
 }

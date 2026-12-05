@@ -57,7 +57,7 @@ async function check(browser,device){
     if(device==='keyboard')await choose('#dispatch-load-retry');
     await choose('#rival-browse');await choose('[data-rival-topic=escape]');
     await page.locator('[data-ledge-guard=pip]').waitFor();
-    assert.equal(await page.locator('[data-ledge-guard]').count(),4);
+    assert.equal(await page.locator('[data-ledge-guard]').count(),6);
     await choose('[data-ledge-guard=pip]');
     await page.clock.runFor(2490);
     assert.deepEqual(await page.evaluate(()=>opener),['pip','pip',true,120,3]);
@@ -77,7 +77,7 @@ async function check(browser,device){
     assert.deepEqual(await page.evaluate(()=>opener),['pip','noodle',true,120,3]);
     await choose('#pause');await choose('[data-do=cpu-level]');
     await choose('#rival-browse');await choose('[data-rival-topic=guard]');
-    assert.equal(await page.locator('[data-returner]').count(),4);
+    assert.equal(await page.locator('[data-returner]').count(),6);
     await choose('[data-returner=clover]');await page.clock.runFor(3100);
     assert.deepEqual(await page.evaluate(()=>returnSpawn),[1,-1,60]);
     assert(await page.evaluate(()=>returnMoves.includes('cloverRound') && returnMoves.includes('cloverChase')));
