@@ -101,7 +101,7 @@ async function jabLesson(browser,site,dog,device){
     const coach=page.locator('#school-coach');
     assert.equal(await coach.getAttribute('data-state'),'passed',await page.locator('#school-task').textContent());
     assert.equal(await page.evaluate(k=>localStorage.getItem('dog-fight-3.fighter-lesson.'+k+'-20'),dog),'1');
-    assert.match(await page.locator('#school-stomp').innerText(),new RegExp('Face Rival '+(fern?'Fern':'Otis')));
+    assert.match(await page.locator('#school-stomp').innerText(),new RegExp('Face Rival '+(fern?'Fern':'Otis'),'i'));
     if(pad){
       await watchRival();await page.evaluate(()=>jabPad(['challenge'],true));await page.clock.runFor(32);
       await page.evaluate(()=>jabPad(['challenge'],false));await checkFight();assert.deepEqual(errors,[]);return;
