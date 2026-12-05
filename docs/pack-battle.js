@@ -86,6 +86,8 @@
       // Older stock recordings reconstruct their original CPU inputs.
       if(this.seats.some(s=>s.source==='cpu' && s.cpuLevel==='rival')){
         this.rivalLaunchControl=true;
+        if(groundCombat && this.seats.some(s=>s.source==='cpu' && s.cpuLevel==='rival' && ['fern','otis'].includes(s.dog)))
+          this.bot.jabReads=true;
         this.bot.perchTech=true;
       }
       this.bot.castApproach=true;
@@ -103,6 +105,7 @@
     }
     seatBrain(seat){
       const brain=structuredClone(this.bot);
+      if(seat.source!=='cpu' || seat.cpuLevel!=='rival' || !['fern','otis'].includes(seat.dog))delete brain.jabReads;
       if(seat.source!=='cpu')return brain;
       if(seat.cpuLevel==='rookie')brain.rookieWindup=true;
       if(seat.cpuLevel==='rival')Object.assign(brain,{lipRoutes:true,dashBackEnabled:true,cornerRolls:true,readDashAttacks:true,readLasso:true,wideReturns:true,readPlatforms:true});

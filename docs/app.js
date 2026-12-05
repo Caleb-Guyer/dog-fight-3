@@ -1081,6 +1081,12 @@
     };
     $('move-play').focus({preventScroll:true});
   }
+  function fightJabRival(kind,edge){
+    leaveOnline();afterStory=null;
+    const hero=kind==='fern'?'brisket':'pip';
+    startMatch({mode:'solo',p1:hero,p2:kind,coats:[savedCoat(0,hero),savedCoat(1,kind)],stage:'nightmail',
+      form:'flat',cpuLevel:'rival',stockCount:3,minutes:7,fetch:false,jabOpening:edge?'edge':'center'},undefined,17);
+  }
   function fightSmashRival(kind){
     leaveOnline();afterStory=null;
     startMatch({mode:'solo',p1:'brisket',p2:kind,coats:[savedCoat(0,'brisket'),savedCoat(1,kind)],
@@ -2070,7 +2076,8 @@
     accumulator = 0;
     $('countdown').textContent = position ? position.call : countdown ? String(Math.ceil(countdown/.8)) : '';
     $('countdown').classList.remove('net-lag','opponent-found');
-    $('countdown').classList.toggle('whiff-read',!!config.whiffOpening && countdown>0);
+    $('countdown').classList.toggle('whiff-read',!!(config.whiffOpening || config.jabOpening) && countdown>0);
+    if(config.jabOpening)$('countdown').dataset.caption='Incoming jab · Shield at GO';
     if(config.whiffOpening){
       const device=promptDevice(getPads()),key=device===0?keyFor(0,'shield'):device===1?padFor(0,'shield'):'';
       $('countdown').dataset.caption='Missed grab \u00b7 Hold Shield'+(key?' ('+key+')':'');
@@ -2082,7 +2089,7 @@
     window.scrollTo(0, 0);
     const matchup=view.entrance?world.dogs.map((f,i)=>view.entrance.seats[i]+' '+f.stats.name).join(' versus ')+'. ':'';
     announce(cupAttempt?'Arcade Cup round '+(cupAttempt.round+1)+'. You are '+world.dogs[0].stats.name+'. Your opponent is '+world.dogs[1].stats.name+'. '+stageName(config.stage,world.form):
-      matchup + matchName + ' on ' + stageName(config.stage,world.form)+(config.whiffOpening?'. Brisket missed a grab. Hold Shield to block the reply.':''));
+      matchup + matchName + ' on ' + stageName(config.stage,world.form)+(config.whiffOpening?'. Brisket missed a grab. Hold Shield to block the reply.':config.jabOpening?'. Incoming jab. Shield at GO to block it.':''));
   }
   function toLobby() {
     corner=spar=null;
@@ -4634,9 +4641,9 @@
     $('school-coach').dataset.key=key;
     $('school-coach').dataset.state=state;
     $('school-coach').dataset.lesson=lesson.id;
-    const stomp=$('school-stomp');
-    stomp.textContent=(device===1?names[11]+' · ':'')+'Hop Brisket’s stomp';
-    stomp.hidden=lesson.id!=='air' || !lesson.done || !!example || !!matchConfig.cornerLesson || !!matchConfig.schoolReview;
+    const stomp=$('school-stomp'),jab=matchConfig.specialStudy?.side.startsWith('jab-');
+    stomp.textContent=(device===1?names[11]+' · ':'')+(jab?'Face Rival '+fighters[lesson.course].name:'Hop Brisket’s stomp');
+    stomp.hidden=(!jab && lesson.id!=='air') || !lesson.done || !!example || !!matchConfig.cornerLesson || !!matchConfig.schoolReview;
     const count=lesson.course?window.FighterSchool.courses[lesson.course].lessons.length:schoolLessons.length;
     $('school-count').textContent=matchConfig.tryout?'Tryouts · '+fighters[lesson.course].name+
       (lesson.pace?' · Pace '+fighters[lesson.pace.kind].name:''):matchConfig.specialStudy?fighters[lesson.course].name+' · '+specialInputs[matchConfig.specialStudy.side]:
@@ -4651,7 +4658,6 @@
     personal.hidden=!lesson.hasRecording || !!example;
     if(!personal.hidden)personal.textContent=(device===1?names[11]+' · ':'')+'Try my knockout';
     const guideButton=$('school-guide');
-    const jab=matchConfig.specialStudy?.side.startsWith('jab-');
     guideButton.hidden=!!example || !!lesson.course && !jab;
     guideButton.textContent=jab?(lesson.guided?'Restart at match speed':'Pause at follow-ups'):lesson.guide || lesson.guideLoading?'Restart at match speed':lesson.guideError?'Retry guided practice':'Guide my inputs';
     $('school-retry').hidden=!!example;
@@ -4953,7 +4959,9 @@
   $('school-example').onclick=()=>replaySchoolLesson(true);
   $('school-recording').onclick=openLessonRecording;
   $('school-guide').onclick=toggleGuide;
-  $('school-stomp').onclick=()=>waitForDispatch('Underfoot',()=>loadVersusPanel('SoloEvents'),
+  $('school-stomp').onclick=()=>matchConfig.specialStudy?.side.startsWith('jab-')
+    ?fightJabRival(world.lesson.course,world.lesson.course==='fern' && matchConfig.specialStudy.side==='jab-follow')
+    :waitForDispatch('Underfoot',()=>loadVersusPanel('SoloEvents'),
     ()=>eventUI(true).launch('underfoot',false,undefined,true),()=>renderSchool(getPads()));
   $('school-retry').onclick=()=>matchConfig.tryout || matchConfig.specialStudy || matchConfig.cornerLesson?replaySchoolLesson(false):world.lesson.course?startFighterLesson(world.lesson.course,world.lesson.index):startLesson(world.lesson.index,matchConfig.schoolReview,matchConfig.reviewTicket);
   $('school-list').onclick=openLessonList;
@@ -6223,6 +6231,8 @@
     if(arena==='events' && hash.startsWith('#solo/'))return eventBoard(form);
     if(Object.hasOwn(fighters,arena) && Object.hasOwn(specialInputs,form) && (!form.startsWith('jab-') || arena==='fern' || arena==='otis') && (arena==='noodle' || !['knot-poke','lead-snap'].includes(form)) && hash==='#moves/'+arena+'/'+form){
       showHome(false);showSpecialPreview({kind:arena,side:form,page:'home',paused:false});
+    }else if(arena==='jab-rival' && ['fern','otis'].includes(form) && hash==='#solo/jab-rival/'+form){
+      fightJabRival(form,form==='fern');
     }else if(hash==='#solo/rivals'){
       settings.mode='solo';toLobby();showCpuLevels(true);
     }else if(hash==='#solo/arenas' || hash==='#local/arenas'){
