@@ -109,7 +109,10 @@
   font: 400 clamp(26px, 3.5vw, 48px) / 1 var(--pixel);
   text-transform: uppercase;
 }
-.feature-caption b,
+.feature-caption b {
+  color: #744134;
+  font: 32px/1 var(--pixel);
+}
 .dispatch-primary {
   font: 400 16px/1 var(--pixel);
   text-transform: uppercase;
@@ -127,50 +130,39 @@
 }
 .mode-rack {
   display: grid;
-  grid-template-rows: repeat(3, 1fr);
+  background: #ece0bf;
 }
 .mode-rack button {
-  --tab: #e69a73;
   display: flex;
   align-items: center;
+  gap: clamp(7px, 1.4vw, 22px);
   text-align: left;
-  gap: 17px;
-  padding: 17px 19px;
-  border-bottom: 3px solid #222534;
-  background: #393c4b;
-  box-shadow: inset 5px 0 var(--tab);
-  color: #f6e9cf;
+  background: transparent;
+  color: #302837;
+  border: 0;
+  border-bottom: 1px solid #b7a78e;
 }
-.mode-rack button:nth-child(2) {
-  --tab: #91c8c1;
-  background: #323b49;
+.mode-rack button:is(:hover, :focus-visible) {
+  color: #fff0cf;
+  background: #653843;
 }
-.mode-rack button:nth-child(3) {
-  --tab: #c6abcf;
-  background: #373749;
-  border-bottom: 0;
-}
-.mode-rack button:hover,
-.mode-rack button:focus-visible {
-  background: #4a4a58;
-  box-shadow: inset 9px 0 var(--tab);
-}
-.mode-rack i[data-icon] {
-  width: 33px;
-  height: 33px;
-  flex-basis: 33px;
-  color: var(--tab);
+.mode-rack canvas {
+  width: clamp(52px, 7vw, 102px);
+  height: auto;
+  flex: none;
+  image-rendering: pixelated;
 }
 .mode-rack b {
-  font: 400 clamp(20px, 2.25vw, 30px) / 1 var(--pixel);
+  font: 400 clamp(20px, 2.3vw, 34px) / 1 var(--pixel);
   text-transform: uppercase;
 }
 .mode-rack small {
   display: block;
-  margin-top: 6px;
-  color: #d4cfc9;
-  font: 400 15px/1.25 var(--body);
+  margin-top: 5px;
+  color: #645345;
+  font: 500 14px/1.2 var(--body);
 }
+.mode-rack button:is(:hover, :focus-visible) small { color: #ffe2b9; }
 .board-foot {
   border-top: 3px solid #191c2b;
   padding: 14px 20px;
@@ -540,17 +532,8 @@
     padding: 12px;
     gap: 8px;
   }
-  .mode-rack i[data-icon] {
-    width: 24px;
-    height: 24px;
-    flex-basis: 24px;
-  }
   .feature-caption {
     padding: 12px;
-  }
-  .feature-caption b {
-    font-size: 13px;
-    padding: 7px;
   }
 }
 @media (max-width: 600px) {

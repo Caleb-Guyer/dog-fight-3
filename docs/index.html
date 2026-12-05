@@ -11,13 +11,13 @@
     <title>Dog Fight 3 · Backyard Brawl</title>
     <link rel="icon" href="./assets/favicon.png" type="image/png" />
     <link rel="preload" href="./assets/brawl-pixel.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./game.css?v=820b6bf65a90b51e" />
+    <link rel="stylesheet" href="./game.css?v=daaa3aa55c14a7cc" />
     <script defer id="menu-controls" src="./runtime/controls.js?v=e7cb1ff8877201ee"></script>
-    <script defer src="./runtime/fighters-art.js?v=7a97368f8e216ba7"></script>
+    <script defer src="./runtime/fighters-art.js?v=0c53a2cfae3621f8"></script>
     <script defer src="./runtime/arena-art.js?v=4344ead9d1678257"></script>
     <script defer src="./runtime/engine.js?v=e5cfc60de4b7a2cc"></script>
-    <script defer src="./runtime/render.js?v=3fc6a1df995c03e0"></script>
-    <script defer src="./runtime/app.js?v=7e4a1011c73bb8f0"></script>
+    <script defer src="./runtime/render.js?v=130309978e98f5dc"></script>
+    <script defer src="./runtime/app.js?v=47695d1cbd0f0a19"></script>
   </head>
   <body class="menu-screen">
     <header class="topbar">
@@ -86,28 +86,33 @@
             <span class="ticket-corner">Adventure</span>
             <span class="feature-caption"
               ><span><small id="home-chapter">Chapter 01 · The Silent Yard</small><strong>The Last Dispatch</strong></span
-              ><b>Story map</b></span
+              ><b aria-hidden="true">›</b></span
             >
           </button>
           <nav class="mode-rack" aria-label="Game modes">
             <button type="button" id="home-cup">
-              <i data-icon="versus"></i><span><b>Arcade Cup</b><small>Three rivals and a boss</small></span>
+              <canvas width="92" height="52" data-fighter="pip" data-pose="win" aria-hidden="true"></canvas>
+              <span><b>Arcade Cup</b><small>Three rivals, then Copper Hound</small></span>
             </button>
             <button type="button" data-enter-mode="solo">
-              <i data-icon="paw"></i><span><b>Solo fight</b><small>Take on the CPU</small></span>
+              <canvas width="92" height="52" data-fighter="brisket" data-pose="brisketHaymaker" aria-hidden="true"></canvas>
+              <span><b>Solo fight</b><small>Against the CPU</small></span>
             </button>
             <button type="button" data-enter-mode="local">
-              <i data-icon="versus"></i
-              ><span><b>Local versus</b><small>2–4 fighters on one screen</small></span>
+              <canvas width="92" height="52" data-fighter="fern" data-pose="run" aria-hidden="true"></canvas>
+              <span><b>Local versus</b><small>2–4 on one screen</small></span>
             </button>
             <button type="button" id="home-online">
-              <i data-icon="signal"></i><span><b>Online versus</b><small>Quickplay and 2–4 player rooms</small></span>
+              <canvas width="92" height="52" data-fighter="noodle" data-pose="noodleLeadSnap" aria-hidden="true"></canvas>
+              <span><b>Online versus</b><small>Quickplay or a room</small></span>
             </button>
             <button type="button" data-enter-mode="training">
-              <i data-icon="ledge"></i><span><b>Training</b><small>Free practice and drills</small></span>
+              <canvas width="92" height="52" data-fighter="clover" data-pose="cloverForehandPass" aria-hidden="true"></canvas>
+              <span><b>Training</b><small>Free practice &amp; drills</small></span>
             </button>
             <button type="button" id="home-bells">
-              <i data-icon="spark"></i><span><b>Stadium</b><small>Bell Break &amp; Parcel Punt</small></span>
+              <canvas width="92" height="52" data-fighter="otis" data-pose="jump" aria-hidden="true"></canvas>
+              <span><b>Stadium</b><small>Bell Break &amp; Parcel Punt</small></span>
             </button>
           </nav>
         </div>

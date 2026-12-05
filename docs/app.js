@@ -784,7 +784,7 @@
   function loadSheet(sheet){
     if($(sheet+'-sheet'))return;
     const link=document.createElement('link');
-    link.id=sheet+'-sheet';link.rel='stylesheet';link.href='./'+sheet+'.css?v='+(sheet==='replays'?'film-shelf-1':'move-guide-1');
+    link.id=sheet+'-sheet';link.rel='stylesheet';link.href='./'+sheet+'.css?v='+(sheet==='replays'?'score-slip-1':'move-guide-1');
     link.onerror=()=>link.remove();document.head.append(link);
   }
   function showDialog(kind, title, html, close = true) {
@@ -2276,7 +2276,13 @@
     canvas.setAttribute('role','img');
     canvas.setAttribute('aria-label',dog.stats.name+' on the winner’s podium');
     photo.replaceWith(canvas);
-    victoryShot={canvas,kind:dog.encounter?.kind || dog.kind,coat:result.coatFor(slot),elapsed:0,cel:-1};
+    let backdrop=null;
+    if(!result.layout && Object.hasOwn(arenas,result.stage)){
+      backdrop=document.createElement('canvas');
+      backdrop.width=184;backdrop.height=104;
+      drawStageTile(backdrop,result.stage,result.form,result.time);
+    }
+    victoryShot={canvas,backdrop,kind:dog.encounter?.kind || dog.kind,coat:result.coatFor(slot),elapsed:0,cel:-1};
     drawVictory(0);
     if($('cup-review'))return;
     const stats=document.querySelector('#dialog-body [data-do=match-card]');
@@ -2341,7 +2347,7 @@
     const cel=reducedReplays.matches ? 28 : Math.floor(shot.elapsed*12);
     if (cel===shot.cel) return;
     shot.cel=cel;
-    window.DogFightView.drawPodium(shot.canvas,shot.kind,shot.coat,cel);
+    window.DogFightView.drawPodium(shot.canvas,shot.kind,shot.coat,cel,shot.backdrop);
   }
   function replayTape(review){return review?.returning?review.clip.returnTape:review?.clip?.tape || finishTape;}
   function stockSheet(review){
@@ -4010,8 +4016,17 @@
       beginRun(h.room,record.state.checkpoint,record.state.atCheckpoint,null,record);
     },showHome);
   }
+  let menuArtDrawn=false;
   function showHome(focus = true) {
     menuScreen('home');
+    if(!menuArtDrawn){
+      for(const canvas of document.querySelectorAll('.mode-rack canvas')){
+        const ctx=canvas.getContext('2d'),pair=canvas.dataset.fighter==='fern';
+        window.DogArt.draw(ctx,canvas.dataset.fighter,pair?24:38,47,{pose:canvas.dataset.pose,scale:pair?.35:.52,phase:.54,time:.25});
+        if(pair)window.DogArt.draw(ctx,'otis',67,47,{pose:'idle',face:-1,scale:.37});
+      }
+      menuArtDrawn=true;
+    }
     if (!$('home').querySelector('[data-opening]')) $('opening-choice').textContent='';
     const pendingPin=syncHomePin();
     afterStory = null;

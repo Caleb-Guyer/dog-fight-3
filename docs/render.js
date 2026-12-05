@@ -3206,21 +3206,27 @@
     if (d.type === 'skip')
       pixelLine(ctx, d.x - Math.sign(d.vx) * 22, d.y - 2, d.x - Math.sign(d.vx) * 35, d.y - 5, '#ecbe7e', 2);
   }
-  function drawPodium(canvas,kind,coat,cel) {
+  function drawPodium(canvas,kind,coat,cel,backdrop) {
     const ctx=canvas.getContext('2d');
     const accent=chargeColors[kind] || gold;
     const rect=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h);};
-    rect(0,0,152,104,'#272b40');
-    // Raked stage lights and the yard's string of triangular pennants.
-    for(let y=0;y<84;y+=4) {
-      const spread=Math.floor(y*.27);
-      rect(37-spread,y,8+spread*2,4,'#39384a');
-      rect(108-spread,y,8+spread*2,4,'#39384a');
-    }
-    for(let x=0;x<152;x+=8){
-      const sag=Math.round(Math.sin(x/152*Math.PI)*8);
-      rect(x,5+sag,8,1,'#b9a98b');
-      if (x%24===8) for(let row=0;row<5;row++) rect(x+row,6+sag+row,9-row*2,1,accent);
+    if(backdrop){
+      ctx.imageSmoothingEnabled=false;
+      ctx.drawImage(backdrop,Math.floor((canvas.width-backdrop.width)/2),0);
+      rect(0,0,152,104,'#25233742');
+    }else{
+      rect(0,0,152,104,'#272b40');
+      // Raked stage lights and the yard's string of triangular pennants.
+      for(let y=0;y<84;y+=4) {
+        const spread=Math.floor(y*.27);
+        rect(37-spread,y,8+spread*2,4,'#39384a');
+        rect(108-spread,y,8+spread*2,4,'#39384a');
+      }
+      for(let x=0;x<152;x+=8){
+        const sag=Math.round(Math.sin(x/152*Math.PI)*8);
+        rect(x,5+sag,8,1,'#b9a98b');
+        if (x%24===8) for(let row=0;row<5;row++) rect(x+row,6+sag+row,9-row*2,1,accent);
+      }
     }
     rect(0,88,152,16,'#39313a');
     rect(18,83,116,4,'#f6d58c');rect(20,87,112,12,'#ad754f');rect(24,90,104,7,'#5e4950');

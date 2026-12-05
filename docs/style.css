@@ -352,8 +352,6 @@ i[data-icon] svg {
   gap: 8px;
 }
 .roster-card {
-  --tile: #be7654;
-  --tile-dark: #975744;
   width: 100%;
   min-width: 0;
   min-height: 75px;
@@ -362,20 +360,8 @@ i[data-icon] svg {
   position: relative;
   border: 3px solid #242233;
   outline: 1px solid #62596b;
-  background: #464051;
+  background: #34303d;
   text-align: left;
-}
-.roster-card[data-kind='brisket'] {
-  --tile: #809ca5;
-  --tile-dark: #607b8e;
-}
-.roster-card[data-kind='noodle'] {
-  --tile: #93aa83;
-  --tile-dark: #68876c;
-}
-.roster-card[data-kind='clover'] {
-  --tile: #b49bb7;
-  --tile-dark: #8b779c;
 }
 .roster-card:hover {
   background: #554d5c;
@@ -383,6 +369,12 @@ i[data-icon] svg {
 }
 .roster-card[aria-pressed='true'] {
   outline: 2px solid var(--gold);
+}
+.roster-card[aria-pressed='true'] .card-copy {
+  background: #efdfb9;
+}
+.roster-card[aria-pressed='true'] .card-copy :is(strong, small) {
+  color: #342c37;
 }
 .roster-card.picking-two[aria-pressed='true'] {
   outline-color: var(--aqua);
@@ -392,19 +384,7 @@ i[data-icon] svg {
   align-self: stretch;
   overflow: hidden;
   border-right: 3px solid var(--ink);
-  background: var(--tile);
-}
-.mug::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    135deg,
-    transparent 0 11px,
-    var(--tile-dark) 11px 15px,
-    transparent 15px 19px
-  );
-  opacity: 0.55;
+  background: var(--fur-paper, #c99776);
 }
 .mug img {
   display: block;

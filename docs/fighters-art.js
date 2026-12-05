@@ -6273,7 +6273,7 @@
 
   function rosterFace(kind,coat=0){
     const dog=window.DogFight.fighters[kind];
-    return '<span class="mug"><img alt="" src="'+portrait(kind,coat)+'"></span>'+
+    return '<span class="mug" style="--fur-paper:'+dog.color+'"><img alt="" src="'+portrait(kind,coat)+'"></span>'+
       '<span class="card-copy"><strong>'+dog.name+'</strong><small>'+dog.breed+'</small></span>';
   }
   window.DogArt = Object.freeze({ draw, portrait, rosterFace, coatNames, itemPoint, pawPoint, tile, makeTable });

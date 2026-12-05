@@ -1044,6 +1044,7 @@
   function start(list,stage,seed,slot,network,storyPartner=0,stocks=practice||bell?1:3){
     stockReview?.dismiss();openingReturn=null;nextDog=null;
     stockTape=(couch && !buttonCheck || network || buzzer)?new window.DogPack.StockReview(network?slot:null):null;
+    $('result-photo').hidden=true;
     $('review-pause').hidden=$('review-result').hidden=true;
     if(ballotDialog.open)ballotDialog.close();
     if($('result').open)$('result').close();
@@ -1122,9 +1123,22 @@
     table.tHead.rows[0].cells[0].textContent=battle.teamPartner?'Team':'Place';
     table.hidden=false;
   }
+  function drawResultPhoto(battle,winner){
+    const canvas=$('result-photo'),ctx=canvas.getContext('2d');
+    window.DogPack.stageTicket(canvas,stageCatalog[roundStage],battle.time);
+    ctx.fillStyle='#25233756';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle='#74614f';ctx.fillRect(0,canvas.height-5,canvas.width,5);
+    ctx.fillStyle='#dfbd82';ctx.fillRect(0,canvas.height-6,canvas.width,2);
+    const team=battle.teamPartner && battle.team(winner);
+    const dogs=team?battle.dogs.filter(f=>battle.team(f)===team):[winner];
+    dogs.forEach((f,i)=>window.DogArt.draw(ctx,seats[f.index].dog,canvas.width*(i+1)/(dogs.length+1),canvas.height-5,
+      {pose:'win',time:1,scale:dogs.length===1?.69:.55,coat:battle.coatFor(f.index),face:i?-1:1}));
+    canvas.hidden=false;
+  }
   function finish(end,storyLoss=false){
     ended=true;
     const finalBattle=net?net.known:world;
+    if(end>=0 && !storyLoss)drawResultPhoto(finalBattle,finalBattle.dogs[end]);
     const win=end>=0 && (end===mine || finalBattle.teamPartner && finalBattle.team(finalBattle.dogs[end])===finalBattle.team(finalBattle.dogs[mine]));
     $('result-stage').textContent=stageCatalog[roundStage].name+(net && room.game>1?' · Game '+room.game:'');
     $('winner').textContent=storyLoss?'Out of stocks':end<0?'Draw':tagFor(seats[end],end)+' wins';
