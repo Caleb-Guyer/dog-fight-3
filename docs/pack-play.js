@@ -93,6 +93,7 @@
   document.addEventListener('keydown',unlock,{once:true});
   let reportUntil=0;
   function impact(type,e){
+    if(type==='hit' || type==='attackClash' || type==='smashCharge')stockTape?.recordContact(type,e);
     if(type==='tiebreak'){
       $('stock-report').hidden=true;reportUntil=0;flashes.length=0;return;
     }
@@ -1174,9 +1175,9 @@
       }
     }
     if(net)updateRematch();
-    $('review-result').hidden=!(stockTape?.deciding || stockTape?.latest);
     const highlight=stockTape?.resultClip();
-    $('review-result').textContent=highlight?.leadChange?'Watch lead change':net || finalBattle.timePoints?'Review finish':'Review last stock';
+    $('review-result').hidden=!highlight;
+    $('review-result').textContent=highlight?.exchange?'Review smash exchange':highlight?.leadChange?'Watch lead change':net || finalBattle.timePoints?'Review finish':'Review last stock';
     if(story && win && currentAct().ending){openStoryFilm(true);return;}
     presentResult(net?$('winner'):$('rematch').hidden?$('again'):$('rematch'));
     if(net)room.reportFinish(end);
@@ -1241,8 +1242,9 @@
   }
   function openFightMenu(lost){
     if(!world || ended || fightMenu.open)return;
-    $('review-pause').hidden=!!net || !stockTape?.latest;
-    $('review-pause').textContent=world.timePoints?'Review last KO':'Review last stock';
+    const recent=stockTape?.pauseClip();
+    $('review-pause').hidden=!!net || !recent;
+    $('review-pause').textContent=recent?.exchange?'Review smash exchange':world.timePoints?'Review last KO':'Review last stock';
     nextEdgeOpening={...edgeOpening};
     syncCameraButton();setMenuNotice(lost);
     if(!net){debt=0;redrawPause=true;}
