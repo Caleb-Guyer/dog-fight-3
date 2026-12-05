@@ -8,6 +8,30 @@
     return (moves[id] || specials[id] || smashes[id] || throws[id] || pummels[id])?.label ||
       ({footstool:'Footstool',trump:'Ledge trump',return:'Returning disc',drive:'Line Drive'})[id] || '';
   }
+  function smashExchange(type,e){
+    if(type==='hit' && e.interruptedSmash)
+      return {attacker:e.f.index,rival:e.owner.index,move:e.interruptedSmash,reply:e.moveId,startupLeft:e.startupLeft,result:e.chargingSmash?'charge':'windup'};
+    if(type!=='attackClash' || e.projectile)return null;
+    const a=e.f,b=e.target,heavy=a.attack?.smashSide?a:b,light=heavy===a?b:a;
+    if(!heavy.attack?.smashSide || light.attack?.moveId!==light.kit.ground[0])return null;
+    return {attacker:heavy.index,rival:light.index,move:heavy.attack.moveId,reply:light.attack.moveId,charge:Math.round((heavy.attack.power || 0)*100),
+      result:e.winner===null?'recoil':e.winner===heavy.index?'won':'lost'};
+  }
+  function exchangeCall(e){
+    const heavy=contactName({move:e.move}),light=contactName({move:e.reply});
+    switch(e.result){
+      case 'charge':return light+' caught '+heavy+' during charge';
+      case 'windup':return light+' hit before '+heavy+' came out · '+e.startupLeft+' startup frame'+(e.startupLeft===1?'':'s')+' left';
+      case 'recoil':return heavy+' and '+light+' clashed at '+e.charge+'% charge. Both recoiled';
+      case 'won':return heavy+' beat '+light+' at '+e.charge+'% charge';
+      case 'lost':return light+' beat '+heavy+' at '+e.charge+'% charge';
+      case 'block':return heavy+' hit the shield';
+      case 'parry':return heavy+' was parried';
+      case 'hit':return heavy+' landed';
+      case 'jabHit':return light+' landed';
+      default:return 'The two moves never met';
+    }
+  }
   function pointCall(world,standing,changed=false){
     const labels=world.teamPartner?['Red','Blue']:world.seats.map((s,i)=>s.name || 'P'+((s.slot??i)+1));
     const names=labels.filter((_,i)=>standing.leaders & (1<<i));
@@ -34,7 +58,7 @@
   }
   class StockReview {
     constructor(localSeat=null){
-      this.launchRows=new WeakMap();
+      this.launchRows=new WeakMap();this.smashStarts=[];
       this.localSeat=localSeat;this.blocks=[];this.count=0;this.latest=null;this.deciding=null;this.leadClip=null;
     }
     get online(){return this.localSeat!==null;}
@@ -45,11 +69,28 @@
       }
       this.previousLosses=world.stockLosses.length;
     }
+    recordContact(type,e){
+      if(type==='smashCharge'){
+        this.smashStarts[e.f.index]={move:e.f.smashCharge.moveId,at:this.count};
+        return;
+      }
+      const exchange=smashExchange(type,e);
+      if(exchange && (!this.online || this.localSeat===exchange.attacker || this.localSeat===exchange.rival))this.pendingExchange=exchange;
+    }
     after(world,inputs){
       const block=this.blocks.at(-1);
       // PackRollback owns the received packets. A confirmed row leaves its queue without further edits.
       block.rows.push(this.online?inputs:inputs.map((v,i)=>world.seats[i].source==='cpu'?null:FinishTape.prototype.input(v)));
       block.frames.push(world.matchFrames);this.count++;
+      const exchange=this.pendingExchange;
+      if(exchange){
+        this.pendingExchange=null;
+        const {attacker,rival}=exchange;
+        const pilot=this.online?this.localSeat:world.seats[attacker].source!=='cpu'?attacker:rival;
+        if(this.online || world.seats[pilot].source!=='cpu')this.exchange=this.clip(world,null,pilot,exchange);
+      }else if(this.exchange && this.count-this.exchange.at<=30){
+        this.exchange.rows.push(block.rows.at(-1));
+      }
       const finalFrame=world.end!==null && (this.online || world.timePoints);
       if(world.stockLosses.length===this.previousLosses && !finalFrame)return;
       const losses=world.stockLosses.slice(this.previousLosses);
@@ -68,18 +109,33 @@
         this.deciding=personal && personal===final?this.latest:this.clip(world,final,fallbackPilot);
       }
     }
-    resultClip(){
-      return this.deciding?.reason==='time' && this.leadClip || this.deciding || this.latest;
+    pauseClip(){
+      return this.exchange && (!this.latest || this.exchange.at>this.latest.at)?this.exchange:this.latest;
     }
-    clip(world,loss,pilot){
+    resultClip(){
+      return this.deciding?.reason==='time' && this.leadClip || this.deciding || this.latest || this.exchange;
+    }
+    clip(world,loss,pilot,exchange){
       const frames=this.blocks.flatMap(b=>b.frames),first=this.blocks[0].start;
       const hit=loss?.contact;
-      let start=Math.max(first,this.count-(loss?90:180));
+      let start=Math.max(first,this.count-(loss || exchange?90:180));
       if(hit && hit.frame>=frames[0]){
         const at=frames.findIndex(f=>f>=hit.frame);
         if(at>=0)start=Math.max(first,this.count-180,first+at-30);
       }
       // Don't rewind into the previous stock if the same fighter falls twice in quick succession.
+      if(exchange){
+        const charge=this.smashStarts[exchange.attacker];
+        if(charge?.move===exchange.move && charge.at>=first && charge.at<this.count)
+          start=Math.max(start,charge.at-18);
+        if(this.exchange?.exchange.attacker===exchange.attacker && this.exchange.exchange.rival===exchange.rival)
+          start=Math.max(start,Math.min(this.exchange.at,this.count-1));
+        const recent=world.stockLosses.findLast(l=>l.seat===exchange.attacker || l.seat===exchange.rival);
+        if(recent && recent.frame>=frames[0]){
+          const after=frames.findIndex(f=>f>recent.frame);
+          if(after>=0)start=Math.max(start,Math.min(first+after,this.count-1));
+        }
+      }
       const previous=loss && world.stockLosses.slice(0,this.previousLosses).findLast(l=>l.seat===loss.seat);
       if(previous && previous.frame>=frames[0]){
         const after=frames.findIndex(f=>f>previous.frame);
@@ -87,9 +143,9 @@
       }
       const base=this.blocks.findLast(b=>b.start<=start);
       const rows=this.blocks.filter(b=>b.start>=base.start).flatMap(b=>b.rows);
-      return {base:base.world,rows,skip:start-base.start,pilot,loss,reason:world.endReason,winner:world.end};
+      return {base:base.world,rows,skip:start-base.start,pilot,loss,exchange,at:this.count,reason:world.endReason,winner:world.end};
     }
-    playback(mode=false,clip=this.deciding || this.latest){
+    playback(mode=false,clip=this.deciding || this.pauseClip()){
       if(!clip)return null;
       const online=this.online;
       const world=copyBattle(clip.base);
@@ -101,11 +157,12 @@
         (!world.dogs[i].absent || world.donor(world.dogs[i]))?[i]:[]);
       const together=mode==='together',live=!!mode;
       if(together && humans.length<2)return null;
-      const initial=world.stockLosses.length,recorded=clip.rows.length-start,length=recorded+(launch?240:0);
-      const quiet=launch && world.seats.map(()=>online?window.DogOnline.pack(idleInput,true):idleInput);
+      const initial=world.stockLosses.length,recorded=clip.rows.length-start;
+      const tail=launch?240:live && clip.exchange?45:0,length=recorded+tail;
+      const quiet=tail && world.seats.map(()=>online?window.DogOnline.pack(idleInput,true):idleInput);
       const victim=clip.loss?.seat,hit=clip.loss?.contact,launchRows=this.launchRows;
       const soloInput=live && !together?[]:null;
-      return {world,clip,length,frame:0,live,together,humans,launch,result:'',
+      const play={world,clip,length,frame:0,live,together,humans,launch,result:'',
         step(input){
           if(this.result || this.frame>=length || world.end!==null)return false;
           if(soloInput)soloInput[clip.pilot]=input;
@@ -124,6 +181,18 @@
         },
         lost(){return world.stockLosses.slice(initial).some(l=>l.seat===clip.loss?.seat);}
       };
+      world.emit=(type,e)=>{
+        if(live && clip.exchange && !play.answer){
+          const original=clip.exchange,reply=smashExchange(type,e);
+          if(reply && reply.attacker===original.attacker && reply.rival===original.rival)play.answer=reply;
+          else if(['block','parry','hit'].includes(type) && Object.hasOwn(smashes,e.moveId) && e.owner?.index===original.attacker && e.f.index===original.rival)
+            play.answer={...original,move:e.moveId,result:type};
+          else if(type==='hit' && e.owner?.index===original.rival && e.f.index===original.attacker && e.moveId===e.owner.kit.ground[0])
+            play.answer={...original,reply:e.moveId,result:'jabHit'};
+        }
+        play.onEvent?.(type,e);
+      };
+      return play;
     }
   }
   function drawLaunchArrows(ctx,width,height,camera,f,aim){
@@ -159,7 +228,7 @@
       station.reader.suppressHeld(padFor(station,pads));
       return station;
     }
-    const clipTitle=clip=>clip.leadChange?(clip.leadChange.leaders & (clip.leadChange.leaders-1)?'Tying KO':'Lead change'):
+    const clipTitle=clip=>clip.exchange?'Smash exchange':clip.leadChange?(clip.leadChange.leaders & (clip.leadChange.leaders-1)?'Tying KO':'Lead change'):
       clip===tape.deciding?'Match finish':tape.online?'My last exchange':clip.base.timePoints?'Last KO':'Stock replay';
     function replayScore(){
       const w=play.world,display=$('review-score');
@@ -194,7 +263,7 @@
       $('review-switch').hidden=choices.length<2;
       if(choices.length>1)$('review-switch').textContent=clipTitle(choices[(choices.indexOf(selected)+1)%choices.length]);
       $('review-close').textContent=tape.online?'Results':'Back';
-      $('review-contact').textContent=!loss?(clock?'Time expired · ':'')+score(world,clip.winner):label?tag(world,loss.by)+' · '+label+' at '+Math.round(loss.contact.percent)+'%':
+      $('review-contact').textContent=clip.exchange?exchangeCall(clip.exchange):!loss?(clock?'Time expired · ':'')+score(world,clip.winner):label?tag(world,loss.by)+' · '+label+' at '+Math.round(loss.contact.percent)+'%':
         tag(world,loss.seat)+(loss.by===null?' fell':' lost a stock');
       if(clip.leadChange)$('review-contact').textContent=pointCall(world,clip.leadChange,true)+' · '+timeLeft(clip.leadChange.remaining)+' left'+
         (clip.leadChange.multiple?' · Simultaneous KOs':label?' · '+label:'');
@@ -202,12 +271,13 @@
       $('review-launch').hidden=!tape.launchRows.has(clip);
       $('review-launch').textContent=play.launch?'Retry launch':'Steer this hit';
       $('review-title').textContent=play.launch?'Recover · '+tag(world,pilot):play.together?'Play together':live?'Your turn · '+tag(world,pilot):clipTitle(clip);
-      $('review-state').textContent=play.launch?'Aim the solid arrow with movement. The dotted line shows neutral. Tap Attack to launch.':play.together?'Each player uses their usual fight controls at Go.':live?'Use your fight controls when the countdown ends.':(loss?tag(world,loss.seat)+(world.timePoints && !world.suddenDeath?' fell':' lost this stock'):'Last seconds of the round')+' · Half speed';
+      $('review-state').textContent=play.launch?'Aim the solid arrow with movement. The dotted line shows neutral. Tap Attack to launch.':play.together?'Each player uses their usual fight controls at Go.':live?'Use your fight controls when the countdown ends.':clip.exchange?'Watch the timing · Half speed':(loss?tag(world,loss.seat)+(world.timePoints && !world.suddenDeath?' fell':' lost this stock'):'Last seconds of the round')+' · Half speed';
       $('review-count').textContent=live && !play.launch?'Ready':'';replayScore();
       if(play.launch){play.aim={x:0,y:0};play.aiming=true;}
       $('review-try').hidden=world.dogs[pilot].absent && !world.donor(world.dogs[pilot]);
       $('review-try').textContent=(live?'Retry as ':'Play as ')+tag(world,pilot);
-      play.world.emit=(type,e)=>{
+      play.onEvent=(type,e)=>{
+        if(type==='attackClash')flashes.push({type,...e.point,face:e.face,breakthrough:e.winner!==null,projectile:e.projectile,at:performance.now()});
         if(type==='ko')flashes.push({type,x:e.x,y:e.y,zone:e.zone,seat:e.f.index,at:performance.now()});
         if((type==='hit' || type==='block') && e.point)flashes.push({...e.point,at:performance.now(),heavy:!!e.emphatic,face:e.face,block:type==='block'?e.face:0});
         notifySound(type,e);
@@ -215,9 +285,11 @@
       (live?canvas:firstButton()).focus({preventScroll:true});
     }
     function open(record,finished=true){
-      if(!record || !(record.deciding || record.latest) || dialog.open)return;
-      tape=record;selected=finished?tape.resultClip():tape.latest;
-      choices=[...new Set([selected,tape.deciding,tape.leadClip,tape.latest].filter(Boolean))];wasHidden=touch.hidden;
+      if(!record || dialog.open)return;
+      selected=finished?record.resultClip():record.pauseClip();
+      if(!selected)return;
+      tape=record;
+      choices=[...new Set([selected,tape.deciding,tape.leadClip,tape.latest,tape.exchange].filter(Boolean))];wasHidden=touch.hidden;
       canvas.parentElement.append(touch);
       dialog.showModal();start(false);
     }
@@ -231,6 +303,8 @@
       if(play.launch){
         const name=tag(play.world,pilot);
         $('review-state').textContent=name+({ko:' lost the stock.',ledge:' caught the ledge.',land:' landed onstage.',offstage:' was still airborne when practice ended.'})[play.result];
+      }else if(play.clip.exchange){
+        $('review-state').textContent=play.live?exchangeCall(play.answer || {...play.clip.exchange,result:'miss'}):'Try a different release or jab timing.';
       }else if(!play.live)$('review-state').textContent=play.clip.loss?(play.world.timePoints && !play.world.suddenDeath?'End of the scoring exchange.':'End of the recorded stock.'):'End of the recorded round.';
       else if(play.world.timePoints && !play.world.suddenDeath){
         $('review-state').textContent=play.world.end===null?pointCall(play.world,play.world.pointStanding())+' in this retry.':score(play.world,play.world.end)+' in this retry.';

@@ -43,6 +43,30 @@ async function sharedStock(browser,site,touch=false){
     await frames(1600);
     assert.equal(await page.locator('#stage-title').innerText(),'Edge duel · Night Mail');
     assert.deepEqual(await page.evaluate(()=>bout.dogs.map(f=>f.damage)),[0,120]);
+    // Interrupt the held smash before either stock is lost. Retry that exact opening with a shield.
+    await page.keyboard.down('i');await frames(120);
+    if(touch){
+      await page.evaluate(()=>Object.assign(pad.buttons[2],{pressed:true,value:1}));await frames(32);
+      await page.evaluate(()=>Object.assign(pad.buttons[2],{pressed:false,value:0}));
+    }else await page.keyboard.press(',');
+    await frames(280);await page.keyboard.up('i');
+    await choose('#fight-menu');assert.match(await page.locator('#review-pause').innerText(),/smash exchange/i);
+    await choose('#review-pause');assert.match(await page.locator('#review-contact').innerText(),/Check caught Bolt Kick during charge/i);
+    const beforeRetry=await page.evaluate(()=>state());
+    await choose('#review-together');await frames(1050);
+    const cdp=touch && await page.context().newCDPSession(page);
+    const pressSmash=async on=>{
+      if(!touch){if(on)await page.keyboard.down('i');else await page.keyboard.up('i');return;}
+      const b=await page.locator('#stock-review [data-key=smash]').boundingBox();assert(b);
+      await cdp.send('Input.dispatchTouchEvent',{type:on?'touchStart':'touchEnd',
+        touchPoints:on?[{id:1,x:b.x+b.width/2,y:b.y+b.height/2}]:[]});
+    };
+    if(touch)await page.evaluate(()=>Object.assign(pad.buttons[4],{pressed:true,value:1}));else await page.keyboard.down('/');
+    await pressSmash(true);await frames(140);await pressSmash(false);await frames(2100);
+    assert.match(await page.locator('#review-state').innerText(),/Bolt Kick hit the shield/i);
+    if(touch)await page.evaluate(()=>Object.assign(pad.buttons[4],{pressed:false,value:0}));else await page.keyboard.up('/');
+    assert.deepEqual(await page.evaluate(()=>state()),beforeRetry);
+    await choose('#review-close');await choose('#retry-drill');await frames(1600);
     await page.keyboard.down('i');await frames(160);await page.keyboard.up('i');await frames(1100);
     await choose('#fight-menu');await choose('#review-pause');
     assert.match(await page.locator('#review-contact').innerText(),/Bolt Kick at 120%/);
@@ -56,7 +80,7 @@ async function sharedStock(browser,site,touch=false){
       assert.equal(await page.evaluate(()=>viewing.frame),paused);
       await page.evaluate(()=>{linked=true;});await frames(32);
     }
-    const cdp=touch && await page.context().newCDPSession(page),points=[];
+    const points=[];
     if(touch){
       await page.evaluate(()=>Object.assign(pad.buttons[4],{pressed:true,value:1}));
       for(const key of ['jump','attack']){

@@ -9697,7 +9697,7 @@
       target.damage += applied;
       return applied;
     }
-    parry(target, owner, face, point, projectile) {
+    parry(target, owner, face, point, projectile, moveId) {
       if (this.matchCard) this.matchCard.players[target.index].parries++;
       if (this.chasePractice?.bait && this.chasePractice.phase === 'getup' && target.index === 0 && owner.attack?.floorAttack) {
         this.chasePractice.guarded = true;
@@ -9732,7 +9732,7 @@
       }
       this.contactPause(5, target, projectile ? null : owner);
       this.emit('parry', {
-        f: target,
+        moveId, f: target,
         owner,
         projectile,
         face: target.parryFace,
@@ -9882,7 +9882,7 @@
       }
       if (!grab && (meleeContact?.parryPoint || canParry(target))) {
         if (this.comboPractice?.defending) this.comboContact(target, 'parry', moveId || name);
-        this.parry(target, owner, face, point, projectile);
+        this.parry(target, owner, face, point, projectile, moveId);
         return false;
       }
       const power = moveId ? moveFreshness(owner, moveId, use) : 1;
@@ -10123,7 +10123,8 @@
         runoff.hit=true; this.emit('runoffCue',{phase:'backAir',f:owner});
       }
       this.emit('hit', { f: target, owner, speed, name, moveId, face, point, emphatic, power, damage: applied, timing,
-        meteor: !!target.tumble?.meteor, recoveryRestored, interruptedSmash, chargingSmash });
+        meteor: !!target.tumble?.meteor, recoveryRestored, interruptedSmash, chargingSmash,
+        ...(interruptedSmash && !chargingSmash?{startupLeft:Math.ceil((stance.start-stance.time)*60-1e-8)}:{}) });
       const breakaway = this.launchPractice;
       if (breakaway?.pattern==='breakaway' && breakaway.phase==='chase') {
         if (owner.index===0) this.finishBreakaway(use?.hitstunCancelFrames ? 'counter' : 'otherHit',moveId);
