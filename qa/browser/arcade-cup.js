@@ -346,6 +346,13 @@ async function returningFighter(browser){
     await page.locator('[data-cup-dog=clover]').click();
     await page.locator('#cup-back').click();
     const modes=page.locator('.mode-rack button');
+    const illustrations=await modes.locator('canvas').evaluateAll(canvases=>canvases.map(canvas=>{
+      const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+      return {painted:pixels.some((v,i)=>i%4===3 && v>0),frame:canvas.toDataURL()};
+    }));
+    assert.equal(illustrations.length,6);
+    assert(illustrations.every(frame=>frame.painted));
+    assert.equal(new Set(illustrations.map(frame=>frame.frame)).size,6);
     for(const size of [{width:800,height:450},{width:390,height:844},{width:1280,height:720}]){
       await page.setViewportSize(size);
       const list=await page.locator('.mode-rack').evaluate(el=>({used:el.scrollHeight,available:el.clientHeight}));

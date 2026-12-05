@@ -134,6 +134,9 @@ async function arcadeKeys(browser,site,capture=false){
     assert.equal(await page.locator('#rematch').innerText(),'Replay game 1');
     await press('b');await page.clock.runFor(1800);assert.equal(await page.locator('#stage-title').innerText(),opener);
     await lose([1]);assert.deepEqual(await scores(),['1','0']);
+    const photo=page.locator('#result-photo');
+    assert(await photo.isVisible());
+    assert(await photo.evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v>0)));
     assert.match(await page.locator('#rematch-state').innerText(),/P2/);
     await press('b');await page.locator('#stage-ballot[open]').waitFor();
     assert.match(await page.locator('#ballot-rule').innerText(),/P2/);

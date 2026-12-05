@@ -106,6 +106,10 @@ body .topbar .wordmark {
   display:flex; align-items:center; gap:10px; color:var(--cream); background:var(--ink);
   border-block:2px solid var(--gold); padding:7px max(14px,2vw);
 }
+#school-welcome :is(#welcome-dismiss,#welcome-keys) {
+  background:transparent; box-shadow:none; border-color:transparent;
+  text-decoration:underline; text-underline-offset:3px;
+}
 #school-welcome div { flex:1; display:grid; gap:3px; }
 #school-welcome strong, #school-count { color:var(--gold); }
 #school-welcome span, #school-bindings { font-size:.83em; }
@@ -239,7 +243,7 @@ body .topbar .wordmark {
 }
 .mode-rack button {
   padding-block: clamp(7px, 1.3vh, 17px);
-  padding-left: clamp(16px, 3vw, 58px);
+  padding-left: clamp(10px, 2vw, 32px);
 }
 #lobby {
   grid-template-rows: auto minmax(90px, 1fr) auto auto;
@@ -861,6 +865,7 @@ dialog[data-view='cup'] { width: min(550px,calc(100% - 20px)); }
     padding-block: 4px;
     min-height: 44px;
   }
+  .mode-rack canvas { width:52px; }
   .mode-rack small {
     display: none;
   }
@@ -959,15 +964,3 @@ dialog[data-view='cup'] { width: min(550px,calc(100% - 20px)); }
 @media (forced-colors: active) {
   .pad-navigation :is(button,input,select,a,summary):focus { outline-color: Highlight; }
 }
-.mode-rack #home-online {
-  --tab: #eabb68;
-  background: #443b37;
-  border-bottom: 3px solid #222534;
-}
-.mode-rack button[data-enter-mode="training"] {
-  --tab: #c6abcf;
-  background: #373749;
-  border-bottom: 0;
-}
-.mode-rack #home-online:is(:hover, :focus-visible) { background: #51463d; }
-.mode-rack button[data-enter-mode="training"]:is(:hover, :focus-visible) { background: #494657; }
