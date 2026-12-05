@@ -418,3 +418,59 @@ test('four-player retries read each live seat independently, including a CPU amo
     assert.deepEqual(w.dogs,tape.blocks[0].world.dogs);
   }
 });
+
+test('replay opens on the actual launch freeze, accepts the original KO, a floor tech or a complete ledge recovery',()=>{
+  const seats=[{dog:'pip',source:'keys0'},{dog:'brisket',source:'keys1'}],w=new PackBattle(seats,'nightmail',42),tape=new DogPack.StockReview();
+  w.openEdgeDuel();const idle=DogFight.idleInput;
+  for(let i=0;i<180 && !tape.latest;i++){
+    tape.before(w);const row=[{...idle,smash:i<10,smashX:1},idle];w.frame(row);tape.after(w,row);
+  }
+  assert(tape.latest);const original=structuredClone(w.dogs);
+  assert.equal(tape.playback('launch'),null);
+  const film=tape.playback();while(film.step()){}
+  assert.deepEqual(film.world.dogs,original);
+  for(const route of ['neutral','tech','recover']){
+    const p=tape.playback('launch'),f=p.world.dogs[1];
+    assert(f.tumble.pending && p.world.hitStop>0);assert.equal(p.world.matchFrames,tape.latest.loss.contact.frame);
+    const applied=f.damage;assert(applied>120);
+    while(!p.result){
+      const n=p.frame,jump=n===31,special=n===40;
+      p.step(route==='neutral'?idle:route==='tech'?{...idle,y:1,shield:true}:
+        {...idle,x:-1,y:-1,jump,special,tapped:{jump,special}});
+    }
+    assert.equal(p.result,{neutral:'ko',tech:'land',recover:'ledge'}[route]);
+    assert.equal(p.lost(),route==='neutral');if(route!=='neutral')assert.equal(f.damage,applied);
+    if(route==='recover')assert(p.world.matchFrames>tape.latest.loss.frame && f.ledge);
+    assert(!p.step(idle));assert.deepEqual(w.dogs,original);
+  }
+});
+
+test('Rival CPU seats steer the actual launch or tech a reachable floor, in duels and independent crowd hitstops',()=>{
+  const idle=DogFight.idleInput;
+  function trial(kind,percent,count,cpuSlot,level='rival',legacy=false){
+    const seats=Array.from({length:count},(_,i)=>({dog:i===cpuSlot?kind:'pip',slot:i,source:i===cpuSlot?'cpu':'keys0',cpuLevel:level}));
+    const w=new PackBattle(seats,count===2?'nightmail':'viaduct',42);
+    if(legacy)delete w.rivalLaunchControl;
+    const f=w.dogs[cpuSlot],hitBy=w.dogs[1-cpuSlot],floor=w.terrain[0],events=[];
+    Object.assign(f,{x:floor.x2-24,y:floor.y,ground:0,face:-1,damage:percent});
+    Object.assign(hitBy,{x:f.x-65,y:floor.y,ground:0,face:1});
+    for(const other of w.dogs.slice(2))Object.assign(other,{x:floor.x1+100+90*other.index,y:floor.y,ground:0});
+    let hit=false,aim,split=false;
+    w.emit=(name,e)=>{if(e.f!==f)return;if(name==='hit')hit=true;if(name==='launchDI')aim=e.angle;events.push(name);};
+    for(let n=0;n<215;n++){
+      const row=w.dogs.map(d=>d===hitBy?{...idle,smash:n<10,smashX:1}:d===f && hit?w.cpuSeat(cpuSlot):idle);
+      w.frame(row);
+      if(f.contactTime>0 && !w.hitStop)split=true;
+      if(hit && !f.tumble?.pending && (f.ground>=0 || f.ledge || f.stocks<3))break;
+    }
+    return {w,events,aim,split,f};
+  }
+  for(const slot of [0,1])for(const count of [2,4]){
+    const tech=trial('brisket',120,count,slot);
+    assert(tech.events.includes('impactTech'));assert.equal(tech.f.stocks,3);assert.equal(tech.split,count===4);
+    assert(!trial('brisket',120,count,slot,'rookie').events.includes('impactTech'));
+  }
+  const newReturn=trial('noodle',110,2,1),old=trial('noodle',110,2,1,'rival',true);
+  assert(newReturn.aim<-.2 && newReturn.f.ledge);assert.equal(old.f.stocks,2);
+  newReturn.w.copyFightFrom(old.w);assert.equal(newReturn.w.rivalLaunchControl,undefined);
+});

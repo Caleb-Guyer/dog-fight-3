@@ -2526,6 +2526,12 @@ test('both sides replay the confirmed Haymaker and can change only their own inp
     const tape=peer.review;assert.equal(tape.deciding,tape.latest);assert.equal(tape.deciding.pilot,peer.mine);
     assert.equal(tape.deciding.loss.contact.move,'brisketHaymaker');assert.equal(tape.deciding.loss.contact.percent,130);
     const watch=tape.playback();while(watch.step()){}assert.deepEqual(endState(watch.world),original);
+    const launch=tape.playback('launch');
+    if(peer.mine===0){
+      assert(launch.world.dogs[0].tumble.pending);
+      while(launch.step(empty)){}
+      assert.equal(launch.result,'ko');assert.deepEqual(endState(peer.known),original);
+    }else assert.equal(launch,null);
     const retry=tape.playback(true);
     while(retry.step(peer.mine===0?{...empty,shield:true}:empty)){}
     assert(!retry.lost());assert.equal(retry.world.end,null);

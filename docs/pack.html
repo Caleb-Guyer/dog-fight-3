@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fighter select · Dog Fight 3</title><link rel="icon" href="./assets/favicon.png"><link rel="stylesheet" href="./pack.css?v=ee1592493fe16aba">
+<title>Fighter select · Dog Fight 3</title><link rel="icon" href="./assets/favicon.png"><link rel="stylesheet" href="./pack.css?v=f56d8cd7578a4040">
 <script defer src="./runtime/controls.js?v=e7cb1ff8877201ee"></script><script defer src="./runtime/fighters-art.js?v=eda8b4ac55fa125e"></script><script defer src="./runtime/engine.js?v=d5716b06470bc5cc"></script>
 <script defer src="./runtime/arena-art.js?v=4344ead9d1678257"></script><script defer src="./runtime/render.js?v=3fc6a1df995c03e0"></script><script defer src="./vendor/peerjs-1.5.5.min.js"></script><script defer src="./online.js?v=1652198dca6c9464"></script>
-<script defer src="./pack-battle.js?v=ef26bbc9b26e2ff4"></script><script defer src="./pack-grab.js?v=a037a014f8d1fa65"></script><script defer src="./pack-ledge.js?v=0a479d07514c2fb7"></script><script defer src="./pack-art.js?v=6577b4b277e48969"></script><script defer src="./pack-room.js?v=c5f042222600b84a"></script><script defer src="./pack-couch.js?v=ef4f1db3aaf3ab68"></script><script defer src="./pack-spacing.js?v=893695113bd13fa7"></script><script defer src="./pack-input.js?v=b3a4d3c5dae5fab2"></script><script defer src="./pack-sound.js?v=5bce5bbf74fa8233"></script><script defer src="./pack-review.js?v=62368d6822e084a1"></script><script defer src="./pack-play.js?v=3e1c8bbbe171acd8"></script></head>
+<script defer src="./pack-battle.js?v=689b8109179922f7"></script><script defer src="./pack-grab.js?v=a037a014f8d1fa65"></script><script defer src="./pack-ledge.js?v=0a479d07514c2fb7"></script><script defer src="./pack-art.js?v=f29f0975766c72d2"></script><script defer src="./pack-room.js?v=c5f042222600b84a"></script><script defer src="./pack-couch.js?v=ef4f1db3aaf3ab68"></script><script defer src="./pack-spacing.js?v=893695113bd13fa7"></script><script defer src="./pack-input.js?v=b3a4d3c5dae5fab2"></script><script defer src="./pack-sound.js?v=5bce5bbf74fa8233"></script><script defer src="./pack-review.js?v=fe5505d5e00948d3"></script><script defer src="./pack-play.js?v=3e1c8bbbe171acd8"></script></head>
 <body><main id="select">
 <header><a id="home" href="./index.html">‹ Main menu</a><img src="./assets/wordmark.png" alt="Dog Fight 3"></header>
 <div class="bill"><div><p id="mode">Online versus</p><h1 id="heading">Fighter select</h1></div><label class="tag">Player name <input id="tag" maxlength="16" autocomplete="off" placeholder="Player 1"></label></div>
@@ -55,7 +55,7 @@
 <dialog id="stock-review" aria-labelledby="review-title">
   <header><h2 id="review-title">Stock review</h2><div class="review-actions"><button id="review-switch" hidden>My last exchange</button><button id="review-close">Back</button></div></header>
   <div class="review-ring"><canvas id="review-ring" tabindex="-1" aria-label="Recorded stock exchange"></canvas><small id="review-score" hidden></small><b id="review-count" aria-hidden="true"></b></div>
-  <footer><div><b id="review-contact"></b><p id="review-state" role="status"></p><small id="review-room" role="status" hidden></small></div>
+  <footer><div><b id="review-contact"></b> <button id="review-launch" hidden>Steer this hit</button><p id="review-state" role="status"></p><small id="review-room" role="status" hidden></small></div>
     <div class="review-actions"><button id="review-try" class="gold">Take control</button><button id="review-together" hidden>Play together</button><button id="review-watch">Watch again</button></div></footer>
 </dialog>
 <dialog id="film" aria-labelledby="line"><canvas id="reel" aria-hidden="true"></canvas><div id="film-caption"><p id="speaker"></p><h2 id="line"></h2><button id="roll" class="gold">Fight</button></div></dialog>

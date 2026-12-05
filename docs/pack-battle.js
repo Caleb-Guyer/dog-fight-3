@@ -83,8 +83,20 @@
       this.dogs=seats.map((s,i)=>newFighter(roster[s.dog].base,i));
       this.dogs.forEach(f=>{f.stocks=this.timePoints?3:stocks;this.spawn(f,false);});
       if(this.teamPartner)this.lineUp(this.dogs);
+      // Older stock recordings reconstruct their original CPU inputs.
+      if(this.seats.some(s=>s.source==='cpu' && s.cpuLevel==='rival'))this.rivalLaunchControl=true;
       this.bot.castApproach=true;
       this.brains=this.seats.map(seat=>this.seatBrain(seat));
+    }
+    copyFightFrom(source){
+      super.copyFightFrom(source);
+      if(!source.rivalLaunchControl)delete this.rivalLaunchControl;
+    }
+    startTumble(f,pending){
+      super.startTumble(f,pending);
+      const seat=this.seats?.[f.index];
+      if(this.rivalLaunchControl && seat?.source==='cpu' && seat.cpuLevel==='rival')
+        f.tumble.willTech=this.random()<.72;
     }
     seatBrain(seat){
       const brain=structuredClone(this.bot);
@@ -687,6 +699,15 @@
       }
       this.bot=brain;this.cpuLevel=level;
       try{
+        if(this.rivalLaunchControl && level==='rival' && f.tumble?.pending && (this.hitStop || f.contactTime)){
+          // Keep the launch choice through the freeze, even if another dog becomes the nearest opponent.
+          const fall=f.tumble;
+          if(!fall.defensiveAim)fall.defensiveAim=this.cpuLaunchAim(f);
+          const releasing=(this.hitStop || f.contactTime)<=1/60+1e-8 && this.finalHitHold<=0;
+          if(releasing && fall.willTech && !f.techLock && !f.prev.shield && this.impactSurface(f,{x:0,y:1})>=0)
+            return {...idleInput,y:1,shield:true,tapped:{shield:true}};
+          return {...idleInput,...fall.defensiveAim};
+        }
         if(lead){
           const position=this.clockPositionInput(f,pick,this.terrain[f.ground],lead);
           if(position)return position;

@@ -68,6 +68,35 @@ async function sharedStock(browser,site,touch=false){
     if(touch)await page.evaluate(()=>Object.assign(pad.buttons[4],{pressed:false,value:0}));else await page.keyboard.up('/');
     await choose('#review-watch');await frames(3200);
     assert.equal(await page.evaluate(()=>viewing.lost()),true);
+    await choose('#review-launch');
+    assert(await page.evaluate(()=>viewing.launch && viewing.aiming && viewing.world.dogs[1].tumble.pending));
+    const frozen=await page.evaluate(()=>viewing.world.matchFrames);
+    if(touch){
+      const point=async(key,id)=>{
+        const r=await page.locator('#stock-review [data-key='+key+']').boundingBox();assert(r,key);
+        return {id,x:r.x+r.width/2,y:r.y+r.height/2};
+      };
+      const down=await point('down',1),shield=await point('shield',2),attack=await point('attack',3);
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[down,shield]});
+      await frames(650);assert.equal(await page.evaluate(()=>viewing.world.matchFrames),frozen);
+      assert.equal(await page.evaluate(()=>viewing.aim.y),1);
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[down,shield,attack]});
+      await frames(300);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      assert.equal(await page.evaluate(()=>viewing.result),'land');
+    }else{
+      await page.keyboard.down('ArrowLeft');await page.keyboard.down('ArrowUp');await frames(650);
+      assert.deepEqual(await page.evaluate(()=>[viewing.world.matchFrames,viewing.aim]),[frozen,{x:-1,y:-1}]);
+      await page.keyboard.press(',');
+      async function untilFrame(target){
+        for(let i=0;i<80 && await page.evaluate(()=>viewing.frame)<target;i++)await frames(16);
+        assert(await page.evaluate(()=>viewing.frame)>=target,'reached recovery input '+target);
+      }
+      await untilFrame(31);await page.keyboard.down('ShiftRight');await frames(32);await page.keyboard.up('ShiftRight');
+      await untilFrame(40);await page.keyboard.down('.');await frames(50);await page.keyboard.up('.');
+      await frames(1600);await page.keyboard.up('ArrowUp');await page.keyboard.up('ArrowLeft');
+      assert.equal(await page.evaluate(()=>viewing.result),'ledge');
+    }
+    assert.match(await page.locator('#review-state').innerText(),touch?/landed onstage/:/caught the ledge/);
     assert.deepEqual(await page.evaluate(()=>state()),original);
     assert(await page.locator('#stock-review').evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1));
     await choose('#review-close');await page.locator('#review-pause:focus').waitFor();
