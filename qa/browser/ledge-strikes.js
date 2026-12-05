@@ -59,12 +59,12 @@ if(require.main===module)(async()=>{
   const {chromium}=require('playwright-core'),{execFileSync}=require('node:child_process');
   const browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
   try{
+    for(const touch of [false,true])await require('./rope-punish.js').ropeSpacing(browser,'http://127.0.0.1:8080/',touch);
     for(const [kind,device] of [['fern','keyboard'],['otis','touch'],['otis','controller']]){
       await require('./jab-lessons.js').jabLesson(browser,'http://127.0.0.1:8080/',kind,device);
       await ledgeStrike(browser,'http://127.0.0.1:8080/',kind,device);
       console.log(kind+' ledge attack passed on '+device);
     }
-    for(const touch of [false,true])await require('./rope-punish.js').ropeSpacing(browser,'http://127.0.0.1:8080/',touch);
     await require('./shared-stock.js').fourStations(browser,'http://127.0.0.1:8080/');
     for(const touch of [false,true])await require('./shared-stock.js').sharedStock(browser,'http://127.0.0.1:8080/',touch);
     for(const device of ['keyboard','touch','controller'])await require('./underfoot.js').underfoot(browser,'http://127.0.0.1:8080/',device);
