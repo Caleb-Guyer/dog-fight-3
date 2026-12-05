@@ -529,7 +529,11 @@
     const x=rect.x+rect.width/2,y=rect.y+rect.height/2,vertical=key==='ArrowUp'||key==='ArrowDown',sign=key==='ArrowLeft'||key==='ArrowUp'?-1:1;
     const nearest=cards.map(card=>{const r=card.getBoundingClientRect(),dx=r.x+r.width/2-x,dy=r.y+r.height/2-y;
       return {card,forward:sign*(vertical?dy:dx),cross:Math.abs(vertical?dx:dy)};}).filter(o=>o.forward>2).sort((a,b)=>a.forward+a.cross*2-b.forward-b.cross*2)[0];
-    nearest?.card.focus();
+    // Both columns lead back through Random before the match options, even when labels wrap.
+    if(key==='ArrowUp' && !seriesToggle.hidden && active.dataset.vote &&
+        [seriesToggle,checkToggle,rulesToggle].includes(nearest?.card)){
+      first?.focus();
+    }else nearest?.card.focus();
   }
   ballotDialog.addEventListener('keydown',e=>{
     if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();moveStageFocus(e.key);}

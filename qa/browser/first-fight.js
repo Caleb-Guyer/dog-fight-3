@@ -134,7 +134,7 @@ async function ringside(browser){
     await page.locator('#pause').click();
     const parked=await page.evaluate(()=>stateOf(original));
     const practice=page.locator('[data-do=corner-practice]');
-    assert.match(await practice.textContent(),/Recover/);await practice.click();
+    assert.match(await practice.textContent(),/Get back onstage/);await practice.click();
     assert.equal(await page.locator('#school-count').textContent(),'First fight practice');
     await page.locator('#school-example').click();
     await page.locator('#school-coach[data-state=example]').waitFor();
