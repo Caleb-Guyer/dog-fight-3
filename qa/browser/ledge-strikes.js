@@ -60,6 +60,7 @@ if(require.main===module)(async()=>{
   const browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
   try{
     for(const [kind,device] of [['fern','keyboard'],['otis','touch'],['otis','controller']]){
+      await require('./jab-lessons.js').jabLesson(browser,'http://127.0.0.1:8080/',kind,device);
       await ledgeStrike(browser,'http://127.0.0.1:8080/',kind,device);
       console.log(kind+' ledge attack passed on '+device);
     }

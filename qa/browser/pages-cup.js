@@ -15,6 +15,7 @@ async function main() {
   try {
     await play(browser,kind,site);
     if(kind==='pip' || kind==='clover')await require('./ledge-strikes.js').ledgeStrike(browser,site,kind==='pip'?'fern':'otis',kind==='pip'?'keyboard':'touch');
+    if(kind==='brisket' || kind==='noodle')await require('./jab-lessons.js').jabLesson(browser,site,kind==='brisket'?'fern':'otis',kind==='brisket'?'keyboard':'touch');
     if(kind==='noodle')await require('./underfoot.js').underfoot(browser,site,'touch');
     if(kind==='brisket')for(const dog of ['fern','otis'])await require('./wide-returns.js').wideReturn(browser,site,dog,dog==='otis');
     if(kind==='clover')for(const touch of [false,true])await require('./bench-crossing.js').crossBenches(browser,site,touch);

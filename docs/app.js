@@ -1029,6 +1029,7 @@
     side: 'Side + Special',
     up: 'Up + Special',
     down: 'Down + Special',
+    'jab-chain':'Ground jab string','jab-follow':'Jab follow-up',
     'smash-side':'Side + Smash','smash-up':'Up + Smash','smash-down':'Down + Smash',
     'tilt-forward':'Side + Attack on the ground','tilt-up':'Up + Attack on the ground','tilt-down':'Down + Attack on the ground',
     'ledge-attack':'While hanging · tap Attack', 'down-air': 'Down + Attack in midair', 'knot-poke':'Side + Attack', 'lead-snap':'Side smash',
@@ -1047,8 +1048,8 @@
   $('lobby-moves').onclick = () => showMoves(settings[editing ? 'p2' : 'p1']);
   $('training-moves').onclick = () => showMoves(world.dogs[world.trainingPlayerSlot].kind);
   function backToMoveCard(source){
-    const section=source.side==='lead-snap' || source.side.startsWith('smash-')?'smashes':source.side==='ledge-attack' || source.side==='knot-poke' || source.side==='down-air' || (source.side.startsWith('land-') || source.side.startsWith('tilt-'))?'air':'specials';
-    showMoves(source.kind,source.section || section,source.paused,source.side);
+    const section=source.side==='lead-snap' || source.side.startsWith('smash-')?'smashes':source.side==='ledge-attack' || source.side==='knot-poke' || source.side==='down-air' || (source.side.startsWith('land-') || source.side.startsWith('jab-') || source.side.startsWith('tilt-'))?'air':'specials';
+    showMoves(source.kind,source.section || section,source.paused,source.side==='jab-follow'?'jab-chain':source.side);
   }
   function showSpecialPreview(source){
     const {kind,side}=source,school=window.FighterSchool;
@@ -1061,6 +1062,10 @@
     movePreview=school.preview({kind,side,coat,root:$('dialog-body'),shake:settings.shake,reduced:reducedReplays.matches,
       device:()=>promptDevice(getPads()),keyFor,padFor,showDialog,title:move.title,input:specialInputs[side],canPractice});
     $('move-back').onclick=()=>backToMoveCard(source);
+    if($('move-branch'))$('move-branch').onclick=()=>{
+      showSpecialPreview({...source,side:side==='jab-chain'?'jab-follow':'jab-chain'});
+      $('move-branch').focus({preventScroll:true});
+    };
     if($('move-guard-fight'))$('move-guard-fight').onclick=()=>{
       const right=movePreview.ledgeStudy.right;
       leaveOnline();afterStory=null;
@@ -1968,6 +1973,7 @@
     const reviewCard=config.reviewTicket && records.get(config.reviewTicket)?.card;
     if (config.lesson !== undefined) world.lesson = config.fighterCourse ?
       window.FighterSchool.makeTrial(config.lesson,world,storage,config.closeRope,config.smashStudy,config.ledgeStudy) : new window.FightSchool.Lesson(config.lesson,world,reviewCard && window.FightRecords.throwLosses(reviewCard,0)>=2);
+    if(world.lesson && matchConfig.specialStudy?.side.startsWith('jab-'))world.lesson.guided=config.jabGuided!==false;
     if(world.lesson && !world.lesson.course && (settings.guidedLessons || world.lesson.id==='platform'))prepareGuide(world.lesson,world.terrain);
     view.keyHelp=!online.match && (!!world.lesson || (world.mode==='solo' && !keyboardBasicsDone));
     updateKeyLegend();
@@ -3764,7 +3770,7 @@
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=shared-roster-1',
     ComboLab:'combo-lab.js?v=ground-combat-1', FinishTools:'finish-tools.js?v=replay-panel-1',
-    MoveGuide:'move-guide.js?v=ground-combat-1', FighterSchool:'fighter-lessons.js?v=ledge-strikes-1',
+    MoveGuide:'move-guide.js?v=jab-lessons-1', FighterSchool:'fighter-lessons.js?v=jab-lessons-1',
     DispatchCovers:'dispatch-covers.js?v=disc-range-1', DispatchFilm:'dispatch-film.js?v=film-area-1',
     DispatchActors:'dispatch-actors.js?v=missions-1', YardArt:'yard-art.js?v=letter-lift-1',
     DispatchBridge:'dispatch-bridge.js?v=missions-1', DispatchRun:'dispatch-run.js?v=stock-share-1', DispatchView:'dispatch-view.js?v=cup-intro-1',
@@ -4607,6 +4613,10 @@
   }
   function toggleGuide(){
     const lesson=page==='match'?world?.lesson:null;
+    if(lesson && matchConfig.specialStudy?.side.startsWith('jab-')){
+      matchConfig.jabGuided=!lesson.guided;
+      return replaySchoolLesson(false);
+    }
     settings.guidedLessons=!!lesson?.guideError || !settings.guidedLessons;save();
     if(lesson && !lesson.course)return replaySchoolLesson(false);
     const target=schoolSave.rematch?.id;
@@ -4641,8 +4651,9 @@
     personal.hidden=!lesson.hasRecording || !!example;
     if(!personal.hidden)personal.textContent=(device===1?names[11]+' · ':'')+'Try my knockout';
     const guideButton=$('school-guide');
-    guideButton.hidden=!!lesson.course || !!example;
-    guideButton.textContent=lesson.guide || lesson.guideLoading?'Restart at match speed':lesson.guideError?'Retry guided practice':'Guide my inputs';
+    const jab=matchConfig.specialStudy?.side.startsWith('jab-');
+    guideButton.hidden=!!example || !!lesson.course && !jab;
+    guideButton.textContent=jab?(lesson.guided?'Restart at match speed':'Pause at follow-ups'):lesson.guide || lesson.guideLoading?'Restart at match speed':lesson.guideError?'Retry guided practice':'Guide my inputs';
     $('school-retry').hidden=!!example;
     watch.hidden=!!example && !lesson.done && !lesson.missed;
     watch.textContent=(device===1?names[8]+' · ':'')+(example?'Watch again':'Watch example');
@@ -6210,7 +6221,7 @@
     const openingStages = {'#solo/night-mail':'nightmail', '#solo/picnic-table':'picnic', '#solo/canal-lock':'canal'};
     const [,arena,form] = hash.split('/');
     if(arena==='events' && hash.startsWith('#solo/'))return eventBoard(form);
-    if(Object.hasOwn(fighters,arena) && Object.hasOwn(specialInputs,form) && (arena==='noodle' || !['knot-poke','lead-snap'].includes(form)) && hash==='#moves/'+arena+'/'+form){
+    if(Object.hasOwn(fighters,arena) && Object.hasOwn(specialInputs,form) && (!form.startsWith('jab-') || arena==='fern' || arena==='otis') && (arena==='noodle' || !['knot-poke','lead-snap'].includes(form)) && hash==='#moves/'+arena+'/'+form){
       showHome(false);showSpecialPreview({kind:arena,side:form,page:'home',paused:false});
     }else if(hash==='#solo/rivals'){
       settings.mode='solo';toLobby();showCpuLevels(true);

@@ -216,6 +216,13 @@
     'lead-snap':{index:11,id:'noodleLeadSnap',button:'smash'},
   };
   function study(kind,side){
+    if(side==='jab-chain' || side==='jab-follow'){
+      if(kind!=='fern' && kind!=='otis')throw new RangeError('Unknown jab study');
+      const kit=window.DogFight.kits[kind],branch=side==='jab-follow';
+      const id=branch?(kind==='fern'?kit.air.forward:kit.grab):kit.ground.at(-1);
+      const title=branch?(kind==='fern'?'Toe Flick into Slipstream':'Collar Tug into a throw'):kit.ground.map(id=>window.DogFight.moves[id].label).join(' → ');
+      return {index:branch?20:19,id,title,stage:'nightmail',rival:courses[kind].rival};
+    }
     if(side==='ledge-attack'){
       const id=window.DogFight.kits[kind].ledgeAttack;
       return {index:18,id,stage:'nightmail',rival:courses[kind].rival,title:window.DogFight.moves[id].label};
@@ -256,6 +263,98 @@
     noodle:['Swing Underhook from above Pip and pull him up from the roof.','Underhook lifted Pip off the roof.'],
     clover:['Spike Pip outside the right edge. Land back on the mail car.','Skip Shot sent Pip below the lip and Clover landed on the roof.']
   };
+  class JabTrial {
+    constructor(index,world){
+      const [f,r]=world.dogs,deck=world.terrain[0];
+      this.index=index;this.course=f.kind;this.id=f.kind+'-'+index;
+      this.fern=f.kind==='fern';this.branch=index===20;this.guided=true;
+      this.ground=f.kit.ground;this.air=f.kit.air.forward;this.throws=Object.values(f.kit.throws);
+      this.ticks=0;this.hits=0;this.finishedAt=0;this.done=this.missed=false;
+      this.shieldRead=!this.fern && this.branch;
+      const title=study(f.kind,this.branch?'jab-follow':'jab-chain').title;
+      this.info={title,task:'Stand still and tap Attack to land '+window.DogFight.moves[this.ground[0]].label+'.',
+        keys:[['attack']],miss:'Start close and tap Attack with the stick centered.'};
+      const x=(deck.x1+deck.x2-51)/2;
+      Object.assign(f,{x,y:deck.y,ground:0,face:1,invuln:0});
+      Object.assign(r,{x:x+51,y:deck.y,ground:0,face:-1,invuln:0});
+    }
+    prompt(delay,action,keys,caption){
+      this.cue={at:this.ticks+delay,action};
+      this.info.keys=[keys];this.note=caption;this.info.miss=caption;
+    }
+    canStep(input){
+      if(this.done || this.missed)return false;
+      const pressed=key=>input.tapped?.[key] || input[key] && !this.previous?.[key];
+      const direction=Math.abs(input.x)>.45 || Math.abs(input.y)>.45;
+      const action=this.cue?.action;
+      const ready=action==='aerial' ? input.x>.45 && (input.jump || input.shortHop) && (input.attack || input.tapped?.attack) &&
+        (pressed('attack') || pressed('jump') || pressed('shortHop') || this.previous?.x<=.45) : action==='throw'?direction:pressed(action || 'attack');
+      this.previous=input;
+      if(!this.ticks && !ready)return false;
+      if(this.cue){
+        if(ready)this.cue=null;
+        else if(this.guided && !this.example && this.ticks>=this.cue.at)return false;
+      }
+      this.ticks++;return true;
+    }
+    partner(){return this.hits && (this.fern || this.shieldRead)?{...idleInput,shield:true}:idleInput;}
+    contact(name,e){
+      if(this.done || this.missed || this.finishedAt)return;
+      if(name==='grabCatch' && e.f?.index===0 && e.target?.index===1 && this.shieldRead && this.hits===2){
+        if(!e.shielded){this.fail('Give Pip time to raise his shield after Collar Tug, then grab it.');return;}
+        this.caught=true;
+        this.prompt(8,'throw',['right'],'Pip is caught. Choose a direction to throw him.');
+        return;
+      }
+      if(e.owner?.index!==0 || e.f?.index!==1)return;
+      if(name==='block'){
+        this.fail(this.shieldRead?'Pip blocked the swing. Tap Grab after Collar Tug.':'The shield came up. Try the follow-up sooner.');
+        return;
+      }
+      if(name!=='hit')return;
+      const expected=this.fern && this.branch && this.hits===1?this.air:this.ground[this.hits];
+      if(this.caught && this.throws.includes(e.moveId)){
+        this.finish('Otis caught the shield and landed '+window.DogFight.throws[e.moveId].label+'.');return;
+      }
+      if(e.moveId!==expected || this.shieldRead && this.hits===2){
+        this.fail(this.note || this.info.miss);return;
+      }
+      if(this.fern && this.branch && this.hits===1 && !e.owner.shortHopFlight){this.fail('Tap Jump for a short hop as Toe Flick connects.');return;}
+      this.hits++;this.lastHit=this.ticks;
+      if(this.hits===1 && this.fern && this.branch)
+        this.prompt(5,'aerial',['right','jump','attack'],'Toe Flick connected. Tap Jump and Attack together while aiming right.');
+      else if(this.hits===1 || this.hits===2 && !this.fern && !this.branch)
+        this.prompt(this.hits===1?5:6,'attack',['attack'],'Tap Attack again for '+window.DogFight.moves[this.ground[this.hits]].label+'.');
+      else if(this.shieldRead){
+        this.cue=null;this.info.keys=[];this.note='Collar Tug pulled Pip in. Watch for his shield.';
+        this.info.miss='Pip escaped. Grab as his shield comes up.';
+      }
+      else this.finish(this.fern && this.branch?'Slipstream caught Brisket before he could shield.':
+        window.DogFight.moves[e.moveId].label+' finished the '+this.hits+'-hit string.');
+    }
+    finish(text){this.cue=null;this.finishedAt=this.ticks;this.info.success=text;}
+    fail(text){this.cue=null;this.missed=true;this.info.miss=text;}
+    afterStep(world){
+      if(this.done || this.missed)return;
+      if(this.shieldRead && this.hits===2 && !this.sawShield && world.dogs[1].shield){
+        this.sawShield=true;
+        this.prompt(0,'grab',['grab'],'Pip raised his shield. Tap Grab to catch him.');
+      }
+      if(this.finishedAt && this.ticks>=this.finishedAt+8){this.done=true;this.info.success+=' '+Number(world.dogs[1].damage.toFixed(1))+'%.';}
+      else if(!this.finishedAt && (this.ticks>=110 || this.hits && !this.caught && this.ticks-this.lastHit>32))
+        this.fail(this.info.miss);
+    }
+    exampleCues(){
+      const start=[[1,'attack',this.info.task]];
+      if(this.fern)return [...start,[7,'','Release Attack as Toe Flick connects.'],
+        [1,this.branch?'right jump attack':'attack',this.branch?'Aim forward and short-hop into Slipstream.':'Tap Attack for Stride Kick.'],
+        [65,'','Watch Brisket try to raise his shield.']];
+      return [...start,[9,'','Release Attack as Paw Pat connects.'],[1,'attack','Tap Attack for Collar Tug.'],
+        ...(this.branch?[[19,'','Wait for Pip to shield.'],[1,'grab','Catch his shield.'],[14,'','Let the grab settle.'],
+          [1,'right','Aim right for Yard Heave.']]:[[10,'','Release Attack after the tug.'],[1,'attack','Tap Attack for Yard Gate.']]),
+        [80,'','Watch the finish.']];
+    }
+  }
   class LedgeTrial {
     constructor(world,settings){
       const [f,r]=world.dogs;
@@ -705,7 +804,7 @@
       }
     }
   }
-  const makeTrial=(index,world,storage,closeRope=false,smashStudy,ledgeStudy)=>index===18?new LedgeTrial(world,ledgeStudy):index>=15 && index<18?new SmashTrial(index,world,smashStudy):index>=12 && index<15?new TiltTrial(index,world):index===10 || index===11?new RopeTrial(index,world,closeRope):index>=5 && index<10?new LandingTrial(index,world):index===-2?new DiscRange(world):index===-1?new Shuttle(world,storage):index===4?new DownAirTrial(world):index<2?new Trial(index,world):new SpecialTrial(index,world);
+  const makeTrial=(index,world,storage,closeRope=false,smashStudy,ledgeStudy)=>index===19 || index===20?new JabTrial(index,world):index===18?new LedgeTrial(world,ledgeStudy):index>=15 && index<18?new SmashTrial(index,world,smashStudy):index>=12 && index<15?new TiltTrial(index,world):index===10 || index===11?new RopeTrial(index,world,closeRope):index>=5 && index<10?new LandingTrial(index,world):index===-2?new DiscRange(world):index===-1?new Shuttle(world,storage):index===4?new DownAirTrial(world):index<2?new Trial(index,world):new SpecialTrial(index,world);
   // Durations are in fight frames. A short hold before each new input lets the
   // viewer read the cue without changing the timing between real inputs.
   const examples={
@@ -747,7 +846,7 @@
       const extra=extraStudies[kind]?.[Number(index)-2];
       if(id==='shuttle')this.shuttle=lesson;
       if(lesson instanceof LandingTrial){this.landing=lesson;this.afterLanding=afterLanding;}
-      const sequence=lesson instanceof SmashTrial?[
+      const sequence=lesson instanceof JabTrial?lesson.exampleCues():lesson instanceof SmashTrial?[
         [lesson.full?62:1,lesson.info.keys[0].join(' '),lesson.full?'Hold Smash to full charge.':'Tap Smash for an immediate swing.'],
         [160,'','Release Smash. Watch the rival\u2019s launch.']
       ]:(lesson instanceof TiltTrial || lesson instanceof LedgeTrial)?[[1,lesson.info.keys[0].join(' '),lesson.info.task],[95,'','Watch the windup, contact and recovery.']]:this.landing?[
@@ -859,6 +958,7 @@
       this.battle=new window.DogFight.Battle({mode:'local',stage:spec.stage,p1:kind,p2:spec.rival,fetch:false,
         form:'original',minutes:0,lesson:spec.index,coats:[coat,0]},(name,e)=>{this.trial?.contact(name,e);event?.(name,e);},window.DogFight.seededRandom(11));
       this.trial=makeTrial(spec.index,this.battle,undefined,closeRope,smashStudy,ledgeStudy);this.example=new Example(this.trial.id,this.trial,afterLanding);
+      if(this.trial instanceof JabTrial)this.trial.guided=false;
       this.frame=0;this.tail=0;this.ended=false;
     }
     step(){
@@ -879,6 +979,7 @@
   function preview({kind,side,coat,root,shake,reduced,device,keyFor,padFor,showDialog,title,input,canPractice}){
     const name=window.DogFight.fighters[kind].name;
     const smash=side.startsWith('smash-'),smashStudy={full:false,percent:0,alternate:false};
+    const jab=side==='jab-chain' || side==='jab-follow';
     const ledge=side==='ledge-attack',ledgeStudy={right:false,shield:false};
     const position=smash && smashPositions[study(kind,side).id];
     const landing=side.startsWith('land-'),rope=Object.hasOwn(ropeStudies,side);
@@ -892,6 +993,7 @@
       '<div class="dialog-actions"><button class="utility" id="move-play">Play</button><button class="utility" id="move-step">Step 1 frame</button>'+
       '<button class="utility" id="move-speed">Speed · ½×</button><button class="utility" id="move-restart">Restart</button></div>'+
       '<div class="dialog-actions">'+(canPractice?'<button class="primary" id="move-try">'+(landing?'Practice this landing':'Try this move')+'</button>':'')+
+      (jab?'<button class="utility" id="move-branch">'+(side==='jab-follow'?'Watch ground string':kind==='fern'?'Watch aerial follow-up':'Watch shield grab')+'</button>':'')+
       (canPractice && ledge?'<button class="utility" id="move-guard-fight">Guard '+name+' in a stock match</button>':'')+
       (canPractice && side==='smash-side' && ['fern','otis'].includes(kind)?'<button class="utility" id="move-rival">Face '+name+' as Brisket</button>':'')+
       '<button class="utility" id="move-back">Back to moves</button></div>');
