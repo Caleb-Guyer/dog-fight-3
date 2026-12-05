@@ -13,6 +13,10 @@
     setLevel(level){
       if(this.current.source==='cpu' && Object.hasOwn(window.DogFight.cpuLevels,level))this.current.cpuLevel=level;
     }
+    get edgeDuel(){
+      const active=this.lineup();
+      return active.length===2 && active.every(s=>s.source!=='cpu');
+    }
     get canSpar(){
       const active=this.lineup();
       return active.length===2 && active.filter(s=>s.source==='cpu').length===1;
@@ -212,7 +216,7 @@
       const cpu=active.source==='cpu';
       levelField.value=active.cpuLevel || 'arcade';
       el('couch-level-row').hidden=!cpu;el('couch-name-row').hidden=cpu;
-      el('couch-spar').hidden=!cpu || !table.canSpar;el('couch-spar').disabled=!table.canStart(pads);
+      el('couch-spar').hidden=!table.edgeDuel && (!cpu || !table.canSpar);el('couch-spar').disabled=!table.canStart(pads);
       if(cpu)el('couch-hint').textContent=levelField.value==='rival'?'Can dash out of a smash and punish the miss.':levels[levelField.value].tip;
       const editorPad=pads.find(p=>table.seats.some(s=>s.source==='pad'+p.index));
       if(editorPad && (cpu || pad) && table.seats.some(s=>s.source==='cpu')){
@@ -244,6 +248,7 @@
     function cpuButton(button){
       if(nameSlot!==null)return false;
       const cpus=table.seats.filter(s=>s.source==='cpu');
+      if(button===3 && table.edgeDuel && table.canStart(readPads())){spar();return true;}
       if(!cpus.length)return false;
       const index=cpus.indexOf(table.current);
       if(button===3){if(!table.canSpar || !table.canStart(readPads()))return false;spar();return true;}

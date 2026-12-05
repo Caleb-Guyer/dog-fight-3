@@ -373,3 +373,48 @@ test('the cabinet check reads each human independently, survives simultaneous KO
     assert.equal(real.matchFrames,0);assert.deepEqual(real.stockLosses,[]);assert.deepEqual(real.seats,w.seats);
   }
 });
+
+test('both people can replay their edge duel, change the attack and the defense, then watch the original KO',()=>{
+  const seats=[{dog:'pip',source:'keys1',slot:1},{dog:'brisket',source:'pad2',slot:3}];
+  const w=new PackBattle(seats,'nightmail',3,3), tape=new DogPack.StockReview(),idle=DogFight.idleInput;
+  w.openEdgeDuel();assert.deepEqual(w.dogs.map(f=>f.damage),[0,120]);
+  for(let n=0;n<160 && !tape.latest;n++){
+    tape.before(w);const row=[{...idle,smash:n<10,smashX:1},idle];w.frame(row);tape.after(w,row);
+  }
+  assert.equal(tape.latest.loss.contact.move,'pipBoltKick');
+  const state=b=>[b.dogs.map(f=>[f.x,f.y,f.damage,f.stocks]),b.random.state,b.matchFrames,b.stockLosses];
+  const original=structuredClone(state(w));
+  for(const hop of [false,true]){
+    const p=tape.playback('together');assert.deepEqual(p.humans,[0,1]);let sawShort=false,blocked=false;
+    p.world.emit=(n)=>{if(n==='block')blocked=true;};
+    while(p.frame<p.length){
+      const n=p.frame;
+      p.step([hop?{...idle,jump:n<2,attack:n===4}:{...idle,smash:n<10,smashX:1},{...idle,shield:true}]);
+      if(p.world.dogs[0].shortHopFlight)sawShort=true;
+    }
+    assert.equal(sawShort,hop);assert(blocked);assert(!p.lost());
+    assert.deepEqual(p.world.dogs.map(f=>f.stocks),[3,3]);assert.deepEqual(state(w),original);
+  }
+  const film=tape.playback();while(film.step()){}
+  assert.deepEqual(state(film.world),original);
+  assert.equal(new DogPack.StockReview(0).playback('together',{...tape.latest,skip:0}),null);
+});
+
+test('four-player retries read each live seat independently, including a CPU among humans',()=>{
+  const idle=DogFight.idleInput;
+  for(const cpu of [false,true]){
+    const seats=['fern','brisket','noodle','otis'].map((dog,i)=>({dog,slot:i,source:['keys1',cpu?'cpu':'pad5','keys0','pad2'][i]}));
+    const w=new PackBattle(seats,'viaduct',8),tape=new DogPack.StockReview();
+    tape.before(w);
+    const row=seats.map(s=>s.source==='cpu'?null:idle);
+    const clip={base:tape.blocks[0].world,skip:0,rows:Array(25).fill(row),pilot:2};
+    const p=tape.playback('together',clip),ref=new PackBattle(seats,'viaduct',8);
+    assert.deepEqual(p.humans,cpu?[0,2,3]:[0,1,2,3]);
+    for(let n=0;n<p.length;n++){
+      const inputs=[{...idle,jump:n<2},{...idle,shield:true},{...idle,x:-1},{...idle,jump:n<11}];
+      p.step(inputs);ref.frame(inputs.map((v,i)=>seats[i].source==='cpu'?ref.cpuSeat(i):v));
+    }
+    assert.deepEqual(p.world.dogs,ref.dogs);assert.equal(p.world.random.state,ref.random.state);
+    assert.deepEqual(w.dogs,tape.blocks[0].world.dogs);
+  }
+});

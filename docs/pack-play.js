@@ -841,7 +841,7 @@
     document.querySelector('.tag').hidden=true;$('switch-mode').href='./index.html#local';$('switch-mode').textContent='Two-player duel rules';
     couchPanel=window.DogPack.mountCouch({table,thumb,select:kind=>{
       choose(kind);stagePreview();
-      $('couch-spar').textContent=haymakerLineup()?'Face Haymaker':'Spar at 80%';
+      $('couch-spar').textContent=table.edgeDuel?'Edge duel · 120%':haymakerLineup()?'Face Haymaker':'Spar at 80%';
       if(haymakerLineup() && table.current.source==='cpu')$('couch-hint').textContent='Pip starts at 130% by the edge. After a KO, pause to review the stock and try again.';
       const lost=table.missing(table.lineup(),readPads());
       $('status').textContent=lost?'Reconnect the controller for '+lost.name+', or change its seat.':'';
@@ -854,19 +854,23 @@
       list[1].source==='cpu' && list[1].dog==='brisket' && list[1].cpuLevel==='rookie';
   }
   function startCouchSpar(){
-    if(!table.canSpar || !table.canStart(readPads())){
+    if(!(table.canSpar || table.edgeDuel) || !table.canStart(readPads())){
       if(ended){$('rematch-state').hidden=false;$('rematch-state').textContent='Reconnect the controller to spar again.';}
       return;
     }
     couchSpar=true;couchSeries=null;
     const compare=haymakerLineup();
     if(compare)couchSpar='haymaker';
+    else if(table.edgeDuel)couchSpar='edgeDuel';
     start(table.lineup(),'nightmail',compare?42:3,0,false);
     if(compare){
       const [p,r]=world.dogs,floor=world.terrain[0],x=floor.x2-44;
       Object.assign(p,{x,y:floor.y,ground:0,face:-1,damage:130});
       Object.assign(r,{x:x-65,y:floor.y,ground:0,face:1});
       $('stage-title').textContent='Face Haymaker · Night Mail';
+    }else if(couchSpar==='edgeDuel'){
+      world.openEdgeDuel();
+      $('stage-title').textContent='Edge duel · Night Mail';
     }else world.openSmashSpar();
   }
   $('couch-spar').onclick=startCouchSpar;
@@ -985,7 +989,7 @@
     menuButton.textContent=network?'Menu':'Pause';menuButton.classList.toggle('online',network);
     menuButton.title=(network?'Fight menu':'Pause fight')+(couch?' (Esc / P / Start)':' (Esc / Start)');
     $('exit').textContent=network?'Leave room':practice||bell?'Change drill':story?'Back to dispatch':'Fighter select';
-    $('retry-drill').hidden=!practice&&!bell&&!couchSpar;$('retry-drill').textContent=couchSpar==='haymaker'?'Restart opening':couchSpar?'Restart at 80%':'Retry drill';
+    $('retry-drill').hidden=!practice&&!bell&&!couchSpar;$('retry-drill').textContent=(couchSpar==='haymaker' || couchSpar==='edgeDuel')?'Restart opening':couchSpar?'Restart at 80%':'Retry drill';
     $('touch').hidden=(couch&&!seats.some(s=>s.source==='keys0'))||!matchMedia('(pointer:coarse)').matches;
     $('stage-title').textContent=(couchSeries?'Game '+couchSeries.games.length+' · ':'')+stageCatalog[stage].name;$('call').textContent=buttonCheck?'':'3';$('hud').replaceChildren();
     if(couch){
@@ -1142,7 +1146,7 @@
     }
     missingSeat=lost || null;
     $('break-title').textContent=lost?'Controller disconnected':net?'Fight menu':'Paused';
-    $('break-note').textContent=lost?'Reconnect the controller for '+lost.name+', or change seats in fighter select.':net?(room.connectionNote() || 'The fight continues online.'):couchSpar==='haymaker'?'Try shielding Brisket’s Haymaker at the edge.':couchSpar?'Both dogs open at 80%. Try a side smash, then restart and try Shield.':'';
+    $('break-note').textContent=lost?'Reconnect the controller for '+lost.name+', or change seats in fighter select.':net?(room.connectionNote() || 'The fight continues online.'):couchSpar==='edgeDuel'?'The second fighter starts at the edge at 120%. After a KO, review the stock to play the exchange together.':couchSpar==='haymaker'?'Try shielding Brisket’s Haymaker at the edge.':couchSpar?'Both dogs open at 80%. Try a side smash, then restart and try Shield.':'';
     $('resume').disabled=!!lost;$('retry-drill').disabled=!!lost;
   }
   function openFightMenu(lost){
@@ -1230,10 +1234,10 @@
     }
   });
   addEventListener('keyup',e=>{keyMaps.forEach((map,i)=>keyboards[i].held.delete(map[e.code]));});
-  addEventListener('blur',()=>{resetInputs();stockReview?.keys.clear();});
+  addEventListener('blur',()=>{resetInputs();stockReview?.clearKeys();});
   for(const b of document.querySelectorAll('[data-key]')){
-    b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);(stockReview?.dialog.open?stockReview.keys:keyboards[0]).press(b.dataset.key,true);};
-    b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>(stockReview?.dialog.open?stockReview.keys:keyboards[0]).touch.delete(b.dataset.key);
+    b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);(stockReview?.dialog.open?stockReview.keys:keyboards[0])?.press(b.dataset.key,true);};
+    b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>(stockReview?.dialog.open?stockReview.keys:keyboards[0])?.touch.delete(b.dataset.key);
   }
   function readyHint(seat){
     if(seat.source==='cpu')return '';
