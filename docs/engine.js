@@ -3052,12 +3052,15 @@
         this.placeClinicReturn(slot,right);
         Object.assign(this.dogs[1-slot],{x:(right?floor.x2:floor.x1)+dir*65,y:floor.y,ground:0,face:-dir});
       }
-      if(config.whiffOpening && this.mode==='solo' && this.dogs[0].kind==='brisket' && ['fern','otis'].includes(this.dogs[1].kind)){
+      if(this.mode==='solo' && this.cpuLevel==='rival' && this.dogs[1].kind==='noodle')this.bot.ropePunish=true;
+      if(config.whiffOpening && this.mode==='solo' && this.dogs[0].kind==='brisket' && (['fern','otis'].includes(this.dogs[1].kind) || this.bot.ropePunish)){
         const [player,rival]=this.dogs,floor=this.terrain[0],mid=(floor.x1+floor.x2)/2;
-        Object.assign(player,{x:mid-34,y:floor.y,ground:0,face:-1});
-        Object.assign(rival,{x:mid+34,y:floor.y,ground:0,face:-1});
+        const rope=rival.kind==='noodle',mark=rope?floor.x1+62:mid-34;
+        Object.assign(player,{x:mark,y:floor.y,ground:0,face:-1});
+        Object.assign(rival,{x:mark+(rope?smashes.noodleLeadSnap.sweetSpot.box[0]:68),y:floor.y,ground:0,face:-1});
+        if(rope)player.damage=80;
         beginGrab(player,'standing',0,0);
-        player.attack.time=player.attack.end-(rival.kind==='fern'?6:15)/60;
+        player.attack.time=player.attack.end-(rope?7:rival.kind==='fern'?6:15)/60;
       }
       if(config.ropeOpening && this.mode==='solo' && this.dogs[1].kind==='noodle'){
         const floor=this.terrain[0],mid=(floor.x1+floor.x2)/2;
@@ -3116,7 +3119,7 @@
     resetCpu() {
       const memory = this.bot;
       this.bot = {timer:0, pulse:{}, hold:0, guard:0, landingGuardUntil:0, jumpHold:0, hop:null, hopDelay:0, smashHold:0};
-      if (memory) for (const key of ['rookieWindup','jabReads','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','castApproach','wideReturns','liftReadEnabled','lipRoutes','returnPerches','readPlatforms','perchTech','platformCounters','multiGuard','cornerRolls','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
+      if (memory) for (const key of ['rookieWindup','jabReads','ropePunish','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','castApproach','wideReturns','liftReadEnabled','lipRoutes','returnPerches','readPlatforms','perchTech','platformCounters','multiGuard','cornerRolls','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
         if (memory[key] !== undefined) this.bot[key] = memory[key];
       if(memory?.hopHabit)this.bot.hopHabit={...memory.hopHabit,seen:false};
       if(memory?.landingHabit)this.bot.landingHabit=memory.landingHabit;
@@ -12454,7 +12457,8 @@
     }
     spacedSmashInput(f,foe){
       const id=f.kit.smashes.side;
-      if((id!=='fernPhotoFinish' && id!=='otisBufferStop') || !this.shoulderContact)return null;
+      const rope=id==='noodleLeadSnap' && this.bot.ropePunish && this.cpuLevel==='rival';
+      if(!rope && ((id!=='fernPhotoFinish' && id!=='otisBufferStop') || !this.shoulderContact))return null;
       if(f.attack?.moveId===id && f.attack.time<f.attack.start+f.attack.active)return idleInput;
       const swing=foe.attack;
       if(!swing || !swing.box || swing.connected || swing.projectile || swing.burst || swing.flurry ||
@@ -12471,13 +12475,16 @@
       const targetX=foe.x+foe.vx*Math.min(move.start,.12),gap=(targetX-f.x)*dir;
       const shoulder=id==='otisBufferStop',crowding=f.stats.width+foe.stats.width;
       const center=shoulder?crowding+1:move.sweetSpot.box[0];
-      const tolerance=shoulder?3:8,error=gap-center;
+      // The rope's knot has a band of useful reach. Stay inside it instead of chasing its center.
+      const tolerance=rope?Math.min(move.sweetSpot.box[2],move.box[0]+move.box[2]-center)-4:shoulder?3:8;
+      const error=gap-center;
       // Estimate time to step into range. A nearly recovered rival can still shield a close read.
       const left=swing.end-swing.time,travel=Math.max(0,Math.abs(error)-tolerance);
       if(left+4/60<move.start+travel/f.stats.speed || (!exposed && Math.abs(f.vx)>f.stats.speed*.6))return null;
       if(Math.abs(error)<=tolerance)return missed?{...idleInput,smashX:dir,tapped:{smash:true}}:idleInput;
-      const floor=this.terrain[f.ground],mark=targetX-dir*center;
-      if(mark<floor.x1+5 || mark>floor.x2-5)return null;
+      const floor=this.terrain[f.ground],mark=targetX-dir*(center+(rope?Math.sign(error)*tolerance:0));
+      const margin=rope?f.stats.width:5;
+      if(mark<floor.x1+margin || mark>floor.x2-margin)return null;
       return {...idleInput,x:Math.sign(error)*dir*.64};
     }
     readHop(f,foe) {

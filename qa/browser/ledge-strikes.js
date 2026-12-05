@@ -64,6 +64,7 @@ if(require.main===module)(async()=>{
       await ledgeStrike(browser,'http://127.0.0.1:8080/',kind,device);
       console.log(kind+' ledge attack passed on '+device);
     }
+    for(const touch of [false,true])await require('./rope-punish.js').ropeSpacing(browser,'http://127.0.0.1:8080/',touch);
     await require('./shared-stock.js').fourStations(browser,'http://127.0.0.1:8080/');
     for(const touch of [false,true])await require('./shared-stock.js').sharedStock(browser,'http://127.0.0.1:8080/',touch);
     for(const device of ['keyboard','touch','controller'])await require('./underfoot.js').underfoot(browser,'http://127.0.0.1:8080/',device);

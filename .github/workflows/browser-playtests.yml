@@ -34,7 +34,7 @@ jobs:
           persist-credentials: false
       - name: Test four seats, reconnect, countdown, rollback and the Lantern Shift fights
         run: |
-          node --test qa/smash-exchanges.cjs qa/edgeguard-camera.cjs qa/couch-battle.cjs qa/pack-room.cjs qa/wharf-return.cjs qa/room-return.cjs qa/lasso-return.cjs qa/pack-time.cjs
+          node --test qa/rope-punish.cjs qa/smash-exchanges.cjs qa/edgeguard-camera.cjs qa/couch-battle.cjs qa/pack-room.cjs qa/wharf-return.cjs qa/room-return.cjs qa/lasso-return.cjs qa/pack-time.cjs
           npm install --prefix "$RUNNER_TEMP/df3" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1 peer@1.0.2
           export NODE_PATH="$RUNNER_TEMP/df3/node_modules"
           python3 -m http.server 8080 --bind 127.0.0.1 --directory docs > "$RUNNER_TEMP/pack-http.log" 2>&1 &
