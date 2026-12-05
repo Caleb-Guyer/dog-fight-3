@@ -36,8 +36,11 @@ async function ropeSpacing(browser,site,touch){
     await page.locator('#practice-query').fill('rope tip');
     await select('[data-exercise=poke-rope]');
     assert.match(page.url(),/duel=rope/);
+    await page.locator('#couch-start').filter({hasText:'Start edge duel'}).waitFor();
     if(touch)await select('#couch-start');
     else{await page.keyboard.press('j');await page.keyboard.press(',');}
+    await page.locator('#arena').waitFor();
+    assert.deepEqual(errors,[]);
     for(const tip of [true,false]){
       await frames(1700);
       assert.match(await page.locator('#stage-title').innerText(),tip?/Rope tip/:/Close range/);
