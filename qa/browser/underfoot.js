@@ -51,6 +51,9 @@ async function underfoot(browser,site,device){
     await until(()=>document.querySelector('#school-coach')?.dataset.state==='passed');
     if(pad){await press('trial',true);await page.clock.runFor(48);await press('trial',false);}
     else await choose('#school-stomp');
+    // Pages fetches the event and its stylesheet on demand. Start counting combat frames after they arrive.
+    await page.locator('#match.event-active, #dispatch-load-retry:visible').first().waitFor({timeout:20000});
+    assert(!(await page.locator('#dispatch-load-retry').isVisible()), 'Underfoot failed to load on '+device);
     await until(()=>window.shown?.guidedHop && shown.dogs[1].attack?.moveId==='brisketQuake');
     const frame=await page.evaluate(()=>shown.matchFrames);
     await page.clock.runFor(550);assert.equal(await page.evaluate(()=>shown.matchFrames),frame);

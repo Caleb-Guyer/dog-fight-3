@@ -2636,13 +2636,21 @@
     return (!f.encounter || f.encounter.kind === f.kind) && !attack.shockwave &&
       (physicalSwings.has(attack.name) || physicalSpecials.has(attack.moveId));
   }
-  function clashDamage({ f, attack, beat }, point) {
-    const damage = (beat.dmg + (sweetSpotAt(f, beat, point.x, point.y)?.bonus || 0)) * strikeStrength(attack);
+  function clashDamage({ f, attack, beat }, point, priority = beat) {
+    const bonus = priority === beat ? sweetSpotAt(f, beat, point.x, point.y)?.bonus || 0 : 0;
+    const damage = (priority.dmg + bonus) * strikeStrength(attack);
     return scaledDamage(damage, moveFreshness(f, attack.moveId, attack), attack);
   }
   const clashMargin = 9;
   function clashThreshold(revision,finisher,defender){
     return revision===2 && finisher && (defender.name==='jab' || defender.name==='jab2')?2:clashMargin;
+  }
+  function clashBeat(world, swing, opponent) {
+    const { attack, beat } = swing;
+    // The opening hit positions the rival. Only its clash borrows the fully charged finisher.
+    if (world.chargedOpeners && attack.smashSide && beat.setupHit && attack.second && attack.power >= 1 &&
+        (opponent.name === 'jab' || opponent.name === 'jab2')) return attack.second;
+    return beat;
   }
   function recoilFromClash({ f, attack }, damage, away) {
     const duration = Math.min(22, 6 + Math.round(damage * 0.85)) / 60;
@@ -2781,7 +2789,10 @@
       if(config.edgeHops!==false)this.edgeHops=true;
       if(config.fighterLedges!==false)this.fighterLedges=true;
       if(config.fighterFootwork!==false)this.fighterFootwork=true;
-      if(config.combatRevision!==1)this.combatRevision=2;
+      if(config.combatRevision!==1){
+        this.combatRevision=2;
+        if(config.chargedOpeners!==false)this.chargedOpeners=true;
+      }
       if(config.liftChords!==false)this.liftChords=true;
       if(config.dashSmash!==false)this.dashSmash=true;
       this.time = 0;
@@ -3449,7 +3460,7 @@
       // Copy one graph so both ends of a grab and fighter keys in hit ledgers stay linked.
       Object.assign(this, structuredClone(state));
       for(const rule of ['itemDrops','shieldPogo','aimedDrive','groundSpace','wallSpring','risingCatch',
-        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot','signatureDashes','fighterTilts','combatRevision','fighterAerials','fighterSmashes','shoulderContact','fighterFootwork','rimSetup','edgeHops','fighterLedges']){
+        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot','signatureDashes','fighterTilts','combatRevision','fighterAerials','fighterSmashes','shoulderContact','fighterFootwork','rimSetup','edgeHops','fighterLedges','chargedOpeners']){
         if(!(rule in state))delete this[rule];
       }
       this.random.state = random.state;
@@ -9329,10 +9340,11 @@
               b.attack.hitTargets?.get(a.f) === b.beatIndex) continue;
           const point = overlapPoint(a.area, b.area);
           if (!point) continue;
-          const da = clashDamage(a, point), db = clashDamage(b, point);
+          const aBeat = clashBeat(this, a, b.attack), bBeat = clashBeat(this, b, a.attack);
+          const da = clashDamage(a, point, aBeat), db = clashDamage(b, point, bBeat);
           const direction = Math.sign(b.f.x - a.f.x) || a.f.face;
-          const aMargin=clashThreshold(this.combatRevision,a.attack.smashSide && !a.beat.setupHit,b.attack);
-          const bMargin=clashThreshold(this.combatRevision,b.attack.smashSide && !b.beat.setupHit,a.attack);
+          const aMargin = clashThreshold(this.combatRevision, a.attack.smashSide && !aBeat.setupHit, b.attack);
+          const bMargin = clashThreshold(this.combatRevision, b.attack.smashSide && !bBeat.setupHit, a.attack);
           const winner = da >= db + aMargin ? a : db >= da + bMargin ? b : null;
           if (winner !== a) recoil.set(a, [da, -direction]);
           if (winner !== b) recoil.set(b, [db, direction]);

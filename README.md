@@ -32,7 +32,7 @@ In [Last-rope return](https://caleb-guyer.github.io/dog-fight-3/pack.html?lasso=
 
 [Try the bench jump in Fight School](https://caleb-guyer.github.io/dog-fight-3/#tutorial/guided/platform). Tap Jump once and let Pip land to mark the height of a short hop. Hold the same button to clear the bench, or press and hold it again near the top of a short hop to reach the bench with an air jump.
 
-Tap and release **Jump** (Space by default) within six input frames for a short hop. Hold Jump for a full jump, or tap Jump and Attack together for a rising aerial. The dedicated short-hop binding is optional. A clean smash finishing hit beats an overlapping opening jab when it deals at least two more damage. Its extra launch builds between 40% and 140% damage after the hit. Shields, dodges and hits during charge still give defenders ways to answer it.
+Tap and release **Jump** (Space by default) within six input frames for a short hop. Hold Jump for a full jump, or tap Jump and Attack together for a rising aerial. The dedicated short-hop binding is optional. A clean smash finishing hit beats an overlapping opening jab when it deals at least two more damage. On a fully charged two-hit smash, the opening hit uses the finisher’s strength to clash with a jab. It still deals its normal setup damage. Extra launch builds between 40% and 140% damage after the hit. Shields, dodges and hits during charge still give defenders ways to answer it.
 
 In couch fights and online rooms, listen for a metallic ring when moves tie and a lower thump when a smash punches through. A knockout leaves a brief mark in the eliminated fighter’s seat color at the edge they crossed. Sound and master volume follow your Options settings.
 
