@@ -6,7 +6,9 @@ const CleanCSS = require('clean-css');
 
 // These joint offsets are private to the pixel artist. Pose IDs and the public drawing API stay readable.
 const spriteJoints = /^(?:(?:body|head|left|right|rear|fist)[XY]|(?:torso|head|fist|rear|leftFoot|rightFoot|charm)Turn|(?:front|rear)(?:Knee|Elbow)[XY]|shoulderY|kneeOut|tailLift|ear|tail|scarf)$/;
-const scripts = ['controls.js', 'fight-records.js', 'fight-school.js', 'arcade.js', 'dispatch-script.js', 'fighters-art.js', 'arena-art.js', 'engine.js', 'render.js', 'app.js'];
+// Keep the standalone mode files available to cached pages; the current menu loads them with app.js.
+const modes = ['fight-records.js', 'fight-school.js', 'arcade.js', 'dispatch-script.js'];
+const scripts = ['controls.js', ...modes, 'fighters-art.js', 'arena-art.js', 'engine.js', 'render.js', 'app.js'];
 const args = process.argv.slice(2);
 const checkOnly = args.includes('--check');
 const site = path.resolve(args.find(arg => arg !== '--check') || path.join(__dirname, '..', 'docs'));
@@ -18,6 +20,7 @@ async function build() {
   let index = original;
   if (!checkOnly) await fs.mkdir(output, { recursive: true });
 
+  const menuModules = [];
   for (const name of scripts) {
     let source = await fs.readFile(path.join(site, name), 'utf8');
     if (name === 'app.js') source = await fs.readFile(path.join(site, 'pack-sound.js'), 'utf8') + '\n' + source;
@@ -32,11 +35,16 @@ async function build() {
       keep_classnames: true,
       format: { comments: /^!/ }
     });
-    const code = result.code + '\n';
-    const version = createHash('sha256').update(code).digest('hex').slice(0, 16);
-    const tag = new RegExp('src="\\./runtime/' + name.replace('.', '\\.') + '\\?v=[a-z0-9-]+"', 'g');
-    if (Array.from(index.matchAll(tag)).length !== 1) throw Error('Expected one runtime script for ' + name);
-    index = index.replace(tag, 'src="./runtime/' + name + '?v=' + version + '"');
+    const compiled = result.code + '\n';
+    const code = name === 'app.js' ? menuModules.join('') + compiled : compiled;
+    if (modes.includes(name)) {
+      menuModules.push(compiled);
+    } else {
+      const version = createHash('sha256').update(code).digest('hex').slice(0, 16);
+      const tag = new RegExp('src="\\./runtime/' + name.replace('.', '\\.') + '\\?v=[a-z0-9-]+"', 'g');
+      if (Array.from(index.matchAll(tag)).length !== 1) throw Error('Expected one runtime script for ' + name);
+      index = index.replace(tag, 'src="./runtime/' + name + '?v=' + version + '"');
+    }
 
     const file = path.join(output, name);
     if (checkOnly) {

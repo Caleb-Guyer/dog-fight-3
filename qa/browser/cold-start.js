@@ -40,6 +40,10 @@ async function sample(browser,url,build){
       };
       const scripts=performance.getEntriesByType('resource').filter(r=>new URL(r.name).pathname.endsWith('.js'));
       if(candidate){
+        if (![window.FightRecords, window.FightSchool, window.YardCup, window.DispatchScript].every(Boolean))
+          throw Error('All four bundled game modes must be available when the menu opens');
+        if (scripts.some(r=>/\/(fight-records|fight-school|arcade|dispatch-script)\.js$/.test(new URL(r.name).pathname)))
+          throw Error('Game modes made an extra startup request');
         const css=performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname).filter(path=>path.endsWith('.css'));
         if(css.length!==1 || !css[0].endsWith('/game.css'))throw Error('Expected one startup stylesheet: '+css.join(', '));
       }
@@ -219,12 +223,12 @@ async function recovery(browser,url){
     const result=Object.fromEntries(Object.entries(rows).map(([build,r])=>[build,Object.fromEntries(
       ['ready','move','scripts','js','payload'].map(k=>[k,median(r,k)]))]));
     console.log('::notice title=Cold start::'+JSON.stringify(result));
-    assert.equal(result.old.scripts-result.new.scripts,9);
-    assert.equal(result.prior.scripts-result.new.scripts,1);
+    assert.equal(result.old.scripts-result.new.scripts,13);
+    assert.equal(result.prior.scripts-result.new.scripts,5);
     assert(result.old.payload-result.new.payload>55000);
     assert(result.prior.payload-result.new.payload>24000);
     assert(result.prior.js-result.new.js>100000);
-    assert.equal(result.shipping.scripts,result.new.scripts);
+    assert.equal(result.shipping.scripts-result.new.scripts,4);
     assert(result.shipping.js-result.new.js>500000,'Reduce eager JavaScript by at least 500 kB');
     assert(result.shipping.payload-result.new.payload>75000,'Save at least 75 kB on a cold compressed visit');
     if(rows.old[0].hash!==rows.new[0].hash)console.log('Reference-title '+rows.old[0].png);
