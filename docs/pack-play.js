@@ -1037,7 +1037,7 @@
     $('next-stage').hidden=true;$('rematch-state').hidden=true;$('rematch').disabled=false;$('rematch').removeAttribute('aria-pressed');$('rematch').removeAttribute('aria-busy');
     seats=list.map(s=>({...s}));mine=slot;roundStage=stage;
     localSeats=couch?seats.reduce((mask,s,i)=>s.source==='cpu'?mask:mask|(1<<i),0):1<<mine;
-    net=network?new PackRollback(seats,stage,seed,mine,(n,v)=>room.frame(n,v),openingFrames,room.crowdHits,room.teamPartner,room.canClock?room.minutes:0,room.fighterTilts,room.combatRevision,room.stocks,room.fighterAerials,room.fighterSmashes,room.shoulderContact,room.fighterFootwork,room.rimSetup,room.edgeHops,room.fighterLedges):null;
+    net=network?new PackRollback(seats,stage,seed,mine,(n,v)=>room.frame(n,v),openingFrames,room.crowdHits,room.teamPartner,room.canClock?room.minutes:0,room.fighterTilts,room.combatRevision,room.stocks,room.fighterAerials,room.fighterSmashes,room.shoulderContact,room.fighterFootwork,room.rimSetup,room.edgeHops,room.fighterLedges,room.chargedOpeners):null;
     if(net)net.review=stockTape;
     world=buttonCheck || (net?net.world:new PackBattle(seats,stage,seed,couch?stockValue($('couch-stocks').value):stocks,couch?table.teamPartner:storyPartner,couch?Number($('couch-clock').value):bell?3:0));intro=network || buttonCheck?0:openingFrames;ended=false;debt=0;last=performance.now();
     if(pairOpening && !buttonCheck && !couchSpar)world.openPairFights();

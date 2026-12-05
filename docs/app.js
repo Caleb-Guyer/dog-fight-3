@@ -3750,7 +3750,7 @@
   let campaign = yardChapter;
   const dispatchSources={
     SoloEvents:'solo-events.js?v=underfoot-1',
-    PracticeFeedback:'practice-feedback.js?v=hop-read-1', DogOnline:'online.js?v=ledge-strikes-1',
+    PracticeFeedback:'practice-feedback.js?v=hop-read-1', DogOnline:'online.js?v=charged-openers-1',
     LessonGuide:'lesson-guide.js?v=recovery-syllabus-1',
     YardScore:'score.js?v=shared-roster-1',
     StageMusic:'stage-music.js?v=1',
@@ -3763,8 +3763,8 @@
     VersusRulebook:'versus-rules.js?v=return-six',
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=shared-roster-1',
-    ComboLab:'combo-lab.js?v=ledge-strikes-1', FinishTools:'finish-tools.js?v=replay-panel-1',
-    MoveGuide:'move-guide.js?v=ledge-strikes-1', FighterSchool:'fighter-lessons.js?v=ledge-strikes-1',
+    ComboLab:'combo-lab.js?v=charged-openers-1', FinishTools:'finish-tools.js?v=replay-panel-1',
+    MoveGuide:'move-guide.js?v=charged-openers-1', FighterSchool:'fighter-lessons.js?v=ledge-strikes-1',
     DispatchCovers:'dispatch-covers.js?v=disc-range-1', DispatchFilm:'dispatch-film.js?v=film-area-1',
     DispatchActors:'dispatch-actors.js?v=missions-1', YardArt:'yard-art.js?v=letter-lift-1',
     DispatchBridge:'dispatch-bridge.js?v=missions-1', DispatchRun:'dispatch-run.js?v=stock-share-1', DispatchView:'dispatch-view.js?v=cup-intro-1',
