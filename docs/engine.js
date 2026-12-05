@@ -3037,6 +3037,15 @@
       // Solo replays reconstruct the CPU. Older checkpoints retain the footwork they recorded.
       if(this.cpuLevel==='rookie')this.bot.rookieWindup=true;
       if(this.mode==='solo'){this.bot.readLasso=true;this.bot.castApproach=true;this.bot.wideReturns=true;}
+      if(this.mode==='solo' && this.cpuLevel==='rival' && this.groundCombat && ['fern','otis'].includes(this.dogs[1].kind))
+        this.bot.jabReads=true;
+      if(config.jabOpening && this.bot.jabReads){
+        const [player,rival]=this.dogs,floor=this.terrain[0],edge=config.jabOpening==='edge';
+        const mark=edge?floor.x2-115:(floor.x1+floor.x2)/2-25;
+        Object.assign(rival,{x:mark,y:floor.y,ground:0,face:1});
+        Object.assign(player,{x:mark+51,y:floor.y,ground:0,face:-1});
+        groundStrike(rival,'neutral',0);
+      }
       if(config.ledgeStrike && this.mode==='solo')this.placeLedgeStrike(1,config.ledgeStrike==='right',true);
       if(config.clinicReturn && this.mode==='solo'){
         const {slot,right}=config.clinicReturn,floor=this.terrain[0],dir=right?-1:1;
@@ -3107,7 +3116,7 @@
     resetCpu() {
       const memory = this.bot;
       this.bot = {timer:0, pulse:{}, hold:0, guard:0, landingGuardUntil:0, jumpHold:0, hop:null, hopDelay:0, smashHold:0};
-      if (memory) for (const key of ['rookieWindup','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','castApproach','wideReturns','liftReadEnabled','lipRoutes','returnPerches','readPlatforms','perchTech','platformCounters','multiGuard','cornerRolls','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
+      if (memory) for (const key of ['rookieWindup','jabReads','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','castApproach','wideReturns','liftReadEnabled','lipRoutes','returnPerches','readPlatforms','perchTech','platformCounters','multiGuard','cornerRolls','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
         if (memory[key] !== undefined) this.bot[key] = memory[key];
       if(memory?.hopHabit)this.bot.hopHabit={...memory.hopHabit,seen:false};
       if(memory?.landingHabit)this.bot.landingHabit=memory.landingHabit;
@@ -12490,8 +12499,63 @@
       habit.reads++;
       return {...idleInput,aimStick:true,tiltMode:true,smashY:-1,tapped:{aimStick:true}};
     }
+    rivalJabFollow(f,foe,dt){
+      const a=f.attack;
+      if(!a || !['fernToeFlick','otisPawPat','otisCollarTug'].includes(a.moveId))return null;
+      if(f.ground<0 || f.stun || f.grip || f.tumble || a.botFollow)return idleInput;
+      // A shield and a body can both appear in a four-player hit ledger. Track the dog that actually flinched.
+      if(!a.connected || !a.hitTargets)return idleInput;
+      if(a.jabTarget===undefined){
+        const flinched=r=>a.hitTargets.has(r) && r.stun>0 && !r.shield;
+        const struck=flinched(foe)?foe:this.dogs.length>2 && this.opponents(f).find(flinched);
+        if(!struck)return idleInput;
+        a.jabTarget=struck.index;
+      }
+      foe=this.dogs[a.jabTarget];
+      if(foe.absent || foe.dodge || foe.grip || foe.ledge || protectionTime(foe) ||
+          a.time+dt+1e-8<a.start+(a.link || 0)/60)return idleInput;
+      const ahead=(foe.x-f.x)*f.face,deck=this.terrain[f.ground],height=bodyHeight(foe);
+      const reaches=(move,delay=move.start,rise=0)=>{
+        const [x,y,rx,ry]=move.box,t=delay;
+        const dx=ahead+(foe.vx-f.vx)*f.face*t;
+        let feet=foe.y+(foe.ground<0?foe.vy*t+770*foe.kit.gravity*t*t:0);
+        if(foe.x+foe.vx*t>=deck.x1 && foe.x+foe.vx*t<=deck.x2 && foe.y<=deck.y)feet=Math.min(feet,deck.y);
+        return (move.around || dx>=0) && Math.abs(dx-x)<=rx+foe.stats.width-2 &&
+          Math.abs(feet-height*.52-(f.y-rise+y))<=ry+height*.4;
+      };
+      let input;
+      if(a.moveId==='fernToeFlick'){
+        const floorAhead=f.face>0?deck.x2-f.x:f.x-deck.x1;
+        const air=moves[f.kit.air.forward],rise=f.stats.jump*.6*air.start-770*f.kit.gravity*air.start**2;
+        if(foe.stun<=0 || foe.shield)return idleInput;
+        if((f.y-foe.y>13 || floorAhead-ahead<110) && floorAhead>55 && reaches(air,jumpSquatTime+air.start,rise))
+          input={x:f.face,jump:true,shortHop:true,attack:true,tapped:{jump:true,attack:true}};
+        else if(reaches(moves[f.kit.ground[1]]))input={attack:true,tapped:{attack:true}};
+      }else if(a.moveId==='otisPawPat'){
+        if(foe.stun>0 && !foe.shield && reaches(moves[f.kit.ground[1]]))input={attack:true,tapped:{attack:true}};
+      }else{
+        const swing=moves[f.kit.ground[2]];
+        const flanked=this.dogs.length>2 && this.opponents(f).some(other=>other!==foe && !other.absent &&
+          !protectionTime(other) && other.ground===f.ground && (other.x-f.x)*f.face<0 &&
+          Math.abs(other.x-f.x)<=swing.box[2]+other.stats.width);
+        if(flanked)input={attack:true,tapped:{attack:true}};
+        else if(foe.stun>0)return idleInput;
+        else if(a.jabReadAt===undefined){a.jabReadAt=a.time+2/60;return idleInput;}
+        else if(a.time+1e-8<a.jabReadAt)return idleInput;
+        else if(foe.shield && foe.ground===f.ground && !foe.regrabLock && reaches(grabs[f.kit.grab]))
+          input={grab:true,tapped:{grab:true}};
+        else if(!foe.shield && reaches(swing))input={attack:true,tapped:{attack:true}};
+      }
+      if(!input)return idleInput;
+      a.botFollow=true;
+      this.bot.hop=null;this.bot.guard=this.bot.hold=this.bot.jumpHold=0;
+      return {...idleInput,quickAttack:true,...input};
+    }
     cpu(dt, f = this.dogs[1], foe = this.dogs[0]) {
       const brain = this.bot;
+      if(brain.jabReads && this.cpuLevel==='rival' && f.attack){
+        const follow=this.rivalJabFollow(f,foe,dt);if(follow)return follow;
+      }
       if(brain.hopHabit){const counter=this.readHop(f,foe);if(counter)return counter;}
       if(f.kind==='noodle' && this.cpuLevel!=='rookie' && f.landingFollowUntil<=this.time){
         const lead=this.castApproachInput(f,foe,dt) || this.cpuSlipLead(f,foe,dt);
@@ -13151,7 +13215,9 @@
           const face = Math.sign(dx) || f.face;
           const closing = foe.vx * face < -40;
           const aimLow = above < -6 || (far < 75 && (closing || foe.attack));
-          const side = this.cpuTiltChoice(f, foe, above > 24 ? 'up' : aimLow ? 'down' : 'forward');
+          const opener=brain.jabReads && !f.run && !f.chainWindow && !foe.attack && foe.ground===f.ground &&
+            far<65 && foe.damage<80 && moveFreshness(f,f.kit.ground[0])>=.86;
+          const side = this.cpuTiltChoice(f, foe, opener?'neutral':above > 24 ? 'up' : aimLow ? 'down' : 'forward');
           if (side && this.random() < 0.36) {
             brain.hold = brain.guard = 0;
             brain.hop = null;
