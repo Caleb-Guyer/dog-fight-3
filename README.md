@@ -1,5 +1,9 @@
 # Dog Fight 3
 
+[Play Noodle’s rope-tip duel](https://caleb-guyer.github.io/dog-fight-3/pack.html?local&duel=rope) with two players. Press Smash once after GO. Read the damage at the top of the screen, then pause, switch **Range** to **Close**, and choose **Restart opening**. Against Brisket at 120%, a fresh Lead Snap deals 16% at the knot and 11% up close. Player two can hold Shield or try to recover from each hit.
+
+[Face Rival Noodle as Brisket](https://caleb-guyer.github.io/dog-fight-3/#solo/lead-snap) in a three-stock fight. You start at 80% after a missed grab. Hold Shield through GO to block the knot. In ordinary fights, Rival Noodle can step back or close the gap to punish a missed swing at full reach.
+
 When a jab catches a charging smash or the two moves clash, open **Pause → Review smash exchange** in Local versus. Read how many startup frames were left, or how much charge met the jab. Watch the contact at half speed, then choose **Play together**. Both players get their own controls back before the swing. Try releasing Smash sooner, tapping Jab earlier, or holding Shield. Back returns to the same live match. In online rooms, each participant can try their own side from Results. [Play the two-player edge duel](https://caleb-guyer.github.io/dog-fight-3/pack.html?local&duel=edge)
 
 After a knockout, watch **Review last stock**. When the recorded hit launches your dog, choose **Steer this hit**. Move the stick or hold movement keys to aim the solid arrow. Tap Attack to release the hit, then jump or use Up Special to reach the ledge. In an **Edge duel · 120%**, try Brisket against Pip’s Bolt Kick. Hold up and toward the stage through impact, air jump, then use Up Special. The retry continues past the original knockout so you can finish the recovery. Online players can practice their own confirmed KO from results. [Play Local versus](https://caleb-guyer.github.io/dog-fight-3/pack.html?local)

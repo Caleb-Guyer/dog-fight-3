@@ -88,6 +88,7 @@
         this.rivalLaunchControl=true;
         if(groundCombat && this.seats.some(s=>s.source==='cpu' && s.cpuLevel==='rival' && ['fern','otis'].includes(s.dog)))
           this.bot.jabReads=true;
+        if(this.seats.some(s=>s.source==='cpu' && s.cpuLevel==='rival' && s.dog==='noodle'))this.bot.ropePunish=true;
         this.bot.perchTech=true;
       }
       this.bot.castApproach=true;
@@ -106,6 +107,7 @@
     seatBrain(seat){
       const brain=structuredClone(this.bot);
       if(seat.source!=='cpu' || seat.cpuLevel!=='rival' || !['fern','otis'].includes(seat.dog))delete brain.jabReads;
+      if(seat.source!=='cpu' || seat.cpuLevel!=='rival' || seat.dog!=='noodle')delete brain.ropePunish;
       if(seat.source!=='cpu')return brain;
       if(seat.cpuLevel==='rookie')brain.rookieWindup=true;
       if(seat.cpuLevel==='rival')Object.assign(brain,{lipRoutes:true,dashBackEnabled:true,cornerRolls:true,readDashAttacks:true,readLasso:true,wideReturns:true,readPlatforms:true});
@@ -146,12 +148,13 @@
       }
       return false;
     }
-    openEdgeDuel(attackingSeat=0,damage=120){
+    openEdgeDuel(attackingSeat=0,damage=120,tip=false){
       if(this.seats.length!==2 || this.seats.some(s=>s.source==='cpu'))return;
       const attacker=this.dogs[attackingSeat],defender=this.dogs[1-attackingSeat],floor=this.terrain[0];
       const face=attackingSeat===0?1:-1;
       const swing=smashes[attacker.kit.smashes.side],reach=swing.box[0]+swing.box[2]+defender.stats.width;
-      const gap=Math.max(attacker.stats.width+defender.stats.width+6,Math.min(65,reach-8));
+      const gap=tip && attacker.kit.smashes.side==='noodleLeadSnap'?swing.sweetSpot.box[0]:
+        Math.max(attacker.stats.width+defender.stats.width+6,Math.min(65,reach-8));
       Object.assign(defender,{x:face>0?floor.x2-24:floor.x1+24,y:floor.y,ground:0,face:-face,damage});
       Object.assign(attacker,{x:defender.x-face*gap,y:floor.y,ground:0,face});
     }

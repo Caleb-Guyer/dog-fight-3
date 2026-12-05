@@ -46,8 +46,9 @@
   if(wharfDispatch)chapter=calls.length-1;
   const currentAct=()=>calls[chapter];
   let dog=buzzer?(query.get('bell')==='guard'?'brisket':'pip'):lasso?'noodle':rim?(query.get('rim')==='attack'?'clover':'fern'):rush?(query.get('rush')==='otis'?'otis':'fern'):intercept?(query.get('intercept')==='defend'?'pip':'noodle'):story?currentAct().dog:read('dog-fight-3.pack-dog')||'pip';if(!Object.hasOwn(roster,dog))dog='pip';
-  let edgeEntry=couch && query.get('duel')==='edge';
-  let edgeOpening={attacker:0,damage:120},nextEdgeOpening;
+  const ropeEntry=couch && query.get('duel')==='rope';
+  let edgeEntry=ropeEntry || couch && query.get('duel')==='edge';
+  let edgeOpening,nextEdgeOpening;
   const finishOpening=couch && query.get('review')==='haymaker';
   const openingFrames=72;
   let exercise=null,localSeats=0,waitingSince=0,waitNotice=false;
@@ -93,6 +94,12 @@
   document.addEventListener('keydown',unlock,{once:true});
   let reportUntil=0;
   function impact(type,e){
+    if(couchSpar==='edgeDuel' && e?.moveId==='noodleLeadSnap'){
+      const title=$('stage-title');
+      if(type==='hit' && e.owner.index===edgeOpening.attacker)title.textContent='Lead Snap · '+Math.round(e.damage*10)/10+'%';
+      if(type==='sweetSpot' && e.f.index===edgeOpening.attacker)title.textContent+=' · Rope tip';
+      if((type==='block' || type==='parry') && e.owner.index===edgeOpening.attacker)title.textContent=type==='parry'?'Lead Snap · Parried':'Lead Snap · Shielded';
+    }
     if(type==='hit' || type==='attackClash' || type==='smashCharge')stockTape?.recordContact(type,e);
     if(type==='tiebreak'){
       $('stock-report').hidden=true;reportUntil=0;flashes.length=0;return;
@@ -163,6 +170,7 @@
   motion.addEventListener('change',syncCameraButton);syncCameraButton();
   const readPads=window.FightControls.readPads;
   const table=couch?new window.DogPack.CouchTable([0,1,2,3].map(i=>read('dog-fight-3.tag.'+i))):null;
+  if(ropeEntry)table.seats[0].dog='noodle';
   const pairOpening=couch && query.has('pairs');
   const pairedEdges=pairOpening && query.get('pairs')==='edges';
   let pairedEdgeSeed=null;
@@ -555,7 +563,7 @@
     }
     waitingSince=0;waitNotice=false;
     world=net=couchSeries=stockTape=buttonCheck=null;couchSpar=false;ended=false;resetInputs();
-    edgeOpening={attacker:0,damage:120};
+    edgeOpening={attacker:0,damage:120,tip:ropeEntry};
     $('select').hidden=false;$('arena').hidden=true;$('call').textContent='';
     const lobby=room.phase==='lobby',busy=room.phase==='connecting';
     $('entry').hidden=solo||lobby||busy;$('room').hidden=solo||!lobby;
@@ -937,8 +945,9 @@
       Object.assign(r,{x:x-65,y:floor.y,ground:0,face:1});
       $('stage-title').textContent='Face Haymaker · Night Mail';
     }else if(couchSpar==='edgeDuel'){
-      world.openEdgeDuel(edgeOpening.attacker,edgeOpening.damage);
-      $('stage-title').textContent='Edge duel · Night Mail';
+      world.openEdgeDuel(edgeOpening.attacker,edgeOpening.damage,edgeOpening.tip);
+      $('stage-title').textContent=world.dogs[edgeOpening.attacker].kit.smashes.side==='noodleLeadSnap'?
+        (edgeOpening.tip?'Rope tip':'Close range')+' · Night Mail':'Edge duel · Night Mail';
     }else world.openSmashSpar();
   }
   $('couch-spar').onclick=startCouchSpar;
@@ -1220,10 +1229,16 @@
     const seat=seats[nextEdgeOpening.attacker];
     $('edge-attacker').textContent='P'+(seat.slot+1)+' attacks';
     $('edge-attacker').setAttribute('aria-label',$('edge-attacker').textContent+' as '+roster[seat.dog].name+'. Swap roles');
+    const range=$('edge-range');
+    range.hidden=seat.dog!=='noodle';
+    range.textContent=nextEdgeOpening.tip?'Range · Rope tip':'Range · Close';
+    range.setAttribute('aria-pressed',String(nextEdgeOpening.tip));
+    range.setAttribute('aria-label','Start Noodle at rope tip distance');
     $('edge-damage').textContent='Start at '+nextEdgeOpening.damage+'%';
     $('edge-damage').setAttribute('aria-label',$('edge-damage').textContent+' defender damage. Change damage');
   }
   $('edge-attacker').onclick=()=>{nextEdgeOpening.attacker=1-nextEdgeOpening.attacker;edgeSettings();};
+  $('edge-range').onclick=()=>{nextEdgeOpening.tip=!nextEdgeOpening.tip;edgeSettings();};
   $('edge-damage').onclick=()=>{nextEdgeOpening.damage=(nextEdgeOpening.damage+60)%180;edgeSettings();};
   function setMenuNotice(lost){
     if(buttonCheck){
@@ -1234,7 +1249,7 @@
     $('edge-opening').hidden=$('even-match').hidden=couchSpar!=='edgeDuel';
     if(couchSpar==='edgeDuel'){
       edgeSettings();
-      $('edge-attacker').disabled=$('edge-damage').disabled=$('even-match').disabled=!!lost;
+      $('edge-attacker').disabled=$('edge-damage').disabled=$('edge-range').disabled=$('even-match').disabled=!!lost;
     }
     $('break-title').textContent=lost?'Controller disconnected':net?'Fight menu':'Paused';
     $('break-note').textContent=lost?'Reconnect the controller for '+lost.name+', or change seats in fighter select.':net?(room.connectionNote() || 'The fight continues online.'):couchSpar==='edgeDuel'?'Restart opening to try these roles and damage at the ledge.':couchSpar==='haymaker'?'Try shielding Brisket’s Haymaker at the edge.':couchSpar?'Both dogs open at 80%. Try a side smash, then restart and try Shield.':'';

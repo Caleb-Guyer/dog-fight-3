@@ -784,14 +784,14 @@
   function loadSheet(sheet){
     if($(sheet+'-sheet'))return;
     const link=document.createElement('link');
-    link.id=sheet+'-sheet';link.rel='stylesheet';link.href='./'+sheet+'.css?v='+(sheet==='replays'?'film-shelf-1':'clash-practice-1');
+    link.id=sheet+'-sheet';link.rel='stylesheet';link.href='./'+sheet+'.css?v='+(sheet==='replays'?'film-shelf-1':'move-guide-1');
     link.onerror=()=>link.remove();document.head.append(link);
   }
   function showDialog(kind, title, html, close = true) {
     arenaPreview=null;refreshCardPin=null;refreshController=null;
     if(dialogType==='rumble')window.PadFeedback?.stop();
     if(kind.startsWith('finish-') || ['match-card','record-card','records','result','online-result','ko-replays','cutscenes'].includes(kind))loadSheet('replays');
-    if(kind==='practice')loadSheet('practice-menu');
+    if(['practice','moves','special-preview','combo-compare'].includes(kind))loadSheet('practice-menu');
     movePreview=null;
     dialogPresses.clear();
     if (page === 'dispatch-story' && film) setFilmPaused(true);
@@ -3777,11 +3777,11 @@
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=shared-roster-1',
     ComboLab:'combo-lab.js?v=ground-combat-1', FinishTools:'finish-tools.js?v=replay-panel-1',
-    MoveGuide:'move-guide.js?v=jab-lessons-1', FighterSchool:'fighter-lessons.js?v=jab-lessons-1',
+    MoveGuide:'move-guide.js?v=jab-lessons-1', FighterSchool:'fighter-lessons.js?v=lead-snap-1',
     DispatchCovers:'dispatch-covers.js?v=disc-range-1', DispatchFilm:'dispatch-film.js?v=captions-1',
     DispatchActors:'dispatch-actors.js?v=missions-1', YardArt:'yard-art.js?v=letter-lift-1',
     DispatchBridge:'dispatch-bridge.js?v=missions-1', DispatchRun:'dispatch-run.js?v=stock-share-1', DispatchView:'dispatch-view.js?v=cup-intro-1',
-    ParcelPunt:'parcel-punt.js?v=shared-roster-1', DispatchSuspend:'dispatch-suspend.js?v=cup-save-1', PracticeDirectory:'practice-directory.js?v=paired-edges-1',
+    ParcelPunt:'parcel-punt.js?v=shared-roster-1', DispatchSuspend:'dispatch-suspend.js?v=cup-save-1', PracticeDirectory:'practice-directory.js?v=rope-spacing-1',
   };
   const dispatchLoads=new Map();
   let versusStylesheet, versusStyled=false;
@@ -6293,6 +6293,8 @@
       const p1=form==='pip'?'brisket':'pip';
       startMatch({mode:'solo',p1,p2:form,coats:[savedCoat(0,p1),savedCoat(1,form)],stage:'nightmail',form:'flat',
         cpuLevel:'rookie',stockCount:3,minutes:7,fetch:false,spawnDamage:[90,0]},undefined,42);
+    } else if(hash==='#solo/lead-snap'){
+      fightSmashRival('noodle');
     } else if(hash==='#solo/read-fern' || hash==='#solo/read-otis'){
       fightSmashRival(hash.slice(11));
     } else if (hash === '#solo/read-noodle' || hash === '#solo/slip-the-rim') {

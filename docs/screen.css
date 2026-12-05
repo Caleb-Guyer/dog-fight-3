@@ -491,11 +491,6 @@ dialog[data-view='cup'] { width: min(550px,calc(100% - 20px)); }
   .pick-title { gap: 5px; flex-wrap: wrap; }
   .pick-title .move-link { padding-inline: 5px; }
 }
-dialog[data-view='special-preview'] { width:min(760px,calc(100% - 16px)); }
-#move-arena { display:block; width:min(100%,88dvh); height:auto; margin:auto; border:2px solid var(--ink); image-rendering:pixelated; }
-#move-caption { min-height:2.4em; }
-.guide-specials [data-watch-special] { margin-top:6px; }
-@media(max-height:520px) { #move-arena { width:min(100%,64dvh); } }
 .card-games, .form-choices { display: flex; gap: 6px; margin-bottom: 12px; }
 .card-games button, .form-choices button { flex: 1; min-width: 0; }
 .form-choices button { flex-basis: auto; }
@@ -509,11 +504,6 @@ dialog[data-view='special-preview'] { width:min(760px,calc(100% - 16px)); }
 .card-timeline li { display: grid; grid-template-columns: 4ch 1fr; gap: 12px; padding: 7px 0; border-bottom: 1px solid #ab9e83; }
 .card-timeline time { font: 16px/1.4 var(--pixel); }
 .card-timeline span { display: block; font-size: 13px; }
-dialog[data-view='combo-compare'] { width:min(580px,calc(100% - 16px)); }
-.reply-table { width:100%; border-collapse:collapse; text-align:left; font-variant-numeric:tabular-nums; }
-.reply-table th,.reply-table td { padding:5px 3px; border-bottom:1px solid #736a70; }
-.reply-table th { font-size:.85em; }
-.reply-table .utility { width:100%; text-align:left; }
 /* The projector draws scenery across the whole surface, behind the captions and controls. */
 #dispatch-story {
   position: relative;

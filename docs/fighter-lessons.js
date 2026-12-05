@@ -995,7 +995,7 @@
       '<div class="dialog-actions">'+(canPractice?'<button class="primary" id="move-try">'+(landing?'Practice this landing':'Try this move')+'</button>':'')+
       (jab?'<button class="utility" id="move-branch">'+(side==='jab-follow'?'Watch ground string':kind==='fern'?'Watch aerial follow-up':'Watch shield grab')+'</button>':'')+
       (canPractice && ledge?'<button class="utility" id="move-guard-fight">Guard '+name+' in a stock match</button>':'')+
-      (canPractice && side==='smash-side' && ['fern','otis'].includes(kind)?'<button class="utility" id="move-rival">Face '+name+' as Brisket</button>':'')+
+      (canPractice && (side==='smash-side' && ['fern','otis'].includes(kind) || side==='lead-snap')?'<button class="utility" id="move-rival">Face '+name+' as Brisket</button>':'')+
       '<button class="utility" id="move-back">Back to moves</button></div>');
     const el=id=>root.querySelector('#move-'+id);
     const canvas=el('arena'),toggle=el('play'),speed=el('speed'),output=el('frame'),cue=el('cue'),caption=el('caption');
