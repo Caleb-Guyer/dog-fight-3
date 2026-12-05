@@ -784,13 +784,13 @@
   function loadSheet(sheet){
     if($(sheet+'-sheet'))return;
     const link=document.createElement('link');
-    link.id=sheet+'-sheet';link.rel='stylesheet';link.href='./'+sheet+'.css?v='+(sheet==='replays'?'smash-review-1':'clash-practice-1');
+    link.id=sheet+'-sheet';link.rel='stylesheet';link.href='./'+sheet+'.css?v='+(sheet==='replays'?'film-shelf-1':'clash-practice-1');
     link.onerror=()=>link.remove();document.head.append(link);
   }
   function showDialog(kind, title, html, close = true) {
     arenaPreview=null;refreshCardPin=null;refreshController=null;
     if(dialogType==='rumble')window.PadFeedback?.stop();
-    if(kind.startsWith('finish-') || ['match-card','record-card','records','result','online-result','ko-replays'].includes(kind))loadSheet('replays');
+    if(kind.startsWith('finish-') || ['match-card','record-card','records','result','online-result','ko-replays','cutscenes'].includes(kind))loadSheet('replays');
     if(kind==='practice')loadSheet('practice-menu');
     movePreview=null;
     dialogPresses.clear();
@@ -3778,7 +3778,7 @@
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=shared-roster-1',
     ComboLab:'combo-lab.js?v=ground-combat-1', FinishTools:'finish-tools.js?v=replay-panel-1',
     MoveGuide:'move-guide.js?v=jab-lessons-1', FighterSchool:'fighter-lessons.js?v=jab-lessons-1',
-    DispatchCovers:'dispatch-covers.js?v=disc-range-1', DispatchFilm:'dispatch-film.js?v=film-area-1',
+    DispatchCovers:'dispatch-covers.js?v=disc-range-1', DispatchFilm:'dispatch-film.js?v=captions-1',
     DispatchActors:'dispatch-actors.js?v=missions-1', YardArt:'yard-art.js?v=letter-lift-1',
     DispatchBridge:'dispatch-bridge.js?v=missions-1', DispatchRun:'dispatch-run.js?v=stock-share-1', DispatchView:'dispatch-view.js?v=cup-intro-1',
     ParcelPunt:'parcel-punt.js?v=shared-roster-1', DispatchSuspend:'dispatch-suspend.js?v=cup-save-1', PracticeDirectory:'practice-directory.js?v=paired-edges-1',
@@ -4161,30 +4161,13 @@
       if (page!=='dispatch-story' || afterStory!==then) return;
     }
     $('film-pause').disabled = $('story-next').disabled = false;
-    film = new window.DispatchFilm(
-      $('story-cover'), key, scene.pages.length,
-      () => ({ context: audioContext, volume: settings.sound ? settings.volume / 100 : 0 }),
-      (part) => showStoryPage(key, part),
-      (time, duration) => {
-        $('film-progress').style.transform = 'scaleX(' + time / duration + ')';
-        const label = '0:' + String(Math.floor(time)).padStart(2, '0') + ' / 0:' + duration;
-        if ($('film-time').textContent !== label) $('film-time').textContent = label;
-      }, finishStory, window.DispatchFilm.area,
-    );
+    film = window.DispatchFilm.play(key,scene,fromLibrary,
+      () => ({ context: audioContext, volume: settings.sound ? settings.volume / 100 : 0 }), finishStory);
     updateFilmButton();
     // A story film leads straight into its mission. Library screenings end on the reel shelf.
     if(!fromLibrary && !scene.completesChapter && !missionReady())loadMission().catch(()=>{});
     if(!loading || document.activeElement===$('story-title'))
       $(film.paused && fromLibrary ? 'film-pause' : 'story-next').focus({ preventScroll: true });
-  }
-  function showStoryPage(key, part) {
-    const scene = campaign.scenes[key],
-      [speaker, line] = scene.pages[part];
-    $('story-speaker').textContent = speaker;
-    $('story-text').textContent = line;
-    const finalAction = scene.completesChapter ? 'Chapter results' : 'Set out';
-    $('story-next').textContent =
-      part + 1 < scene.pages.length ? 'Next' : inLibrary ? 'Done' : finalAction;
   }
   function updateFilmButton() {
     $('film-pause').textContent = film.paused ? 'Play' : 'Pause';

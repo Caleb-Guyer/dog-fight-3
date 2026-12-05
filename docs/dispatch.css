@@ -395,45 +395,6 @@
 .film-end-controls .dispatch-primary {
   padding-block: 8px 6px;
 }
-.film-library {
-  display: grid;
-  gap: 6px;
-  margin-top: 10px;
-}
-.film-library button {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 5px;
-  text-align: left;
-  color: var(--ink);
-  background: #e2d4b1;
-  border: 2px solid #807568;
-}
-.film-library button:not(:disabled):hover {
-  background: #f9e5ad;
-}
-.film-library button:disabled {
-  opacity: 1;
-  color: #55505a;
-  background: #d9d0ba;
-}
-.film-library canvas, .film-leader {
-  width: 96px;
-  aspect-ratio: 16/9;
-  flex: 0 0 96px;
-  background: repeating-linear-gradient(135deg, #383a48 0 4px, #404250 4px 8px);
-}
-.film-library b, .film-library small {
-  display: block;
-}
-.film-library b {
-  font: 400 18px/1.15 var(--pixel);
-}
-.film-library small {
-  font-size: 14px;
-  margin-top: 3px;
-}
 .select-title {
   display: flex;
   align-items: center;

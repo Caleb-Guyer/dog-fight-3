@@ -332,6 +332,21 @@
       if (this.cue < 0) this.cue = tracks[this.key].length;
       this.paint();
     }
+    static play(key, scene, library, audio, finish) {
+      const element=id=>document.getElementById(id);
+      const pages=scene.pages, speaker=element('story-speaker'), text=element('story-text'), next=element('story-next');
+      const progress=element('film-progress'), timer=element('film-time');
+      function caption(part) {
+        [speaker.textContent,text.textContent]=pages[part];
+        next.textContent=part+1<pages.length?'Next':library?'Done':scene.completesChapter?'Chapter results':'Set out';
+      }
+      function tick(time,duration) {
+        progress.style.transform='scaleX('+time/duration+')';
+        const label='0:'+String(Math.floor(time)).padStart(2,'0')+' / 0:'+duration;
+        if(timer.textContent!==label)timer.textContent=label;
+      }
+      return new Film(element('story-cover'),key,pages.length,audio,caption,tick,finish,Film.area);
+    }
     static area() {
       const screen = document.getElementById('dispatch-story').getBoundingClientRect();
       const heading = document.querySelector('.film-heading').getBoundingClientRect();
@@ -348,5 +363,52 @@
       draw(canvas, key, 0, posters[key][0]);
     }
   }
+  Film.captions = {
+    opening: [
+      [
+        'Parcel Alley · 6:00 pm',
+        'The six o’clock train rattles past. Above the platform, the brass bell hangs silent. Its pull-cord has been cut.',
+      ],
+      [
+        'Pip',
+        'There’s a turquoise envelope under the knot. Three muddy pawprints on the back. That’s Noodle’s mark for “follow me.”',
+      ],
+    ],
+    rescue: [
+      [
+        'Parcel Alley',
+        'Pip lifts the latch. Out of the parcel cage comes one very long dog, wearing a delivery label on each ear.',
+      ],
+      [
+        'Noodle',
+        '“The sorting hound swallowed the clapper. I heard it ring every time he stamped a parcel. Come on. I know the bridge.”',
+      ],
+    ],
+    boss: [
+      [
+        'Bell Depot',
+        'Behind the dispatch door, a brass machine stamps every letter RETURN. Each blow rings in precisely the voice of the missing bell.',
+      ],
+      ['Noodle', '“Watch that lamp. When the stamp sticks, give him something he can’t send back.”'],
+    ],
+    ending: [
+      [
+        'Bell Depot',
+        'The clapper rolls out of the Copper Hound. Pip hooks it into place and Noodle pulls. One clear note travels the length of the line.',
+      ],
+      [
+        'One station east',
+        'Clover opens the turquoise envelope. Inside is a ticket punched with tomorrow’s date. Outside, a train with no lights slows to a stop.',
+      ],
+    ],
+    nightmail: [
+      ['East platform · 11:59 pm', 'The mail train slides in without a headlamp. Every sack on the roof is addressed to a station that closed years ago. One sack ticks.'],
+      ['Clover', '“Pip, stay by the bell. If this train comes back the same way, ring twice.” She sends her disc over the guardrail and follows it onto the roof.'],
+    ],
+    firstlight: [
+      ['East Signal Box', 'Clover slots the red lens into the lamp. Noodle pulls the brake wire. The mail van stops with its front wheels hanging over the river.'],
+      ['Clover', 'From three stations away come two short rings. Inside the ticking sack, dozens of lost station clocks strike midnight together. This time, someone is there to hear them.'],
+    ],
+  };
   window.DispatchFilm = Film;
 })();

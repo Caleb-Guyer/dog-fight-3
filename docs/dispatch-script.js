@@ -112,70 +112,27 @@
       art: 'opening',
       stop: 'alley',
       title: 'The silent yard',
-      pages: [
-        [
-          'Parcel Alley · 6:00 pm',
-          'The six o’clock train rattles past. Above the platform, the brass bell hangs silent. Its pull-cord has been cut.',
-        ],
-        [
-          'Pip',
-          'There’s a turquoise envelope under the knot. Three muddy pawprints on the back. That’s Noodle’s mark for “follow me.”',
-        ],
-      ],
     },
     rescue: {
       art: 'rescue',
       stop: 'weighhouse',
       title: 'Return to sender',
-      pages: [
-        [
-          'Parcel Alley',
-          'Pip lifts the latch. Out of the parcel cage comes one very long dog, wearing a delivery label on each ear.',
-        ],
-        [
-          'Noodle',
-          '“The sorting hound swallowed the clapper. I heard it ring every time he stamped a parcel. Come on. I know the bridge.”',
-        ],
-      ],
     },
     boss: {
       art: 'boss',
       stop: 'depot',
       title: 'The Copper Hound',
-      pages: [
-        [
-          'Bell Depot',
-          'Behind the dispatch door, a brass machine stamps every letter RETURN. Each blow rings in precisely the voice of the missing bell.',
-        ],
-        ['Noodle', '“Watch that lamp. When the stamp sticks, give him something he can’t send back.”'],
-      ],
     },
     ending: {
       art: 'ending',
       stop: 'depot',
       completesChapter: true,
       title: 'Special delivery',
-      pages: [
-        [
-          'Bell Depot',
-          'The clapper rolls out of the Copper Hound. Pip hooks it into place and Noodle pulls. One clear note travels the length of the line.',
-        ],
-        [
-          'One station east',
-          'Clover opens the turquoise envelope. Inside is a ticket punched with tomorrow’s date. Outside, a train with no lights slows to a stop.',
-        ],
-      ],
     },
   };
   const nightScenes = {
-    nightmail: { stop:'mailroof', title:'The overnight bag', pages:[
-      ['East platform · 11:59 pm', 'The mail train slides in without a headlamp. Every sack on the roof is addressed to a station that closed years ago. One sack ticks.'],
-      ['Clover', '“Pip, stay by the bell. If this train comes back the same way, ring twice.” She sends her disc over the guardrail and follows it onto the roof.'],
-    ]},
-    firstlight: { stop:'eastsignal', title:'Two short rings', completesChapter:true, pages:[
-      ['East Signal Box', 'Clover slots the red lens into the lamp. Noodle pulls the brake wire. The mail van stops with its front wheels hanging over the river.'],
-      ['Clover', 'From three stations away come two short rings. Inside the ticking sack, dozens of lost station clocks strike midnight together. This time, someone is there to hear them.'],
-    ]},
+    nightmail: { stop:'mailroof', title:'The overnight bag' },
+    firstlight: { stop:'eastsignal', title:'Two short rings', completesChapter:true },
   };
   function checkpointFighter(value) {
     if (!Number.isInteger(value?.stocks) || value.stocks < 1 || value.stocks > fightStocks ||
@@ -232,6 +189,9 @@
     return fresh;
   }
   function chapter(number, title, rooms, scenes, chapterFighter, saveKey) {
+    // Dialogue arrives with the projector. Menus and saved chapters need only the scene titles and stops.
+    for(const [key,scene] of Object.entries(scenes))
+      Object.defineProperty(scene,'pages',{enumerable:true,get:()=>window.DispatchFilm?.captions?.[key]});
     const book = {number, title, rooms, scenes, chapterFighter, saveKey, lastRoom:rooms.length-1, fightStocks, record};
     book.readSave = storage => readSave(storage, book);
     return book;
