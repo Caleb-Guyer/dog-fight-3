@@ -659,6 +659,7 @@
       ctx.fillRect(split.panes[1].offset-1,topInset,2,bottom-topInset);ctx.restore();
     }else markers=drawFightView(ctx,w,h,world,time,seats,flashes,now,markedEdge,onlineSeat,fixed,topInset,bottom,confirmed,c,0);
     if(radarView)showGroupRadar(radarView,world,c,w,h,topInset,bottom,markers,split?.panes);
+    return c;
   }
   function drawFightView(ctx,w,h,world,time,seats,flashes,now,markedEdge,onlineSeat,fixed,topInset,bottom,confirmed,c,mask){
     const stage=world.layout,z=c.z,alive=world.dogs.filter(f=>!f.absent && (!mask || mask&(1<<f.index)));

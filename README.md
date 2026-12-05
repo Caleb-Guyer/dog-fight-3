@@ -1,5 +1,7 @@
 # Dog Fight 3
 
+After a knockout, watch **Review last stock**. When the recorded hit launches your dog, choose **Steer this hit**. Move the stick or hold movement keys to aim the solid arrow. Tap Attack to release the hit, then jump or use Up Special to reach the ledge. In an **Edge duel · 120%**, try Brisket against Pip’s Bolt Kick. Hold up and toward the stage through impact, air jump, then use Up Special. The retry continues past the original knockout so you can finish the recovery. Online players can practice their own confirmed KO from results. [Play Local versus](https://caleb-guyer.github.io/dog-fight-3/pack.html?local)
+
 In **Local versus**, choose **Edge duel · 120%** with two human seats. The second fighter starts one step from the Night Mail ledge. After a knockout, open **Pause → Review last stock → Play together**. You each control your own dog again. Try the same smash against a shield or a tap jump, then return to the original match. Shared retries also work after ordinary three- and four-player couch exchanges. [Open Local versus](https://caleb-guyer.github.io/dog-fight-3/pack.html?local)
 
 In **Rival matchups → Footwork**, try **Bait Crown Lift**. Pip is mid-hop and Brisket has seen this approach twice. Hold right and he catches you. Hold left at GO, then turn right and tap Attack as his paws swing up. In a regular Rival fight, Brisket has to see the first two approaches himself. [Play the three-stock matchup](https://caleb-guyer.github.io/dog-fight-3/#solo/hop-read)
