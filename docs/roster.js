@@ -34,6 +34,16 @@
   function strike(label,frames,box,dmg,base,growth,angle,extra={}){
     return {label,frames,box,dmg,base,growth,angle,...extra};
   }
+  kits.fern.ground=['fernToeFlick','fernStrideKick'];
+  kits.fern.combo='Toe Flick pops the rival up. Tap Attack again for Stride Kick, or jump on contact and aim forward for Slipstream.';
+  moves.fernToeFlick=strike('Toe Flick',[3,3,9],[38,-25,30,20],3,106,1.35,62,{link:3,jumpCancel:true,lockFrames:23,stun:.27});
+  moves.fernStrideKick=strike('Stride Kick',[4,4,15],[51,-35,33,21],7,196,3.9,27,{step:160});
+  kits.otis.ground=['otisPawPat','otisCollarTug','otisYardGate'];
+  kits.otis.combo='Paw Pat starts a three-hit string. Collar Tug draws the rival close. Tap Attack for Yard Gate on both sides, or tap Grab to choose a throw.';
+  moves.otisPawPat=strike('Paw Pat',[5,5,10],[34,-35,34,23],4,87,1.45,23,{link:4,lockFrames:30,stun:.25});
+  moves.otisCollarTug=strike('Collar Tug',[5,4,13],[42,-39,33,25],3,71,.8,32,{link:4,pull:true,stun:.20,grabCancel:true});
+  moves.otisYardGate=strike('Yard Gate',[7,5,20],[0,-35,77,28],10,195,3.8,42,{around:true,hard:true});
+  for(const id of [...kits.fern.ground,...kits.otis.ground])timeMove(moves[id]);
   function smash(kind,side,id,move){
     timeMove(move);smashes[id]=move;kits[kind].smashes[side]=id;
   }

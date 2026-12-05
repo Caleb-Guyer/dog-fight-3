@@ -3750,7 +3750,7 @@
   let campaign = yardChapter;
   const dispatchSources={
     SoloEvents:'solo-events.js?v=underfoot-1',
-    PracticeFeedback:'practice-feedback.js?v=hop-read-1', DogOnline:'online.js?v=charged-openers-1',
+    PracticeFeedback:'practice-feedback.js?v=hop-read-1', DogOnline:'online.js?v=ground-combat-1',
     LessonGuide:'lesson-guide.js?v=recovery-syllabus-1',
     YardScore:'score.js?v=shared-roster-1',
     StageMusic:'stage-music.js?v=1',
@@ -3760,11 +3760,11 @@
     FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
     PadFeedback:'pad-feedback.js?v=depot-duo-1',StickCalibration:'stick-calibration.js?v=1',CouchControllers:'couch-controllers.js?v=1',
     PlayerProfiles:'player-profiles.js?v=tap-dash-1',
-    VersusRulebook:'versus-rules.js?v=return-six',
+    VersusRulebook:'versus-rules.js?v=ground-combat-1',
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=shared-roster-1',
-    ComboLab:'combo-lab.js?v=charged-openers-1', FinishTools:'finish-tools.js?v=replay-panel-1',
-    MoveGuide:'move-guide.js?v=charged-openers-1', FighterSchool:'fighter-lessons.js?v=ledge-strikes-1',
+    ComboLab:'combo-lab.js?v=ground-combat-1', FinishTools:'finish-tools.js?v=replay-panel-1',
+    MoveGuide:'move-guide.js?v=ground-combat-1', FighterSchool:'fighter-lessons.js?v=ledge-strikes-1',
     DispatchCovers:'dispatch-covers.js?v=disc-range-1', DispatchFilm:'dispatch-film.js?v=film-area-1',
     DispatchActors:'dispatch-actors.js?v=missions-1', YardArt:'yard-art.js?v=letter-lift-1',
     DispatchBridge:'dispatch-bridge.js?v=missions-1', DispatchRun:'dispatch-run.js?v=stock-share-1', DispatchView:'dispatch-view.js?v=cup-intro-1',
@@ -4537,7 +4537,7 @@
     return keyFor(0,action)+(action==='jump' && settings.flickJump1?' / '+keyFor(0,'up'):'');
   }
   function updateKeyLegend(){
-    $('fight-key-label').textContent=keyFor(0,'attack')+' Attack  ·  '+keyboardHint('jump')+' Jump';
+    $('fight-key-label').textContent=keyFor(0,'attack')+' Attack  ·  '+keyboardHint('jump')+' Jump · Tap to hop';
     $('use-up-jump').hidden=true;
     $('use-up-jump').textContent='Jump with '+keyFor(0,'up')+' too?';
   }

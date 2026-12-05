@@ -175,9 +175,11 @@
   const finishingLaunch = (move, name) => !move?.setupHit && !move?.second && !move?.pull && !move?.bounce && name !== 'snare';
   const launchStrength=(base,growth,damage,weight,power,rage)=>(base+damage*growth)*(.75+.25*power)*rage/weight;
   // Only the finishing beat gains extra launch as the opponent approaches KO percentages.
-  function smashLaunchScale(revision,move,use,percent){
-    if(revision!==2 || !(use?.smashSide || use?.type==='drive') || move?.setupHit)return 1;
-    return 1+clamp((percent-40)/100,0,1)*(.18+.04*(use.power || 0));
+  function smashLaunchScale(world,move,use,percent){
+    if(world.combatRevision!==2 || !(use?.smashSide || use?.type==='drive') || move?.setupHit)return 1;
+    const charge=use.power || 0;
+    const finish=1+clamp((percent-40)/100,0,1)*(.18+.04*charge);
+    return world.groundCombat ? finish*(1+.08*charge*clamp((percent-80)/70,0,1)) : finish;
   }
   // The rim's opening tap keeps Fern in reach at high damage. Its finishing beat uses her full percent.
   function launchPercent(world,move,use,percent){
@@ -2557,7 +2559,7 @@
       for(const h of contacts){
         const {base,growth}=h.impact;
         const rage=growth>0 && finishingLaunch(h.beat,h.attack.name)?rageScale(damageAtContact[h.f.index]):1;
-        const force=launchStrength(base,growth,launchPercent(world,h.beat,h.attack,percent),target.stats.weight,h.freshness,rage)*smashLaunchScale(world.combatRevision,h.beat,h.attack,percent);
+        const force=launchStrength(base,growth,launchPercent(world,h.beat,h.attack,percent),target.stats.weight,h.freshness,rage)*smashLaunchScale(world,h.beat,h.attack,percent);
         if(force>best){leaders=[h];best=force;}
         else if(force===best)leaders.push(h);
       }
@@ -2636,9 +2638,9 @@
     return (!f.encounter || f.encounter.kind === f.kind) && !attack.shockwave &&
       (physicalSwings.has(attack.name) || physicalSpecials.has(attack.moveId));
   }
-  function clashDamage({ f, attack, beat }, point, priority = beat) {
+  function clashDamage({ f, attack, beat }, point, priority = beat, weight = 1) {
     const bonus = priority === beat ? sweetSpotAt(f, beat, point.x, point.y)?.bonus || 0 : 0;
-    const damage = (priority.dmg + bonus) * strikeStrength(attack);
+    const damage = (beat.dmg + (priority.dmg - beat.dmg) * weight + bonus) * strikeStrength(attack);
     return scaledDamage(damage, moveFreshness(f, attack.moveId, attack), attack);
   }
   const clashMargin = 9;
@@ -2647,8 +2649,8 @@
   }
   function clashBeat(world, swing, opponent) {
     const { attack, beat } = swing;
-    // The opening hit positions the rival. Only its clash borrows the fully charged finisher.
-    if (world.chargedOpeners && attack.smashSide && beat.setupHit && attack.second && attack.power >= 1 &&
+    // Charge lends the finisher’s damage to the clash while the body hit keeps its setup properties.
+    if (world.chargedOpeners && attack.smashSide && beat.setupHit && attack.second && (world.groundCombat ? attack.power > 0 : attack.power >= 1) &&
         (opponent.name === 'jab' || opponent.name === 'jab2')) return attack.second;
     return beat;
   }
@@ -2788,6 +2790,7 @@
       if(config.rimSetup!==false)this.rimSetup=true;
       if(config.edgeHops!==false)this.edgeHops=true;
       if(config.fighterLedges!==false)this.fighterLedges=true;
+      if(config.groundCombat!==false)this.groundCombat=true;
       if(config.fighterFootwork!==false)this.fighterFootwork=true;
       if(config.combatRevision!==1){
         this.combatRevision=2;
@@ -3442,8 +3445,9 @@
     get trainingPlayerSlot() { return this.comboPractice?.defending ? 1 : 0; }
     kitForRules(kind) {
       const kit=kits[kind],base=kits[fighters[kind].base];
-      if(!base || this.signatureDashes && this.fighterTilts && this.fighterAerials && this.fighterSmashes && this.fighterFootwork && this.fighterLedges)return kit;
+      if(!base || this.signatureDashes && this.fighterTilts && this.fighterAerials && this.fighterSmashes && this.fighterFootwork && this.fighterLedges && this.groundCombat)return kit;
       return {...kit,
+        ground:this.groundCombat?kit.ground:base.ground,combo:this.groundCombat?kit.combo:base.combo,
         ledgeAttack:this.fighterLedges?kit.ledgeAttack:base.ledgeAttack,
         footwork:this.fighterFootwork?kit.footwork:base.footwork,
         smashes:this.fighterSmashes?kit.smashes:base.smashes,
@@ -3460,7 +3464,7 @@
       // Copy one graph so both ends of a grab and fighter keys in hit ledgers stay linked.
       Object.assign(this, structuredClone(state));
       for(const rule of ['itemDrops','shieldPogo','aimedDrive','groundSpace','wallSpring','risingCatch',
-        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot','signatureDashes','fighterTilts','combatRevision','fighterAerials','fighterSmashes','shoulderContact','fighterFootwork','rimSetup','edgeHops','fighterLedges','chargedOpeners']){
+        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot','signatureDashes','fighterTilts','combatRevision','fighterAerials','fighterSmashes','shoulderContact','fighterFootwork','rimSetup','edgeHops','fighterLedges','chargedOpeners','groundCombat']){
         if(!(rule in state))delete this[rule];
       }
       this.random.state = random.state;
@@ -4527,7 +4531,12 @@
         const threshold=this.combatRevision===2
           ? (bandstand?{pip:93,brisket:86,noodle:90,clover:106}:{pip:91,brisket:83,noodle:87,clover:104})
           : (bandstand?{pip:117,brisket:109,noodle:115,clover:137}:{pip:115,brisket:105,noodle:108,clover:132});
-        this.trainingDamage = damage ?? (same ? prior.baseline : threshold[bodyType(player.kind)] - (rageTest ? 10 : 0));
+        // At these starting percents the fresh up smash clears the roof and its first stale repeat lands.
+        const chargedThreshold=bandstand ? {pip:91,brisket:84,noodle:87,clover:102,fern:100,otis:84}
+          : {pip:88,brisket:81,noodle:85,clover:99,fern:98,otis:82};
+        const baseline=this.groundCombat && this.combatRevision===2
+          ? chargedThreshold[this.fighterSmashes ? player.kind : bodyType(player.kind)] : threshold[bodyType(player.kind)];
+        this.trainingDamage = damage ?? (same ? prior.baseline : baseline - (rageTest ? 10 : 0));
         if (rageTest) player.damage = rageDamage;
       } else if (damage !== undefined) this.trainingDamage = damage;
       this.time = 0;
@@ -9341,7 +9350,8 @@
           const point = overlapPoint(a.area, b.area);
           if (!point) continue;
           const aBeat = clashBeat(this, a, b.attack), bBeat = clashBeat(this, b, a.attack);
-          const da = clashDamage(a, point, aBeat), db = clashDamage(b, point, bBeat);
+          const da = clashDamage(a, point, aBeat, a.attack.power);
+          const db = clashDamage(b, point, bBeat, b.attack.power);
           const direction = Math.sign(b.f.x - a.f.x) || a.f.face;
           const aMargin = clashThreshold(this.combatRevision, a.attack.smashSide && !aBeat.setupHit, b.attack);
           const bMargin = clashThreshold(this.combatRevision, b.attack.smashSide && !bBeat.setupHit, a.attack);
@@ -9979,7 +9989,7 @@
       this.comboContact(target, name === 'throw' ? 'throw' : 'hit', moveId || name, applied);
       const finish = finishingLaunch(move, name);
       const rage = finish && growth > 0 && name !== 'ball' ? rageScale(ownerDamage) : 1;
-      const speed = launchStrength(base,growth,launchPercent(this,move,use,target.damage),target.stats.weight,power,rage)*smashLaunchScale(this.combatRevision,move,use,target.damage);
+      const speed = launchStrength(base,growth,launchPercent(this,move,use,target.damage),target.stats.weight,power,rage)*smashLaunchScale(this,move,use,target.damage);
       const lift = groundedLift(move, target.ground >= 0, speed * (braced ? crouchLaunchScale : 1), sweet);
       // Brisket's landing shockwave and a weak grounded spike still pop the rival up.
       const meteor = !!move?.meteor && !(use?.plunge && use.landed) && speed * (braced ? crouchLaunchScale : 1) >= tumbleSpeed;

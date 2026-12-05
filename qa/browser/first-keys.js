@@ -46,7 +46,7 @@ async function firstKeys(browser,site,capture=false){
     await attack.click();await page.keyboard.press('b');await click('layout-back');
     assert(await page.locator('#welcome-play').isVisible());
     await click('welcome-play');await tick(60);
-    assert.match(await page.locator('#fight-keys').innerText(),/B Attack.*Space Jump/);
+    assert.match(await page.locator('#fight-keys').innerText(),/B Attack.*Space Jump.*Tap to hop/);
     await page.keyboard.down('d');await tick(1000);await page.keyboard.up('d');await click('school-next');
     await tick(65);assert.match(await page.locator('#school-task').textContent(),/Jump \(Space\)/);
     await page.keyboard.press('w');await tick(80);
