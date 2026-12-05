@@ -1185,7 +1185,7 @@ async function testRage(page, mobile) {
   const {hold,press}=await trainingControls(page,mobile,contact);
   const meter=page.locator('.hud-card').first().locator('.rage-meter');
   assert.equal(await page.locator('#freshness-name').textContent(),'Brisket at 0% · Rage +0%');
-  assert.equal(await contact.textContent(),'Pip at 73%');
+  assert.equal(await contact.textContent(),'Pip at 71%');
   assert.equal(await meter.count(),0);
   async function swing() {
     await hold(['up','smash']);

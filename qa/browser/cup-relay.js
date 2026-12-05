@@ -198,7 +198,15 @@ async function lastStockPractice(browser,device='keyboard',entry=root+'#arcade/l
       }else if(touch)await target.tap();
       else await target.click();
     }
-    async function hold(move,ms){
+    async function hold(move,duration){
+      const advance=async()=>{
+        if(typeof duration==='number')return page.clock.runFor(duration);
+        for(let tick=0;tick<360;tick++){
+          await page.clock.runFor(17);
+          if(await page.evaluate(duration))return;
+        }
+        assert.fail('Missed the practice opening while holding '+move);
+      };
       if(touch){
         const point=await page.locator('[data-touch='+move+']').evaluate(el=>{
           const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
@@ -206,16 +214,16 @@ async function lastStockPractice(browser,device='keyboard',entry=root+'#arcade/l
           return {x,y,id:1};
         });
         await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
-        await page.clock.runFor(ms);
+        await advance();
         await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
       }else if(pad){
-        await page.evaluate(m=>m==='left'?cupStick(-1):cupButton(7,true),move);
-        await page.clock.runFor(ms);
+        await page.evaluate(m=>m==='smash'?cupButton(7,true):cupStick(m==='right'?1:-1),move);
+        await advance();
         await page.evaluate(()=>{cupStick(0);cupButton(7,false);});
         await page.clock.runFor(48);
       }else{
-        const key=move==='left'?'a':'i';
-        await page.keyboard.down(key);await page.clock.runFor(ms);await page.keyboard.up(key);
+        const key={left:'a',right:'d',smash:'i'}[move];
+        await page.keyboard.down(key);await advance();await page.keyboard.up(key);
       }
     }
     async function checkResult(label){
@@ -367,7 +375,10 @@ async function lastStockPractice(browser,device='keyboard',entry=root+'#arcade/l
     if(pad)await press(14);
     assert.deepEqual(await ledgers(),before);
     await confirm(action('cup-next'));await page.locator('#dialog').waitFor({state:'hidden'});
-    await hold('smash',9500);
+    // Move into range and release into Noodle's approach. A launch from spawn can be air-dodged.
+    await hold('right',()=>cupGame.end===null && cupGame.matchFrames>0 && cupGame.matchFrames<80 && cupGame.dogs[0].x>=473);
+    await hold('smash',()=>cupGame.dogs[0].charge>=1 && cupGame.dogs[1].x-cupGame.dogs[0].x<=139);
+    await page.clock.runFor(5200);
     assert.equal(await page.locator('#dialog-title').textContent(),'Round 1 clear',
       JSON.stringify(await page.evaluate(()=>[cupGame.end,cupGame.matchFrames,cupGame.dogs.map(f=>[f.kind,f.damage,f.lastMove])])));
     await checkResult('Next opponent · Round 2 Fight Clover');

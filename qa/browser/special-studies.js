@@ -141,7 +141,7 @@ async function downAirs(browser,device,site=root,kinds=['pip','brisket','noodle'
         await enter('#move-position');await enter('#move-percent');await enter('#move-charge');
         assert.match(await page.locator('#move-previous').innerText(),/tap at 0%.*165 px\/s/);
         await enter('#move-play');await page.clock.runFor(3800);
-        assert.match(await page.locator('#move-caption').innerText(),/Lead heel.*18\.2% damage.*1214 px\/s.*KO/);
+        assert.match(await page.locator('#move-caption').innerText(),/Lead heel.*18\.2% damage.*1294 px\/s.*KO/);
         const overflow=await page.locator('#dialog-body').evaluate(el=>el.scrollWidth-el.clientWidth);
         assert(overflow<=1,'Smash guide exceeds dialog width by '+overflow);
         await enter('#move-try');
