@@ -1,5 +1,7 @@
 # Dog Fight 3
 
+In **Local versus**, choose **Edge duel · 120%** with two human seats. The second fighter starts one step from the Night Mail ledge. After a knockout, open **Pause → Review last stock → Play together**. You each control your own dog again. Try the same smash against a shield or a tap jump, then return to the original match. Shared retries also work after ordinary three- and four-player couch exchanges. [Open Local versus](https://caleb-guyer.github.io/dog-fight-3/pack.html?local)
+
 In **Rival matchups → Footwork**, try **Bait Crown Lift**. Pip is mid-hop and Brisket has seen this approach twice. Hold right and he catches you. Hold left at GO, then turn right and tap Attack as his paws swing up. In a regular Rival fight, Brisket has to see the first two approaches himself. [Play the three-stock matchup](https://caleb-guyer.github.io/dog-fight-3/#solo/hop-read)
 
 In Fight School’s **Attack in the air** lesson, land your first aerial and choose **Hop Brisket’s stomp**. Wait for Brisket to raise his foot, then tap and release Jump. When the stomp passes underneath, tap Attack to catch him on the way down. Guided practice waits for each input. Try it at match speed for a personal best or take the same opening into a three-stock fight. [Play Underfoot](https://caleb-guyer.github.io/dog-fight-3/#solo/events/underfoot) · [Start the aerial lesson](https://caleb-guyer.github.io/dog-fight-3/#tutorial/guided/air)

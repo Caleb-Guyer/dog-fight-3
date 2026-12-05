@@ -26,11 +26,11 @@
     copy.copyFightFrom({...state,random:source.random});
     return copy;
   }
-  function advance(world,row,online,pilot=-1,live){
+  function advance(world,row,online,overrides){
     if(online){
       const {pack,unpack}=window.DogOnline;
-      world.frame(row.map((v,i)=>unpack(i===pilot?pack(live,true):v)));
-    }else world.frame(world.seats.map((s,i)=>i===pilot?live:s.source==='cpu'?world.cpuSeat(i):row[i]));
+      world.frame(row.map((v,i)=>unpack(overrides?.[i]?pack(overrides[i],true):v)));
+    }else world.frame(world.seats.map((s,i)=>s.source==='cpu'?world.cpuSeat(i):overrides?.[i] ?? row[i]));
   }
   class StockReview {
     constructor(localSeat=null){
@@ -88,16 +88,22 @@
       const rows=this.blocks.filter(b=>b.start>=base.start).flatMap(b=>b.rows);
       return {base:base.world,rows,skip:start-base.start,pilot,loss,reason:world.endReason,winner:world.end};
     }
-    playback(live=false,clip=this.deciding || this.latest){
+    playback(mode=false,clip=this.deciding || this.latest){
       if(!clip)return null;
       const online=this.online;
       const world=copyBattle(clip.base);
       for(let i=0;i<clip.skip;i++)advance(world,clip.rows[i],online);
+      const humans=world.seats.flatMap((s,i)=>!online && (s.source?.startsWith('keys') || s.source?.startsWith('pad')) &&
+        (!world.dogs[i].absent || world.donor(world.dogs[i]))?[i]:[]);
+      const together=mode==='together',live=!!mode;
+      if(together && humans.length<2)return null;
       const initial=world.stockLosses.length,length=clip.rows.length-clip.skip;
-      return {world,clip,length,frame:0,live,
+      const soloInput=live && !together?[]:null;
+      return {world,clip,length,frame:0,live,together,humans,
         step(input){
           if(this.frame>=length || world.end!==null)return false;
-          advance(world,clip.rows[clip.skip+this.frame],online,live?clip.pilot:-1,input);
+          if(soloInput)soloInput[clip.pilot]=input;
+          advance(world,clip.rows[clip.skip+this.frame],online,together?input:soloInput);
           this.frame++;return true;
         },
         lost(){return world.stockLosses.slice(initial).some(l=>l.seat===clip.loss?.seat);}
@@ -106,12 +112,20 @@
   }
   function mountStockReview({layout,preferences,menuState,notifySound,fixedCamera,onClose}){
     const $=id=>document.getElementById(id),dialog=$('stock-review'),canvas=$('review-ring'),ctx=canvas.getContext('2d');
-    const touch=$('touch'),home=touch.parentElement,nextToTouch=touch.nextElementSibling,keys=new window.DogPack.PackKeys(),buttons=[$('review-try'),$('review-watch'),$('review-switch'),$('review-close')];
+    const touch=$('touch'),home=touch.parentElement,nextToTouch=touch.nextElementSibling,buttons=[$('review-try'),$('review-together'),$('review-watch'),$('review-switch'),$('review-close')];
     const padsBefore=new Map(),flashes=[];
-    let tape,selected,choices=[],play,reader,opening,pilot,source,bindings,actions,remaining=0,last=0,debt=0,done=true,wasHidden,touchControl=false;
+    let tape,selected,choices=[],play,pilot,stations=[],touchStation,menuActions,localMask,remaining=0,last=0,debt=0,done=true,wasHidden,touchControl=false;
     const tag=(w,i)=>w.seats[i].name || 'P'+((w.seats[i].slot??i)+1);
     const firstButton=()=>buttons.find(b=>!b.hidden);
-    const sharedInput=()=>tape.online || source==='solo';
+    const padFor=(station,pads)=>station.shared?pads[0]:pads.find(p=>station.source==='pad'+p.index);
+    function stationFor(i,pads){
+      const seat=play.world.seats[i],source=seat.source,shared=tape.online || source==='solo';
+      const bindings=shared?0:source.startsWith('keys')?Number(source.slice(-1)):Number(seat.slot===1);
+      const station={i,source,shared,bindings,keys:new window.DogPack.PackKeys(),reader:new window.DogPack.PackInput(),
+        opening:new window.FightControls.OpeningInput(),actions:new Map(Object.entries(layout.keyboard[bindings]).map(([action,code])=>[code,action]))};
+      station.reader.suppressHeld(padFor(station,pads));
+      return station;
+    }
     const clipTitle=clip=>clip.leadChange?(clip.leadChange.leaders & (clip.leadChange.leaders-1)?'Tying KO':'Lead change'):
       clip===tape.deciding?'Match finish':tape.online?'My last exchange':clip.base.timePoints?'Last KO':'Stock replay';
     function replayScore(){
@@ -128,14 +142,16 @@
     function start(live,touchSelected=false){
       const pads=window.FightControls.readPads();
       play=tape.playback(live,selected);pilot=play.clip.pilot;
-      const seat=play.world.seats[pilot];
-      source=tape.online?'online':seat.source;
-      bindings=sharedInput()?0:source.startsWith('keys')?Number(source.slice(-1)):Number(seat.slot===1);
-      actions=new Map(Object.entries(layout.keyboard[bindings]).map(([action,code])=>[code,action]));
-      reader=new window.DogPack.PackInput();reader.suppressHeld(sharedInput()?pads[0]:pads.find(p=>source==='pad'+p.index));
-      keys.clear();opening=new window.FightControls.OpeningInput();flashes.length=0;
-      remaining=live?60:0;last=performance.now();debt=0;done=false;
-      touchControl=live && (touchSelected || matchMedia('(pointer:coarse)').matches);
+      stations=(play.together?play.humans:[pilot]).map(i=>stationFor(i,pads));
+      touchStation=play.together?stations.find(s=>s.source==='keys0'):stations[0];
+      localMask=stations.reduce((mask,s)=>mask|(1<<s.i),0);
+      menuActions=new Map(stations[0].actions);
+      for(const i of play.humans){
+        const source=play.world.seats[i].source;
+        if(source.startsWith('keys'))for(const [action,code] of Object.entries(layout.keyboard[Number(source.slice(-1))]))menuActions.set(code,action);
+      }
+      flashes.length=0;remaining=live?60:0;last=performance.now();debt=0;done=false;
+      touchControl=live && !!touchStation && (touchSelected || matchMedia('(pointer:coarse)').matches);
       touch.hidden=!touchControl;
       padsBefore.clear();for(const pad of pads)padsBefore.set(pad.index,{...menuState(pad),start:!!pad.buttons[9]?.pressed});
       const {world,clip}=play,loss=clip.loss,label=contactName(loss?.contact);
@@ -149,8 +165,9 @@
         tag(world,loss.seat)+(loss.by===null?' fell':' lost a stock');
       if(clip.leadChange)$('review-contact').textContent=pointCall(world,clip.leadChange,true)+' · '+timeLeft(clip.leadChange.remaining)+' left'+
         (clip.leadChange.multiple?' · Simultaneous KOs':label?' · '+label:'');
-      $('review-title').textContent=live?'Your turn · '+tag(world,pilot):clipTitle(clip);
-      $('review-state').textContent=live?'Use your fight controls when the countdown ends.':(loss?tag(world,loss.seat)+(world.timePoints && !world.suddenDeath?' fell':' lost this stock'):'Last seconds of the round')+' · Half speed';
+      $('review-together').hidden=play.humans.length<2;
+      $('review-title').textContent=play.together?'Play together':live?'Your turn · '+tag(world,pilot):clipTitle(clip);
+      $('review-state').textContent=play.together?'Each player uses their usual fight controls at Go.':live?'Use your fight controls when the countdown ends.':(loss?tag(world,loss.seat)+(world.timePoints && !world.suddenDeath?' fell':' lost this stock'):'Last seconds of the round')+' · Half speed';
       $('review-count').textContent=live?'Ready':'';replayScore();
       $('review-try').hidden=world.dogs[pilot].absent && !world.donor(world.dogs[pilot]);
       $('review-try').textContent=(live?'Retry as ':'Play as ')+tag(world,pilot);
@@ -170,7 +187,7 @@
     }
     function close(restoreFocus=true){
       if(!dialog.open)return;
-      home.insertBefore(touch,nextToTouch);touch.hidden=wasHidden;keys.clear();done=true;
+      home.insertBefore(touch,nextToTouch);touch.hidden=wasHidden;stations=[];touchStation=null;done=true;
       play=selected=tape=null;choices=[];$('review-room').textContent='';dialog.close();onClose(restoreFocus);
     }
     function finish(){
@@ -186,7 +203,7 @@
         const name=tag(play.world,play.clip.loss.seat);
         $('review-state').textContent=play.lost()?name+' lost the stock again.':name+' kept the stock through this exchange.';
       }
-      if(play.live)$('review-try').focus({preventScroll:true});
+      if(play.live)$(play.together?'review-together':'review-try').focus({preventScroll:true});
     }
     function nextButton(dir){
       const available=buttons.filter(b=>!b.hidden),at=available.indexOf(document.activeElement);
@@ -194,7 +211,7 @@
     }
     function navigate(pads){
       for(const pad of pads){
-        if(sharedInput()?pad!==pads[0]:!play.world.seats.some(s=>s.source==='pad'+pad.index))continue;
+        if(stations[0].shared?pad!==pads[0]:!play.world.seats.some(s=>s.source==='pad'+pad.index))continue;
         const state={...menuState(pad),start:!!pad.buttons[9]?.pressed},old=padsBefore.get(pad.index) || state;padsBefore.set(pad.index,state);
         if(state.start && !old.start){close();return;}
         if(play.live && !done)continue;
@@ -205,21 +222,35 @@
     }
     function update(now,pads){
       navigate(pads);if(!dialog.open)return;
-      const pad=sharedInput()?pads[0]:pads.find(p=>source==='pad'+p.index);
-      const disconnected=play.live && !done && source.startsWith('pad') && !pad && !touchControl;
-      if(disconnected)$('review-count').textContent='Reconnect pad';
+      const missing=play.live && !done && stations.find(s=>s.source?.startsWith('pad') && !padFor(s,pads) && !(touchControl && s===touchStation));
+      if(missing){
+        $('review-count').textContent='Reconnect '+tag(play.world,missing.i)+'’s pad';
+        if(!play.disconnected){
+          for(const s of stations){s.keys.clear();if(s.opening)s.opening=new window.FightControls.OpeningInput();}
+          play.disconnected=true;
+        }
+      }
       else if(!done){
-        if($('review-count').textContent==='Reconnect pad')$('review-count').textContent='';
+        if(play.disconnected){
+          for(const s of stations){s.reader.suppressHeld(padFor(s,pads));s.keys.clear();}
+          play.disconnected=false;$('review-count').textContent='';debt=0;last=now;
+        }
         debt+=Math.min(.09,Math.max(0,(now-last)/1000))*(play.live?1:.5);
         while(debt>=1/60 && !done){
           debt-=1/60;
           let input;
           if(play.live){
-            input=reader.read(play.world.dogs[pilot],pad,keys,layout.pad[bindings],preferences[bindings]);
-            keys.consume();
-            if(remaining){opening.sample(input,remaining<=5);remaining--;
-              $('review-count').textContent=remaining>30?'Ready':remaining?'Set':'Go!';continue;}
-            if(opening){input=opening.take(input);opening=null;$('review-state').textContent='Playing as '+tag(play.world,pilot);}
+            const crew=play.together?[]:null;
+            for(const s of stations){
+              let v=s.reader.read(play.world.dogs[s.i],padFor(s,pads),s.keys,layout.pad[s.bindings],preferences[s.bindings]);
+              s.keys.consume();
+              if(remaining)s.opening.sample(v,remaining<=5);
+              else if(s.opening){v=s.opening.take(v);s.opening=null;}
+              if(crew)crew[s.i]=v;else input=v;
+            }
+            if(remaining){remaining--;$('review-count').textContent=remaining>30?'Ready':remaining?'Set':'Go!';continue;}
+            if(!play.frame)$('review-state').textContent=play.together?stations.map(s=>tag(play.world,s.i)).join(' / '):'Playing as '+tag(play.world,pilot);
+            if(crew)input=crew;
             if(play.frame===15)$('review-count').textContent='';
           }
           if(!play.step(input) || play.frame===play.length || play.world.end!==null)finish();
@@ -231,27 +262,31 @@
       if(resized){canvas.width=w;canvas.height=h;}
       if(done && play.finalDrawn && !resized)return;
       for(let i=flashes.length-1;i>=0;i--)if(now-flashes[i].at>(flashes[i].type==='ko'?360:145))flashes.splice(i,1);
-      window.DogPack.scene(ctx,w,h,play.world,play.world.time,play.world.seats,flashes,now,null,1<<pilot,touch.hidden?0:touch.offsetHeight*ratio,pilot,fixedCamera());
+      window.DogPack.scene(ctx,w,h,play.world,play.world.time,play.world.seats,flashes,now,null,localMask,touch.hidden?0:touch.offsetHeight*ratio,play.together?null:pilot,fixedCamera());
       replayScore();if(done)play.finalDrawn=true;
     }
     dialog.addEventListener('keydown',e=>{
-      if(e.ctrlKey || e.altKey || e.metaKey)return;
+      if(e.metaKey || e.altKey || e.ctrlKey && !(play.live && !done))return;
       if(e.code==='Escape'){e.preventDefault();close();return;}
-      const action=actions.get(e.code);
       if(play.live && !done){
-        if(action && (sharedInput() || source.startsWith('keys'))){e.preventDefault();if(!e.repeat)keys.press(action);}
+        for(const s of stations){
+          const action=s.actions.get(e.code);
+          if(action && (s.shared || s.source.startsWith('keys'))){e.preventDefault();if(!e.repeat)s.keys.press(action);}
+        }
       }else{
+        const action=menuActions.get(e.code);
         if(action==='attack' || action==='special'){e.preventDefault();if(!e.repeat){if(action==='special')close();else (buttons.includes(document.activeElement)?document.activeElement:firstButton()).click();}}
         else if(['left','up','right','down'].includes(action) || e.key.startsWith('Arrow')){
           e.preventDefault();nextButton(['left','up'].includes(action)||['ArrowLeft','ArrowUp'].includes(e.key)?-1:1);
         }
       }
     });
-    dialog.addEventListener('keyup',e=>keys.held.delete(actions?.get(e.code)));
+    dialog.addEventListener('keyup',e=>{for(const s of stations)s.keys.held.delete(s.actions.get(e.code));});
     dialog.oncancel=e=>{e.preventDefault();close();};
+    $('review-together').onclick=e=>start('together',e.pointerType==='touch' || e.sourceCapabilities?.firesTouchEvents);
     $('review-try').onclick=e=>start(true,e.pointerType==='touch' || e.sourceCapabilities?.firesTouchEvents);$('review-watch').onclick=()=>start(false);$('review-close').onclick=()=>close();
     $('review-switch').onclick=()=>{selected=choices[(choices.indexOf(selected)+1)%choices.length];start(false);};
-    return {dialog,keys,open,update,dismiss:()=>close(false)};
+    return {dialog,get keys(){return touchStation?.keys;},clearKeys:()=>stations.forEach(s=>s.keys.clear()),open,update,dismiss:()=>close(false)};
   }
   Object.assign(window.DogPack,{StockReview,contactName,pointCall,mountStockReview});
 })();
