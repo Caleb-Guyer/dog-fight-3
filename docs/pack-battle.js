@@ -84,7 +84,10 @@
       this.dogs.forEach(f=>{f.stocks=this.timePoints?3:stocks;this.spawn(f,false);});
       if(this.teamPartner)this.lineUp(this.dogs);
       // Older stock recordings reconstruct their original CPU inputs.
-      if(this.seats.some(s=>s.source==='cpu' && s.cpuLevel==='rival'))this.rivalLaunchControl=true;
+      if(this.seats.some(s=>s.source==='cpu' && s.cpuLevel==='rival')){
+        this.rivalLaunchControl=true;
+        this.bot.perchTech=true;
+      }
       this.bot.castApproach=true;
       this.brains=this.seats.map(seat=>this.seatBrain(seat));
     }
@@ -103,7 +106,13 @@
       if(seat.source!=='cpu')return brain;
       if(seat.cpuLevel==='rookie')brain.rookieWindup=true;
       if(seat.cpuLevel==='rival')Object.assign(brain,{dashBackEnabled:true,cornerRolls:true,readDashAttacks:true,readLasso:true,wideReturns:true,readPlatforms:true});
+      if(seat.cpuLevel==='rival' && brain.perchTech)brain.landingHabit={choice:0,count:0};
       return brain;
+    }
+    observeLanding(target,type,dir){
+      for(const [i,brain] of (this.brains || []).entries()){
+        if(brain.landingHabit && brain.opponent===target.index)this.readLanding(target,type,dir,this.dogs[i],brain);
+      }
     }
     openPairFights(){
       if(!this.layout || this.dogs.length!==4)return false;
@@ -711,6 +720,10 @@
         if(lead){
           const position=this.clockPositionInput(f,pick,this.terrain[f.ground],lead);
           if(position)return position;
+        }
+        if(brain.coverTech){
+          const cover=this.coverLanding(f,pick,brain.coverTech);
+          if(cover)return cover;
         }
         if(this.layout?.id==='foundry' && (f.ground===4 || this.bot.cageExit)){
           const exit=this.cageExitInput(f,pick,active);if(exit)return exit;

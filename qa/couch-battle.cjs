@@ -506,3 +506,57 @@ test('Rival CPU seats steer the actual launch or tech a reachable floor, in duel
   assert(newReturn.aim<-.2 && newReturn.f.ledge);assert.equal(old.f.stocks,2);
   newReturn.w.copyFightFrom(old.w);assert.equal(newReturn.w.rivalLaunchControl,undefined);
 });
+
+test('Rival commits the actual up air to a learned platform tech, with a punishable miss in a mirrored stock fight',()=>{
+  const idle=DogFight.idleInput;
+  function fight(dog,dir,mirror){
+    const hits=[],w=new DogFight.Battle({mode:'solo',p1:'pip',p2:dog,stage:'picnic',cpuLevel:'rival',landingRead:'bench',fetch:false},
+      (type,e)=>{if(type==='hit')hits.push([e.owner.index,e.moveId]);},DogFight.seededRandom(42));
+    if(mirror<0)for(const f of w.dogs){f.x=w.stageWidth-f.x;f.vx*=-1;f.face*=-1;}
+    const tape=new DogFight.FinishTape(true);
+    for(let n=0;n<44;n++){
+      const input={...idle,shield:n===5,x:n>=5 && n<17?dir*mirror:0,attack:n===33 && dir===-1,quickAttack:true};
+      tape.record(w,input,idle);w.step(1/60,input);
+    }
+    assert.equal(w.bot.coveredPlatformMove,w.dogs[1].kit.air.up);
+    assert.equal(w.end,null);assert(w.dogs.every(f=>f.stocks===3));
+    const replay=tape.playback(13);
+    assert(replay.battle.bot.coverTech?.perch);while(replay.step()){}
+    assert.deepEqual(replay.battle.dogs,w.dogs);assert.deepEqual(replay.battle.bot,w.bot);
+    return hits;
+  }
+  for(const kind of dogs)for(const mirror of [-1,1]){
+    const air=DogFight.kits[kind].air.up;
+    assert(fight(kind,0,mirror).some(([i,id])=>i===1 && id===air),kind+' connected on the platform');
+  }
+  for(const mirror of [-1,1])assert.deepEqual(fight('brisket',-1,mirror),[[0,'pipJab']]);
+});
+
+test('couch Rival tracks its own opponent across two landings and replays the same chase on a moving platform',()=>{
+  const idle=DogFight.idleInput;
+  for(const count of [2,4])for(const slot of [0,1]){
+    const target=1-slot,seats=Array.from({length:count},(_,i)=>({slot:i,dog:i===slot?'brisket':'pip',source:i===slot?'cpu':'keys0',cpuLevel:'rival'}));
+    const stage=count===2?'picnic':'signal';
+    const w=new PackBattle(seats,stage,7),[deck,floor]=w.terrain,g=w.dogs[slot],t=w.dogs[target],x=(floor.x1+floor.x2)/2;
+    w.dogs.slice(2).forEach((f,i)=>Object.assign(f,{x:deck.x2-50-i*90,y:deck.y,ground:0}));
+    Object.assign(g,{x:x+7,y:deck.y,ground:0,face:-1});
+    Object.assign(t,{x,y:floor.y,ground:1,face:1});
+    w.cpuSeat(slot);
+    for(let n=0;n<2;n++){
+      w.beginFloorAction(t,'tech');assert(!w.brains[slot].coverTech);
+    }
+    w.beginFloorAction(t,'techRoll',-1);
+    assert.equal(w.brains[slot].coverTech.choice,0);assert(w.brains[slot].coverTech.perch);
+    assert.deepEqual(w.brains[slot].landingHabit,{count:1,choice:-1});
+    const replay=new PackBattle(seats,stage,5);replay.copyFightFrom(w);
+    for(const world of [w,replay])for(let n=0;n<36;n++){
+      const row=world.dogs.map((_,i)=>i===slot?world.cpuSeat(slot):idle);world.frame(row);
+    }
+    assert.equal(w.brains[slot].coveredPlatformMove,DogFight.kits.brisket.air.up);
+    assert.deepEqual(replay.dogs,w.dogs);assert.deepEqual(replay.brains,w.brains);
+    if(count===4)assert.notEqual(w.terrain[1].y,floor.y);
+    const legacy=new PackBattle(seats,stage,7);
+    delete legacy.bot.perchTech;delete legacy.brains[slot].perchTech;delete legacy.brains[slot].landingHabit;
+    replay.copyFightFrom(legacy);assert(!replay.seatBrain(seats[slot]).landingHabit);
+  }
+});

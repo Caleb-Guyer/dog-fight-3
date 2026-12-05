@@ -14,11 +14,11 @@ async function underfoot(browser,site,device){
     });
     const cdp=touch && await page.context().newCDPSession(page),fingers=new Map();
     async function press(action,on){
-      if(pad)return page.evaluate(([i,v])=>padButton(i,v),[{jump:0,attack:2,trial:11,left:14,right:15}[action],on]);
-      if(!touch){const key={jump:'Space',attack:'j',left:'a',right:'d'}[action];return on?page.keyboard.down(key):page.keyboard.up(key);}
+      if(pad)return page.evaluate(([i,v])=>padButton(i,v),[{jump:0,attack:2,trial:11,shield:4,left:14,right:15}[action],on]);
+      if(!touch){const key={jump:'Space',attack:'j',shield:'l',left:'a',right:'d'}[action];return on?page.keyboard.down(key):page.keyboard.up(key);}
       if(on){
         const b=await page.locator('[data-touch='+action+']').boundingBox();assert(b,action);
-        fingers.set(action,{id:{jump:1,attack:2,left:3,right:4}[action],x:b.x+b.width/2,y:b.y+b.height/2});
+        fingers.set(action,{id:{jump:1,attack:2,left:3,right:4,shield:5}[action],x:b.x+b.width/2,y:b.y+b.height/2});
       }else fingers.delete(action);
       await cdp.send('Input.dispatchTouchEvent',{type:on?'touchStart':'touchEnd',touchPoints:[...fingers.values()]});
     }
@@ -103,7 +103,33 @@ async function underfoot(browser,site,device){
     await until(()=>window.hopBout?.dogs[0].damage>0);
     await press('right',false);
     assert.deepEqual(await check(),[1,9,0],device+' Crown Lift caught the inward drift');
-    assert.deepEqual(errors,[]);console.log('Crown Lift caught and baited on '+device);
+    console.log('Crown Lift caught and baited on '+device);
+    await page.goto(site+'?perch-read#solo/rivals');
+    await choose('[data-rival-topic=landings]');await page.locator('[data-landing-read=bench]').waitFor();
+    await page.evaluate(()=>{
+      const step=DogFight.Battle.prototype.step;
+      DogFight.Battle.prototype.step=function(...args){
+        if(this.mode==='solo')window.techBout=this;
+        return step.apply(this,args);
+      };
+    });
+    if(device==='controller')await choose('[data-landing-read=bench]');
+    else await page.evaluate(()=>{location.hash='#solo/landing-read/bench';});
+    const sh=on=>press('shield',on);
+    await until(()=>window.techBout?.matchFrames>=5);
+    await sh(true);await until(()=>techBout.matchFrames>=12);await sh(false);
+    await until(()=>techBout.dogs[0].damage>45);
+    assert.deepEqual(await page.evaluate(()=>[techBout.bot.coveredPlatformMove,...techBout.dogs.map(f=>f.damage)]),['brisketCrown',55,0]);
+    await page.locator('#pause').click();
+    await until(()=>document.querySelector('#dialog-body').textContent.includes('jumped through the platform with Crown Bump'));
+    await choose('[data-do=rematch]');
+    await until(()=>window.techBout?.matchFrames>=5 && techBout.dogs[0].damage===45);
+    await press('left',true);await sh(true);await until(()=>techBout.matchFrames>=12);await sh(false);
+    await until(()=>techBout.matchFrames>=17);await press('left',false);
+    await until(()=>techBout.matchFrames>=33);await press('attack',true);await page.clock.runFor(36);await press('attack',false);
+    await until(()=>techBout.dogs[1].damage>0);
+    assert.deepEqual(await page.evaluate(()=>[techBout.bot.coveredPlatformMove,techBout.dogs[0].damage,...techBout.dogs.map(f=>f.stocks),techBout.end]),['brisketCrown',45,3,3,null]);
+    assert.deepEqual(errors,[]);console.log('Planted tech caught, rolling tech escaped and jab punished the missed up air on '+device);
   }finally{await page.close();}
 }
 module.exports={underfoot};
