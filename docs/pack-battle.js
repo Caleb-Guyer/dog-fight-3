@@ -114,19 +114,27 @@
         if(brain.landingHabit && brain.opponent===target.index)this.readLanding(target,type,dir,this.dogs[i],brain);
       }
     }
-    openPairFights(){
+    openPairFights(atLedges=false){
       if(!this.layout || this.dogs.length!==4)return false;
       const human=f=>this.seats[f.index].source!=='cpu';
       const first=this.dogs.find(human);
       if(!first)return false;
+      const splitStations=!atLedges || this.dogs.filter(human).length>1;
       for(const rival of this.dogs){
         if(first===rival || this.teamPartner && this.team(first)===this.team(rival))continue;
         const others=this.dogs.filter(f=>f!==first && f!==rival);
-        if(!others.some(human))continue;
+        if(splitStations && !others.some(human))continue;
         const floors=this.terrain.filter(p=>!p.thin);
         const sides=[[first,rival],[...others].sort((a,b)=>Number(human(b))-Number(human(a)))];
         sides.forEach(([a,b],i)=>{
           const floor=i?floors[floors.length-1]:floors[0],ground=this.terrain.indexOf(floor);
+          if(atLedges){
+            const outward=i?1:-1,lip=i?floor.x2:floor.x1;
+            const x=lip-outward*(b.stats.width+5);
+            Object.assign(b,{x,y:floor.y,ground,face:-outward,damage:60});
+            Object.assign(a,{x:x-outward*(a.stats.width+b.stats.width+3),y:floor.y,ground,face:outward});
+            return;
+          }
           const middle=i?floor.x2-120:floor.x1+120,face=i?-1:1;
           Object.assign(a,{x:middle-43*face,y:floor.y,ground,face});
           Object.assign(b,{x:middle+43*face,y:floor.y,ground,face:-face});

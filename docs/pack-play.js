@@ -163,6 +163,8 @@
   const readPads=window.FightControls.readPads;
   const table=couch?new window.DogPack.CouchTable([0,1,2,3].map(i=>read('dog-fight-3.tag.'+i))):null;
   const pairOpening=couch && query.has('pairs');
+  const pairedEdges=pairOpening && query.get('pairs')==='edges';
+  let pairedEdgeSeed=null;
   if(pairOpening){table.setSource(2,'cpu');table.setSource(3,'cpu');}
   if(table && (finishOpening || Object.hasOwn(window.DogFight.cpuLevels,query.get('cpu')))){
     table.setSource(1,'cpu');table.seats[0].dog=finishOpening?'pip':'brisket';table.choose(finishOpening?'brisket':'pip',table.seats[1]);
@@ -900,14 +902,15 @@
     couchPanel=window.DogPack.mountCouch({table,thumb,select:kind=>{
       choose(kind);stagePreview();
       $('couch-spar').textContent=table.edgeDuel?'Edge duel · 120%':haymakerLineup()?'Face Haymaker':'Spar at 80%';
-      const enterEdge=edgeEntry && table.edgeDuel;
-      $('mode').textContent=enterEdge?'Local versus · Edge duel':'Local versus · 2–4 fighters';
+      const enterEdge=edgeEntry && table.edgeDuel, edgePairs=pairedEdges && table.lineup().length===4;
+      $('mode').textContent=enterEdge?'Local versus · Edge duel':edgePairs?'Four-player edgeguards':'Local versus · 2–4 fighters';
       $('couch-start').textContent=enterEdge?'Start edge duel':'Choose stage';
       $('couch-start').setAttribute('aria-haspopup',enterEdge?'false':'dialog');
       if(enterEdge)$('couch-spar').hidden=true;
       if(haymakerLineup() && table.current.source==='cpu')$('couch-hint').textContent='Pip starts at 130% by the edge. After a KO, pause to review the stock and try again.';
       const lost=table.missing(table.lineup(),readPads());
-      $('status').textContent=lost?'Reconnect the controller for '+lost.name+', or change its seat.':'';
+      $('status').textContent=lost?'Reconnect the controller for '+lost.name+', or change its seat.':
+        edgePairs?'Both outside dogs start at 60%. Grab, then aim toward the edge to throw.':'';
       if(lost && ballotDialog.open)ballotDialog.close();
     },readPads,bindings:layout.keyboard,saveName:(i,n)=>write('dog-fight-3.tag.'+i,n),launch:()=>edgeEntry && table.edgeDuel?startCouchSpar():openStages(),spar:startCouchSpar});
   }else if(!solo){$('switch-mode').href='./index.html#solo';}
@@ -1040,7 +1043,8 @@
     net=network?new PackRollback(seats,stage,seed,mine,(n,v)=>room.frame(n,v),openingFrames,room.crowdHits,room.teamPartner,room.canClock?room.minutes:0,room.fighterTilts,room.combatRevision,room.stocks,room.fighterAerials,room.fighterSmashes,room.shoulderContact,room.fighterFootwork,room.rimSetup,room.edgeHops,room.fighterLedges,room.chargedOpeners):null;
     if(net)net.review=stockTape;
     world=buttonCheck || (net?net.world:new PackBattle(seats,stage,seed,couch?stockValue($('couch-stocks').value):stocks,couch?table.teamPartner:storyPartner,couch?Number($('couch-clock').value):bell?3:0));intro=network || buttonCheck?0:openingFrames;ended=false;debt=0;last=performance.now();
-    if(pairOpening && !buttonCheck && !couchSpar)world.openPairFights();
+    pairedEdgeSeed=null;
+    if(pairOpening && !buttonCheck && !couchSpar && world.openPairFights(pairedEdges) && pairedEdges)pairedEdgeSeed=seed;
     const numbers=seats.map((s,i)=>(s.slot??i)+1);
     const labels=seats.map((s,i)=>{
       const number='P'+numbers[i],name=s.name && s.name!==number?fighterLabel(s,i):roster[s.dog].name;
@@ -1057,9 +1061,9 @@
     menuButton.textContent=network?'Menu':'Pause';menuButton.classList.toggle('online',network);
     menuButton.title=(network?'Fight menu':'Pause fight')+(couch?' (Esc / P / Start)':' (Esc / Start)');
     $('exit').textContent=network?'Leave room':practice||bell?'Change drill':story?'Back to dispatch':'Fighter select';
-    $('retry-drill').hidden=!practice&&!bell&&!couchSpar;$('retry-drill').textContent=(couchSpar==='haymaker' || couchSpar==='edgeDuel')?'Restart opening':couchSpar?'Restart at 80%':'Retry drill';
+    $('retry-drill').hidden=!practice&&!bell&&!couchSpar && pairedEdgeSeed===null;$('retry-drill').textContent=(pairedEdgeSeed!==null || couchSpar==='haymaker' || couchSpar==='edgeDuel')?'Restart opening':couchSpar?'Restart at 80%':'Retry drill';
     $('touch').hidden=(couch&&!seats.some(s=>s.source==='keys0'))||!matchMedia('(pointer:coarse)').matches;
-    $('stage-title').textContent=(couchSeries?'Game '+couchSeries.games.length+' · ':'')+stageCatalog[stage].name;$('call').textContent=buttonCheck?'':'3';$('hud').replaceChildren();
+    $('stage-title').textContent=(couchSeries?'Game '+couchSeries.games.length+' · ':'')+(pairedEdgeSeed!==null?'Edgeguards · ':'')+stageCatalog[stage].name;$('call').textContent=buttonCheck?'':'3';$('hud').replaceChildren();
     if(couch){
       $('ledge-cue').hidden=!buttonCheck;
       if(buttonCheck){
@@ -1266,6 +1270,7 @@
   $('resume').onclick=resume;
   $('even-match').onclick=()=>{if(couchSpar==='edgeDuel')launchCouch(roundStage);};
   $('retry-drill').onclick=()=>{
+    if(pairedEdgeSeed!==null)return start(seats,roundStage,pairedEdgeSeed,0,false);
     if(couchSpar==='edgeDuel')edgeOpening={...nextEdgeOpening};
     if(couchSpar)startCouchSpar();
     else if(bell)startBell();

@@ -271,27 +271,66 @@
   }
   const cameras=new WeakMap();
   const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
+  function contestsLedge(world, guard, returning) {
+    const floor = world.terrain[guard.ground];
+    if (!floor || floor.thin || returning.ground >= 0) return false;
+    const left = returning.x < floor.x1;
+    const lip = left ? floor.x1 : floor.x2;
+    const outside = (returning.x - lip) * (left ? -1 : 1);
+    const depth = returning.y - floor.y;
+    return outside >= 0 && outside <= 250 && Math.abs(guard.x - lip) <= 140 && depth >= -150 && depth <= 205;
+  }
+  function pairedRivals(world, a, b, relaxed) {
+    if (world.teamPartner && world.team(a) === world.team(b)) return false;
+    return Math.abs(a.x-b.x) < (relaxed ? 300 : 215) && Math.abs(a.y-b.y) < (relaxed ? 215 : 155) ||
+      contestsLedge(world,a,b) || contestsLedge(world,b,a);
+  }
   function leftPair(world,action,relaxed){
     if(action.length!==4 || world.suddenDeath)return 0;
     const [a,b,d,e]=action.slice().sort((f,r)=>f.x-r.x);
-    const close=(f,r)=>Math.abs(f.x-r.x)<(relaxed?300:215) && Math.abs(f.y-r.y)<(relaxed?215:155) &&
-      (!world.teamPartner || world.team(f)!==world.team(r));
-    return d.x-b.x>(relaxed?370:520) && close(a,b) && close(d,e)?(1<<a.index)|(1<<b.index):0;
+    return d.x-b.x>(relaxed?370:520) && pairedRivals(world,a,b,relaxed) && pairedRivals(world,d,e,relaxed)?
+      (1<<a.index)|(1<<b.index):0;
   }
-  // A single station follows its own exchange when the other pair moves away.
+  function approachGap(f,left,right){
+    // A fighter running toward the exchange comes into view before their paws arrive.
+    return Math.max(left-f.x-Math.max(0,f.vx)*.22,f.x+Math.min(0,f.vx)*.22-right,0);
+  }
+  // A single station can keep following its fight through a knockout or a broken pair across the stage.
   function pairShot(world,action,localSeats,c,now){
-    if(action.length!==4 || !localSeats || (localSeats & (localSeats-1)) || world.suddenDeath || !c)return null;
+    if(world.dogs.length<3 || !localSeats || (localSeats & (localSeats-1)) || world.suddenDeath || !c)return null;
     const local=action.find(f=>localSeats===(1<<f.index));
-    if(!local)return null;
-    const left=leftPair(world,action,c.pairWeight>.05),split=!!left;
-    const included=left & localSeats?left:15 ^ left;
-    if(!split || c.candidatePair!==included){c.candidatePair=split?included:0;c.pairSince=now;}
-    const lock=split && now-c.pairSince>=420;
+    if(!local){c.pairWeight=0;c.candidatePair=c.focusPair=0;return null;}
+    let included=0;
+    if(action.length>=3){
+      for(const rival of action){
+        if(rival===local)continue;
+        const mask=localSeats | (1<<rival.index),holding=mask===c.focusPair && c.pairWeight>.05;
+        if(!pairedRivals(world,local,rival,holding))continue;
+        const gap=holding?370:520,left=Math.min(local.x,rival.x),right=Math.max(local.x,rival.x);
+        if(action.some(f=>f!==local && f!==rival && approachGap(f,left,right)>gap)){
+          included=mask;
+          if(holding)break;
+        }
+      }
+    }
+    if(c.candidatePair!==included){c.candidatePair=included;c.pairSince=now;}
+    const lock=included && (included===c.focusPair && c.pairWeight>.05 || now-c.pairSince>=420);
     if(lock)c.focusPair=included;
     const dt=clamp((now-c.now)/1000,0,.1);
-    const weight=(c.pairWeight||0)+((lock?1:0)-(c.pairWeight||0))*(1-Math.exp(-dt*(lock?3.8:6)));
+    const rival=action.find(f=>f!==local && (c.focusPair & (1<<f.index)));
+    const rate=lock?3.8:rival?6.5:3.6;
+    const weight=(c.pairWeight||0)+((lock?1:0)-(c.pairWeight||0))*(1-Math.exp(-dt*rate));
     c.pairWeight=weight<.001?0:weight;
-    return c.pairWeight?{local,mask:c.focusPair,weight:c.pairWeight}:null;
+    if(!c.pairWeight)c.focusPair=0;
+    if(!c.pairWeight)return null;
+    const left=Math.min(local.x,rival?.x??local.x),right=Math.max(local.x,rival?.x??local.x);
+    const weights=[];
+    for(const f of action){
+      const distance=clamp((approachGap(f,left,right)-270)/290,0,1);
+      // Follow a third fighter entering either side without pulling in the fourth across the stage.
+      weights[f.index]=c.focusPair & (1<<f.index)?0:c.pairWeight*distance*distance*(3-2*distance);
+    }
+    return {local,weights};
   }
   function cameraFrame(world,w,h,now,localSeats=0,bottomInset=0,fixed=false,topInset=0,opening=false,cameraKey=world,trackMask=0){
     const above=Math.min(h*.30,Math.max(Math.min(52,h*.13),topInset)),below=Math.min(h*.38,Math.max(Math.min(85,h*.17),bottomInset)),usableH=h-above-below;
@@ -325,9 +364,8 @@
     const tracked=action.length?action:ready.length?ready:live;
     const floor=world.terrain.filter(p=>!p.thin),left=Math.min(...floor.map(p=>p.x1)),right=Math.max(...floor.map(p=>p.x2));
     const pair=pairShot(world,action,localSeats,c,now);
-    if(!pair && c && action.length!==4){c.pairWeight=0;c.candidatePair=0;}
     // Ease the remote pair out of the framing bounds. Their position in the stage and radar stays exact.
-    const compose=(f,value,axis)=>pair && !(pair.mask & (1<<f.index))?value+(pair.local[axis]-value)*pair.weight:value;
+    const compose=(f,value,axis)=>pair?value+(pair.local[axis]-value)*(pair.weights[f.index] || 0):value;
     const xs=tracked.map(f=>compose(f,clamp(f.x,bounds.left,bounds.right),'x'));
     const feet=tracked.map(f=>compose(f,clamp(f.y,bounds.top,bounds.bottom),'y'));
     const heads=tracked.map((f,i)=>feet[i]-f.stats.height-33);
