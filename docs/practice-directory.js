@@ -22,7 +22,7 @@
       ['Recovery','Ledge roll','roll',['guard','read','scout']],
       ['Recovery','Contested ledge','trump',['take','defend','runoff','escape','foundry']],
       ['Recovery','Stage techs & wall jumps','wall',['training','impact','ceiling','spring','pip','noodle']],
-      ['Movement','Free practice','',['reset-training','partner-training','turn-practice']],
+      ['Movement','Free practice','',['reset-training','partner-training','edge-duel','turn-practice']],
     ];
     const practiceAliases = {
       'combo-rim':'Clover Fern Rim Rattle down smash hitstop shift escape multihit finisher',
@@ -71,11 +71,12 @@
       'air-highReturn':'offstage high recovery short hop forward aerial edgeguard rival',
       'trump-runoff':'ledge trump run off back aerial edgeguard follow up',
       'trump-escape':'ledge trump run off roll jump avoid edgeguard',
+      'edge-duel':'two players couch local edge smash jab short hop finisher charge percent survival roles',
       'partner-training':'local two players sparring', 'reset-training':'free training dummy',
       'wall-ceiling':'ceiling tech under stage recovery Noodle Pip',
       'wall-spring':'late delayed wall tech jump brace stage spike saved recovery',
     };
-    const practiceTitles = {'clock-points':'Last three seconds','ledge-lasso':'Last-rope return','spacing-bench':'Cross the benches','combo-rim':'Slip the rim','launch-review':'Replay a lost stock','turn-practice':'Dash reversals','combo-reel':'Slip Lead into Loop Lift','escape-reel':'Defend the landing','ledge-lantern':'Lantern return','ledge-wharf':'Overboard at Saltwind Wharf','clock-bell':'Beat the bell','shield-crossfire':'Cover both sides','poke-fern':'Hurdle Kick into forward air','poke-otis':'Heel Brake on both sides','poke-intercept':'Meet Pip’s rush','edge-crossing':'Guard the crossing','edge-cage':'Hold the cage','ledge-cageExit':'Find the open roof','combo-pairs':'Viaduct double grab','trump-foundry':'Foundry ledge scramble','roll-scout':'Teach the guard your ledge roll','reset-training':'Free training', 'shield-drop':'Punish Brisket’s Belly Drop',
+    const practiceTitles = {'edge-duel':'Two-player edge duel','clock-points':'Last three seconds','ledge-lasso':'Last-rope return','spacing-bench':'Cross the benches','combo-rim':'Slip the rim','launch-review':'Replay a lost stock','turn-practice':'Dash reversals','combo-reel':'Slip Lead into Loop Lift','escape-reel':'Defend the landing','ledge-lantern':'Lantern return','ledge-wharf':'Overboard at Saltwind Wharf','clock-bell':'Beat the bell','shield-crossfire':'Cover both sides','poke-fern':'Hurdle Kick into forward air','poke-otis':'Heel Brake on both sides','poke-intercept':'Meet Pip’s rush','edge-crossing':'Guard the crossing','edge-cage':'Hold the cage','ledge-cageExit':'Find the open roof','combo-pairs':'Viaduct double grab','trump-foundry':'Foundry ledge scramble','roll-scout':'Teach the guard your ledge roll','reset-training':'Free training', 'shield-drop':'Punish Brisket’s Belly Drop',
       'shield-strike':'Parry or roll through a strike', 'shield-grab':'Dodge an incoming grab', 'wall-impact':'Tech a heavy impact'};
     function searchWords(value) {
       return value.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -186,6 +187,7 @@
       if (button.dataset.exercise==='ledge-wharf') { location.href='./pack.html?story=wharf&opening=catch';return; }
       if (button.dataset.exercise==='ledge-lantern') { location.href='./pack.html?ledge=lantern';return; }
       if (button.dataset.exercise==='ledge-cageExit') { location.href='./pack.html?ledge=exit';return; }
+      if (button.dataset.exercise==='edge-duel') { location.href='./pack.html?local&duel=edge';return; }
       if (button.dataset.exercise==='edge-cage') { location.href='./pack.html?ledge=cage';return; }
       if (button.dataset.exercise==='edge-crossing') { location.href='./pack.html?ledge=crossing';return; }
       if (button.dataset.exercise==='trump-foundry') { location.href='./pack.html?ledge';return; }
