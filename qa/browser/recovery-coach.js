@@ -80,7 +80,7 @@ async function check(browser,device) {
     await hold(-1,false,false,true);await page.clock.runFor(140);await hold(-1);await page.clock.runFor(2200);await hold(0);
     assert.equal(await page.locator('#dialog-title').textContent(),'Stock saved!',device+' wide');
     await choose('[data-do=trial-results]');await choose('#school-resume');
-    assert.equal(await page.locator('#school-title').textContent(),'Take center stage');
+    assert.equal(await page.locator('#school-title').textContent(),'Reach the middle');
     await page.goto('http://127.0.0.1:8080/#tutorial/first-match');
     await page.evaluate(()=>{
       const step=DogFight.Battle.prototype.step;

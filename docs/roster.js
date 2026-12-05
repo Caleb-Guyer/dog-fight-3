@@ -3,9 +3,9 @@
   const {fighters,kits,specials,smashes,moves,timeMove}=window.DogFight;
   Object.assign(fighters,{
     fern:{...fighters.pip,base:'pip',name:'Fern',breed:'Whippet',style:'Whiff punisher',color:'#a9dc94',
-      strength:'Slip backward, then spring into the opening.',move:'Needle Run',tip:'Feint with Neutral Special, then lunge with Side Special.',speed:422,jump:702,weight:.80},
+      strength:'Fern can backstep just outside a punch.',move:'Needle Run',tip:'Step back with Neutral Special. When the punch misses, lunge with Side Special.',speed:422,jump:702,weight:.80},
     otis:{...fighters.brisket,base:'brisket',name:'Otis',breed:'Old English sheepdog',style:'Crowd control',color:'#e6b1ba',
-      strength:'Cover both sides with a delayed shockwave.',move:'Floor Shaker',tip:'Aim down and tap Special to catch a rival landing beside you.',speed:255,jump:619,weight:1.32}
+      strength:'The floor shakes on both sides of Otis.',move:'Floor Shaker',tip:'Use Down Special just before the other dog lands. The shockwave takes a moment.',speed:255,jump:619,weight:1.32}
   });
   // New attacks use the same frame-based hit and shield resolution as the original cast.
   kits.fern={...kits.pip,specials:{...kits.pip.specials},tilts:{...kits.pip.tilts}};

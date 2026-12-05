@@ -100,17 +100,17 @@ async function graduation(browser) {
   await page.locator('[data-school-review=return]').focus();
   await page.evaluate(()=>confirmPad(true));await page.clock.runFor(32);
   await page.evaluate(()=>confirmPad(false));await page.clock.runFor(32);await page.locator('#school-retry').click();
-  assert.match(await page.locator('#school-title').textContent(),/Recover/);
+  assert.match(await page.locator('#school-title').textContent(),/Get back onstage/);
   await page.goto(root+'?resume-practice');
-  assert.match(await page.locator('#home-continue').textContent(),/Rematch practice · Recover to the stage/);
+  assert.match(await page.locator('#home-continue').textContent(),/Rematch practice · Get back onstage/);
   await page.locator('#home-continue').focus();await page.keyboard.press('Enter');
-  assert.match(await page.locator('#school-title').textContent(),/Recover/);
+  assert.match(await page.locator('#school-title').textContent(),/Get back onstage/);
   await page.keyboard.down('w');await page.keyboard.down('k');await page.clock.runFor(80);
   await page.keyboard.up('w');await page.keyboard.up('k');await page.keyboard.down('d');await page.clock.runFor(1650);await page.keyboard.up('d');
   assert.equal(await page.locator('#school-coach').getAttribute('data-state'),'passed');
   assert.equal(await page.locator('#school-next').textContent(),'Rematch Brisket');
   await page.goto(root+'?resume-rematch');
-  assert.match(await page.locator('#home-continue').textContent(),/Rematch Brisket · Recover to the stage/);
+  assert.match(await page.locator('#home-continue').textContent(),/Rematch Brisket · Get back onstage/);
   await page.evaluate(()=>{
     const proto=DogFight.Battle.prototype,step=proto.step;
     proto.step=function(...args){
@@ -129,7 +129,7 @@ async function graduation(browser) {
   await page.locator('#pause').click();
   assert.match(await page.locator('#rematch-target').textContent(),/Rematch target.*Get back onstage/);
   await page.locator('[data-do=corner-practice]').click();
-  assert.match(await page.locator('#school-title').textContent(),/Recover/);
+  assert.match(await page.locator('#school-title').textContent(),/Get back onstage/);
   await page.locator('#school-list').click();
   assert.equal(await page.evaluate(()=>rematchWorld.dogs[0].stocks),3);
   await page.evaluate(()=>{
@@ -191,7 +191,7 @@ async function personalKnockout(browser){
     await page.locator('[data-record-id]').first().tap();
     await page.locator('[data-saved-clip][data-ko-slot="0"]').first().waitFor();
     await page.goto(root+'?review-your-stock');await page.locator('#home-continue').tap();
-    assert.equal(await page.locator('#school-title').textContent(),'Recover to the stage');
+    assert.equal(await page.locator('#school-title').textContent(),'Get back onstage');
     await page.evaluate(()=>reviewStick(true));await page.clock.runFor(50);
     await page.evaluate(()=>reviewStick(false));await page.clock.runFor(50);
     await page.locator('#stock-try').waitFor();
@@ -210,7 +210,7 @@ async function personalKnockout(browser){
     assert.equal(await page.locator('#dialog-title').textContent(),'Stock saved!');
     assert(await page.getByRole('button',{name:'Rematch Brisket',exact:true}).isVisible());
     await page.locator('[data-do=trial-results]').tap();
-    assert.equal(await page.locator('#school-title').textContent(),'Recover to the stage');
+    assert.equal(await page.locator('#school-title').textContent(),'Get back onstage');
     assert.equal(await page.locator('#school-coach').getAttribute('data-state'),'playing');
     await page.goto(root+'?after-personal-save');
     assert.match(await page.locator('#home-continue').textContent(),/Rematch Brisket/);

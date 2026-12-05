@@ -619,7 +619,7 @@
     status:s=>{$('status').textContent=s;showSelect();},
     unavailable:code=>{$('duel').href='./index.html#room/'+code;$('duel').textContent='Try '+code+' in Duel rules';},
     lobby:(r,note)=>{showSelect();if(r.phase==='lobby'){
-      $('status').textContent=note||(r.seats.length===1?'Share the invite to fill up to four places.':r.host?'Ready starts a 10-second countdown. All ready starts now.':'Pick your dog, then ready up.');
+      $('status').textContent=note||(r.seats.length===1?'Send a friend the room code or copy the invite.':r.host?'Your Ready button starts a 10-second countdown. If everyone is ready, the fight starts now.':'Pick a dog and press Ready.');
       countdown();}},
     connection:note=>{
       if(!net)return;

@@ -60,7 +60,7 @@ async function lesson(browser,device){
       assert.equal(await cues.first().evaluate(n=>getComputedStyle(n).outlineStyle),'solid');
     }
     await hold('smash',true);await clock(840);
-    assert.match(await page.locator('#school-task').textContent(),/kick is charged/);
+    assert.match(await page.locator('#school-task').textContent(),/Release Smash.*right edge/);
     if(touch)assert.equal(await page.locator('[data-touch="smash"][data-lesson-cue="release"]').evaluate(n=>getComputedStyle(n).outlineStyle),'dashed');
     const frozen=await page.evaluate(()=>ticks);assert(frozen>20 && frozen<40);
     await clock(650);assert.equal(await page.evaluate(()=>ticks),frozen);

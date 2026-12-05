@@ -3,16 +3,16 @@
   const {idleInput} = window.DogFight;
   // Prompts use action names so the same course can explain each input device.
   const lessons = [
-    ['move','Take center stage','Move right from the left side of the roof. Hold the direction until Pip reaches the middle.','You took center stage.'],
-    ['platform','Jump onto a platform','Tap Jump for a short hop. Hold Jump to clear the left bench and land on top.','You landed on the bench. Your jump height changes with how long you hold Jump.'],
-    ['jab','Deal damage','Stand beside Brisket, center your direction and tap Attack. Watch his percentage when your paw connects.','Higher damage makes the next launch go farther.'],
-    ['tilt','Aim a ground attack','Keep your paws on the roof. Aim Down and tap Attack to sweep Brisket with Pip’s down tilt.','Your low sweep connected. Up and forward give Pip different tilts.'],
-    ['air','Attack in the air','Stay close. Tap Jump and Attack together for a short-hop aerial. You can also attack after takeoff.','Your aerial connected. Aim forward, back, up or down for different attacks.'],
-    ['guard','Block a hit','Stand your ground and hold Shield. Brisket will swing at the bubble.','You blocked the hit. Shields shrink under pressure. A grab can reach through one.'],
-    ['throw','Throw a shielding rival','Tap Grab beside Brisket’s shield. Once Pip holds him, tap Right to throw. You can tap Attack to pummel first.','Your throw beat the shield. Try a different direction for a different follow-up.'],
-    ['special','Use a special','Face Brisket, hold Right and tap Special for Pip’s Double Pounce. Hit him with the pounce.','Your side special connected. Every dog has four directional specials.'],
-    ['return','Recover to the stage','Pip is off the left edge. Use Up + Special and steer right to land on the roof. If you catch the edge, tap Jump or move toward the roof to climb.','You made it back onstage. Save your air jump and Up Special for the return trip.'],
-    ['stock','Take a stock','Brisket is at 155% near the right edge. Face him and tap Right + Smash to send him offstage. Hold Smash before releasing for a stronger kick.','That knockout cost Brisket a stock. Take all three to win a stock fight.'],
+    ['move','Reach the middle','Hold Right until Pip reaches the middle.','From here, Pip has room on either side.'],
+    ['platform','Jump onto the bench','Tap Jump for a short hop. Hold Jump to land on the left bench.','A tap stays low. A longer press clears the bench.'],
+    ['jab','Jab Brisket','Get close to Brisket. Let go of the directions and tap Attack.','The higher his damage, the farther the next hit sends him.'],
+    ['tilt','Sweep his feet','On the ground, hold Down and tap Attack.','Try aiming up next time. Pip goes for the chin.'],
+    ['air','Hit him in the air','Stand close. Press Jump and Attack together.','You can also jump first and swing on the way down.'],
+    ['guard','Block a punch','Hold Shield until Brisket punches it.','Watch the shield shrink. Let go between hits so it can grow back.'],
+    ['throw','Grab through a shield','Stand next to Brisket and tap Grab. Press Right to throw him.','While you have hold of him, tap Attack to pummel before the throw.'],
+    ['special','Double Pounce','Face Brisket. Hold Right and tap Special to pounce.','On a hit, press Side Special again for the second pounce.'],
+    ['return','Get back onstage','Use Up + Special. Steer right toward the ledge, then climb or jump up.','An air jump can get you closer before you use Up Special.'],
+    ['stock','Take a stock','Brisket’s at 155%. Face right and tap Smash. Hold it longer to charge.','One stock gone. Three KOs win a three-stock fight.'],
   ].map(([id,title,task,success])=>({id,title,task,success}));
 
   class Lesson {

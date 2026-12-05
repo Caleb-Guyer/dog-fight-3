@@ -6,18 +6,18 @@
     <meta name="theme-color" content="#252337" />
     <meta
       name="description"
-      content="A cartoon dog platform fighter. Play the five-mission adventure, battle on the same screen, or take a three-stock fight online with friend rooms and Quickplay."
+      content="Dog Fight 3 is a pixel-art platform fighter for 1–4 players. Play on the same screen, join a room, or take Pip through The Last Dispatch."
     />
     <title>Dog Fight 3 · Backyard Brawl</title>
     <link rel="icon" href="./assets/favicon.png" type="image/png" />
     <link rel="preload" href="./assets/brawl-pixel.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./game.css?v=daaa3aa55c14a7cc" />
+    <link rel="stylesheet" href="./game.css?v=eec9470e04f10ef4" />
     <script defer id="menu-controls" src="./runtime/controls.js?v=e7cb1ff8877201ee"></script>
     <script defer src="./runtime/fighters-art.js?v=0c53a2cfae3621f8"></script>
     <script defer src="./runtime/arena-art.js?v=4344ead9d1678257"></script>
-    <script defer src="./runtime/engine.js?v=e5cfc60de4b7a2cc"></script>
+    <script defer src="./runtime/engine.js?v=b10082a6e668eb74"></script>
     <script defer src="./runtime/render.js?v=130309978e98f5dc"></script>
-    <script defer src="./runtime/app.js?v=47695d1cbd0f0a19"></script>
+    <script defer src="./runtime/app.js?v=72128774b071d001"></script>
   </head>
   <body class="menu-screen">
     <header class="topbar">
@@ -61,9 +61,9 @@
           </div>
         </div>
         <aside id="school-welcome" hidden aria-labelledby="welcome-title">
-          <div><strong id="welcome-title">Your first fight</strong><span>Practice with Pip or learn as you fight Brisket.</span></div>
+          <div><strong id="welcome-title">First time here?</strong></div>
           <button class="dispatch-primary" id="welcome-play" type="button">Play tutorial</button>
-          <button class="board-back" id="welcome-field" type="button">Learn in a match</button>
+          <button class="board-back" id="welcome-field" type="button" title="Fight Brisket with coaching">Fight Brisket</button>
           <button class="board-back" id="welcome-dismiss" type="button">Skip for now</button>
           <button class="board-back" id="welcome-keys" type="button">Change keys</button>
         </aside>
@@ -92,23 +92,23 @@
           <nav class="mode-rack" aria-label="Game modes">
             <button type="button" id="home-cup">
               <canvas width="92" height="52" data-fighter="pip" data-pose="win" aria-hidden="true"></canvas>
-              <span><b>Arcade Cup</b><small>Three rivals, then Copper Hound</small></span>
+              <span><b>Arcade Cup</b><small>4 rounds</small></span>
             </button>
             <button type="button" data-enter-mode="solo">
               <canvas width="92" height="52" data-fighter="brisket" data-pose="brisketHaymaker" aria-hidden="true"></canvas>
-              <span><b>Solo fight</b><small>Against the CPU</small></span>
+              <span><b>Solo fight</b><small>vs. CPU</small></span>
             </button>
             <button type="button" data-enter-mode="local">
               <canvas width="92" height="52" data-fighter="fern" data-pose="run" aria-hidden="true"></canvas>
-              <span><b>Local versus</b><small>2–4 on one screen</small></span>
+              <span><b>Local versus</b><small>2–4 players, one screen</small></span>
             </button>
             <button type="button" id="home-online">
               <canvas width="92" height="52" data-fighter="noodle" data-pose="noodleLeadSnap" aria-hidden="true"></canvas>
-              <span><b>Online versus</b><small>Quickplay or a room</small></span>
+              <span><b>Online versus</b><small>Rooms &amp; quickplay</small></span>
             </button>
             <button type="button" data-enter-mode="training">
               <canvas width="92" height="52" data-fighter="clover" data-pose="cloverForehandPass" aria-hidden="true"></canvas>
-              <span><b>Training</b><small>Free practice &amp; drills</small></span>
+              <span><b>Training</b></span>
             </button>
             <button type="button" id="home-bells">
               <canvas width="92" height="52" data-fighter="otis" data-pose="jump" aria-hidden="true"></canvas>
@@ -123,7 +123,7 @@
             ><button type="button" id="home-records">Fight Records</button
             ><button type="button" id="home-options">Options</button>
           </div>
-          <span class="menu-hint"><span class="key-legend">Move or arrows · Choose &nbsp; Attack or Enter · Select</span><span class="pad-legend" id="pad-legend">D-pad · Choose &nbsp; A · Select &nbsp; B · Back</span></span>
+          <span class="menu-hint"><span class="key-legend">Arrows to move &nbsp; Enter to pick</span><span class="pad-legend" id="pad-legend">D-pad to move &nbsp; A to pick &nbsp; B to go back</span></span>
         </div>
       </section>
       <dialog id="opening-error" aria-labelledby="opening-error-title" aria-describedby="opening-error-detail">

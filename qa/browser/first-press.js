@@ -30,7 +30,7 @@ async function firstPress(browser, url) {
     assert.equal(await page.evaluate(() => document.activeElement.id), 'opening-retry');
     await page.locator('#opening-retry').tap();
     await page.locator('#school-coach:not([hidden])').waitFor();
-    assert.equal(await page.locator('#school-title').textContent(), 'Take center stage');
+    assert.equal(await page.locator('#school-title').textContent(), 'Reach the middle');
     const right = await page.locator('[data-touch="right"]').boundingBox();
     const input = await phone.newCDPSession(page);
     await input.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[{x:right.x+right.width/2, y:right.y+right.height/2}]});
@@ -46,7 +46,7 @@ async function firstPress(browser, url) {
     await page.locator('#opening-error[open]').waitFor();
     await page.locator('#opening-retry').tap();
     await page.locator('#school-coach:not([hidden])').waitFor();
-    assert.equal(await page.locator('#school-title').textContent(), 'Jump onto a platform');
+    assert.equal(await page.locator('#school-title').textContent(), 'Jump onto the bench');
     assert.equal(await page.evaluate(() => history.state?.dogFightOpening), undefined);
 
     release = await holdFile(page, '**/app.js*');
@@ -135,7 +135,7 @@ async function firstPress(browser, url) {
       await controller.evaluate(() => { pad.buttons[1].pressed = false; pad.buttons[0].pressed = true; });
       await controller.locator('#home-continue[data-opening]').waitFor();
       release(false);
-      await controller.getByText('Jump onto a platform', {exact:true}).waitFor();
+      await controller.getByText('Jump onto the bench', {exact:true}).waitFor();
     } finally { await controller.close(); }
     assert.deepEqual(errors, []);
   } finally { await Promise.all([phone.close(), keyboard.close()]); }

@@ -18,7 +18,7 @@
       {say:'Both jumps came up short. Hold Jump longer on your next takeoff.',keys:['jump']}
     ],
     jab:[
-      {say:'Center your direction and tap Attack beside Brisket.',keys:['center','attack'],frames:1},
+      {say:'Let go of the directions and tap Attack beside Brisket.',keys:['center','attack'],frames:1},
       {say:'Release Attack to finish the jab.',keys:['!attack']}
     ],
     tilt:[
@@ -26,14 +26,14 @@
       {say:'Let go of Attack as Pip sweeps.',keys:['!attack']}
     ],
     air:[
-      {say:'Press Jump and Attack together. The fight waits while you find both buttons.',keys:['jump','attack'],frames:1},
-      {say:'Release both buttons and watch Pip’s short-hop aerial.',keys:['!jump','!attack']}
+      {say:'Press Jump and Attack together.',keys:['jump','attack'],frames:1},
+      {say:'Let go of both buttons.',keys:['!jump','!attack']}
     ],
     guard:[
       {say:'Hold Shield until Brisket’s punch hits the bubble.',keys:['shield'],hold:true}
     ],
     throw:[
-      {say:'Center your direction and tap Grab to reach through the shield.',keys:['center','grab'],
+      {say:'Let go of the directions and tap Grab.',keys:['center','grab'],
         ready:w=>w.grapple?.phase==='hold'},
       {say:'Brisket is caught. Press right to throw him.',keys:['right']}
     ],
@@ -48,7 +48,7 @@
     stock:[
       {say:'Aim right and tap Smash for a quick kick, or hold Smash to charge.',keys:['right','smash'],hold:true,release:'smash',
         ready:w=>w.dogs[0].smashCharge?.side==='side' && w.dogs[0].charge>=.48},
-      {say:'The kick is charged. Release Smash to kick toward the right blast line.',motion:'Pip kicks toward the right blast line.',keys:['!smash']}
+      {say:'Release Smash to kick Brisket off the right edge.',motion:'Pip kicks toward the right blast line.',keys:['!smash']}
     ]
   };
   const directions={right:i=>i.x>.35,left:i=>i.x<-.35,up:i=>i.y<-.35,down:i=>i.y>.35,

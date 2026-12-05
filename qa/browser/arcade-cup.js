@@ -39,14 +39,14 @@ async function playCup(browser) {
   await page.evaluate(()=>releaseCup());
   assert.equal(await page.evaluate(()=>localStorage.getItem('dog-fight-3.cup.brisket')),null);
   assert(await roster.isVisible());assert(await roster.locator('[data-do=cup-start]').isEnabled());
-  for(const kind of ['pip','clover','brisket','noodle']){
+  for(const kind of ['fern','otis','pip','clover','brisket','noodle']){
     await page.locator('[data-cup-dog='+kind+']').click();
     assert.equal(await roster.locator('.cup-ticket button').count(),1);
     assert.equal(await roster.locator('.cup-stops, [data-do=cup-sheet], [data-do=cup-exhibition]').count(),0);
     assert.doesNotMatch(await roster.innerText(),/detour|relay|exhibition/i);
-    const next={pip:'Noodle',brisket:'Pip',noodle:'Brisket',clover:'Pip'};
+    const next={pip:'Noodle',brisket:'Pip',noodle:'Brisket',clover:'Pip',fern:'Noodle',otis:'Brisket'};
     assert.equal(await roster.locator('[aria-pressed=true] .cup-role').innerText(),'You');
-    const strength={pip:'quick jabs',brisket:'heavy punches',noodle:'your rope',clover:'returning disc'};
+    const strength={pip:'quick jabs',brisket:'haymaker',noodle:'knot hits harder',clover:'on the way back',fern:'backstep',otis:'both sides'};
     assert.match(await roster.locator('[aria-pressed=true] .cup-name small').innerText(),new RegExp(strength[kind]));
     assert.equal(await roster.locator('.cup-rival .cup-role').innerText(),'Opponent');
     assert.equal(await roster.locator('.cup-rival .cup-name strong').innerText(),next[kind]);

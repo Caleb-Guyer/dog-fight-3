@@ -27,11 +27,11 @@
       if(next>0 && margin<=0)first=start;
       deficit=Math.max(deficit,-next);margin=next;
     }
-    if(first===null)return {first:null,text:name+' held the opening lead '+(card.reason==='time'?'until time expired.':'through the final knockout.')};
+    if(first===null)return {first:null,text:name+(card.reason==='time'?' led when the clock ran out.':' led from the start.')};
     const unit=card.points?'point':'stock',when=' at '+replayTime(losses[first].frame);
-    if(deficit)return {first,text:'Down '+deficit+' '+unit+(deficit===1?'':'s')+', '+name+' took the lead for good'+when+'.'};
-    if(card.reason==='ko' && losses[first].frame===losses.at(-1).frame)return {first,text:name+' won the last-stock exchange'+when+'.'};
-    return {first,text:name+' took the lead'+when+' and held it for the rest of the match.'};
+    if(deficit)return {first,text:'Down '+deficit+' '+unit+(deficit===1?'':'s')+', '+name+' went ahead'+when+'.'};
+    if(card.reason==='ko' && losses[first].frame===losses.at(-1).frame)return {first,text:name+' got the last KO'+when+'.'};
+    return {first,text:name+' took the lead'+when+'.'};
   }
   function stockPreview(button,clip){
     if(!button.isConnected)return;
@@ -72,7 +72,7 @@
     showDialog('records','Fight Records',rows.length?
       '<p>Last '+window.FightRecords.limit+' completed fights on this device.</p><div class="saved-games">'+buttons+'</div>'+
       (rows.some(r=>records.transient.has(r.id))?'<p>Storage is unavailable. Recent games are kept in this tab.</p>':''):
-      '<p>Your next completed fight will appear here with both fighters’ stats and a knockout recap.</p>'+
+      '<p>Finish a fight to see its KOs and stats here.</p>'+
       '<div class="dialog-actions"><button class="primary" data-do="record-solo">Play a solo fight</button></div>');
     const demo=document.createElement('button');demo.type='button';demo.className='utility';
     demo.id='record-example';demo.textContent='Study a sample replay';demo.onclick=sample;

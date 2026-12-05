@@ -10,7 +10,7 @@
       id: 'alley', name: 'Parcel Alley', type: 'Brawl', intro: 'opening', outro: 'rescue',
       rules: 'relay',
       length: 1080, start: 425, terrain: [solid(135, 945, 505), shelf(170, 365, 410), shelf(716, 910, 410)],
-      objective: 'Launch the cage guards off the dock to free Noodle.',
+      objective: 'Knock the guards off the dock. Noodle’s in the cage.',
       waves: [[foe('clipper', 659)], [foe('porter', 344, 2)]],
       checkpoints: [{ wave: 1, name: 'parcel cage' }],
     },
@@ -18,9 +18,9 @@
       id: 'weighhouse', name: 'The Weigh House', type: 'Rival duel',
       length: 1120, start: 438, terrain: [solid(145, 975, 508), shelf(235, 419, 407), shelf(698, 883, 407)],
       rules: 'duel',
-      objective: 'Take Brisket’s three stocks to win the freight ticket.',
+      objective: 'Beat Brisket for the freight ticket. Three stocks each.',
       waves: [[foe('brisket', 682, fightStocks)]],
-      dispatch: 'Brisket yields the weigh ticket. Across the tracks, the idle sorting belts roar back to life.',
+      dispatch: 'Brisket hands Pip the ticket. The sorting belts start up across the tracks.',
     },
     {
       id: 'exchange', name: 'Freight Exchange', type: 'Horde',
@@ -32,7 +32,7 @@
         [foe('puncher', 222), foe('clipper', 944), foe('porter', 805)],
       ],
       checkpoints: [{ wave: 2, name: 'last wave' }],
-      dispatch: 'The last trolley coasts to a stop. Noodle spots a cable ferry beyond the freight doors.',
+      dispatch: 'The last trolley rolls to a stop. Noodle noses the freight doors open. There’s the ferry.',
     },
     {
       id: 'bridge', name: 'Sorting Bridge', type: 'Crossing', outro: 'boss',
@@ -75,7 +75,7 @@
       id: 'eastsignal', name: 'East Signal Box', type: 'Rival duel', rules: 'duel', outro: 'firstlight',
       length: 1080, start: 364,
       terrain: [solid(200, 880, 505), shelf(345, 520, 409), shelf(585, 718, 329)],
-      objective: 'Hold the switch for three stocks. Noodle’s long reach covers the low platform.',
+      objective: 'Beat Noodle at the switch. Watch his rope on the low platform.',
       waves: [[foe('noodle', 714, fightStocks)]],
     },
   ];

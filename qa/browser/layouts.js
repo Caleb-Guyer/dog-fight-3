@@ -44,7 +44,7 @@ async function run(browser){
   await pad(0,[],1,1000);assert.equal(await page.locator('#school-coach').getAttribute('data-state'),'passed');
   // A is attack in this layout. The A that advances the lesson must be consumed until release.
   await pad(0,[0],0,100);
-  assert.match(await page.locator('#school-title').textContent(),/platform/);
+  assert.match(await page.locator('#school-title').textContent(),/bench/);
   assert.equal(await page.locator('#school-bindings').textContent(),'X');
   assert.equal(await page.evaluate(()=>samples.at(-1)[0].attack),false);
   await pad(0,[]);await pad(0,[2],0,165);await pad(0,[],0,80);await pad(0,[2],0,1200);

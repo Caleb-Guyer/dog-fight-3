@@ -25,20 +25,20 @@ function scoredFight(options,exits,finish){
 }
 test('a two-stock comeback cues the permanent lead, counting double falls as one exchange',()=>{
   let mark=scoredFight({},[[0],[0],[1],[1],[1]]);
-  assert.deepEqual(mark,{first:4,text:'Down 2 stocks, Pip took the lead for good at 0:05.'});
+  assert.deepEqual(mark,{first:4,text:'Down 2 stocks, Pip went ahead at 0:05.'});
   mark=scoredFight({},[[1],[1,0],[1]]);
-  assert.deepEqual(mark,{first:0,text:'Pip took the lead at 0:01 and held it for the rest of the match.'});
+  assert.deepEqual(mark,{first:0,text:'Pip took the lead at 0:01.'});
   mark=scoredFight({lastStockStart:true,p2:'pip'},[[0]]);
-  assert.deepEqual(mark,{first:0,text:'P2 Pip won the last-stock exchange at 0:01.'});
+  assert.deepEqual(mark,{first:0,text:'P2 Pip got the last KO at 0:01.'});
   mark=scoredFight({},[[0],[1],[0],[1],[0]]);
   assert.equal(mark.first,4,'a tie cancels an earlier lead');
 });
 test('time and sudden-death recaps use regulation points, opening leads and the final tiebreak round',()=>{
   const horn=b=>{b.clockFrames=1;b.step(tick,idleInput,idleInput);};
   let mark=scoredFight({timeBattle:true,finalCount:'defend'},[],horn);
-  assert.deepEqual(mark,{first:null,text:'Pip held the opening lead until time expired.'});
+  assert.deepEqual(mark,{first:null,text:'Pip led when the clock ran out.'});
   mark=scoredFight({timeBattle:true,finalCount:'chase'},[[1],[0,1],[1]],horn);
-  assert.deepEqual(mark,{first:3,text:'Down 1 point, Pip took the lead for good at 0:03.'});
+  assert.deepEqual(mark,{first:3,text:'Down 1 point, Pip went ahead at 0:03.'});
   mark=scoredFight({lastStockStart:true},[[1,0],[0,1],[0]]);
   assert.deepEqual(mark,{first:4,text:'Noodle won round 2 of Sudden Death at 0:03.'});
 });
