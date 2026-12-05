@@ -240,3 +240,16 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 #stage-rules button:focus-visible{outline:3px solid #eb795a;outline-offset:2px}
 
 #review-score{position:absolute;top:5px;left:5px;max-width:calc(100% - 10px);box-sizing:border-box;padding:.18em .4em;background:#262437;color:#ffe9ab;font:clamp(.7rem,1.5vw,1rem) Cabinet,monospace;pointer-events:none}
+
+#set-roster{box-sizing:border-box;width:min(94vw,40rem);max-width:94vw;max-height:90dvh;padding:clamp(.8rem,3vw,1.5rem)}
+#set-roster .ballot-head{align-items:center}#set-roster h2{font-size:clamp(1.6rem,5vw,2.6rem)}
+#set-matchup{margin:.3rem 0 1rem}
+#set-dogs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem}
+#set-dogs button{display:grid;align-content:end;margin:0;padding:.5rem;min-width:0;background:#323041;color:#fff1d2;text-align:left}
+#set-dogs .mug{display:grid;place-items:center;height:clamp(3rem,9vw,5.2rem)}
+#set-dogs img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+#set-dogs .card-copy{display:grid;gap:.2rem}#set-dogs strong{font:1.35rem/1 Cabinet,monospace}
+#set-dogs small{font:.8rem/1.15 ui-monospace,monospace}
+#set-dogs [aria-pressed=true]{background:#f6c765;color:#242132}
+#set-roster button:focus,#change-set-fighter:focus{outline:3px solid #ec7858;outline-offset:1px}
+@media(max-width:420px){#set-dogs{grid-template-columns:repeat(2,minmax(0,1fr))}}
