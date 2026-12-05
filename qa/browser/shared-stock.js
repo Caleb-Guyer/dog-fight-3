@@ -74,4 +74,50 @@ async function sharedStock(browser,site,touch=false){
     assert.deepEqual(errors,[]);console.log('Shared stock retry passed on '+(touch?'touch and controller':'two keyboards'));
   }finally{await page.close();}
 }
-module.exports={sharedStock};
+async function fourStations(browser,site){
+  if(process.env.GITHUB_ACTIONS!=='true' || process.env.RUNNER_OS!=='Linux')throw Error('Use hosted Linux for browser input.');
+  const page=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:'reduce'}),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(7000);
+  try{
+    await page.addInitScript(()=>{
+      window.crewPads=[0,1].map(index=>({id:'Station '+index,index,mapping:'standard',connected:true,axes:[0,0,0,0],
+        buttons:Array.from({length:17},()=>({pressed:false,value:0}))}));
+      Object.defineProperty(navigator,'getGamepads',{value:()=>crewPads});
+    });
+    await page.clock.install({time:new Date('2031-05-02Z')});await page.clock.pauseAt(new Date('2031-05-02T00:00:02Z'));
+    await page.goto(site+'pack.html?local');
+    for(const i of [2,3]){
+      await page.locator('#couch-slots [data-slot="'+i+'"]').click();
+      await page.locator('#couch-source').selectOption('pad'+(i-2));
+    }
+    await page.evaluate(()=>{
+      const record=DogPack.StockReview.prototype.before,open=DogPack.StockReview.prototype.playback;
+      DogPack.StockReview.prototype.before=function(w){window.match=w;return record.call(this,w);};
+      DogPack.StockReview.prototype.playback=function(...args){window.clip=open.apply(this,args);return clip;};
+    });
+    await page.locator('#couch-start').click();await page.locator('[data-vote=viaduct]').click();await page.clock.runFor(1600);
+    await page.keyboard.down('a');await page.clock.runFor(680);await page.keyboard.down('Space');
+    await page.clock.runFor(200);await page.keyboard.up('Space');await page.clock.runFor(2200);await page.keyboard.up('a');
+    assert.equal(await page.evaluate(()=>match.stockLosses[0]?.seat),0);
+    await page.locator('#fight-menu').click();await page.locator('#review-pause').click();await page.locator('#review-together').click();
+    assert.deepEqual(await page.evaluate(()=>clip.humans),[0,1,2,3]);
+    const start=await page.evaluate(()=>[match.matchFrames,match.random.state,match.dogs.map(f=>f.stocks)]);
+    await page.clock.runFor(1040);
+    await page.keyboard.down('d');await page.keyboard.down('/');
+    await page.evaluate(()=>{
+      Object.assign(crewPads[0].buttons[0],{pressed:true,value:1});
+      Object.assign(crewPads[1].buttons[2],{pressed:true,value:1});
+    });
+    await page.clock.runFor(34);await page.evaluate(()=>Object.assign(crewPads[0].buttons[0],{pressed:false,value:0}));
+    await page.clock.runFor(84);
+    assert.deepEqual(await page.evaluate(()=>[clip.world.dogs[0].prev.x,clip.world.dogs[1].shield,
+      clip.world.dogs[2].shortHopFlight,clip.world.dogs[3].attack?.moveId]),[1,true,true,await page.evaluate(()=>clip.world.dogs[3].kit.ground[0])]);
+    await page.keyboard.up('d');await page.keyboard.up('/');
+    await page.evaluate(()=>Object.assign(crewPads[1].buttons[2],{pressed:false,value:0}));
+    await page.clock.runFor(2000);
+    assert.deepEqual(await page.evaluate(()=>[match.matchFrames,match.random.state,match.dogs.map(f=>f.stocks)]),start);
+    await page.locator('#review-close').click();await page.locator('#review-pause:focus').waitFor();
+    assert.deepEqual(errors,[]);console.log('Four distinct station inputs changed the same couch stock replay.');
+  }finally{await page.close();}
+}
+module.exports={sharedStock,fourStations};

@@ -20,6 +20,7 @@ async function main() {
     if(kind==='clover')for(const touch of [false,true])await require('./bench-crossing.js').crossBenches(browser,site,touch);
     if(kind==='noodle')for(const touch of [false,true])await require('./lasso-return.js').lassoReturn(browser,site,touch);
     if(kind==='clover')for(const touch of [false,true])await require('./buzzer-finish.js').buzzerFinish(browser,site,touch);
+    if(kind==='clover')await require('./shared-stock.js').fourStations(browser,site);
     if(kind==='brisket')await require('./shared-stock.js').sharedStock(browser,site,true);
     if(kind==='brisket')await require('./couch-keys.js').arcadeKeys(browser,site);
     if(kind==='brisket')await require('./pack-time.js').timedCabinet(browser,site);
