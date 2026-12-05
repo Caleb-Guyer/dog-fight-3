@@ -367,47 +367,47 @@
     opening: [
       [
         'Parcel Alley · 6:00 pm',
-        'The six o’clock train rattles past. Above the platform, the brass bell hangs silent. Its pull-cord has been cut.',
+        'The six o’clock train goes by. No bell. Half the pull-cord lies on the platform.',
       ],
       [
         'Pip',
-        'There’s a turquoise envelope under the knot. Three muddy pawprints on the back. That’s Noodle’s mark for “follow me.”',
+        'Three muddy pawprints on the envelope. That’s Noodle’s “follow me.” All right, Noodle. Which way?',
       ],
     ],
     rescue: [
       [
         'Parcel Alley',
-        'Pip lifts the latch. Out of the parcel cage comes one very long dog, wearing a delivery label on each ear.',
+        'Pip opens the cage. Noodle backs out, a shipping label stuck to each ear.',
       ],
       [
         'Noodle',
-        '“The sorting hound swallowed the clapper. I heard it ring every time he stamped a parcel. Come on. I know the bridge.”',
+        'The sorting hound ate the clapper. I heard it in his belly every time he stamped a box. This way!',
       ],
     ],
     boss: [
       [
         'Bell Depot',
-        'Behind the dispatch door, a brass machine stamps every letter RETURN. Each blow rings in precisely the voice of the missing bell.',
+        'The Copper Hound stamps RETURN on a letter. Pip hears the bell inside him.',
       ],
-      ['Noodle', '“Watch that lamp. When the stamp sticks, give him something he can’t send back.”'],
+      ['Noodle', 'When his stamp sticks, hit the lamp.'],
     ],
     ending: [
       [
         'Bell Depot',
-        'The clapper rolls out of the Copper Hound. Pip hooks it into place and Noodle pulls. One clear note travels the length of the line.',
+        'The clapper rolls up to Pip’s foot. Pip fits it back in the bell. Noodle gives the cord a tug.',
       ],
       [
         'One station east',
-        'Clover opens the turquoise envelope. Inside is a ticket punched with tomorrow’s date. Outside, a train with no lights slows to a stop.',
+        'Clover opens the envelope. Tomorrow’s date is punched on the ticket. A train pulls in with its lights off.',
       ],
     ],
     nightmail: [
-      ['East platform · 11:59 pm', 'The mail train slides in without a headlamp. Every sack on the roof is addressed to a station that closed years ago. One sack ticks.'],
-      ['Clover', '“Pip, stay by the bell. If this train comes back the same way, ring twice.” She sends her disc over the guardrail and follows it onto the roof.'],
+      ['East platform · 11:59 pm', 'No headlamp on the mail train. The sacks on its roof are bound for stations that closed years ago. One is ticking.'],
+      ['Clover', 'Pip, you stay here. If you see this train coming back, ring twice.'],
     ],
     firstlight: [
-      ['East Signal Box', 'Clover slots the red lens into the lamp. Noodle pulls the brake wire. The mail van stops with its front wheels hanging over the river.'],
-      ['Clover', 'From three stations away come two short rings. Inside the ticking sack, dozens of lost station clocks strike midnight together. This time, someone is there to hear them.'],
+      ['East Signal Box', 'Clover fits the red lens. Noodle yanks the brake wire. The front wheels stop over the river.'],
+      ['Clover', 'That’s Pip. Two rings! Now help me with this sack. Who put all these clocks in here?'],
     ],
   };
   window.DispatchFilm = Film;

@@ -153,13 +153,13 @@
   image-rendering: pixelated;
 }
 .mode-rack b {
-  font: 400 clamp(20px, 2.3vw, 34px) / 1 var(--pixel);
-  text-transform: uppercase;
+  font: bold italic clamp(22px, 2.5vw, 37px)/1.06 var(--print);
+  letter-spacing: -.025em;
 }
 .mode-rack small {
   display: block;
-  margin-top: 5px;
-  color: #645345;
+  margin-top: 3px;
+  color: #56463b;
   font: 500 14px/1.2 var(--body);
 }
 .mode-rack button:is(:hover, :focus-visible) small { color: #ffe2b9; }

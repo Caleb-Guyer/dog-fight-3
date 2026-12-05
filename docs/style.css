@@ -16,7 +16,8 @@
   --aqua: #91c9cb;
   --edge: #706776;
   --pixel: 'Brawl Pixel', 'Courier New', monospace;
-  --body: 'Courier Prime', Consolas, 'Liberation Mono', monospace;
+  --print: Georgia, 'Liberation Serif', serif;
+  --body: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
 }
 * {
   box-sizing: border-box;

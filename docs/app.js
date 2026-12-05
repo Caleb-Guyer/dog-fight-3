@@ -454,7 +454,7 @@
           : 'Computer';
   function tip(kind) {
     const f = fighters[kind];
-    $('signature').innerHTML = '<strong>' + f.style + '</strong> · ' + f.strength;
+    $('signature').textContent = f.strength;
   }
   function syncFetch() {
     const toggle = $('fetch-switch');
@@ -3770,10 +3770,10 @@
   const dispatchSources={
     SoloEvents:'solo-events.js?v=underfoot-1',
     PracticeFeedback:'practice-feedback.js?v=hop-read-1', DogOnline:'online.js?v=ground-combat-1',
-    LessonGuide:'lesson-guide.js?v=recovery-syllabus-1',
+    LessonGuide:'lesson-guide.js?v=coach-copy-2',
     YardScore:'score.js?v=shared-roster-1',
     StageMusic:'stage-music.js?v=1',
-    RecoveryCoach:'recovery-coach.js?v=wide-returns-1', MatchReview:'match-review.js?v=bench-tech-1',
+    RecoveryCoach:'recovery-coach.js?v=wide-returns-1', MatchReview:'match-review.js?v=score-call-1',
     StockCall:'stock-call.js?v=finish-call-1', BellBreak:'bell-break.js?v=shared-roster-1',
     FightCamera:'fight-camera.js?v=recovery-inset-1',
     FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
@@ -3784,7 +3784,7 @@
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=shared-roster-1',
     ComboLab:'combo-lab.js?v=ground-combat-1', FinishTools:'finish-tools.js?v=replay-panel-1',
     MoveGuide:'move-guide.js?v=jab-lessons-1', FighterSchool:'fighter-lessons.js?v=lead-snap-1',
-    DispatchCovers:'dispatch-covers.js?v=disc-range-1', DispatchFilm:'dispatch-film.js?v=captions-1',
+    DispatchCovers:'dispatch-covers.js?v=disc-range-1', DispatchFilm:'dispatch-film.js?v=yard-captions-2',
     DispatchActors:'dispatch-actors.js?v=missions-1', YardArt:'yard-art.js?v=letter-lift-1',
     DispatchBridge:'dispatch-bridge.js?v=missions-1', DispatchRun:'dispatch-run.js?v=stock-share-1', DispatchView:'dispatch-view.js?v=cup-intro-1',
     ParcelPunt:'parcel-punt.js?v=shared-roster-1', DispatchSuspend:'dispatch-suspend.js?v=cup-save-1', PracticeDirectory:'practice-directory.js?v=rope-spacing-1',
@@ -4598,7 +4598,7 @@
         return ['left','right','up','down'].includes(action)?'stick '+action:padFor(0,action);
       };
       const [title,line]=goal?[t.title,t.line]:reach?window.PracticeFeedback.firstReach.line(reach,corner.spacing,label):earned?['Skill earned',earned+' · See your skill card in Pause.']:
-        corner.field && cue==='opening'?['Take center stage','Hold '+label('right')+' to run across the middle of the table.']:window.FightSchool.cornerLine(cue,label);
+        corner.field && cue==='opening'?['Reach the middle','Hold '+label('right')+' to run across the middle of the table.']:window.FightSchool.cornerLine(cue,label);
       $('corner-title').textContent=title;$('corner-line').textContent=line;tip.dataset.cue=key;
     }
     if(tip.hidden)tip.hidden=false;
@@ -4665,14 +4665,14 @@
     if(example){
       const {keys,caption}=example.cue;
       $('school-count').textContent+=' · Example '+(example.index+1)+' / '+example.cues.length+' · ½ speed';
-      $('school-task').textContent=lesson.done?'Your turn. Try the same technique from the starting position.':lesson.missed?'The example ended. Try the technique from the starting position.':caption;
+      $('school-task').textContent=lesson.done?'Your turn.':lesson.missed?'Ready to try?':caption;
       $('school-bindings').textContent=lesson.done || lesson.missed ? (lesson.course?window.FighterSchool.hint(info,device,keyFor,padFor):schoolHint(info.id,device)) :
         keys.length?window.FighterSchool.hint({keys:[keys]},device,keyFor,padFor):'Release the controls';
       next.hidden=false;
       next.textContent=(device===1?names[0]+' · ':device===0?'Enter · ':'')+'Try it';
       return;
     }
-    $('school-task').textContent=lesson.missed?(info.miss || (lesson.course?'Retry to practice the technique from the starting position.':'The stock ended. Retry to return to the starting position.')):
+    $('school-task').textContent=lesson.missed?(info.miss || (lesson.course?'Try again?':'Lost that stock. Try again?')):
       lesson.done?lesson.bench?.success || info.success:lesson.bench?.step.say || lesson.note || info.task;
     $('school-bindings').textContent=lesson.done ? (device===1?names[0]+' to continue':device===0?'Enter to continue':'') :
       lesson.missed?'':lesson.course?window.FighterSchool.hint(info,device,keyFor,padFor):schoolHint(info.id,device);
@@ -4759,7 +4759,7 @@
     else startFirstFight();
   }
   function startFirstFight(target=schoolSave.rematch?.id,field=false) {
-    if(field && !window.FighterSchool)return waitForDispatch('Learn in a match',()=>loadDispatch('FighterSchool'),()=>startFirstFight(target,true),()=>showHome());
+    if(field && !window.FighterSchool)return waitForDispatch('Fight Brisket',()=>loadDispatch('FighterSchool'),()=>startFirstFight(target,true),()=>showHome());
     leaveOnline();
     afterStory=null;
     schoolSave.started=true;
@@ -4819,7 +4819,7 @@
     window.LessonGuide.syllabus({lessons:schoolLessons,save:schoolSave,active:!!world?.lesson,complete:unfinishedLesson()<0,
       guided:settings.guidedLessons && !world?.lesson?.guideError,stockToggle:stockBreakToggle(),showDialog,toggleGuide,startLesson,
       resume:()=>world?.lesson?dismiss():resumeCourse(),clinics:[
-      ['Learn in a match',()=>startFirstFight(null,true),'school-field'],
+      ['Fight Brisket',()=>startFirstFight(null,true),'school-field'],
       ['Read the Rival',()=>eventBoard('read-the-rival'),'school-read'],
       ['Landing clinic',()=>replayClinic('floor')],
       ['Recovery clinic',()=>recoveryClinic(false)],
@@ -5946,7 +5946,7 @@
       document.body.classList.add('pad-navigation');
       const pad=pads.find(p=>p.index===padIndex || down(p,0) || down(p,1) || down(p,9)) || pads[0];
       const names=padNames(Math.min(1,pads.indexOf(pad)),pad);
-      $('pad-legend').textContent='D-pad · Choose   '+names[0]+' · Select   '+names[1]+' · Back';
+      $('pad-legend').textContent='D-pad to move   '+names[0]+' to pick   '+names[1]+' to go back';
     }
     if(dialogType==='couch' || dialogType==='stage-strike'){oldPad=now;return;}
     if(dialogType==='bindings' && edit.mode==='test' && edit.device==='pad'){
