@@ -1843,6 +1843,36 @@
       follow: { torsoTurn: 8, headTurn: 13, fistX: 7, fistY: 5, leftY: -4, rightY: -3 },
     },
 
+    fernToeFlick: {
+      ground:true, sole:'front',
+      wind:{bodyY:3,torsoTurn:-6,rightX:-3,rightY:-6,fistY:-5},
+      hit:{bodyX:-2,headTurn:7,rightX:19,rightY:-9,rightFootTurn:-30,rearX:-8},
+      follow:{bodyY:-1,rightX:5,rightY:-6,fistY:-4},
+    },
+    fernStrideKick: {
+      ground:true, sole:'front',
+      wind:{torsoTurn:-12,bodyY:2,rightY:-15,rightX:2,rearY:-8},
+      hit:{bodyX:7,torsoTurn:-18,headTurn:13,rightX:25,rightY:-16,rightFootTurn:-16,leftX:-9,rearX:-10},
+      follow:{bodyX:3,torsoTurn:6,rightX:10,rightY:-7,leftX:-4},
+    },
+    otisPawPat: {
+      base:'attack',ground:true,
+      wind:{bodyY:2,fistX:-5,fistY:-6,headTurn:-5},
+      hit:{bodyX:2,fistX:9,fistY:4,torsoTurn:7,leftX:-3},
+      follow:{fistX:3,rearY:-4},
+    },
+    otisCollarTug: {
+      base:'jab2',ground:true,
+      wind:{bodyY:3,rearX:-5,fistY:-6},
+      hit:{bodyX:4,torsoTurn:-12,rearX:12,rearY:-5,headTurn:6},
+      follow:{bodyX:-4,bodyY:2,rearX:-8,rearY:2,torsoTurn:14,fistY:-7},
+    },
+    otisYardGate: {
+      ground:true,
+      wind:{bodyY:5,torsoTurn:-18,rearX:6,fistX:-7,fistY:-8},
+      hit:{bodyX:1,torsoTurn:20,headTurn:-9,rearX:-17,rearY:2,fistX:18,fistY:-2,rightX:6,leftX:-6},
+      follow:{bodyY:3,torsoTurn:10,rearX:-8,fistX:9,rightX:4},
+    },
     pipJab: {
       base: 'attack',
       ground: true,

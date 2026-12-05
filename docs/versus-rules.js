@@ -453,7 +453,7 @@
     const rows = [
       row('Move / aim',i=>['up','left','down','right'].map(a=>keyboard(i,a)).join(' '),'Stick / D-pad'),
       row('Walk',i=>keyboard(i,'walk')+' + '+keyboard(i,'left')+' / '+keyboard(i,'right'),'Tilt left stick gently'),
-      row('Jump',i=>keyboard(i,'jump')+(settings['flickJump'+(i+1)]?' / '+keyboard(i,'up'):''),i=>padFor(i,'jump')+' / flick Up if enabled'),
+      row('Full jump',i=>'Hold '+keyboard(i,'jump')+(settings['flickJump'+(i+1)]?' / '+keyboard(i,'up'):''),i=>'Hold '+padFor(i,'jump')+' / flick Up if enabled'),
       row('Short hop',i=>'Tap '+keyboard(i,'jump')+' / '+keyboard(i,'hop'),i=>'Tap '+padFor(i,'jump')+' / '+padFor(i,'hop')),
       simple('Attack','attack'),row('Aim strike ← / → / ↑ / ↓',strikeKeys,'Right stick'),
       row('Smash / charge',i=>keyboard(i,'smash'),i=>padFor(i,'smash')+(settings[i?'tiltStick2':'tiltStick']?'':' / right stick')),
