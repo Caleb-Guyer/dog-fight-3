@@ -240,9 +240,10 @@ async function counterpickPads(browser,site,capture=false){
     await pulse(1,0);await upToChange(1);
     for(const [width,height] of [[1280,720],[390,844]]){
       await p.setViewportSize({width,height});await p.clock.runFor(35);
-      assert(await p.locator('#set-roster').evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1));
-      assert.equal(await p.locator('#set-dogs button').count(),6);
       if(capture)await p.screenshot({path:'pack-counterpick-'+width+'.png'});
+      const size=await p.locator('#set-roster').evaluate(el=>[el.clientWidth,el.scrollWidth,el.clientHeight,el.scrollHeight]);
+      assert(size[1]<=size[0]+1 && size[3]<=size[2]+1,'Roster fit at '+width+'×'+height+' (client/scroll): '+size);
+      assert.equal(await p.locator('#set-dogs button').count(),6);
     }
     assert.match(await p.locator('#set-matchup').innerText(),/Game 2 · 0–1 vs Pip/);
     await pulse(0,15);await pulse(0,0);await p.locator('[data-counter-dog=brisket]:focus').waitFor();

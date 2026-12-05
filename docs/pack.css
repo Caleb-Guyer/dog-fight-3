@@ -245,9 +245,9 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 #set-roster .ballot-head{align-items:center}#set-roster h2{font-size:clamp(1.6rem,5vw,2.6rem)}
 #set-matchup{margin:.3rem 0 1rem}
 #set-dogs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem}
-#set-dogs button{display:grid;align-content:end;margin:0;padding:.5rem;min-width:0;background:#323041;color:#fff1d2;text-align:left}
-#set-dogs .mug{display:grid;place-items:center;height:clamp(3rem,9vw,5.2rem)}
-#set-dogs img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+#set-dogs button{display:grid;grid-template-columns:minmax(0,1fr);align-content:end;margin:0;padding:.5rem;min-width:0;background:#323041;color:#fff1d2;text-align:left}
+#set-dogs .mug{display:block;min-width:0;height:clamp(3rem,9vw,5.2rem)}
+#set-dogs img{display:block;max-width:100%;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
 #set-dogs .card-copy{display:grid;gap:.2rem}#set-dogs strong{font:1.35rem/1 Cabinet,monospace}
 #set-dogs small{font:.8rem/1.15 ui-monospace,monospace}
 #set-dogs [aria-pressed=true]{background:#f6c765;color:#242132}
