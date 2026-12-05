@@ -28,6 +28,8 @@ Online rooms hold the fight for up to 20 seconds when a guest’s connection dro
 
 In [Last-rope return](https://caleb-guyer.github.io/dog-fight-3/pack.html?lasso=guide), drift toward either Night Mail ledge as Noodle and cast Up + Special when the roof comes into reach. Try the catch at full speed or [guard the same opening as Pip in a three-stock fight](https://caleb-guyer.github.io/dog-fight-3/pack.html?lasso=guard).
 
+In Training’s drill directory, choose **Four-player edgeguards**, then choose a large stage. Both pairs start in grab range at opposite ledges. The dog nearest each lip starts at 60%. Face the edge and use a forward throw or side smash, then try to intercept the return. **Pause → Restart opening** restores all four fighters. Follow keeps a separated fight in view during a wide recovery. A single local station also keeps its own fight in view when a stock falls at the far edge. [Play four-player edgeguards](https://caleb-guyer.github.io/dog-fight-3/pack.html?local&pairs=edges)
+
 [Play two couch fights side by side](https://caleb-guyer.github.io/dog-fight-3/pack.html?local&pairs). Two keyboard stations and two CPU dogs start on opposite ends of the arena. Choose a stage and stay near your first rival for a moment. On a wide screen in Follow, each pair gets its own close view. Bring the two fights together to share the screen again. Wide camera and reduced motion keep the whole stage visible.
 
 [Try the bench jump in Fight School](https://caleb-guyer.github.io/dog-fight-3/#tutorial/guided/platform). Tap Jump once and let Pip land to mark the height of a short hop. Hold the same button to clear the bench, or press and hold it again near the top of a short hop to reach the bench with an air jump.

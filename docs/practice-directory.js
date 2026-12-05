@@ -16,7 +16,7 @@
       ['Defense','Shield pressure','shield',['kick','drop','crossup','strike','grab','counterGrab','dodgeTiming','breakEscape','breakPunish','jumpIn','low','high','poke','crossfire']],
       ['Defense','Launch & survival','launch',['throw','juggle','breakaway','survival','last-stock','review','escape','stock-return','stock-catch']],
       ['Defense','Air dodge','air',['neutral','edge','lastDodge','interrupted','highReturn']],
-      ['Recovery','Edgeguarding','edge',['lip','shortCatch','longCatch','tip','deep','corner','inside','light','crossing','cage']],
+      ['Recovery','Edgeguarding','edge',['lip','shortCatch','longCatch','tip','deep','corner','inside','light','crossing','cage','pairs']],
       ['Recovery','Ledge recovery','ledge',['training','right','attack-training','cageExit','lasso','lantern','wharf']],
       ['Recovery','Ledge timing','climb',['escape','trap','rise','coverRise','patience']],
       ['Recovery','Ledge roll','roll',['guard','read','scout']],
@@ -43,6 +43,7 @@
       'trump-foundry':'group multiplayer crowded ledge recovery bump three dogs furnace',
       'edge-crossing':'furnace roofs gap anti-air aerial landing',
       'ledge-cageExit':'Lowbell Foundry inspection cage open roof double jump return guard recovery shaft',
+      'edge-pairs':'four player 4 player couch edgeguards teams split screen side smash throw recovery rival',
       'edge-cage':'Foundry inspection cage falling aerial anti-air up tilt block shield counter landing',
       'combo-tapes':'recording share saved mixup defend attack sequence',
       'combo-compare':'compare defenses escape reply opening gap jab counterattack jump hitstun',
@@ -76,7 +77,7 @@
       'wall-ceiling':'ceiling tech under stage recovery Noodle Pip',
       'wall-spring':'late delayed wall tech jump brace stage spike saved recovery',
     };
-    const practiceTitles = {'edge-duel':'Two-player edge duel','clock-points':'Last three seconds','ledge-lasso':'Last-rope return','spacing-bench':'Cross the benches','combo-rim':'Slip the rim','launch-review':'Replay a lost stock','turn-practice':'Dash reversals','combo-reel':'Slip Lead into Loop Lift','escape-reel':'Defend the landing','ledge-lantern':'Lantern return','ledge-wharf':'Overboard at Saltwind Wharf','clock-bell':'Beat the bell','shield-crossfire':'Cover both sides','poke-fern':'Hurdle Kick into forward air','poke-otis':'Heel Brake on both sides','poke-intercept':'Meet Pip’s rush','edge-crossing':'Guard the crossing','edge-cage':'Hold the cage','ledge-cageExit':'Find the open roof','combo-pairs':'Viaduct double grab','trump-foundry':'Foundry ledge scramble','roll-scout':'Teach the guard your ledge roll','reset-training':'Free training', 'shield-drop':'Punish Brisket’s Belly Drop',
+    const practiceTitles = {'edge-pairs':'Four-player edgeguards','edge-duel':'Two-player edge duel','clock-points':'Last three seconds','ledge-lasso':'Last-rope return','spacing-bench':'Cross the benches','combo-rim':'Slip the rim','launch-review':'Replay a lost stock','turn-practice':'Dash reversals','combo-reel':'Slip Lead into Loop Lift','escape-reel':'Defend the landing','ledge-lantern':'Lantern return','ledge-wharf':'Overboard at Saltwind Wharf','clock-bell':'Beat the bell','shield-crossfire':'Cover both sides','poke-fern':'Hurdle Kick into forward air','poke-otis':'Heel Brake on both sides','poke-intercept':'Meet Pip’s rush','edge-crossing':'Guard the crossing','edge-cage':'Hold the cage','ledge-cageExit':'Find the open roof','combo-pairs':'Viaduct double grab','trump-foundry':'Foundry ledge scramble','roll-scout':'Teach the guard your ledge roll','reset-training':'Free training', 'shield-drop':'Punish Brisket’s Belly Drop',
       'shield-strike':'Parry or roll through a strike', 'shield-grab':'Dodge an incoming grab', 'wall-impact':'Tech a heavy impact'};
     function searchWords(value) {
       return value.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -187,6 +188,7 @@
       if (button.dataset.exercise==='ledge-wharf') { location.href='./pack.html?story=wharf&opening=catch';return; }
       if (button.dataset.exercise==='ledge-lantern') { location.href='./pack.html?ledge=lantern';return; }
       if (button.dataset.exercise==='ledge-cageExit') { location.href='./pack.html?ledge=exit';return; }
+      if (button.dataset.exercise==='edge-pairs') { location.href='./pack.html?local&pairs=edges';return; }
       if (button.dataset.exercise==='edge-duel') { location.href='./pack.html?local&duel=edge';return; }
       if (button.dataset.exercise==='edge-cage') { location.href='./pack.html?ledge=cage';return; }
       if (button.dataset.exercise==='edge-crossing') { location.href='./pack.html?ledge=crossing';return; }

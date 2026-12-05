@@ -60,6 +60,42 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     console.log('Hosted Chrome 1280x720',JSON.stringify(result));
     assert(result.paired.workP95<16.7,'Paired scene missed the frame work budget');
     assert(result.paired.intervalP95<=Math.max(35,result.shared.intervalP95+17),'Paired frame delivery regressed');
+    await page.goto(root+'#training/practice');
+    await page.locator('#practice-query').fill('four player edgeguards');
+    await page.locator('[data-exercise=edge-pairs]').press('Enter');
+    await page.locator('#couch-start').waitFor();
+    assert.equal(await page.locator('#mode').textContent(),'Four-player edgeguards');
+    assert.match(await page.locator('#status').textContent(),/60%/);
+    await page.clock.install({time:new Date('2031-08-01Z')});
+    await page.clock.pauseAt(new Date('2031-08-01T00:00:02Z'));
+    await page.evaluate(()=>{
+      const open=DogPack.PackBattle.prototype.openPairFights;
+      window.openings=[];
+      DogPack.PackBattle.prototype.openPairFights=function(...args){
+        const result=open.apply(this,args);
+        if(result){
+          window.edgeFight=this;
+          openings.push([this.random.state,this.dogs.map(f=>[f.x,f.y,f.damage,f.face])]);
+        }
+        return result;
+      };
+    });
+    await page.locator('#couch-start').press('Enter');
+    await page.locator('[data-vote=wharf]').press('Enter');
+    await page.clock.runFor(64);
+    assert.deepEqual(await page.locator('#hud .stock-count').count(),4);
+    assert.match(await page.locator('#stage-title').innerText(),/Edgeguards · Saltwind Wharf/);
+    assert.deepEqual(await page.evaluate(()=>edgeFight.dogs.map(f=>f.damage)),[0,0,60,60]);
+    for(let n=0;n<90 && await page.locator('#call').textContent()!=='Go!';n++)await page.clock.runFor(16);
+    await page.keyboard.down('u');await page.clock.runFor(32);await page.keyboard.up('u');
+    await page.clock.runFor(280);await page.keyboard.down('a');await page.clock.runFor(240);await page.keyboard.up('a');
+    assert(await page.evaluate(()=>edgeFight.matchFrames>15));
+    await page.locator('#fight-menu').press('Enter');
+    assert.equal(await page.locator('#retry-drill').innerText(),'Restart opening');
+    await page.locator('#retry-drill').press('Enter');await page.clock.runFor(32);
+    const openings=await page.evaluate(()=>window.openings);
+    assert.equal(openings.length,2);assert.deepEqual(openings[1],openings[0]);
+    console.log('Training opened four-player edgeguards on Saltwind Wharf and restored both fights and the seed');
     assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
