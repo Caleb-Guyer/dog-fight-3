@@ -416,8 +416,9 @@
         '<h3 class="guide-section">Ground combo</h3><div class="guide-chain">' +
         kit.ground.map((id) => moves[id].label).join(' / ') +
         '</div><p>' +
-        kit.combo +
-        '</p><p>Walk to a ledge to balance there. Dash to run off. Land an aerial at the tip of a platform with sideways speed to slide off and attack again. Try Training → Edge practice.' +
+        kit.combo + '</p>' +
+        (kind==='fern' || kind==='otis'?'<button type="button" class="utility" data-watch-move="jab-chain">Practice jab follow-ups</button>':'')+
+        '<p>Walk to a ledge to balance there. Dash to run off. Land an aerial at the tip of a platform with sideways speed to slide off and attack again. Try Training → Edge practice.' +
         '</p><p>When ground swings clash, a hit worth 9 more damage carries through. A finishing smash hit needs just 2 more damage to beat a first or second jab. Charging a two-hit smash steadily strengthens its opening clash against jabs. The second hit launches farther as the rival’s damage climbs. A jab can still interrupt the windup. You can also bat Clover’s flying discs. Try Training → Footwork practice → Clash jabs.' +
         '</p><p>If the rival misses a landing, tap neutral Attack for ' + moves[kit.ground[0]].label +
         '. You can jab lock twice before finishing with ' + smashes[kit.smashes.down].label + ' (Down + Smash). Try Training → Launch practice → Jab lock.' +
