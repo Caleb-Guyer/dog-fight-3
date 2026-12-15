@@ -27,7 +27,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
     });
     await page.locator('#couch-start').click();
     await page.waitForFunction(()=>document.fonts.status==='loaded');
-    const events=[[12,15,'ShiftRight'],[12,32,'ArrowRight'],[36,95,'ArrowLeft'],[58,61,'ArrowUp'],[58,61,'Period'],[96,112,'ArrowRight'],[128,130,'ArrowLeft'],[157,165,'Comma'],[144,164,'KeyL'],[173,215,'KeyD'],[173,215,'KeyI']];
+    const events=[[12,15,'ShiftRight'],[12,32,'ArrowRight'],[36,95,'ArrowLeft'],[58,61,'ArrowUp'],[58,61,'Period'],[96,112,'ArrowRight'],[128,130,'ArrowLeft'],[157,165,'Comma'],[144,158,'KeyL'],[173,215,'KeyD'],[173,215,'KeyI']];
     let current=0,processed=-1,count=0;
     fs.mkdirSync('footage',{recursive:true});
     for(let i=0;i<505&&current<318;i++){
