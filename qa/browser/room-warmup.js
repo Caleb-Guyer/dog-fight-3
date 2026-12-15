@@ -55,6 +55,35 @@ async function practice(browser,trial){
     assert.equal(await host.locator('#seats [data-ready=true]').count(),0);
     assert.equal(await host.locator('#warmup').isVisible(),false);
     assert.deepEqual(await rules(),picks);assert.deepEqual(await records(),before);
+    const readyGuest=guest.locator('#ready');
+    if(trial){
+      await press('#home');
+      await host.locator('#room-stay:focus').waitFor();
+      assert.equal(await host.locator('#room-prompt-title').innerText(),'Close room?');
+      await press('#room-stay');
+      await press('#seat-controls');
+      assert(await host.locator('#room-prompt').evaluate(d=>d.scrollWidth<=d.clientWidth && d.scrollHeight<=d.clientHeight));
+      await press('#room-stay');
+      await guest.locator('#switch-mode').click();
+      assert.equal(await guest.locator('#room-prompt-title').innerText(),'Leave room?');
+      await guest.keyboard.press('Escape');
+      await guest.evaluate(()=>{
+        const saved=PlayerProfiles.capture(FightControls.load(),0,[true,false,false,true],'Arcade keys');
+        saved.keyboard.right='KeyH';saved.pad.jump=2;saved.pad.attack=0;
+        if(!PlayerProfiles.write(localStorage,saved.name,saved))throw Error('Profile save failed');
+      });
+      await guest.locator('#seat-controls').click();
+      const chooser=guest.locator('#room-profile');
+      await chooser.selectOption({label:'Arcade keys'});
+      assert.deepEqual(await guest.locator('#room-buttons tr').nth(0).locator('td').allTextContents(),['Jump','Space','X']);
+      assert.deepEqual(await guest.locator('#room-buttons tr').nth(8).locator('td').allTextContents(),['Move right','H','Stick right']);
+      await guest.locator('#room-confirm').click();
+      assert.equal(await guest.evaluate(()=>localStorage.getItem('dog-fight-3.controls')),null);
+      assert.equal(await guest.locator('#address').innerText(),code);
+      assert.deepEqual(await rules(),picks);
+      assert.equal(await host.locator('#seats [data-ready=true]').count(),0);
+      assert(!/Arcade keys/.test(await host.locator('#seats').innerText()));
+    }
     await guest.evaluate(()=>{
       const proto=DogPack.PackRollback.prototype,tick=proto.tick;
       proto.tick=function(input){
@@ -65,16 +94,28 @@ async function practice(browser,trial){
         return ok;
       };
     });
-    await guest.locator('#ready').click();
+    await readyGuest.click();
     await host.waitForFunction(()=>!!document.querySelector('#seats [data-ready=true]'));
+    if(trial){
+      await guest.locator('#seat-controls').click();
+      assert.equal(await guest.locator('#room-profile').inputValue(),'2');
+      await guest.locator('#room-profile').selectOption('1');
+    }
     await press('#ready');await guest.locator('#arena').waitFor();
-    await guest.keyboard.down('d');await guest.waitForFunction(()=>window.at.moved);await guest.keyboard.up('d');
+    assert(await guest.locator('#room-prompt').isHidden());
+    const right=trial?'h':'d';
+    await guest.keyboard.down(right);await guest.waitForFunction(()=>window.at.moved);await guest.keyboard.up(right);
     const at=await guest.evaluate(()=>at);
     assert(at.joined>0 && at.menu<=at.joined && at.ready>=at.joined && at.fight>at.ready && at.moved>at.fight);
     console.log('::notice::'+JSON.stringify({trial,at,countdownAndMove:at.moved-at.fight}));
     await guest.locator('#fight-menu').click();await guest.locator('#exit').click();
     await host.locator('#warmup').waitFor();
     assert.equal(await host.locator('#address').innerText(),code);
+    if(trial===2){
+      await press('#switch-mode');await press('#room-confirm');
+      await host.waitForURL(root+'?solo');
+      await host.locator('#spar').waitFor();
+    }
     assert.deepEqual(errors,[]);
     return at;
   }finally{await Promise.all([host,guest].map(p=>p.context().close()));}

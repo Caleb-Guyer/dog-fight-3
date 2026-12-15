@@ -640,6 +640,9 @@
     $('privacy').hidden=solo||busy;
     $('neutral').hidden=!cleanName($('tag').value);
     $('control-link').hidden=busy||lobby;
+    $('seat-controls').hidden=!lobby;
+    if(roomPrompt.open && roomPrompt.dataset.phase!==room.phase)roomPrompt.close();
+    if(!lobby && activeLayout)applyRoomLayout(0);
     $('entry').hidden=solo||lobby||busy;$('room').hidden=solo||!lobby;
     $('couch').hidden=!couch;$('ledge-setup').hidden=!practice&&!bell;$('offline').hidden=!solo||story||couch||practice||bell;$('story').hidden=!story;$('cancel').hidden=!busy;
     $('choose').hidden=story||intercept||rush||rim||lasso||buzzer;$('duel').hidden=solo||lobby||busy;
@@ -699,6 +702,10 @@
     if(room.phase!=='lobby')return;
     if(room.deadline){const message='Fight starts in '+Math.max(1,Math.ceil((room.deadline-Date.now())/1000))+'…';
       if($('status').textContent!==message)$('status').textContent=message;}
+    if(roomPrompt.open){
+      const message=room.deadline?$('status').textContent:'';
+      if($('room-timer').textContent!==message)$('room-timer').textContent=message;
+    }
   }
   const room=new PackRoom({
     delay:slow=>{$('room-lag').hidden=!slow;},
@@ -1098,7 +1105,13 @@
     const invite=window.DogOnline.invitation($('code').value,'group'),code=invite?.code || '';
     if(invite?.kind==='duel'){location.href='./index.html#room/'+code;return;}
     $('duel').textContent='Duel rules & sets';$('duel').href='./index.html#online/duel';room.open('join',code);};
-  $('cancel').onclick=$('leave').onclick=()=>{room.leave();$('status').textContent='';showSelect();$('quick').focus();};
+  $('cancel').onclick=$('leave').onclick=()=>{
+    room.leave();$('status').textContent='';showSelect();$('quick').focus();
+    const back=new URL(location.href);
+    if(back.searchParams.has('room')){
+      back.searchParams.delete('room');history.replaceState(history.state,'',back);
+    }
+  };
   $('copy').onclick=async()=>{const u=new URL('pack.html',location.href);u.searchParams.set('room',room.code);
     try{await navigator.clipboard.writeText(u.href);$('status').textContent='Invite copied.';}catch{$('status').textContent=u.href;}};
   $('solo-stage').onchange=stagePreview;
@@ -1163,6 +1176,7 @@
     return true;
   }
   function start(list,stage,seed,slot,network,storyPartner=0,stocks=practice||bell?1:3){
+    if(roomPrompt.open)roomPrompt.close();
     stockReview?.dismiss();openingReturn=null;nextDog=null;
     stockTape=(couch && !buttonCheck || network || buzzer)?new window.DogPack.StockReview(network?slot:null):null;
     $('result-photo').hidden=true;
@@ -1477,7 +1491,72 @@
     else if(couch && !disconnected)$('couch-slots').children[table.edit].focus();
     else $(couch?'couch-source':practice||bell?'ledge-start':story?'take-call':solo?'spar':'quick').focus();
   };
-  const keyMaps=layout.keyboard.map(row=>Object.fromEntries(Object.entries(row).map(([a,k])=>[k,a])));
+  const byKey=row=>Object.fromEntries(Object.entries(row).map(([a,k])=>[k,a]));
+  const keyMaps=layout.keyboard.map(byKey);
+
+  // One player per browser online. Switch a whole layout locally without
+  // changing either shared keyboard or exposing a profile name to the room.
+  const roomPrompt=$('room-prompt'),profile=$('room-profile');
+  const roomLayouts=layout.keyboard.map((keyboard,i)=>({name:'P'+(i+1)+' layout',keyboard,pad:layout.pad[i],prefs:preferences[i],style:styles?.[i]}));
+  let activeLayout=0;
+  function applyRoomLayout(i){
+    const pick=roomLayouts[i];
+    layout.keyboard[0]=pick.keyboard;layout.pad[0]=pick.pad;preferences[0]=pick.prefs;
+    keyMaps[0]=byKey(pick.keyboard);activeLayout=i;resetInputs(true);
+  }
+  function previewRoomLayout(){
+    const pick=roomLayouts[profile.selectedIndex],controls=window.FightControls;
+    const legend=controls.padLegend(readPads()[0],pick.style);
+    const rows=$('room-buttons');rows.replaceChildren();
+    for(const action of ['jump','hop','attack','special','smash','shield','grab','left','right','up','down','walk','shieldAlt','aimLeft','aimRight','aimUp','aimDown']){
+      const row=rows.insertRow();
+      row.insertCell().textContent=controls.names[action];
+      row.insertCell().textContent=pick.keyboard[action]?controls.keyName(pick.keyboard[action]):'—';
+      row.insertCell().textContent=legend[pick.pad[action]]||({left:'Stick left',right:'Stick right',up:'Stick up',down:'Stick down',walk:'Tilt stick',
+        aimLeft:'Right stick ←',aimRight:'Right stick →',aimUp:'Right stick ↑',aimDown:'Right stick ↓'})[action];
+    }
+    $('room-pad').scrollTop=0;
+  }
+  profile.onchange=previewRoomLayout;
+  $('room-stay').onclick=()=>roomPrompt.close();
+  function roomQuestion(action,url){
+    const controls=action==='layout',host=room.host,connect=room.phase==='connecting';
+    if(roomPrompt.open || world || room.phase==='idle')return;
+    $('room-prompt-title').textContent=controls?'Controls':connect?'Stop connecting?':host?'Close room?':'Leave room?';
+    $('room-prompt-note').textContent=controls?'Use a layout for this room. Your saved controls stay the same.':
+      connect?'This will cancel your search.':host?'Everyone will return to matchmaking.':'You’ll give up your seat.';
+    $('room-pad').hidden=!controls;
+    const back=$('room-stay'),go=$('room-confirm');
+    back.textContent=controls?'Cancel':'Stay';
+    go.textContent=controls?'Use layout':connect?'Stop':host?'Close room':'Leave room';
+    go.classList.toggle('gold',controls);back.classList.toggle('gold',!controls);
+    if(controls){
+      if(roomLayouts.length===2){
+        let saved=[];
+        try{saved=window.PlayerProfiles.library(localStorage);}catch{}
+        for(const p of saved)roomLayouts.push({...p,prefs:window.DogPack.packPreferences(null,[p.prefs])[0]});
+      }
+      profile.replaceChildren(...roomLayouts.map((p,i)=>new Option(p.name,String(i))));
+      profile.selectedIndex=activeLayout;previewRoomLayout();
+    }
+    go.onclick=()=>{
+      if(!roomPrompt.open || world)return;
+      roomPrompt.close();
+      if(controls){if(room.phase==='lobby')applyRoomLayout(profile.selectedIndex);return;}
+      $('leave').click();
+      // Let the peer send the room-closed notice before unloading this page.
+      if(url){$('select').inert=true;setTimeout(()=>location.assign(url),200);}
+    };
+    $('room-timer').textContent='';
+    roomPrompt.dataset.phase=room.phase;roomPrompt.showModal();
+    if(controls)profile.focus();
+    countdown();
+  }
+  $('seat-controls').onclick=()=>roomQuestion('layout');
+  for(const id of ['home','switch-mode'])$(id).addEventListener('click',e=>{
+    if(room.phase==='idle' || e.button || e.ctrlKey || e.shiftKey || e.metaKey || e.altKey)return;
+    e.preventDefault();roomQuestion('exit',e.currentTarget.href);
+  });
   const menuActions={left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown',attack:'choose',special:'back'};
   if(couch)addEventListener('keydown',e=>{
     if(stockReview?.dialog.open || e.ctrlKey && !e.code.startsWith('Control') || e.metaKey || e.altKey || e.target.closest?.('input,select,textarea,[contenteditable=true]'))return;
@@ -1594,7 +1673,7 @@
       else if((bits&1)&&!(previous.bits&1))document.activeElement?.click();
       return;
     }
-    const buttons=[...(ballotDialog.open?ballotDialog:ended?$('result'):$('select')).querySelectorAll('a,button,input,select')].filter(b=>!b.disabled&&b.getClientRects().length);
+    const buttons=[...(roomPrompt.open?roomPrompt:ballotDialog.open?ballotDialog:ended?$('result'):$('select')).querySelectorAll('a,button,input,select')].filter(b=>!b.disabled&&b.getClientRects().length);
     if(ballotDialog.open && dir && dir!==previous.dir){
       moveStageFocus(horizontal?(dir>0?'ArrowRight':'ArrowLeft'):(dir>0?'ArrowDown':'ArrowUp'));
     }else if(dir && dir!==previous.dir && horizontal && document.activeElement?.tagName==='SELECT'){
@@ -1602,11 +1681,19 @@
       field.selectedIndex=(field.selectedIndex+dir+field.options.length)%field.options.length;
       field.dispatchEvent(new Event('change',{bubbles:true}));
     }else if(dir && dir!==previous.dir && buttons.length)buttons[(buttons.indexOf(document.activeElement)+dir+buttons.length)%buttons.length].focus();
+    if(roomPrompt.open){
+      if((bits&2)&&!(previous.bits&2))roomPrompt.close();
+      else if((bits&1)&&!(previous.bits&1)){
+        if(document.activeElement===profile)$('room-confirm').focus();
+        else document.activeElement?.click();
+      }
+      return;
+    }
     if((bits&1)&&!(previous.bits&1))document.activeElement?.click();
     if((bits&2)&&!(previous.bits&2)){
       if(ballotDialog.open)ballotDialog.close();
       else if(couch && ended)$('again').click();
-      else if(!world){if(room.phase!=='idle')$('leave').click();else $('home').click();}
+      else if(!world){if(room.phase==='lobby')roomQuestion('exit');else if(room.phase!=='idle')$('leave').click();else $('home').click();}
     }
   }
   let nextReturnUpdate=0;
@@ -1788,7 +1875,7 @@
   });
   addEventListener('pageshow',e=>{
     // A page-cache restore still has the old key map and controller bindings.
-    if(e.persisted && history.state?.setup)location.reload();
+    if(e.persisted && (history.state?.setup || $('select').inert))location.reload();
   });
   const setup=history.state?.setup;
   if(setup){
