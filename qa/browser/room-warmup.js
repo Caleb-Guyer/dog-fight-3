@@ -113,8 +113,8 @@ async function practice(browser,trial){
     assert.equal(await host.locator('#address').innerText(),code);
     if(trial===2){
       await press('#switch-mode');await press('#room-confirm');
-      await host.waitForURL(root+'?solo');
-      await host.locator('#spar').waitFor();
+      await host.waitForURL(new URL('index.html#solo',root).href);
+      await host.locator('#lobby #start').waitFor();
     }
     assert.deepEqual(errors,[]);
     return at;

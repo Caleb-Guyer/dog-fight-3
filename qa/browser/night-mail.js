@@ -124,7 +124,7 @@ async function story(browser,mobile){
   await page.evaluate(()=>{
     const step=DispatchRun.prototype.step;
     DispatchRun.prototype.step=function(dt,input){
-      if(!this.finished && !this.clearDelay){
+      if(!this.finished && !this.clearDelay && (this.roomIndex!==1 || this.foes[0].f.stocks>1 || window.finishSignal)){
         const live=this.foes.filter(e=>!e.f.absent && e.f.stocks);
         if(live.length)this.knockouts(live.map(e=>e.f));
       }
@@ -133,6 +133,10 @@ async function story(browser,mobile){
   });
   await act('[data-next-stop="1"]');await visible('#dispatch-hud');
   assert.equal(await get('#machine-name'),'Noodle');
+  await page.waitForFunction(()=>document.querySelector('#dispatch-objective').textContent.includes('bridge'));
+  await page.waitForTimeout(1000);
+  await page.screenshot({path:mobile?'adventure-credits-signal-phone.png':'adventure-credits-signal-wide.png'});
+  await page.evaluate(()=>window.finishSignal=true);
   await page.waitForFunction(()=>window.DispatchFilms?.firstlight && document.querySelector('#story-title').textContent==='Two short rings' && !document.querySelector('#film-pause').disabled);
   const signal=await still();await act('#story-next');assert.notEqual(await still(),signal);
   assert.equal(await get('#story-speaker'),'Pip');

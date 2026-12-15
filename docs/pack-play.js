@@ -293,6 +293,8 @@
   }
   const openingRow=$('wharf-opening-row'), boatOpening=$('wharf-opening');
   if(['catch','special','guard'].includes(query.get('opening')))boatOpening.value=query.get('opening');
+  const boatPractice=()=>wharfDispatch || story && currentAct().stage==='wharf' && boatOpening.value!=='standard';
+  boatOpening.onchange=()=>{if(story)showSelect();};
   function stagePreview(){
     const lastCouchStage=couch && window.DogPack.stageIdsForPlayers(table.lineup().length).includes(roundStage)?roundStage:'viaduct';
     const id=lasso||buzzer||(edgeEntry && table.edgeDuel)?'nightmail':bench?'picnic':grabs||intercept||rush||crossfire||rim||bell||lantern?'viaduct':ledge?'foundry':story?currentAct().stage:couch?lastCouchStage:solo?$('solo-stage').value:room.stage;
@@ -688,14 +690,14 @@
       if(dog!==act.dog)choose(act.dog);
       picker.replaceChildren();
       calls.forEach((call,i)=>{
-        if(i<=cleared || (wharfDispatch && i===calls.length-1))picker.add(new Option(call.title,String(i)));
+        if(wharfDispatch?i===calls.length-1:i<=cleared)picker.add(new Option((i<cleared?'✓ ':'')+call.title,String(i)));
       });
       picker.value=String(chapter);
       $('story-list').hidden=picker.options.length<2;
-      if(cleared===calls.length)$('room-title').textContent='Shift complete';
+      $('room-title').textContent=wharfDispatch?'Boat practice':cleared===calls.length?'Shift complete':'Call '+(chapter+1)+' of '+calls.length;
       $('act').textContent=act.title;$('act').hidden=!$('story-list').hidden;
-      $('story-copy').textContent=act.line;
-      $('take-call').textContent=chapter<cleared?'Replay mission':act.partner?'Board the mailboat':act.rivals.length===1?'Fight '+roster[act.rivals[0]].name:'Fight for the dawn bell';
+      $('story-copy').textContent=boatPractice()?'Practice the crossing with Fern. This won’t change your story progress.':act.line;
+      $('take-call').textContent=boatPractice()?'Practice crossing':chapter<cleared?'Replay mission':act.partner?'Board the mailboat':act.rivals.length===1?'Fight '+roster[act.rivals[0]].name:'Fight for the dawn bell';
     }
   }
   function countdown(){
@@ -756,7 +758,11 @@
     $('mode').textContent=story?'Side story · The Last Dispatch':'Solo fight';
     $('heading').textContent=story?'Lantern shift':'Fighter select';
     $('switch-mode').textContent='Online versus';$('switch-mode').href='./pack.html';
-    $('rival').value='otis';if(story){$('home').href='./index.html#adventure';$('home').textContent='‹ Story map';}
+    $('rival').value='otis';if(story){
+      $('switch-mode').hidden=true;
+      $('home').href=wharfDispatch?'./index.html#training/practice':'./index.html#adventure';
+      $('home').textContent=wharfDispatch?'‹ Find a drill':'‹ Story map';
+    }
   }
   if(buzzer){
     $('mode').textContent='Time Battle · Night Mail';$('switch-mode').hidden=true;
@@ -1139,7 +1145,7 @@
   $('spar').onclick=exhibition;
   let filmTime=0,endingFilm=false,captionHeight=0;
   new ResizeObserver(()=>{captionHeight=$('film-caption').offsetHeight;}).observe($('film-caption'));
-  $('story-act').onchange=()=>{chapter=Number($('story-act').value);showSelect();};
+  $('story-act').onchange=()=>{chapter=Number($('story-act').value);boatOpening.value='standard';showSelect();};
   function openStoryFilm(ending){
     endingFilm=ending;
     const script=ending?currentAct().ending:currentAct();
@@ -1152,7 +1158,7 @@
     const act=currentAct(),crew=act.partner?[act.partner,...act.rivals]:act.rivals;
     const cast=[{...person(),dog:act.dog},...crew.map(id=>({dog:id,name:roster[id].name}))];
     start(cast,act.stage,fightSeed(act.stage),0,false,act.partner?1:0);
-    if(!wharfDispatch && chapter===readProgress() && (read(save)!==null || write(save,0)))write(save+'.time',Date.now());
+    if(!boatPractice() && chapter===readProgress() && (read(save)!==null || write(save,0)))write(save+'.time',Date.now());
     if(applyBoatOpening())return;
     act.opening?.forEach(([ground,across,face],i)=>{
       const deck=world.terrain[ground];
@@ -1213,7 +1219,7 @@
     menuHeld=new Set(readPads().filter(p=>p.buttons[9]?.pressed).map(p=>p.index));
     menuButton.textContent=network?'Menu':'Pause';menuButton.classList.toggle('online',network);
     menuButton.title=(network?'Fight menu':'Pause fight')+(couch?' (Esc / P / Start)':' (Esc / Start)');
-    $('exit').textContent=network?'Leave room':practice||bell?'Change drill':story?'Back to dispatch':'Fighter select';
+    $('exit').textContent=network?'Leave room':practice||bell?'Change drill':story?wharfDispatch?'Change opening':'Back to dispatch':'Fighter select';
     $('retry-drill').hidden=!practice&&!bell&&!couchSpar && pairedEdgeSeed===null;$('retry-drill').textContent=(pairedEdgeSeed!==null || couchSpar==='haymaker' || couchSpar==='edgeDuel')?'Restart opening':couchSpar?'Restart at 80%':'Retry drill';
     $('touch').hidden=(couch&&!seats.some(s=>s.source==='keys0'))||!matchMedia('(pointer:coarse)').matches;
     $('stage-title').textContent=(couchSeries?'Game '+couchSeries.games.length+' · ':'')+(pairedEdgeSeed!==null?'Edgeguards · ':'')+stageCatalog[stage].name;$('call').textContent=buttonCheck?'':'3';$('hud').replaceChildren();
@@ -1319,10 +1325,10 @@
     if((!practice || lasso && !exercise) && !story)showStandings(finalBattle);
     $('stock-report').hidden=true;reportUntil=0;
     if(story && win){
-      $('outcome').textContent=currentAct().clear;
+      $('outcome').textContent=boatPractice()?'Practice complete. Story progress unchanged.':currentAct().clear;
       cleared=Math.max(cleared,readProgress());
       nextChapter=null;
-      if(chapter===cleared){
+      if(!boatPractice() && chapter===cleared){
         cleared++;
         if(!write(save,cleared)){
           $('record-warning').textContent='Mission cleared for this tab only. Progress couldn’t be saved.';
@@ -1332,7 +1338,7 @@
         nextChapter=Math.min(cleared,calls.length-1);
       }
     }
-    $('again').textContent=story?'Back to dispatch':bell||lasso?'Change setup':'Fighter select';
+    $('again').textContent=story?wharfDispatch?'Change opening':'Back to dispatch':bell||lasso?'Change setup':'Fighter select';
     $('rematch').hidden=!net&&!couch&&!bell&&!lasso&&!(story&&!win);$('rematch').textContent=story?'Retry mission':bell?'Try again':'Rematch';
     $('again').disabled=false;
     $('next-stage').hidden=!(couch || (net && room.canVoteNext));$('next-stage').disabled=false;$('next-stage').textContent=net?'Vote for stage':'Change stage';

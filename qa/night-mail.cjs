@@ -41,7 +41,7 @@ test('East Signal Box uses Noodle’s real kit, rival CPU, invulnerable stock re
   const start=foe.x;
   for(let i=0;i<45;i++)step(run);
   assert.notEqual(foe.x,start);
-  for(let i=2;i>=0;i--){run.knockouts([foe]);assert.equal(foe.stocks,i);if(i)assert(foe.stockLift);}
+  for(let i=2;i>=0;i--){run.knockouts([foe]);assert.equal(foe.stocks,i);if(i)assert(foe.stockLift);assert.match(run.objective,[/Pull/,/bridge/,/clocks/][i]);}
   until(run,()=>run.finished==='exit');
   assert.equal(run.stamps,2);
   assert.equal(new window.DispatchRun({room:yard.lastRoom,cupFighter:'noodle'}).layout.id,'depot');

@@ -150,6 +150,14 @@
           ' · ' + n + (n === 1 ? ' crew stock' : ' crew stocks') +
           (this.layout.orders ? ' · ' + this.layout.orders[this.wave] : '');
       }
+      if(this.layout.id==='eastsignal'){
+        const stocks=this.foes[0].f.stocks;
+        if(stocks===2)return 'Noodle · “Those clocks go back tonight. Let her through!”';
+        if(stocks===1)return 'Clover · “Look at the bridge!” One stock left to stop the train.';
+        if(stocks===0)return 'Clover · “Now, Noodle! Pull!”';
+      }
+      if(this.layout.id==='weighhouse' && this.foes[0].f.stocks===2)
+        return 'Brisket · “That ticket’s dated tomorrow. I’m not losing another dog.”';
       return this.layout.objective;
     }
     cpuControlled(f) {

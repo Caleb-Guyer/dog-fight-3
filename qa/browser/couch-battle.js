@@ -390,15 +390,28 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.waitForFunction(()=>storyFight.layout?.id==='viaduct' && storyFight.matchFrames>1);
     await eliminate([1]);await p.locator('#result[open]').waitFor();
     assert.equal(await p.evaluate(()=>localStorage.getItem('dog-fight-3.lantern-shift.v1')),'4');
-    await p.evaluate(()=>localStorage.removeItem('dog-fight-3.lantern-shift.v1'));
-    await p.goto(root+'pack.html?story=wharf');await p.locator('#take-call').click();await p.locator('#roll').click();
-    await p.evaluate(()=>{
-      const frame=DogPack.PackBattle.prototype.frame;
-      DogPack.PackBattle.prototype.frame=function(...args){window.storyFight=this;return frame.apply(this,args);};
-    });
-    await p.waitForFunction(()=>window.storyFight?.layout?.id==='wharf');await eliminate([2,3]);
-    await p.locator('#film[open]').waitFor();await p.keyboard.press('Escape');await p.locator('#result[open]').waitFor();
-    assert.equal(await p.evaluate(()=>localStorage.getItem('dog-fight-3.lantern-shift.v1')),null);
+    for(const previous of ['3',null]){
+      const key='dog-fight-3.lantern-shift.v1';
+      const savedAt=await p.evaluate(({key,previous})=>{
+        if(previous)localStorage.setItem(key,previous);else localStorage.removeItem(key);
+        return localStorage.getItem(key+'.time');
+      },{key,previous});
+      await p.goto(root+'index.html#adventure');
+      const shift=p.locator('.route-actions a[href*="pack.html"]');
+      await shift.locator('span').waitFor();
+      assert.equal(await shift.locator('span').textContent(),previous?'Optional · 3/4 · Pip':'Optional · 0/4 · Fern');
+      await p.goto(root+'pack.html?story=wharf'+(previous?'&opening=catch':''));
+      assert.equal(await p.locator('#home').getAttribute('href'),'./index.html#training/practice');
+      await p.locator('#take-call').click();await p.locator('#roll').click();
+      await p.evaluate(()=>{
+        const frame=DogPack.PackBattle.prototype.frame;
+        DogPack.PackBattle.prototype.frame=function(...args){window.storyFight=this;return frame.apply(this,args);};
+      });
+      await p.waitForFunction(()=>window.storyFight?.layout?.id==='wharf');await eliminate([2,3]);
+      await p.locator('#film[open]').waitFor();await p.keyboard.press('Escape');await p.locator('#result[open]').waitFor();
+      assert.match(await p.locator('#outcome').textContent(),/progress unchanged/);
+      assert.deepEqual(await p.evaluate(key=>[localStorage.getItem(key),localStorage.getItem(key+'.time')],key),[previous,savedAt]);
+    }
     await p.goto(root+'pack.html?story');assert.equal(await p.locator('#act').innerText(),'The missing lantern');
     await p.setViewportSize({width:1280,height:720});
     await p.goto(root+'index.html#training/practice');
