@@ -397,7 +397,16 @@
       ctx.save();
       ctx.imageSmoothingEnabled = false;
       ctx.translate(0, -top);
+      if(l.id==='eastsignal'){
+        const marker=3-world.foes[0].f.stocks;
+        // The train advances only with the fight. A long defensive stock
+        // cannot run down a second, invisible clock.
+        if(this.signalRound!==world || reduced.matches)this.trainMarker=marker;
+        else this.trainMarker=Math.min(marker,this.trainMarker+dt*(marker===3?1.6:.62));
+        this.signalRound=world;
+      }
       window.YardArt.draw(ctx, {
+        trainMarker:this.trainMarker,
         cameraX: x,
         top, width, height,
         time: reduced.matches ? 0 : t,

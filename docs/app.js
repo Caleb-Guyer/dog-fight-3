@@ -804,6 +804,7 @@
     $('dialog').dataset.view = kind;
     $('dialog-title').textContent = title;
     $('dialog-body').innerHTML = html;
+    if(['pause','options','controls'].includes(kind))touchPanel();
     $('dialog-close').hidden = !close;
     if (!$('dialog').open) $('dialog').showModal();
     if (page === 'match') {
@@ -1892,6 +1893,7 @@
     dismiss();
     $('cup-select').replaceChildren();
     page = 'match';
+    touchPanel();
     for (const id of ['home', 'cup-select', 'online-lobby', 'dispatch-route', 'dispatch-story', 'dispatch-hud', 'dispatch-orders'])
       $(id).hidden = true;
     $('hud').hidden = false;
@@ -3777,7 +3779,11 @@
   };
   const [yardChapter, nightChapter] = window.DispatchScript.chapters;
   let campaign = yardChapter;
+  function touchPanel(){
+    if(matchMedia('(pointer:coarse)').matches)loadDispatch('TouchPanel').then(()=>window.TouchPanel()).catch(()=>{});
+  }
   const dispatchSources={
+    TouchPanel:'pack-touch.js?v=1',
     SoloEvents:'solo-events.js?v=underfoot-1',
     PracticeFeedback:'practice-feedback.js?v=hop-read-1', DogOnline:'online.js?v=grip-1',
     LessonGuide:'lesson-guide.js?v=coach-copy-2',
@@ -4279,6 +4285,7 @@
     dismiss();
     window.DispatchView.enterScreen($);
     page = 'match';
+    touchPanel();
     drillSide = null;
     drillWaiting = false;
     const pad=getPads()[0];

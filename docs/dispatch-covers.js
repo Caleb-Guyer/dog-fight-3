@@ -1523,6 +1523,18 @@
     $('route-chapter').textContent = campaign.title;
     $('route-switch').hidden = !canSwitch;
     $('route-switch').textContent = night?'Chapter 01 · The Silent Yard':'Chapter 02 · The Night Mail';
+    const shift=document.querySelector('.route-actions a[href="./pack.html?story"]');
+    if(shift){
+      let calls=0;
+      try{
+        const saved=Number(localStorage.getItem('dog-fight-3.lantern-shift.v1'));
+        if(Number.isInteger(saved) && saved>0 && saved<=4)calls=saved;
+      }catch{}
+      const label=document.createElement('span');
+      label.textContent='Optional · '+calls+'/4'+(calls<4?' · '+['Fern','Fern','Noodle','Pip'][calls]:' complete');
+      shift.classList.add('route-save');
+      shift.replaceChildren('Lantern Shift',label);
+    }
     const stops = $('route-stops');
     stops.replaceChildren();
     for (const [i, r] of campaign.rooms.entries()) {

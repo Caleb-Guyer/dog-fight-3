@@ -2792,6 +2792,78 @@
     let x = -(((shift % span) + span) % span);
     for (; x < width; x += span) ctx.drawImage(bitmap, x, y, span, bitmap.height * cell);
   }
+  function eastSwitch(ctx,view){
+    // The cut span, train and arm share a rail line behind the two ledges.
+    // Keep the arm above the clash and the switch handle in the gap.
+    const {cameraX,time,trainMarker=0}=view, steel='#38384e', edge='#626079';
+    const draw=(art,x,y)=>ctx.drawImage(art,Math.round(x-cameraX),y,art.width*cell,art.height*cell);
+    const rail=piece('gap at east pier',446,49,p=>{
+      for(const [left,right] of [[0,244],[288,446]]){
+        p.r(left,0,right-left,2,'#938292');p.r(left,2,right-left,3,steel);
+        for(let col=left;col+26<right;col+=27){
+          p.line(col,5,col+13,17,'#494860',2);
+          p.line(col+13,17,col+26,5,'#494860',2);
+          p.r(col,17,27,2,'#46475a');
+          if((col-left)%81===0){
+            p.r(col,5,4,35,'#44475e');p.r(col-2,38,8,3,'#45475d');
+            p.r(col+1,7,1,28,edge);
+          }
+        }
+      }
+      for(const [x,d] of [[241,1],[287,-1]]){
+        p.line(x,2,x+6*d,6,steel,2);p.line(x,4,x+4*d,12,'#494860',2);
+        p.r(x-1,18,5,23,'#424459');p.r(x-3,35,9,6,'#424459');
+        p.line(x,10,x+3*d,20,edge);
+        for(let n=0;n<10;n++)p.r(x-6+(n*11)%9,42+n%6,3+n%5,1,'#847989');
+      }
+    });
+    draw(rail,-93,293);
+    const mail=piece('last mail east',151,24,p=>{
+      train(p,108,2);
+      for(let i=0;i<3;i++){
+        p.r(1+i*35,4,32,2,'#4a485a');
+        p.r(2+i*35,13,31,2,'#884d52');
+        p.r(16+i*35,7,4,7,'#363b53');
+      }
+      p.r(106,4,18,3,'#474659');p.r(109,7,13,10,'#925655');
+      for(const n of [110,116])p.r(n,8,4,5,'#f2ba78');
+      p.r(121,11,21,5,'#464255');p.r(108,16,36,2,'#b0755b');
+      p.r(136,3,5,8,'#34384c');p.r(134,2,9,2,'#403f55');
+      p.r(143,10,3,4,'#ebc294');
+    });
+    const nose=240+[0,155,312,396][Math.floor(trainMarker)]+
+      (trainMarker%1)*[155,157,84,0][Math.floor(trainMarker)];
+    draw(mail,nose-444,230);
+    if(time>0)for(let i=0;i<5;i++){
+      const t=(time*.48+i*.2)%1;
+      const steam=piece('east smoke '+i,15,9,p=>{
+        p.oval(6,4,5,3,'#887c8b');p.oval(10,6,4,2,'#887c8b');
+        p.r(4,1,4,1,'#b79894');
+      });
+      ctx.globalAlpha=.62*(1-t);
+      draw(steam,nose-54-Math.round(t*120),213-Math.round(t*48));
+    }
+    ctx.globalAlpha=1;
+    const armStep=Math.round(6*Math.max(0,trainMarker-2));
+    const lamp=trainMarker>=2.5?'#ff6446':trainMarker>=1.5?'#ffce6a':'#98d8bd';
+    const mast=piece('east mast '+armStep+lamp,56,126,p=>{
+      p.r(13,11,6,115,steel);p.r(14,22,2,101,'#927372');
+      for(let n=0;n<16;n++)p.r(10,24+n*6,4,1,'#605865');
+      p.r(9,116,14,10,'#39384e');p.r(11,118,9,2,'#84707a');
+      const end=2+armStep*2;
+      p.line(16,14,47,end,steel,8);
+      p.line(17,15,48,end+1,'#c36050',5);
+      p.line(39,end+3,43,end+2,'#f7d59a',5);
+      p.r(10,5,12,19,steel);p.r(8,5,16,2,'#494052');
+      p.oval(16,14,9,9,'#844f51');p.oval(16,14,8,8,'#302f43');
+      p.oval(16,14,5,5,lamp);p.r(13,11,4,2,'#fff0b9');
+      p.r(9,113,13,2,'#574659');
+      const handle=7+armStep*3;
+      p.line(15,112,handle,99,steel,3);p.oval(handle+1,99,3,3,lamp);
+      p.r(14,110,5,3,'#b8875e');
+    });
+    draw(mast,501,128);
+  }
   function nightLine(ctx,view) {
     const {room,top,width,height,cameraX,time,terrain}=view;
     const roof=room==='mailroof', drift=roof?time*58:0;
@@ -2825,6 +2897,7 @@
       }
     });
     pan(ctx,poles,cameraX*.64+drift,1,width,103);
+    if(!roof)eastSwitch(ctx,view);
     for(const [i,s] of terrain.entries()){
       const w=Math.ceil((s.x2-s.x1)/cell),left=Math.round(s.x1-cameraX);
       const slab=piece(room+'-deck-'+i,w,s.thin?9:72,p=>{
