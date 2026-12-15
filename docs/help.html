@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en" data-build="102a226d">
+<html lang="en" data-build="b49e88c1">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Saves and help · Dog Fight 3</title>
   <link rel="icon" href="./assets/favicon.png">
-  <link rel="stylesheet" href="./help.css?v=954f249a5336d103">
+  <link rel="stylesheet" href="./help.css?v=fea372665144db96">
   <script defer src="./runtime/engine.js?v=8cce69dda41cf64a"></script>
   <script defer src="./runtime/arcade.js?v=33223c10e7f8c425"></script>
   <script defer src="./runtime/dispatch-script.js?v=db13ecbd0b6bbe8c"></script>
@@ -18,7 +18,7 @@
 <a id="back" href="./index.html">‹ Main menu</a></header>
 <main>
 <h1>Saves and help</h1>
-<nav aria-label="Jump to"><a href="#saves">My saves</a><a href="#online">Online play</a><a href="#report">Report a problem</a><a href="#credits">Credits</a></nav>
+<nav aria-label="Jump to"><a href="#saves">My saves</a><a href="#online">Online play</a><a href="#report">Report a problem</a><a href="#edge-duel">Edge Duel</a><a href="#credits">Credits</a></nav>
 <section id="saves" aria-labelledby="progress-title">
 <h2 id="progress-title">My saves</h2>
 <p>These saves live in this browser on this site. Download a copy before you clear site data or change devices.</p>
@@ -44,6 +44,12 @@
 <div class="row"><button id="names" disabled>Clear player tags</button><button id="controls" disabled>Reset controls</button></div>
 </details>
 </section>
+<details>
+<summary>Keyboards, gamepads and phones</summary>
+<p>Use a keyboard in desktop Chrome for the most thoroughly tested setup. For couch play, two people can share a keyboard. If a key gets lost when you both press several buttons, try a different binding or use a controller.</p>
+<p>Press Start to join with a gamepad. Choose <strong>Button check</strong> on stage select to test each seat. A controller that disconnects during a local fight pauses play. Online, the match continues when you open the fight menu.</p>
+<p>Automated checks use hosted Chrome, keyboard input, simulated standard gamepads and touch layouts. Physical controllers, phones and other browsers still need playtests. If fullscreen ends when you switch modes, use the fullscreen button on the new screen.</p>
+</details>
 <section id="online">
 <h2>Online play</h2>
 <p>Share a full invite with people you trust. Anyone with the link or code can try to enter. Group room links contain a room code. A shared setup link can also include game rules. Group codes start with G and duel codes with D. Older invites work best as full links.</p>
@@ -51,7 +57,8 @@
 <p>Quickplay pairs you with strangers. Use a nickname or leave the name blank. Players exchange seat and fighter choices, stage votes, ready status, match inputs and results. The group host passes match information to guests. Hide nicknames changes what you see on your screen.</p>
 <p>PeerJS helps the browsers find one another. WebRTC tries a direct connection, then a relay where available. Other devices can learn your network address. PeerJS and Google connection services can receive connection information such as your IP address. Room codes help find a host and do not prove identity.</p>
 <h3>If a room stalls</h3>
-<p>Keep both games open while they reconnect. If a guest cannot enter, check for a full room, reload both games and share a fresh invite. Some networks block connections. If all eight public group rooms are busy, create a friend room or try later.</p>
+<p>A slow connection warning means the room may pause during play. Try a different host or fewer players. Keep the game open if it starts reconnecting. During a group fight, the host holds a disconnected seat for 20 seconds.</p>
+<p>If a guest cannot enter, check for a full room, reload both games and share a fresh invite. Some networks block connections. If all eight public group rooms are busy, create a friend room or try later.</p>
 <p>Leave a room at any time. Group hosts can remove players. For abuse, describe the issue below without including anyone’s personal information.</p>
 </section>
 <section id="report">
@@ -65,6 +72,12 @@
 <textarea id="report-line" readonly rows="3" aria-label="Game details"></textarea>
 <div class="row"><button id="copy">Copy details</button><a href="https://github.com/Caleb-Guyer/dog-fight-3/issues/new" rel="noreferrer">Open a public GitHub issue</a></div>
 <p id="copy-note" role="status">GitHub requires sign-in to post. Nothing is sent automatically.</p>
+</section>
+<section id="edge-duel">
+<h2>At the edge</h2>
+<video controls playsinline preload="none" width="1280" height="720" poster="./assets/screens/duel.png" aria-label="Night Mail edge duel, silent gameplay clip" aria-describedby="play-by-play" src="./assets/screens/edge-duel.mp4"></video>
+<p id="play-by-play">Pip uses Up + Special to get back on the train. Brisket releases Shield just before the jab lands, then knocks Pip out with a charged Haymaker.</p>
+<p><a href="./pack.html?local&amp;duel=edge">Try Edge Duel with a friend</a> · Pick Brisket for P1 and Pip for P2 to play this setup. The defender starts at 120%.</p>
 </section>
 <section id="credits">
 <h2>Credits</h2>
