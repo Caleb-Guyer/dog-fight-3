@@ -135,3 +135,6 @@ dialog[data-view="room-fighters"] .coat-grid { grid-template-columns: repeat(4,m
   #online-actions, #online-wait, #online-invite { gap: 7px; }
   #online-join-form { padding-top: 6px; }
 }
+
+.duel-note{font:14px/1.35 var(--body);color:#eee6d7}
+.duel-note a,#network-note a{color:#ffda87;text-underline-offset:3px}

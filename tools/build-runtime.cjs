@@ -92,6 +92,31 @@ async function build() {
     if (checkOnly) throw Error('Rebuild the asset versions in pack.html');
     await fs.writeFile(packPath, versioned);
   }
+
+  const helpPath = path.join(site, 'help.html');
+  const helpSource = await fs.readFile(helpPath, 'utf8');
+  let help = helpSource;
+  for (const match of helpSource.matchAll(/(?:src|href)="\.\/((?:runtime\/|help\.|save-desk\.)[^"?]*)(?:\?v=[a-f0-9]+)?"/g)) {
+    const bytes = await fs.readFile(path.join(site, match[1]));
+    const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+    help = help.replace(match[0], match[0].split('=')[0] + '="./' + match[1] + '?v=' + hash + '"');
+  }
+  // Derive one shared label from the game, including the optional mode scripts.
+  const pages = [[indexPath,index],[packPath,versioned],[helpPath,help]];
+  const stamp = (html, id) => html.replace(/data-build="[^"]*"/g,'data-build="'+id+'"')
+    .replace(/<span data-version>[^<]*</g,'<span data-version>'+id+'<');
+  const digest = createHash('sha256');
+  for(const [,html] of pages)digest.update(stamp(html,'').replace(/\r\n/g,'\n'));
+  for(const name of (await fs.readdir(site)).sort()){
+    if(/\.(?:js|css)$/.test(name))digest.update(name).update((await fs.readFile(path.join(site,name),'utf8')).replace(/\r\n/g,'\n'));
+  }
+  const label=digest.digest('hex').slice(0,8);
+  for(const [file,body] of pages){
+    const next=stamp(body,label);
+    if(next===await fs.readFile(file,'utf8'))continue;
+    if(checkOnly)throw Error('Rebuild '+path.basename(file));
+    await fs.writeFile(file,next);
+  }
 }
 
 build().catch(error => { console.error(error.message); process.exitCode = 1; });

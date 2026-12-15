@@ -301,10 +301,11 @@
     return '<button class="utility" data-do="camera-mode" aria-pressed="'+(reduced || settings.fixedCamera)+'"'+
       (reduced?' disabled':'')+'>Fight camera · '+label+'</button>';
   }
+  function storageWarning(){$('storage-warning').hidden=false;}
   function save() {
     try {
       localStorage.setItem('dog-fight-3.config', JSON.stringify(settings));
-    } catch {}
+    } catch {storageWarning();}
   }
   function announce(message) {
     $('announce').textContent = message;
@@ -428,7 +429,7 @@
     const el=$('tag-'+i),key='dog-fight-3.tag.'+i;
     const clean=v=>(v||'').normalize('NFKC').replace(/[^\p{L}\p{N} ._-]/gu,'').trim().slice(0,16);
     try{el.value=clean(localStorage.getItem(key));}catch{}
-    el.onchange=()=>{tags[i]=el.value=clean(el.value);try{localStorage.setItem(key,el.value);}catch{}syncLobby();};
+    el.onchange=()=>{tags[i]=el.value=clean(el.value);try{localStorage.setItem(key,el.value);}catch{storageWarning();}syncLobby();};
     return el.value;
   });
   const labelFor = (i) => {
@@ -1437,7 +1438,10 @@
     return cup.read(null);
   }
   function updateCup(kind,change,durable=false) {
-    return window.VersusRulebook.updateCup(kind,change,durable,cupPractice,unsavedCup,cupEntry);
+    return window.VersusRulebook.updateCup(kind,change,durable,cupPractice,unsavedCup,cupEntry).then(entry=>{
+      if(unsavedCup.has(kind))storageWarning();
+      return entry;
+    });
   }
   function cupSheet(kind,resume=false,resumePad=menuConfirmPad) {
     kind ??= cupChoice ?? savedGames().find(game=>Object.hasOwn(cup.courses,game.id))?.id ?? settings.p1;
@@ -3160,6 +3164,7 @@
     if(action==='stick-setup')return openStickSetup(dialogType);
     if(action==='couch-pads')return openCouchPads(dialogType);
     if(action==='pad-check')return controllerCheck(dialogType);
+    if (action==='help')location.href='./help.html?from=options';
     if (action==='bindings') openLayouts(dialogType);
     if (action === 'practice') showPractice();
     if (action === 'rehearse') rehearsePosition();
@@ -3785,7 +3790,7 @@
     FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
     PadFeedback:'pad-feedback.js?v=depot-duo-1',StickCalibration:'stick-calibration.js?v=1',CouchControllers:'couch-controllers.js?v=1',
     PlayerProfiles:'player-profiles.js?v=tap-dash-1',
-    VersusRulebook:'versus-rules.js?v=ground-combat-1',
+    VersusRulebook:'versus-rules.js?v=progress-1',
     PackRelay:'pack-relay.js?v=versus-2',
     WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=shared-roster-1',
     ComboLab:'combo-lab.js?v=grip-1', FinishTools:'finish-tools.js?v=replay-panel-1',
@@ -3890,14 +3895,14 @@
       storage.setItem(campaign.saveKey, JSON.stringify(progress));
       stored = true;
     } catch {
-      stored = false;
+      stored = false;storageWarning();
     }
   }
   const countMarks = (bits) => campaign.rooms.filter((_, i) => bits & (1 << i)).length;
   function menuScreen(id, keepRoom = false) {
     if(id!=='cup-select')cupPractice=null;
     if(id==='online-lobby' && !$('online-sheet')){
-      const link=document.createElement('link');link.id='online-sheet';link.rel='stylesheet';link.href='./online.css?v=lobby-1';
+      const link=document.createElement('link');link.id='online-sheet';link.rel='stylesheet';link.href='./online.css?v=lobby-2';
       link.onerror=()=>link.remove();document.head.append(link);
     }
     corner=spar=null;
@@ -4527,7 +4532,7 @@
       const {index,...saved}=schoolSave;
       storage.setItem(schoolKey,JSON.stringify({...saved,lesson:schoolLessons[index].id}));
       schoolUnsaved=false;
-    } catch { schoolUnsaved=true; }
+    } catch { schoolUnsaved=true;storageWarning(); }
   }
   function schoolHint(id,device) {
     const touch={move:'Right on the D-pad',platform:'Jump',jab:'Attack',tilt:'Down + Attack',air:'Jump + Attack',guard:'Shield',throw:'Grab, then Right',special:'Right + Special',return:'Up + Special, then Right',stock:'Right + Smash, release Smash'};
@@ -5279,7 +5284,7 @@
     delete $('corner-tip').dataset.cue;
     updateKeyLegend();
     hudKey='';
-    if(persist)try {localStorage.setItem(layoutStore,JSON.stringify({...layout,tags:profileTags,labelStyles,rumble,prefs:[seatPrefs(0),seatPrefs(1)]}));} catch {return false;}
+    if(persist)try {localStorage.setItem(layoutStore,JSON.stringify({...layout,tags:profileTags,labelStyles,rumble,prefs:[seatPrefs(0),seatPrefs(1)]}));} catch {storageWarning();return false;}
     return true;
   }
   function openProfiles(source,slot){
@@ -6449,6 +6454,8 @@
       showHome(false);openRumble('controls');
     } else if(hash==='#controls/controller'){
       showHome(false);controllerCheck('controls');
+    } else if (hash === '#options') {
+      showHome(false);showOptions();
     } else if (hash === '#controls') {
       showHome(false);openLayouts('home');
     } else if(hash==='#local/controllers'){

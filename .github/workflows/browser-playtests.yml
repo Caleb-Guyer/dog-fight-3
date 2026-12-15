@@ -233,11 +233,12 @@ jobs:
           persist-credentials: false
       - name: Play the second chapter on ultrawide and phone
         run: |
-          node --test qa/night-mail.cjs
+          node --test qa/save-desk.cjs qa/night-mail.cjs
           npm install --prefix "$RUNNER_TEMP/df3" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
           python3 -m http.server 8080 --bind 127.0.0.1 --directory docs > "$RUNNER_TEMP/story-http.log" 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid"' EXIT
+          NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/save-desk.js
           NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/night-mail.js
           node --test qa/suspend-mission.cjs
           NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/suspend-mission.js
@@ -332,6 +333,8 @@ jobs:
         run: |
           npm ci --prefix tools --no-audit --no-fund --ignore-scripts
           npm run check --prefix tools
+          npm run build --prefix tools
+          git diff --exit-code --stat -- docs
           node --test qa/runtime-parity.cjs
       - name: Compare first movement on a cold phone visit and play through a mission load retry
         run: |
