@@ -7,7 +7,36 @@
   const slot=n=>n===0 || n===1;
   const scores=v=>Array.isArray(v) && v.length===2 && v.every(Number.isSafeInteger);
   const zones=['left','right','top','bottom'];
+  const large={viaduct:'Lantern Viaduct',foundry:'Lowbell Foundry',signal:'Signal Crossing',wharf:'Saltwind Wharf',garden:'Thistle Steps'};
+  function stageTitle(id){return Object.hasOwn(large,id)?large[id]:Object.hasOwn(arenas,id)?arenas[id].name:'';}
+  function groupResult(world,seats,mode,side,round=1){
+    if(world.end===null)return null;
+    // Save seat numbers and fighters, never room addresses, nicknames or controller IDs.
+    return {group:1,mode,side,round,time:Date.now(),stage:world.layout?.id || world.stage,
+      frames:world.matchFrames,winner:world.end,reason:world.endReason || 'ko',timed:!!world.timePoints,
+      players:world.standings().map(row=>{
+        const seat=seats[row.seat];
+        return {seat:row.seat,slot:seat.slot ?? row.seat,kind:seat.dog,cpu:seat.source==='cpu',
+          coat:world.coatFor(row.seat),team:world.team(world.dogs[row.seat]) || '',
+          place:row.place,kos:row.kos,falls:row.selfKOs,score:world.timePoints?.[row.seat] ?? row.stocks};
+      })};
+  }
+  function validGroup(entry){
+    const p=entry.players;
+    if(!Array.isArray(p) || p.length<2 || p.length>4 || !count(entry.time) || entry.time>8.64e15 ||
+      !count(entry.round) || !count(entry.frames) || !stageTitle(entry.stage) ||
+      !['local','online','solo'].includes(entry.mode) || !['ko','time','sudden'].includes(entry.reason) ||
+      typeof entry.timed!=='boolean' || !count(entry.side) || entry.side>=p.length ||
+      !Number.isInteger(entry.winner) || entry.winner< -1 || entry.winner>=p.length)return false;
+    return p.every(s=>s && count(s.seat) && s.seat<p.length && count(s.slot) && s.slot<4 &&
+      typeof s.cpu==='boolean' && typeof s.kind==='string' && Object.hasOwn(fighters,s.kind) && validCoat(s.coat) &&
+      ['','Red','Blue'].includes(s.team) && count(s.place) && s.place>=1 && s.place<=p.length && count(s.kos) &&
+      count(s.falls) && Number.isSafeInteger(s.score)) && new Set(p.map(s=>s.seat)).size===p.length &&
+      new Set(p.map(s=>s.slot)).size===p.length;
+  }
   function valid(entry) {
+    if(entry?.group===1)return validGroup(entry);
+    if(entry?.group!==undefined)return false;
     if (!entry || !count(entry.time) || entry.time>8.64e15 || !count(entry.round) || !slot(entry.winner) || !slot(entry.side) ||
       !Object.hasOwn(arenas,entry.stage) || !Object.hasOwn(stageForms,entry.form) ||
       !['solo','local','online','cup','school'].includes(entry.mode)) return false;
@@ -100,5 +129,5 @@
     return {id:'spacing-approach',label:'Practice a landing aerial',
       why:name+' landed '+p.hits+(p.hits===1?' hit':' hits')+' in this game. Work on placing an aerial just before touching down.'};
   }
-  window.FightRecords={Book,validCard,coaching,throwLosses,prefix,limit};
+  window.FightRecords={Book,groupResult,validGroup,stageTitle,validCard,coaching,throwLosses,prefix,limit};
 })();

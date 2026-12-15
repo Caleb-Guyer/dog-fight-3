@@ -79,7 +79,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.locator('#resume').click();
     await p.evaluate(()=>{window.dispatchEvent(new Event('blur'));window.dispatchEvent(new Event('focus'));});
     await p.locator('#break[open] #resume:focus').waitFor();
-    await p.locator('#exit').click();await p.locator('#couch-source:focus').waitFor();
+    await p.locator('#exit').click();await p.locator('#couch-slots [aria-pressed=true]:focus').waitFor();
     assert.equal(await p.locator('#camera-mode').getAttribute('aria-pressed'),'true');
     await p.locator('#camera-mode').click();await p.emulateMedia({reducedMotion:'reduce'});
     const selectSlot=i=>p.locator('#couch-slots [data-slot="'+i+'"]').click();
@@ -204,6 +204,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
       await p.evaluate(()=>{if(!fight.dogs[0].absent)fight.knockouts([fight.dogs[0]]);});
     }finally{await p.keyboard.up(layout[0].down);}
     await p.locator('#result[open]').waitFor();await p.evaluate(()=>pads.forEach(pad=>pad.axes.fill(0)));
+    assert(await p.evaluate(()=>new FightRecords.Book(localStorage).list().some(({entry})=>entry.group===1 && entry.players.length===4)));
     await p.locator('#next-stage').click();await pulse(1,1);
     await p.locator('#stage-ballot').waitFor({state:'hidden'});assert(await p.locator('#next-stage').evaluate(el=>el===document.activeElement));
     await pulse(1,0);await p.locator('#stage-ballot[open]').waitFor();assert.equal(await p.locator('#ballot-title').innerText(),'Next stage');

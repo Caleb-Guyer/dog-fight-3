@@ -212,3 +212,9 @@ body:has(#dialog[open] .school-result) :is(#match .match-top,#hud,#dispatch-hud,
   font-size: 14px;
   margin-top: 3px;
 }
+
+.group-record{border-collapse:collapse;width:100%;font-size:clamp(.75rem,2.3vw,1rem);margin:12px 0}
+.group-record :is(th,td){padding:8px 3px;text-align:center;border-bottom:1px solid #ab9e83;overflow-wrap:anywhere}
+.group-record :is(th,td):nth-child(2){text-align:left}
+.group-record thead{background:#272336;color:#f7ebcb}
+.group-record tbody tr:first-child{background:#f5d78e}

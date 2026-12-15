@@ -59,11 +59,36 @@
     anchor.after(line);button.type='button';button.className='utility';button.id='result-highlight';
     button.textContent='Replay deciding exchange';button.onclick=open;line.append(' ',button);
   }
+  function groupTitle(entry){
+    const champ=entry.players.find(p=>p.seat===entry.winner);
+    return !champ?'Draw':(champ.team?champ.team+' team':fighters[champ.kind].name)+' wins';
+  }
+  function groupCard(entry,modes,cardTime,portrait){
+    const label=entry.reason==='time'?'Time expired':entry.reason==='sudden'?'Sudden Death':'Knockout';
+    const body=entry.players.map(p=>{
+      const seat=p.cpu?'CPU '+(p.slot+1):entry.mode==='online' && p.seat===entry.side?'You':'P'+(p.slot+1);
+      return '<tr><th scope="row">'+(p.team || p.place)+'</th><td>'+seat+' · '+fighters[p.kind].name+'</td>'+
+        '<td>'+p.kos+'</td><td>'+p.falls+'</td><td>'+p.score+'</td></tr>';
+    }).join('');
+    return '<h3 class="card-stage">'+modes[entry.mode]+' · '+window.FightRecords.stageTitle(entry.stage)+'</h3>'+
+      '<p class="card-finish">'+groupTitle(entry)+' · '+label+' · '+cardTime(entry.frames)+'</p>'+
+      '<table class="group-record" aria-label="Final standings"><thead><tr><th>'+(entry.players[0].team?'Team':'Place')+
+      '</th><th>Fighter</th><th>KOs</th><th>Self-KOs</th><th>'+(entry.timed?'Points':'Stocks')+'</th></tr></thead><tbody>'+
+      body+'</tbody></table><div class="dialog-actions"><button class="primary" data-do="card-back">Back to Fight Records</button></div>';
+  }
   function recordList(records,recordModes,portrait,showDialog,focusId,sample){
     const rows=records.list();
     const buttons=rows.map(({id,entry})=>{
-      const dogs=entry.card.players, winner=dogs[entry.winner];
       const date=new Date(entry.time).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+      if(entry.group===1){
+        const top=entry.players.find(p=>p.seat===entry.winner) || entry.players[0];
+        const label=entry.players[0].team?'Team battle':entry.players.length>2?entry.players.length+' fighters':
+          entry.players.map(p=>fighters[p.kind].name).join(' vs. ');
+        return '<button data-record-id="'+id+'"><img alt="" src="'+portrait(top.kind,top.coat)+'"><span><strong>'+label+
+          '</strong><small>'+recordModes[entry.mode]+(entry.timed?' · Time Battle':'')+' · '+window.FightRecords.stageTitle(entry.stage)+
+          ' · '+date+'</small></span><b>'+groupTitle(entry)+'</b></button>';
+      }
+      const dogs=entry.card.players, winner=dogs[entry.winner];
       return '<button data-record-id="'+id+'"><img alt="" src="'+portrait(winner.kind,winner.coat)+'"><span><strong>'+
         (entry.card.relayTeams?'Pack Relay':fighters[dogs[0].kind].name+' vs. '+fighters[dogs[1].kind].name)+'</strong><small>'+recordModes[entry.mode]+
         (entry.card.points?' · Time Battle':'')+(entry.round?' · Game '+entry.round:'')+' · '+window.DogFight.arenas[entry.stage].name+' · '+date+'</small></span><b>'+
@@ -1170,5 +1195,5 @@
     }
     return report;
   }
-  window.MatchReview={prepareReplayTools,smashSample,schoolSmashResult,smashLine,SmashFilm,cpuReadReport,replayPanel,stockPreview,pairedFilm,decidingExchange,resultHighlight,sampleFight,schoolKnockout,rematchStudy,openFilm,enableStudy,defenseReport,defenseCue,defenseActions,recordList,cardHTML,save,attach,pack,restore,resumeTape,MatchFilm,watchFilm,StockRetry,koList};
+  window.MatchReview={prepareReplayTools,smashSample,schoolSmashResult,smashLine,SmashFilm,cpuReadReport,replayPanel,stockPreview,pairedFilm,decidingExchange,resultHighlight,sampleFight,schoolKnockout,rematchStudy,openFilm,enableStudy,defenseReport,defenseCue,defenseActions,recordList,groupCard,cardHTML,save,attach,pack,restore,resumeTape,MatchFilm,watchFilm,StockRetry,koList};
 })();

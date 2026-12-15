@@ -578,6 +578,11 @@
       const arrival=source<2 && to>=2?wharfTerrain(this.time+.65)[to]:landing;
       const gap=Math.max(0,landing.x1-from.x2,from.x1-landing.x2,arrival.x1-from.x2,from.x1-arrival.x2);
       const takeoff=source<2?(source===0?from.x2-28:from.x1+28):to<2?(to===0?from.x1+30:from.x2-30):middle(from);
+      // A boat rider jumps first. Guard the pier for a beat instead of trading places.
+      if(source<2 && target>=2 && gap<=65 && Math.abs(f.x-takeoff)<=35){
+        if(brain.pierWatch?.boat!==target)brain.pierWatch={boat:target,until:this.time+.55};
+        if(this.time<brain.pierWatch.until)return {...idleInput,x:steer(takeoff)};
+      }else brain.pierWatch=null;
       if(gap>65 || Math.abs(f.x-takeoff)>19 || f.landingLag || f.prev.jump){
         return {...idleInput,x:steer(takeoff)};
       }

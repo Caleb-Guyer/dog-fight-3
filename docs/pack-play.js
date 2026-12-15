@@ -16,7 +16,10 @@
   const buzzer=bell && ['steal','guard'].includes(query.get('bell'));
   const solo=query.has('solo')||story||couch||practice||bell;
   const read=k=>{try{return localStorage.getItem(k);}catch{return null;}};
-  const write=(k,v)=>{try{localStorage.setItem(k,v);}catch{}};
+  let disk;
+  try{disk=window.localStorage;}catch{}
+  const historyBook=new window.FightRecords.Book(disk);
+  const write=(k,v)=>{try{disk.setItem(k,v);return true;}catch{$('save-warning').hidden=false;return false;}};
   const calls=[
     {title:'The missing lantern',dog:'fern',rivals:['clover'],stage:'viaduct',speaker:'Clover',
       quote:'“Last train. One lantern. Let’s see those legs, Fern.”',
@@ -1204,6 +1207,16 @@
     if(finalBattle.endReason==='sudden')$('outcome').textContent=finalBattle.timePoints?
       'Won the tiebreak at 300%':'Sudden Death · '+$('outcome').textContent;
     if(couchSeries)couchSeries.record(finalBattle);
+    $('record-warning').hidden=true;
+    if(!practice && !bell && !story && !couchSpar && openingReturn===null && !pairOpening &&
+      (net || couch || boatOpening.value==='standard' || roundStage!=='wharf')){
+      const record=window.FightRecords.groupResult(finalBattle,seats,net?'online':couch?'local':'solo',mine,
+        net?room.game:couchSeries?.games.length || 1);
+      if(record && window.FightRecords.validGroup(record)){
+        const id=historyBook.add(record);
+        $('record-warning').hidden=!historyBook.transient.has(id);
+      }
+    }
     if((!practice || lasso && !exercise) && !story)showStandings(finalBattle);
     $('stock-report').hidden=true;reportUntil=0;
     if(story && win){
