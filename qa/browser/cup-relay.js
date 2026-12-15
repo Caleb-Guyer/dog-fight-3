@@ -78,7 +78,7 @@ async function play(browser,device){
     await rings(1,1);
     await choose('#pause');
     assert.deepEqual(await page.locator('#dialog-body button:visible, #dialog-body summary:visible').allTextContents(),
-      ['Resume','Cup schedule','Controls & replays','Save & quit']);
+      ['Resume','Cup schedule',...(touch?['Touch controls']:[]),'Controls & replays','Save & quit']);
     const score=()=>page.evaluate(()=>[liveCup.matchFrames,liveCup.random.state,liveCup.matchCard.losses.length,
       ...liveCup.dogs.map(d=>[d.x,d.y,d.stocks,d.damage])]);
     const paused=await score(),beforePeek=await stored();
