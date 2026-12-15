@@ -2790,6 +2790,7 @@
       if(config.rimSetup!==false)this.rimSetup=true;
       if(config.edgeHops!==false)this.edgeHops=true;
       if(config.fighterLedges!==false)this.fighterLedges=true;
+      if(config.grappleKits!==false)this.grappleKits=true;
       if(config.groundCombat!==false)this.groundCombat=true;
       if(config.fighterFootwork!==false)this.fighterFootwork=true;
       if(config.combatRevision!==1){
@@ -3457,8 +3458,10 @@
     get trainingPlayerSlot() { return this.comboPractice?.defending ? 1 : 0; }
     kitForRules(kind) {
       const kit=kits[kind],base=kits[fighters[kind].base];
-      if(!base || this.signatureDashes && this.fighterTilts && this.fighterAerials && this.fighterSmashes && this.fighterFootwork && this.fighterLedges && this.groundCombat)return kit;
+      if(!base || this.signatureDashes && this.fighterTilts && this.fighterAerials && this.fighterSmashes && this.fighterFootwork && this.fighterLedges && this.groundCombat && this.grappleKits)return kit;
       return {...kit,
+        ...(!this.grappleKits && {grab:base.grab,dashGrab:base.dashGrab,pivotGrab:base.pivotGrab,pummel:base.pummel,
+          throws:base.throws,shoulderCarry:base.shoulderCarry}),
         ground:this.groundCombat?kit.ground:base.ground,combo:this.groundCombat?kit.combo:base.combo,
         ledgeAttack:this.fighterLedges?kit.ledgeAttack:base.ledgeAttack,
         footwork:this.fighterFootwork?kit.footwork:base.footwork,
@@ -3476,7 +3479,7 @@
       // Copy one graph so both ends of a grab and fighter keys in hit ledgers stay linked.
       Object.assign(this, structuredClone(state));
       for(const rule of ['itemDrops','shieldPogo','aimedDrive','groundSpace','wallSpring','risingCatch',
-        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot','signatureDashes','fighterTilts','combatRevision','fighterAerials','fighterSmashes','shoulderContact','fighterFootwork','rimSetup','edgeHops','fighterLedges','chargedOpeners','groundCombat']){
+        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot','signatureDashes','fighterTilts','combatRevision','fighterAerials','fighterSmashes','shoulderContact','fighterFootwork','rimSetup','edgeHops','fighterLedges','chargedOpeners','groundCombat','grappleKits']){
         if(!(rule in state))delete this[rule];
       }
       this.random.state = random.state;
@@ -8750,6 +8753,13 @@
         throwId: null,
         comboLink: target.stun > 0,
       };
+      // Fern passes on the running catch only when there is room to plant both feet.
+      if(spec.pass && owner.ground>=0 && owner.ground===target.ground){
+        const floor=this.terrain[owner.ground],distance=clamp(from[0]+spec.grip[0],55,100);
+        const plant=owner.x+face*distance;
+        if(plant>=floor.x1+owner.stats.width && plant<=floor.x2-owner.stats.width)
+          grip.pass={distance,progress:0};
+      }
       if(owner.index===1){
         const scout=this.rollPractice?.pattern==='scout'?this.rollPractice:this.bot;
         const plan=scout.rollForecast;
@@ -8938,7 +8948,15 @@
         }
       }
       if (grip.phase === 'reel') {
-        this.positionCaptive(grip, grip.from, grab.grip, grip.time / grip.reelTime);
+        if(grip.pass){
+          const t=Math.min(1,grip.time/grip.reelTime),pass=grip.pass;
+          owner.x+=grip.face*pass.distance*(t-pass.progress);pass.progress=t;
+          this.positionCaptive(grip,grip.from,[-grab.grip[0],grab.grip[1]],t);
+          if(t>=1-1e-8){
+            owner.face=grip.face=-grip.face;
+            if(grip.pending==='forward' || grip.pending==='back')grip.pending=grip.pending==='forward'?'back':'forward';
+          }
+        }else this.positionCaptive(grip, grip.from, grab.grip, grip.time / grip.reelTime);
         if (grip.time + 1e-8 < grip.reelTime) return;
         grip.phase = 'hold';
         grip.time = 0;

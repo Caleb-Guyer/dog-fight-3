@@ -1598,7 +1598,7 @@
     if (!filmLoads.has(key)) {
       const task = new Promise((resolve,reject)=>{
         const script = document.createElement('script');
-        script.src = Object.hasOwn(window.DispatchScript.chapters[1].scenes,key) ? './film-night-mail.js?v=1' : './film-'+key+'.js?v=widefilm-1';
+        script.src = Object.hasOwn(window.DispatchScript.chapters[1].scenes,key) ? './film-night-mail.js?v=2' : './film-'+key+'.js?v=widefilm-1';
         script.onload = () => window.DispatchFilms[key] ? resolve() : reject(new Error('Missing animation'));
         script.onerror = () => reject(new Error('Animation unavailable'));
         document.head.append(script);
@@ -1617,13 +1617,13 @@
   function chapterClear(campaign,night,marks,portrait,showDialog) {
     showDialog(
       'dispatch-clear',
-      'Chapter clear',
+      night?'Adventure complete':'Chapter clear',
       '<div class="winner"><img alt="" src="' +
-        portrait('clover') +
+        portrait(night?'clover':'pip') +
         '"><div><span class="mode-label">The Last Dispatch</span><h3>'+campaign.title+'</h3><p>' +
         marks +
         ' of ' + campaign.rooms.length + ' postmarks collected.</p></div></div><p>' +
-        (night?'The night mail is safe. Both chapters are open for replay.':'The bell is back in service. Clover has the next dispatch.') +
+        (night?'The first delivery is on time. Replay either chapter or watch the films from the route map.':'The bell is back in service. Clover has the next dispatch.') +
         '</p><div class="dialog-actions">'+(night?'':'<button class="primary" id="next-chapter">Chapter 02 · The Night Mail</button>')+
         '<button class="'+(night?'primary':'utility')+'" data-do="close">Route map</button><button class="utility" data-do="home">Main menu</button></div>',
     );
