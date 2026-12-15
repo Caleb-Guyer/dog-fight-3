@@ -167,9 +167,15 @@ function player(duel=false){
   const pad={index:0,id:'Night Mail test controller',mapping:'standard',connected:true,
     axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
   const consumed={jump:0,special:1,attack:2,grab:3,shield:4,smash:7};
-  let w,tick=0,memory,previous=-1,motion={},attempt=0;
+  let w,tick=0,memory,previous=-1,motion={},attempt=0,opening;
+  // In the full route only, walk off on the last wave and against the boss.
+  // Never alter the save, the number of stocks, or the AI.
+  const losses=new Set();
+  const testRetry=()=>!duel && w.chapter===1 && !losses.has(w.roomIndex) &&
+    ((w.roomIndex===2 && w.checkpoint===1 && w.wave===2) || w.roomIndex===4);
   Object.defineProperty(navigator,'getGamepads',{value:()=>{
     if(!w||w.finished||duel&&w.end!==null||document.querySelector('dialog[open]'))motion={};
+    else if(testRetry()){motion={x:-1,y:1};}
     else if(previous!==tick){motion=tick<attempt*13?{}:pilot(sample(w),tick,memory);previous=tick;}
     pad.axes[0]=motion.x||0;pad.axes[1]=motion.y||0;
     for(const [key,i] of Object.entries(consumed)){
@@ -180,7 +186,11 @@ function player(duel=false){
   const proto=duel?DogFight.Battle.prototype:DispatchRun.prototype;
   const frame=proto.step;
   proto.step=function(...args){
-    if(this!==w){attempt=w?.finished==="fallen"?attempt+1:0;w=this;tick=0;previous=-1;memory={jump:-100};}
+    if(this!==w){
+      if(w?.finished==='fallen' && testRetry())losses.add(w.roomIndex);
+      attempt=w?.finished==="fallen"?attempt+1:0;w=this;tick=0;previous=-1;memory={jump:-100};
+      if(!duel)opening={checkpoint:w.checkpoint,wave:w.wave,stocks:w.dogs[0].stocks,damage:w.dogs[0].damage};
+    }
     const result=frame.apply(this,args);
     tick++;
     return result;
@@ -189,7 +199,7 @@ function player(duel=false){
     window.firstState=()=>w?{tick,end:w.end,stocks:w.dogs.map(f=>f.stocks),stage:w.stage}:null;
     return;
   }
-  window.routeState=()=>w?{chapter:w.chapter,room:w.roomIndex,tick,attempt,stamps:w.stamps,
+  window.routeState=()=>w?{chapter:w.chapter,room:w.roomIndex,tick,attempt,opening,exercise:testRetry(),stamps:w.stamps,
     stocks:w.dogs[0].stocks,hero:w.dogs[0].kind,done:w.finished,wave:w.wave,checkpoint:w.checkpoint,
     x:Math.round(w.dogs[0].x),signals:w.bridge?.signals}:null;
 }
@@ -214,7 +224,7 @@ if(require.main===module)(async()=>{
       films.push(await page.locator('#story-title').textContent());
       await click('#story-skip');
     };
-    const play=async(chapter,room,retry=0)=>{
+    const exercised=[],play=async(chapter,room,retry=0,expected=null)=>{
       await page.locator('#dispatch-hud').waitFor();
       if(!steps.length&&!retry)await page.evaluate(player);
       let state;
@@ -227,11 +237,22 @@ if(require.main===module)(async()=>{
       assert.equal(state.chapter,chapter);assert.equal(state.room,room);
       assert.equal(state.hero,chapter===1?'pip':'clover');
       assert.equal(state.attempt,retry);
+      if(expected)assert.deepEqual(state.opening,expected);
       if(state.done==='fallen'&&retry<4){
         const current=await progress();
         assert(!current[chapter-1]?.complete);
+        let restore=null;
+        if(state.exercise){
+          exercised.push(room);
+          const save=current[chapter-1];
+          assert.equal(save.room,room);assert.equal(save.checkpoint,room===2?1:0);
+          if(room===2){
+            assert(save.atCheckpoint.stocks>=1);
+            restore={wave:2,checkpoint:1,stocks:save.atCheckpoint.stocks,damage:save.atCheckpoint.damage};
+          }else restore={wave:0,checkpoint:0,stocks:3,damage:0};
+        }
         await click('[data-do="dispatch-retry"]');
-        return play(chapter,room,retry+1);
+        return play(chapter,room,retry+1,restore);
       }
       assert.equal(state.done,'exit');
       assert(state.stocks>0);steps.push(state);
@@ -245,7 +266,7 @@ if(require.main===module)(async()=>{
     await click('#next-chapter');await click('#dispatch-start');await film('nightmail');
     await play(2,0);await click('[data-next-stop="1"]');await play(2,1);await film('firstlight');
     await page.getByRole('heading',{name:'Adventure complete',exact:true}).waitFor();
-    assert.equal(new Set(films).size,6);
+    assert.equal(new Set(films).size,6);assert.deepEqual(exercised,[2,4]);
     const saved=await progress();
     assert(saved.every(p=>p.complete&&!p.pending));assert.deepEqual(saved.map(p=>p.stamps),[31,3]);
     await page.reload();await page.locator('#route-stops button').first().waitFor();

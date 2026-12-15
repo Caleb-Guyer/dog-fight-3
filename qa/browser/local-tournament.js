@@ -30,6 +30,9 @@ async function play(browser,mobile){
     const home=page.locator('#home-continue[data-save=tournament]');
     await home.waitFor({state:'visible'});
     assert.match(await home.innerText(),/Local tournament/);await press('#home-continue');
+    // Continue loads the tournament panel on demand. Wait for its current row
+    // before reading the two score cells, even on a cold cache.
+    await page.locator('.bracket-match[aria-current]').waitFor({state:'visible'});
   }
   async function watchOpening(){
     await page.evaluate(()=>{
