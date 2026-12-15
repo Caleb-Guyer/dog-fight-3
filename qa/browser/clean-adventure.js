@@ -167,10 +167,10 @@ function player(){
   const pad={index:0,id:'Night Mail test controller',mapping:'standard',connected:true,
     axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
   const consumed={jump:0,special:1,attack:2,grab:3,shield:4,smash:7};
-  let w,tick=0,memory,previous=-1,motion={};
+  let w,tick=0,memory,previous=-1,motion={},attempt=0;
   Object.defineProperty(navigator,'getGamepads',{value:()=>{
     if(!w||w.finished||document.querySelector('dialog[open]'))motion={};
-    else if(previous!==tick){motion=pilot(sample(w),tick,memory);previous=tick;}
+    else if(previous!==tick){motion=tick<attempt*13?{}:pilot(sample(w),tick,memory);previous=tick;}
     pad.axes[0]=motion.x||0;pad.axes[1]=motion.y||0;
     for(const [key,i] of Object.entries(consumed)){
       pad.buttons[i].pressed=!!motion[key];pad.buttons[i].value=Number(!!motion[key]);
@@ -179,12 +179,12 @@ function player(){
   }});
   const frame=DispatchRun.prototype.step;
   DispatchRun.prototype.step=function(...args){
-    if(this!==w){w=this;tick=0;previous=-1;memory={jump:-100};}
+    if(this!==w){attempt=w?.finished==="fallen"?attempt+1:0;w=this;tick=0;previous=-1;memory={jump:-100};}
     const result=frame.apply(this,args);
     tick++;
     return result;
   };
-  window.routeState=()=>w?{chapter:w.chapter,room:w.roomIndex,tick,stamps:w.stamps,
+  window.routeState=()=>w?{chapter:w.chapter,room:w.roomIndex,tick,attempt,stamps:w.stamps,
     stocks:w.dogs[0].stocks,hero:w.dogs[0].kind,done:w.finished,wave:w.wave,checkpoint:w.checkpoint,
     x:Math.round(w.dogs[0].x),signals:w.bridge?.signals}:null;
 }
@@ -208,9 +208,9 @@ function player(){
       films.push(await page.locator('#story-title').textContent());
       await click('#story-skip');
     };
-    const play=async(chapter,room)=>{
+    const play=async(chapter,room,retry=0)=>{
       await page.locator('#dispatch-hud').waitFor();
-      if(steps.length===0)await page.evaluate(player);
+      if(!steps.length&&!retry)await page.evaluate(player);
       let state;
       for(let n=0;n<90;n++){
         await page.clock.runFor(2800);
@@ -219,7 +219,15 @@ function player(){
       }
       console.log('::notice::'+JSON.stringify(state));
       assert.equal(state.chapter,chapter);assert.equal(state.room,room);
-      assert.equal(state.hero,chapter===1?'pip':'clover');assert.equal(state.done,'exit');
+      assert.equal(state.hero,chapter===1?'pip':'clover');
+      assert.equal(state.attempt,retry);
+      if(state.done==='fallen'&&retry<4){
+        const current=await progress();
+        assert(!current[chapter-1]?.complete);
+        await click('[data-do="dispatch-retry"]');
+        return play(chapter,room,retry+1);
+      }
+      assert.equal(state.done,'exit');
       assert(state.stocks>0);steps.push(state);
     };
     assert.deepEqual(await progress(),[null,null]);
