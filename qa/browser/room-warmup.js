@@ -1,0 +1,91 @@
+'use strict';
+if(process.env.GITHUB_ACTIONS!=='true'||process.env.RUNNER_OS!=='Linux')throw Error('Hosted Linux only');
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright-core');
+const {execFileSync}=require('node:child_process');
+const root='http://127.0.0.1:8080/pack.html';
+async function open(browser,mobile){
+  const page=await browser.newPage(mobile?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{viewport:{width:1024,height:650}});
+  page.setDefaultTimeout(20000);
+  await page.route('**/vendor/peerjs-1.5.5.min.js',async r=>{
+    const res=await r.fetch();
+    await r.fulfill({response:res,body:await res.text()+
+      "\nwindow.Peer=class extends Peer {constructor(id,o){super(id,{...o,host:'127.0.0.1',port:9001,path:'/df3',secure:false,config:{iceServers:[]}})}};"});
+  });
+  return page;
+}
+async function practice(browser,trial){
+  const mobile=trial===1,host=await open(browser,mobile),guest=await open(browser,false),errors=[];
+  try{
+    for(const p of [host,guest])p.on('pageerror',e=>errors.push(e.message));
+    await host.goto(root);
+    const press=selector=>mobile?host.locator(selector).tap():host.locator(selector).click();
+    await press('[data-dog=otis]');await press(mobile?'#quick':'#create');
+    await host.locator('#warmup').waitFor();
+    const code=await host.locator('#address').innerText();
+    await press('#stage');await press('[data-vote=nightmail]');
+    const rules=()=>host.evaluate(()=>['#room-stocks','#room-clock','#stage','#address'].map(sel=>{
+      const e=document.querySelector(sel);return e.tagName==='SELECT'?e.value:e.textContent;
+    }));
+    const picks=await rules();
+    const records=()=>host.evaluate(()=>Object.entries(localStorage).filter(([k])=>k.startsWith(FightRecords.prefix)));
+    const before=await records();
+    await press('#warmup');await host.locator('#arena').waitFor();
+    assert.match(await host.locator('#stage-title').textContent(),/Warm-up.*Night Mail/);
+    assert.match(await host.locator('#hud').innerText(),/otis/i);
+    await press('#fight-menu');await press('#exit');
+    assert.deepEqual(await rules(),picks);
+    await press('#warmup');await host.locator('#arena').waitFor();
+    await guest.addInitScript(()=>{
+      const t=window.at={},now=()=>Math.round(performance.now());
+      const monitor=new MutationObserver(()=>{
+        const panel=document.querySelector('#select');
+        if(panel && !panel.inert)t.menu??=now();
+        if(document.querySelectorAll('#seats li').length===2){
+          t.joined=now();monitor.disconnect();
+        }
+      });
+      monitor.observe(document,{subtree:true,childList:true,attributeFilter:['inert']});
+      document.addEventListener('click',e=>{if(e.target.id==='ready')t.ready=now();},true);
+    });
+    await guest.goto(root+'?room='+encodeURIComponent(code));
+    await guest.waitForFunction(()=>window.at.joined);
+    await host.locator('#ready').waitFor();
+    assert(await host.locator('#arena').isHidden());
+    assert.equal(await host.locator('#seats [data-ready=true]').count(),0);
+    assert.equal(await host.locator('#warmup').isVisible(),false);
+    assert.deepEqual(await rules(),picks);assert.deepEqual(await records(),before);
+    await guest.evaluate(()=>{
+      const proto=DogPack.PackRollback.prototype,tick=proto.tick;
+      proto.tick=function(input){
+        at.fight??=Math.round(performance.now());
+        const f=this.world.dogs[this.mine],x=f.x;
+        const ok=tick.call(this,input);
+        if(this.head>this.openingFrames && ok && input.x>0 && f.x>x)at.moved??=Math.round(performance.now());
+        return ok;
+      };
+    });
+    await guest.locator('#ready').click();
+    await host.waitForFunction(()=>!!document.querySelector('#seats [data-ready=true]'));
+    await press('#ready');await guest.locator('#arena').waitFor();
+    await guest.keyboard.down('d');await guest.waitForFunction(()=>window.at.moved);await guest.keyboard.up('d');
+    const at=await guest.evaluate(()=>at);
+    assert(at.joined>0 && at.menu<=at.joined && at.ready>=at.joined && at.fight>at.ready && at.moved>at.fight);
+    console.log('::notice::'+JSON.stringify({trial,at,countdownAndMove:at.moved-at.fight}));
+    await guest.locator('#fight-menu').click();await guest.locator('#exit').click();
+    await host.locator('#warmup').waitFor();
+    assert.equal(await host.locator('#address').innerText(),code);
+    assert.deepEqual(errors,[]);
+    return at;
+  }finally{await Promise.all([host,guest].map(p=>p.context().close()));}
+}
+(async()=>{
+  const browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim(),
+    args:['--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
+  try{
+    const runs=[];
+    for(let trial=0;trial<3;trial++)runs.push(await practice(browser,trial));
+    const med=k=>runs.map(t=>t[k]).sort((a,b)=>a-b)[1];
+    console.log('::notice::Direct invite, cold guest, median ms',med('menu'),med('joined'),med('ready'),med('fight'),med('moved'));
+  }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

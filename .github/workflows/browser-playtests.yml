@@ -77,6 +77,7 @@ jobs:
           node -e "require('peer').PeerServer({host:'127.0.0.1',port:9001,path:'/df3'})" > "$RUNNER_TEMP/pack-peer.log" 2>&1 &
           signaling=$!
           trap 'kill "$server" "$signaling"' EXIT
+          node qa/browser/room-warmup.js
           node qa/browser/network-profiles.js
   four-player-rooms:
     runs-on: ubuntu-24.04

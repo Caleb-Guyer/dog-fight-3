@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="fd65916c"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en" data-build="82edc35d"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Fighter select · Dog Fight 3</title><link rel="icon" href="./assets/favicon.png"><style>
 #opening{position:fixed;inset:0;z-index:10;display:grid;place-content:center;text-align:center;padding:1rem;background:#252434;color:#f3e7c9;font:1rem/1.4 system-ui,sans-serif}
 #opening[hidden]{display:none}
@@ -63,7 +63,7 @@ window.packOpening=(()=>{
 <link rel="stylesheet" href="./pack.css?v=a998e1acb325eb0e">
 <script defer src="./runtime/controls.js?v=08b24d3b32161740"></script><script defer src="./runtime/fighters-art.js?v=cb416ae45bb0fffc"></script><script defer src="./runtime/engine.js?v=8cce69dda41cf64a"></script>
 <script defer src="./runtime/arena-art.js?v=4344ead9d1678257"></script><script defer src="./runtime/render.js?v=130309978e98f5dc"></script><script defer src="./vendor/peerjs-1.5.5.min.js"></script><script defer src="./online.js?v=ee588763243f551f"></script>
-<script defer src="./pack-battle.js?v=b24156e76adc7447"></script><script defer src="./pack-grab.js?v=a037a014f8d1fa65"></script><script defer src="./pack-ledge.js?v=0a479d07514c2fb7"></script><script defer src="./pack-art.js?v=7ac15cfce0caec8f"></script><script defer src="./pack-room.js?v=aca6429e4c0e80fa"></script><script defer src="./fight-records.js?v=2bd21ba2e586ca00"></script><script defer src="./player-profiles.js?v=8715c01db3ebb1db"></script><script defer src="./pack-couch.js?v=87848db87a3b102e"></script><script defer src="./pack-spacing.js?v=893695113bd13fa7"></script><script defer src="./pack-input.js?v=77b46dff350970ba"></script><script defer src="./pack-sound.js?v=0fe76bd42748c7bb"></script><script defer src="./pack-review.js?v=8a373fa5389d9f37"></script><script defer src="./pack-play.js?v=0e9350e00737c32a"></script>
+<script defer src="./pack-battle.js?v=b24156e76adc7447"></script><script defer src="./pack-grab.js?v=a037a014f8d1fa65"></script><script defer src="./pack-ledge.js?v=0a479d07514c2fb7"></script><script defer src="./pack-art.js?v=7ac15cfce0caec8f"></script><script defer src="./pack-room.js?v=aca6429e4c0e80fa"></script><script defer src="./fight-records.js?v=2bd21ba2e586ca00"></script><script defer src="./player-profiles.js?v=8715c01db3ebb1db"></script><script defer src="./pack-couch.js?v=87848db87a3b102e"></script><script defer src="./pack-spacing.js?v=893695113bd13fa7"></script><script defer src="./pack-input.js?v=77b46dff350970ba"></script><script defer src="./pack-sound.js?v=0fe76bd42748c7bb"></script><script defer src="./pack-review.js?v=8a373fa5389d9f37"></script><script defer src="./pack-play.js?v=554bc895543f7af8"></script>
 <script defer src="./score.js?v=bb1f739d7afc6de1"></script><script defer src="./stage-music.js?v=1f6dca7712bbf4df"></script><script defer src="./pack-score.js?v=520d95c6df5c35b6"></script></head>
 <body><section id="opening" aria-label="Loading fighter select">
 <img src="./assets/wordmark.png" alt="Dog Fight 3">
@@ -79,13 +79,13 @@ window.packOpening=(()=>{
 <div class="opponents"><h2 id="room-title">Matchmaking</h2><ol id="seats"></ol>
 <div id="privacy" hidden><label><input type="checkbox" id="hide-names"> Hide nicknames</label><button id="neutral" type="button" class="quiet">Clear my name</button></div>
 <div id="entry"><button class="gold" id="quick" title="Public rooms for 2–4 players">Quickplay</button><button id="create">Create room</button>
-<form id="join-form"><label for="code">Room code or invite</label><div><input id="code" autocapitalize="characters" autocomplete="off" spellcheck="false"><button id="join">Join</button></div></form><small id="network-note">Quickplay · 2–4 players. Your nickname is shared. Direct or relayed connection. <a href="./help.html?from=online#online">Online details · <span data-version>fd65916c</span></a></small></div>
+<form id="join-form"><label for="code">Room code or invite</label><div><input id="code" autocapitalize="characters" autocomplete="off" spellcheck="false"><button id="join">Join</button></div></form><small id="network-note">Quickplay · 2–4 players. Your nickname is shared. Direct or relayed connection. <a href="./help.html?from=online#online">Online details · <span data-version>82edc35d</span></a></small></div>
 <div id="room" hidden><div class="roomline"><strong id="address"></strong><button id="copy">Copy invite</button></div>
 <label class="team-format" id="room-format-row" hidden><span id="room-format-label">Format</span> <select id="room-format"></select></label>
 <div class="room-limits"><label id="room-stocks-row" hidden>Battle <select id="room-stocks"></select></label><label class="team-format" id="room-clock-row" hidden>Time limit <select id="room-clock"></select></label></div>
 <div class="stage-line"><button id="stage" aria-haspopup="dialog">Vote for a stage</button><span id="vote-summary" aria-live="polite"></span></div>
 <small id="room-lag" role="status" hidden>Slow connection. Expect pauses. Try a closer host or fewer players.</small>
-<button class="gold" id="ready">Ready</button><button class="quiet" id="leave">Leave room</button></div>
+<button class="gold" id="warmup" hidden>Warm up</button><button class="gold" id="ready">Ready</button><button class="quiet" id="leave">Leave room</button></div>
 <section id="couch" hidden><div id="couch-slots" aria-label="Fighter seats"></div>
 <fieldset class="seat-edit"><legend id="couch-edit">P1</legend><label>Controls <select id="couch-source"></select></label><label id="couch-profile-row" hidden>Pad layout <select id="couch-profile"></select></label><label id="couch-name-row">Player name <input id="couch-tag" maxlength="16" autocomplete="off"></label><label id="couch-level-row" hidden>CPU level <select id="couch-level"></select></label></fieldset>
 <div class="couch-rules"><label class="team-format">Format <select id="couch-format"></select></label><label>Battle <select id="couch-stocks"></select></label><label>Time limit <select id="couch-clock"></select></label><button id="couch-start" class="gold" aria-haspopup="dialog">Choose stage</button></div>
