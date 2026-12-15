@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en" data-build="27d91de7">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Saves and help · Dog Fight 3</title>
+  <link rel="icon" href="./assets/favicon.png">
+  <link rel="stylesheet" href="./help.css?v=954f249a5336d103">
+  <script defer src="./runtime/engine.js?v=8cce69dda41cf64a"></script>
+  <script defer src="./runtime/arcade.js?v=33223c10e7f8c425"></script>
+  <script defer src="./runtime/dispatch-script.js?v=db13ecbd0b6bbe8c"></script>
+  <script defer src="./runtime/fight-school.js?v=9bb7b3c402c184f2"></script>
+  <script defer src="./save-desk.js?v=a6618da83716d71a"></script>
+  <script defer src="./help.js?v=15eba40d28cf1a66"></script>
+</head>
+<body>
+<header><a href="./index.html" aria-label="Play Dog Fight 3"><img src="./assets/wordmark.png" alt="Dog Fight 3"></a>
+<a id="back" href="./index.html">‹ Main menu</a></header>
+<main>
+<h1>Saves and help</h1>
+<nav aria-label="Jump to"><a href="#saves">My saves</a><a href="#online">Online play</a><a href="#report">Report a problem</a><a href="#credits">Credits</a></nav>
+<section id="saves" aria-labelledby="progress-title">
+<h2 id="progress-title">My saves</h2>
+<p>These saves live in this browser on this site. Download a copy before you clear site data or change devices.</p>
+<div class="row">
+  <button id="backup" disabled>Download progress</button><button id="open" disabled>Open a backup</button>
+  <input type="file" id="file" hidden accept=".json,application/json">
+</div>
+<p id="notice" role="status">Loading saves… If this message stays up, reload this page.</p>
+<div id="restore" hidden>
+  <h3>From your backup</h3>
+  <p>Close other game tabs first. Choose one save at a time to restore.</p>
+  <div id="choices"></div><button id="cancel-import">Close backup</button>
+</div>
+<div id="list"></div>
+<details>
+<summary>What gets backed up?</summary>
+<p>The file includes Fight School lessons, your first match result, both Adventure chapters and their postmarks, Lantern Shift and all six Arcade Cup runs and bests. Restoring one entry replaces that slot only.</p>
+<p>Names, controls, optional challenge scores, match reviews and exact mid-fight positions stay on this device. A chapter backup starts at the checkpoint. A separate suspended fight may still appear in Continue.</p>
+<p>Fight Records lists your last 12 completed fights. Replays and suspended missions use extra browser storage. Tournament and winner-stays lineups last in the current tab. Private browsing may erase progress when the window closes.</p>
+</details>
+<details><summary>Names and controls</summary>
+<p>Use Controls in the game to change one layout. The buttons here clear saved player tags or reset the main button layouts and couch controller assignments. Your game progress stays intact.</p>
+<div class="row"><button id="names" disabled>Clear player tags</button><button id="controls" disabled>Reset controls</button></div>
+</details>
+</section>
+<section id="online">
+<h2>Online play</h2>
+<p>Share a full invite with people you trust. Anyone with the link or code can try to enter. Group room links contain a room code. A shared setup link can also include game rules. Group codes start with G and duel codes with D. Older invites work best as full links.</p>
+<h3>What other players see</h3>
+<p>Quickplay pairs you with strangers. Use a nickname or leave the name blank. Players exchange seat and fighter choices, stage votes, ready status, match inputs and results. The group host passes match information to guests. Hide nicknames changes what you see on your screen.</p>
+<p>PeerJS helps the browsers find one another. WebRTC tries a direct connection, then a relay where available. Other devices can learn your network address. PeerJS and Google connection services can receive connection information such as your IP address. Room codes help find a host and do not prove identity.</p>
+<h3>If a room stalls</h3>
+<p>Keep both games open while they reconnect. If a guest cannot enter, check for a full room, reload both games and share a fresh invite. Some networks block connections. If all eight public group rooms are busy, create a friend room or try later.</p>
+<p>Leave a room at any time. Group hosts can remove players. For abuse, describe the issue below without including anyone’s personal information.</p>
+</section>
+<section id="report">
+<h2>Report a problem</h2>
+<p id="version"></p>
+<p>Copy the game details, then add the steps you took, what you expected and what actually happened. Leave out names, room codes, invitations and save files.</p>
+<label>Mode <select id="mode"><option>Main menu</option><option>Fight School</option><option>Solo Fight</option><option>Local versus</option><option>Online group</option><option>Online duel</option><option>Arcade Cup</option><option>Adventure</option><option>Training</option><option>Stadium</option></select></label>
+<label>Stage <select id="arena"><option>None</option><option>Picnic Table</option><option>Laundry Line</option><option>Moonbell Bandstand</option><option>Night Mail</option><option>Canal Lock</option><option>Lantern Viaduct</option><option>Lowbell Foundry</option><option>Signal Crossing</option><option>Saltwind Wharf</option><option>Thistle Steps</option></select></label>
+<label>Rules <select id="rules"><option>Standard</option><option>Stock</option><option>Time</option><option>Teams</option><option>Custom</option></select></label>
+<label>Input <select id="input"><option>Keyboard</option><option>Controller</option><option>Touch</option><option>Mixed</option></select></label>
+<textarea id="report-line" readonly rows="3" aria-label="Game details"></textarea>
+<div class="row"><button id="copy">Copy details</button><a href="https://github.com/Caleb-Guyer/dog-fight-3/issues/new" rel="noreferrer">Open a public GitHub issue</a></div>
+<p id="copy-note" role="status">GitHub requires sign-in to post. Nothing is sent automatically.</p>
+</section>
+<section id="credits">
+<h2>Credits</h2>
+<p>Game by Caleb-Guyer, made with OpenAI Codex. Thanks to everyone who tried the early builds and sent feedback.</p>
+<p>The six dogs, stage art, Brawl Pixel lettering and synthesized music were made for Dog Fight 3. The game draws pixel sprites on Canvas and plays its score with Web Audio.</p>
+<p>Online play uses PeerJS 1.5.5 by Michelle Bu and Eric Zhang. <a href="./vendor/peerjs-LICENSE.txt">Read the PeerJS MIT license</a>. The game is built with Terser and clean-css.</p>
+<p>Share the game link. For permission to reuse game art, sound or code, contact the creator through the <a href="https://github.com/Caleb-Guyer/dog-fight-3" rel="noreferrer">project page</a>.</p>
+</section>
+</main>
+<dialog id="confirm" aria-labelledby="question"><h2 id="question"></h2><p id="detail"></p>
+<form method="dialog" class="row"><button value="cancel" autofocus>Cancel</button><button value="yes" id="apply">Confirm</button></form></dialog>
+</body>
+</html>

@@ -511,7 +511,7 @@
           return '<button type="button" data-do="option-flickJump'+slot+'" aria-pressed="'+enabled+'">P'+slot+
             ' flick jump <b>'+(enabled?'On':'Off')+'</b></button>';
         }).join('') +
-        '<p>Flick the left stick up or tap Up to jump. For an up tilt, aim gently, hold Walk, or slide from the center dot on touch. Online uses your P1 controls.</p></div><div class="dialog-actions"><button class="primary" data-do="close">Done</button></div>';
+        '<p>Flick the left stick up or tap Up to jump. For an up tilt, aim gently, hold Walk, or slide from the center dot on touch. Online uses your P1 controls.</p><button type="button" data-do="help">Saves &amp; help · Build '+document.documentElement.dataset.build+'</button></div><div class="dialog-actions"><button class="primary" data-do="close">Done</button></div>';
   }
   function padDiagram(map,legend){
     const actions=Object.keys(map),names=window.FightControls.names;
