@@ -296,3 +296,5 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 #select>header{gap:8px;min-height:44px}
 #select-full{font-size:.85rem;padding:.45rem .55rem;min-height:40px}
 @media(max-width:430px){#select>header:has(#select-full:not([hidden])) img{display:none}}
+
+#room-lag{display:block;padding:.4em .6em;margin:.4em 0;background:#ffdf9a;color:var(--ink);line-height:1.35;font-weight:bold}

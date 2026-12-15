@@ -696,6 +696,7 @@
       if($('status').textContent!==message)$('status').textContent=message;}
   }
   const room=new PackRoom({
+    delay:slow=>{$('room-lag').hidden=!slow;},
     status:s=>{$('status').textContent=s;showSelect();},
     unavailable:code=>{$('duel').href='./index.html#room/'+code;$('duel').textContent='Try '+code+' in Duel rules';},
     lobby:(r,note)=>{showSelect();if(r.phase==='lobby'){
@@ -1374,7 +1375,7 @@
       $('edge-attacker').disabled=$('edge-damage').disabled=$('edge-range').disabled=$('even-match').disabled=!!lost;
     }
     $('break-title').textContent=lost?'Controller disconnected':net?'Fight menu':'Paused';
-    $('break-note').textContent=lost?'Reconnect the controller for '+lost.name+', or change seats in fighter select.':net?(room.connectionNote() || 'The fight continues online.'):couchSpar==='edgeDuel'?'Restart opening to try these roles and damage at the ledge.':couchSpar==='haymaker'?'Try shielding Brisket’s Haymaker at the edge.':couchSpar?'Both dogs open at 80%. Try a side smash, then restart and try Shield.':'';
+    $('break-note').textContent=lost?'Reconnect the controller for '+lost.name+', or change seats in fighter select.':net?(room.connectionNote() || (room.slow?'Slow connection. The fight continues online.':'The fight continues online.')):couchSpar==='edgeDuel'?'Restart opening to try these roles and damage at the ledge.':couchSpar==='haymaker'?'Try shielding Brisket’s Haymaker at the edge.':couchSpar?'Both dogs open at 80%. Try a side smash, then restart and try Shield.':'';
     $('resume').disabled=!!lost;$('retry-drill').disabled=!!lost;
   }
   function openFightMenu(lost){

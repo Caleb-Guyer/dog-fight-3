@@ -87,3 +87,26 @@ test('a rollback checkpoint samples confirmed frames independently of per-seat p
   const before=confirmedStamp(a.known);a.known.dogs[1].damage+=1;
   assert.notEqual(confirmedStamp(a.known),before);
 });
+
+test('slow guest routes warn the full lobby without changing a vote, seat or ready timer',()=>{
+  const sent=[],warnings=[],room=new PackRoom({delay:b=>warnings.push(b)},seats[0]);
+  room.phase='lobby';room.host=true;room.deadline=1200;
+  function guest(id){
+    const link={send:msg=>sent.push([id,...msg]),open:true};
+    room.peers.set(id,link);return link;
+  }
+  const a=guest(1),b=guest(2);
+  function sample(c,ms){
+    room.probe(c,5);room.measure(c,c.pulse-1,950);room.measure(c,c.pulse,5+ms);room.measure(c,c.pulse,900);
+  }
+  sample(a,260);sample(a,60);sample(a,150);
+  assert.deepEqual(warnings,[]);
+  sample(a,150);sample(b,100);sample(b,100);
+  assert.deepEqual(warnings,[true]);
+  assert.deepEqual(sent.filter(msg=>msg[1]==='delay'),[[1,'delay',true],[2,'delay',true]]);
+  assert.equal(room.deadline,1200);
+  room.peers.delete(2);room.updateDelay();assert.deepEqual(warnings,[true,false]);
+  sample(a,250);sample(a,250);sample(a,80);
+  assert.deepEqual(warnings,[true,false,true,false]);
+  room.phase='fight';sample(a,400);sample(a,400);assert(!room.slow);
+});
