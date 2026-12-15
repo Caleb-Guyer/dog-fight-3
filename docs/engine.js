@@ -3037,7 +3037,8 @@
       }
       // Solo replays reconstruct the CPU. Older checkpoints retain the footwork they recorded.
       if(this.cpuLevel==='rookie')this.bot.rookieWindup=true;
-      if(this.mode==='solo'){this.bot.readLasso=true;this.bot.castApproach=true;this.bot.wideReturns=true;}
+      if(this.mode==='solo'){this.bot.readLasso=true;this.bot.castApproach=true;this.bot.wideReturns=true;
+        if(this.dogs[1].kind==='otis' || this.dogs[1].kind==='noodle' && this.cpuLevel!=='rookie')this.bot.readApproach=true;}
       if(this.mode==='solo' && this.cpuLevel==='rival' && this.groundCombat && ['fern','otis'].includes(this.dogs[1].kind))
         this.bot.jabReads=true;
       if(config.jabOpening && this.bot.jabReads){
@@ -3120,7 +3121,7 @@
     resetCpu() {
       const memory = this.bot;
       this.bot = {timer:0, pulse:{}, hold:0, guard:0, landingGuardUntil:0, jumpHold:0, hop:null, hopDelay:0, smashHold:0};
-      if (memory) for (const key of ['rookieWindup','jabReads','ropePunish','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','castApproach','wideReturns','liftReadEnabled','lipRoutes','returnPerches','readPlatforms','perchTech','platformCounters','multiGuard','cornerRolls','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
+      if (memory) for (const key of ['readApproach','rookieWindup','jabReads','ropePunish','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','castApproach','wideReturns','liftReadEnabled','lipRoutes','returnPerches','readPlatforms','perchTech','platformCounters','multiGuard','cornerRolls','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
         if (memory[key] !== undefined) this.bot[key] = memory[key];
       if(memory?.hopHabit)this.bot.hopHabit={...memory.hopHabit,seen:false};
       if(memory?.landingHabit)this.bot.landingHabit=memory.landingHabit;
@@ -11969,6 +11970,33 @@
       }
       return {...idleInput,x:-dir};
     }
+    interceptApproach(f,r) {
+      const rope=f.kind==='noodle';
+      // The crawler can duck a visible disc while closing, even if the sender has moved.
+      if(rope && !this.teamPartner && this.projectiles.length){
+        const answer=this.cpuDiscResponse(f);
+        if(answer)return answer;
+      }
+      if(this.bot.nextIntercept>this.time || f.ground<0 || f.ground!==r.ground || f.stun || f.impactLag ||
+          f.grip || f.command || f.attack || f.stockLift || f.landingLag || f.respawning || f.charge>=0 ||
+          f.smashCharge || f.jumpSquat || f.shield || f.shieldDrop || f.shieldBreak || f.floorAction || f.tumble ||
+          r.stockGuard || r.stockLift || r.dodge || r.invuln || r.grip || r.shield)return null;
+      const dir=f.face,gap=(r.x-f.x)*dir,closing=(f.vx-r.vx)*dir;
+      if(rope){
+        // Lead Snap needs both paws planted. Otherwise meet the approach with Tug.
+        if(gap>110 && gap<175+Math.max(0,closing)*.09){
+          if(gap<175 && !f.run)return {...idleInput,smashX:dir,aimStick:true,tapped:{aimStick:true}};
+          return {...idleInput,special:true,tapped:{special:true}};
+        }
+      }else if(gap>74 && gap<161 && closing>95 && (this.cpuLevel!=='rookie' || r.damage>=70)){
+        // Wool Bale cannot brake at the edge. Let the normal grab game take over there.
+        const floor=this.terrain[f.ground];
+        if((dir>0?floor.x2-f.x:f.x-floor.x1)<203)return null;
+        this.bot.nextIntercept=this.time+.9;
+        return {...idleInput,x:dir,special:true,tapped:{special:true}};
+      }
+      return null;
+    }
     cpuDiscResponse(f) {
       if (f.ground < 0 || f.stun || f.impactLag || f.grip || f.attack || f.command || f.floorAction ||
           f.charge >= 0 || f.smashCharge || f.jumpSquat || f.respawning) return null;
@@ -12579,6 +12607,14 @@
     }
     cpu(dt, f = this.dogs[1], foe = this.dogs[0]) {
       const brain = this.bot;
+      // Rival keeps the usual opening and clock strategy. After taking damage, adjust the next approach.
+      const adapt=this.cpuLevel!=='rival' || (f.damage>0 && (!this.clockFrames || this.clockFrames>600) &&
+        !foe.smashCharge && !foe.attack?.smashSide && !brain.missedSmash);
+      if(adapt && brain.readApproach && !brain.pressure && !brain.shieldHabit?.count && !brain.coverTech && !brain.castHop &&
+          !brain.slipTarget && (f.kind==='noodle' || f.kit.specials.side==='otisside')){
+        const intercept=this.interceptApproach(f,foe);
+        if(intercept)return intercept;
+      }
       if(brain.jabReads && this.cpuLevel==='rival' && f.attack){
         const follow=this.rivalJabFollow(f,foe,dt);if(follow)return follow;
       }

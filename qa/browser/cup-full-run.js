@@ -64,7 +64,8 @@ function cupInput(world, tick) {
   const edge = direction > 0 ? floor.x2 : floor.x1;
   if(fighter.kind==='fern' || fighter.kind==='otis'){
     const otis=fighter.kind==='otis',brake=(edge-fighter.x)*direction;
-    const guardRange=['pip','otis','clover'].includes(rival.kind)?125:rival.kind==='fern'?170:90;
+    // Guard Wool Bale as soon as Otis launches into the run, before he reaches Fern.
+    const guardRange=rival.attack?.moveId==='otisside'?160:['pip','otis','clover'].includes(rival.kind)?125:rival.kind==='fern'?170:90;
     // Close inside Pip's kick instead of starting a slow swing from its tip.
     const range=['fern','pip','otis'].includes(rival.kind)?65:rival.kind==='clover'?128:92;
     const approachLimit=rival.kind==='fern'?285:rival.kind==='otis'?270:['pip','clover'].includes(rival.kind)?165:180;

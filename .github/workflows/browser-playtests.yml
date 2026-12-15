@@ -34,7 +34,7 @@ jobs:
           persist-credentials: false
       - name: Test four seats, reconnect, countdown, rollback and the Lantern Shift fights
         run: |
-          node --test qa/pack-score.cjs qa/grapple-kits.cjs qa/four-layouts.cjs qa/group-records.cjs qa/room-integrity.cjs qa/wharf-crossing.cjs qa/rope-punish.cjs qa/smash-exchanges.cjs qa/edgeguard-camera.cjs qa/couch-battle.cjs qa/pack-room.cjs qa/wharf-return.cjs qa/room-return.cjs qa/lasso-return.cjs qa/pack-time.cjs
+          node --test qa/approach.cjs qa/pack-score.cjs qa/grapple-kits.cjs qa/four-layouts.cjs qa/group-records.cjs qa/room-integrity.cjs qa/wharf-crossing.cjs qa/rope-punish.cjs qa/smash-exchanges.cjs qa/edgeguard-camera.cjs qa/couch-battle.cjs qa/pack-room.cjs qa/wharf-return.cjs qa/room-return.cjs qa/lasso-return.cjs qa/pack-time.cjs
           npm install --prefix "$RUNNER_TEMP/df3" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1 peer@1.0.2
           export NODE_PATH="$RUNNER_TEMP/df3/node_modules"
           python3 -m http.server 8080 --bind 127.0.0.1 --directory docs > "$RUNNER_TEMP/pack-http.log" 2>&1 &
@@ -357,6 +357,28 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/arcade-cup.js
           NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/depot-practice.js
           NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/depot-doubles.js
+      - name: Save arcade screen previews
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: arcade-screens
+          path: |
+            cup-*.png
+            result-*.png
+          retention-days: 5
+  saved-games:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Restore saves and play replays, Stadium and Fight Records
+        run: |
+          npm install --prefix "$RUNNER_TEMP/df3" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory docs > "$RUNNER_TEMP/cup-http.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
           NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/saved-games.js
           NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/finish-replay.js
           NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/bell-break.js
@@ -365,13 +387,13 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/fight-records.js
           node --test qa/full-match.cjs
           NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/full-match.js
-      - name: Save arcade screen previews
+      - name: Save result screen previews
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: arcade-screens
+          name: record-screens
+          if-no-files-found: ignore
           path: |
-            cup-*.png
             result-*.png
           retention-days: 5
   sound-test:
