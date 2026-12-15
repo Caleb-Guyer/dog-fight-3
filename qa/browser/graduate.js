@@ -19,13 +19,13 @@ async function graduate({page,hold,press}){
     assert(loss.firstFightDone&&!loss.firstFightWon);
     assert.equal(loss.rematch.id,'return');
     await page.reload();
-    assert.match(await page.locator('#home-continue').innerText(),/Rematch practice/);
+    assert.match(await page.locator('#home-continue').textContent(),/Rematch practice/);
     await press('home-continue');
-    assert.equal(await page.locator('#school-title').innerText(),'Get back onstage');
+    assert.equal(await page.locator('#school-title').textContent(),'Get back onstage');
     await hold(['up','special'],80);await hold(['right'],1650);await hold([]);
     assert.equal(await page.locator('#school-coach').getAttribute('data-state'),'passed');
     await page.reload();
-    assert.match(await page.locator('#home-continue').innerText(),/Rematch Brisket/);
+    assert.match(await page.locator('#home-continue').textContent(),/Rematch Brisket/);
     await page.evaluate(player,true);
     await press('home-continue');
     let state;
