@@ -5,6 +5,41 @@ const {chromium}=require('playwright-core');
 const {execFileSync}=require('node:child_process');
 const root='http://127.0.0.1:8080/';
 const yard='dog-fight-3.last-dispatch.v1', night='dog-fight-3.night-mail.v1';
+async function delayedSelect(browser,mobile){
+  const page=await browser.newPage({viewport:mobile?{width:360,height:700}:{width:1280,height:720},isMobile:mobile,hasTouch:mobile});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  page.setDefaultTimeout(15000);
+  let release;const gate=new Promise(resolve=>{release=resolve;});
+  const press=sel=>mobile?page.locator(sel).tap():page.locator(sel).click();
+  await page.addInitScript(()=>{
+    window.ballots=0;
+    const show=HTMLDialogElement.prototype.showModal;
+    HTMLDialogElement.prototype.showModal=function(){
+      if(this.id==='stage-ballot')window.ballots++;
+      return show.call(this);
+    };
+  });
+  await page.route('**/pack-play.js*',async route=>{await gate;await route.continue();},{times:1});
+  await page.goto(root+'pack.html?local',{waitUntil:'commit'});
+  await page.locator('#opening-start').waitFor();
+  if(mobile)await press('#opening-start');else await page.keyboard.press('Enter');
+  assert(await page.locator('#opening-start').isDisabled());
+  release();
+  await page.locator('#stage-ballot[open]').waitFor();
+  assert.equal(await page.evaluate(()=>window.ballots),1);
+  await page.keyboard.press('Escape');
+  await page.route('**/pack-play.js*',route=>route.abort(),{times:1});
+  await page.goto(root+'pack.html?local');
+  assert.equal(await page.locator('#opening-start').textContent(),'Retry');
+  assert.equal(await page.evaluate(()=>document.querySelector('#select').inert),true);
+  await press('#opening-start');await page.locator('#couch-start').waitFor();
+  await press('#couch-start');await page.locator('#stage-ballot[open]').waitFor();
+  await page.route('**/pack-score.js*',route=>route.abort(),{times:1});
+  await page.goto(root+'pack.html?local');
+  await press('#couch-start');await press('[data-vote=picnic]');
+  await page.locator('#fight-menu').waitFor();
+  assert.deepEqual(errors,[]);await page.close();
+}
 async function story(browser,mobile){
   const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:2304,height:960},
     hasTouch:mobile,isMobile:mobile,reducedMotion:'reduce'});
@@ -23,7 +58,15 @@ async function story(browser,mobile){
   assert.equal(await page.locator('#route-switch').isVisible(),false);
   await page.evaluate(key=>localStorage.setItem(key,JSON.stringify({version:2,started:true,complete:true,room:4,stamps:31,pending:'ending'})),yard);
   await page.reload();
-  if(mobile){await act('#dispatch-start');await act('#story-skip');}
+  if(mobile){
+    await page.route('**/film-ending.js*',r=>r.abort(),{times:1});
+    await act('#dispatch-start');
+    await page.waitForFunction(()=>document.querySelector('#story-next').textContent==='Retry cutscene');
+    assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).pending,yard),'ending');
+    await act('#story-next');
+    await page.waitForFunction(()=>window.DispatchFilms?.ending&&!document.querySelector('#film-pause').disabled);
+    await act('#story-skip');
+  }
   else{
     // The film may arrive after a keyboard player has chosen Skip.
     let release;const held=new Promise(resolve=>{release=resolve;});
@@ -94,5 +137,5 @@ async function story(browser,mobile){
 }
 (async()=>{
   const browser=await chromium.launch({executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim(),headless:true});
-  try{for(const mobile of [false,true])await story(browser,mobile);}finally{await browser.close();}
+  try{for(const mobile of [false,true]){await story(browser,mobile);await delayedSelect(browser,mobile);}}finally{await browser.close();}
 })().catch(e=>{console.error(e);console.log('::error::'+e.stack.replaceAll('\n','%0A'));process.exitCode=1;});

@@ -39,11 +39,11 @@
     status(s){this.events.status(s);}
     send(c,msg){if(c?.open){try{c.send(msg);}catch{c.close();}}}
     broadcast(msg){for(const c of this.peers.values())this.send(c,msg);}
-    // Two consecutive slow trips, allowing a little room for jitter inside
-    // the eight predicted frames. A guest-to-guest input crosses two links.
+    // Consecutive trips. Ordered retries started slowing 150 ms duels and
+    // two 80 ms legs in hosted tests. Use a lower clear point to avoid flicker.
     updateDelay(){
       const ms=[...this.peers.values()].map(c=>c.rtt||0).sort((a,b)=>b-a);
-      const slow=(ms[0]||0)+(ms[1]||0)>220;
+      const slow=(ms[0]||0)+(ms[1]||0)>(this.slow?125:145);
       if(slow===!!this.slow)return;
       this.setDelay(slow);
       this.broadcast(['delay',slow]);

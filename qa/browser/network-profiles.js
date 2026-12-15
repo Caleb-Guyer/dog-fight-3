@@ -79,7 +79,7 @@ async function run(browser,seats,rtt){
       await p.locator('#address').waitFor();
     }
     await Promise.all(pages.map(p=>p.waitForFunction(n=>document.querySelectorAll('#seats li').length===n,seats)));
-    if(rtt===250||seats===4&&rtt===150)await Promise.all(pages.map(p=>p.locator('#room-lag').waitFor()));
+    if(rtt>=150||seats===4&&rtt>=80)await Promise.all(pages.map(p=>p.locator('#room-lag').waitFor()));
     const warning=await pages[0].locator('#room-lag').isVisible();
     for(const p of pages)await p.locator('#ready').click();
     const results=await Promise.all(pages.map(async p=>{

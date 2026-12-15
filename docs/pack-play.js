@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  if(window.packOpening?.failed)return;
   const $=id=>document.getElementById(id);
   const {roster,seatCoat,stages,stageCatalog,stockMinutes,teamFor,teamColors,ballot,duelDraw,cleanName,PackRoom,PackBattle,PackRollback,scene}=window.DogPack;
   const query=new URLSearchParams(location.search), story=query.has('story'), couch=query.has('local'), ledge=query.has('ledge')&&!story&&!couch, grabs=query.has('grabs')&&!story&&!couch&&!ledge;
@@ -1726,6 +1727,7 @@
   }
   addEventListener('pagehide',()=>room.leave());
   choose(dog);showSelect();
+  window.packOpening?.finish($(couch?'couch-start':story?'take-call':practice||bell?'ledge-start':solo?'spar':'quick'),couch);
   if(!solo&&query.has('room')){
     const code=String(query.get('room')).trim().toUpperCase();$('code').value=code;
     if(window.DogOnline.validCode(code))room.open('join',code);

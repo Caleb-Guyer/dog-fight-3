@@ -99,14 +99,14 @@ test('slow guest routes warn the full lobby without changing a vote, seat or rea
   function sample(c,ms){
     room.probe(c,5);room.measure(c,c.pulse-1,950);room.measure(c,c.pulse,5+ms);room.measure(c,c.pulse,900);
   }
-  sample(a,260);sample(a,60);sample(a,150);
+  sample(a,260);sample(a,60);sample(a,80);
   assert.deepEqual(warnings,[]);
-  sample(a,150);sample(b,100);sample(b,100);
+  sample(a,80);sample(b,80);sample(b,80);
   assert.deepEqual(warnings,[true]);
   assert.deepEqual(sent.filter(msg=>msg[1]==='delay'),[[1,'delay',true],[2,'delay',true]]);
   assert.equal(room.deadline,1200);
   room.peers.delete(2);room.updateDelay();assert.deepEqual(warnings,[true,false]);
-  sample(a,250);sample(a,250);sample(a,80);
+  sample(a,150);sample(a,150);sample(a,130);assert(room.slow);sample(a,80);
   assert.deepEqual(warnings,[true,false,true,false]);
   room.phase='fight';sample(a,400);sample(a,400);assert(!room.slow);
 });
