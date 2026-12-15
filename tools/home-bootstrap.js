@@ -34,7 +34,9 @@
       if (saved(localStorage, 'stock-ready') || school?.started && (!school.firstFightDone || school.rematch || school.passed?.length < 10)) return true;
       const yard = saved(localStorage, 'last-dispatch.v1'), night = saved(localStorage, 'night-mail.v1');
       if (yard?.started && (!yard.complete || yard.pending || !night?.complete || night.pending)) return true;
-      if (['pip','brisket','noodle','clover'].some(dog => saved(localStorage, 'cup.' + dog)?.active)) return true;
+      const shift=saved(localStorage,'lantern-shift.v1');
+      if (Number.isInteger(shift) && shift>=0 && shift<4) return true;
+      if (['pip','brisket','noodle','clover','fern','otis'].some(dog => saved(localStorage, 'cup.' + dog)?.active)) return true;
     } catch {}
     try {
       const bracket = saved(sessionStorage, 'tournament.1');

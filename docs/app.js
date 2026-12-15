@@ -4057,8 +4057,16 @@
       !$('home-pin').hidden?'pin-play':'home-adventure';
     $(id).focus({preventScroll:true});
   }
+  const shiftKey='dog-fight-3.lantern-shift.v1';
   function savedGames() {
     const items=missionSaves.slice();
+    try{
+      const n=JSON.parse(storage.getItem(shiftKey));
+      if(Number.isInteger(n) && n>=0 && n<4)items.push({
+        id:'shift',title:'Lantern Shift',kind:n===3?'pip':n===2?'noodle':'fern',
+        playedAt:Math.min(Date.now(),Number(storage.getItem(shiftKey+'.time'))||0),
+        detail:'Call '+(n+1)+' of 4',action:'Continue'});
+    }catch{}
     const event=savedEvents.LocalTournament?.continueCard();
     if(event)items.push(event);
     if (!items.some(s=>s.id==='school-stock') && schoolSave.started && (schoolSave.rematch || schoolSave.passed.length<schoolLessons.length || !schoolSave.firstFightDone)) {
@@ -4122,6 +4130,7 @@
   function resumeSavedGame(id) {
     if (!savedGames().some(g=>g.id===id)) return showHome();
     if(id==='tournament'){settings.mode='local';editing=0;toLobby();return rotationBoard(true);}
+    if(id==='shift')return location.assign('./pack.html?story');
     if (id==='school-stock')return resumeFirstPosition();
     if (missionSaves.some(s=>s.id===id))return resumeMission(id);
     if (id==='school'){
@@ -4940,7 +4949,7 @@
       if(focused===$('dialog-close')) focused.focus({preventScroll:true});
     }
     const changedBook = window.DispatchScript.chapters.find(book=>book.saveKey===e.key);
-    if (e.key!==null && e.key!==schoolKey && !changedBook && !e.key.startsWith('dog-fight-3.cup.')) return;
+    if (e.key!==null && e.key!==schoolKey && !changedBook && !e.key.startsWith(shiftKey) && !e.key.startsWith('dog-fight-3.cup.')) return;
     if (!schoolUnsaved && (e.key===null || e.key===schoolKey)) {
       const disk=readSchool();
       if (page!=='match' || (!world?.lesson && !matchConfig?.schoolFinal)) Object.assign(schoolSave,disk);

@@ -1112,6 +1112,7 @@
     const act=currentAct(),crew=act.partner?[act.partner,...act.rivals]:act.rivals;
     const cast=[{...person(),dog:act.dog},...crew.map(id=>({dog:id,name:roster[id].name}))];
     start(cast,act.stage,fightSeed(act.stage),0,false,act.partner?1:0);
+    if(!wharfDispatch && chapter===readProgress() && (read(save)!==null || write(save,0)))write(save+'.time',Date.now());
     if(applyBoatOpening())return;
     act.opening?.forEach(([ground,across,face],i)=>{
       const deck=world.terrain[ground];
@@ -1286,6 +1287,7 @@
           $('record-warning').textContent='Mission cleared for this tab only. Progress couldn’t be saved.';
           $('record-warning').hidden=false;
         }
+        else write(save+'.time',Date.now());
         nextChapter=Math.min(cleared,calls.length-1);
       }
     }

@@ -2,11 +2,11 @@
 if(process.env.GITHUB_ACTIONS!=='true'||process.env.RUNNER_OS!=='Linux')throw Error('Hosted Linux only');
 const {chromium}=require('playwright-core'),{execFileSync}=require('node:child_process');
 const assert=require('node:assert/strict');
-function player(){
+function player(duel=false){
   // A simulated standard pad reads positions, never writes combat data.
   function sample(run) {
-    const f = run.dogs[0], b = run.bridge, l = run.layout;
-    const live = run.foes.filter(e => e.f.stocks > 0 && !e.f.absent);
+    const f = run.dogs[0], b = run.bridge, l = run.layout||{};
+    const live = duel?[{f:run.dogs[1],kind:'brisket'}]:run.foes.filter(e => e.f.stocks > 0 && !e.f.absent);
     const boss = live.find(e => e.kind === 'conductor');
     return {
       room: run.roomIndex, hero: f.kind, wave: run.wave, time: run.time,
@@ -169,7 +169,7 @@ function player(){
   const consumed={jump:0,special:1,attack:2,grab:3,shield:4,smash:7};
   let w,tick=0,memory,previous=-1,motion={},attempt=0;
   Object.defineProperty(navigator,'getGamepads',{value:()=>{
-    if(!w||w.finished||document.querySelector('dialog[open]'))motion={};
+    if(!w||w.finished||duel&&w.end!==null||document.querySelector('dialog[open]'))motion={};
     else if(previous!==tick){motion=tick<attempt*13?{}:pilot(sample(w),tick,memory);previous=tick;}
     pad.axes[0]=motion.x||0;pad.axes[1]=motion.y||0;
     for(const [key,i] of Object.entries(consumed)){
@@ -177,18 +177,24 @@ function player(){
     }
     return [pad];
   }});
-  const frame=DispatchRun.prototype.step;
-  DispatchRun.prototype.step=function(...args){
+  const proto=duel?DogFight.Battle.prototype:DispatchRun.prototype;
+  const frame=proto.step;
+  proto.step=function(...args){
     if(this!==w){attempt=w?.finished==="fallen"?attempt+1:0;w=this;tick=0;previous=-1;memory={jump:-100};}
     const result=frame.apply(this,args);
     tick++;
     return result;
   };
+  if(duel){
+    window.firstState=()=>w?{tick,end:w.end,stocks:w.dogs.map(f=>f.stocks),stage:w.stage}:null;
+    return;
+  }
   window.routeState=()=>w?{chapter:w.chapter,room:w.roomIndex,tick,attempt,stamps:w.stamps,
     stocks:w.dogs[0].stocks,hero:w.dogs[0].kind,done:w.finished,wave:w.wave,checkpoint:w.checkpoint,
     x:Math.round(w.dogs[0].x),signals:w.bridge?.signals}:null;
 }
-(async()=>{
+module.exports={player};
+if(require.main===module)(async()=>{
   const browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
   const page=await browser.newPage({viewport:{width:960,height:540}});
   const errors=[],steps=[],films=[];

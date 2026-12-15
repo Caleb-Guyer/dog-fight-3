@@ -5,7 +5,7 @@ if(process.env.GITHUB_ACTIONS!=='true'||process.env.RUNNER_OS!=='Linux')throw ne
 const {chromium}=require('playwright-core');
 const current='http://127.0.0.1:8080/', baseline='http://127.0.0.1:8081/';
 
-async function playCourse(browser,mobile) {
+async function playCourse(browser,mobile,graduate) {
   const context=await browser.newContext(mobile?{viewport:{width:390,height:844},hasTouch:true,isMobile:true}:
     {viewport:{width:1366,height:768}});
   const page=await context.newPage(),errors=[];
@@ -86,6 +86,11 @@ async function playCourse(browser,mobile) {
     await press('home-continue');
     assert.equal(await page.locator('#hud .lives[aria-label="3 stocks"]').count(),2);
     assert.match(await page.locator('#match-mode').textContent(),/solo.*rookie/i);
+    if(graduate){
+      await graduate({page,hold,press});
+      assert.deepEqual(errors,[]);
+      return;
+    }
     await press('pause');
     const menu=page.locator('#dialog [data-do="home"]');
     if (mobile) await menu.tap(); else await menu.click();
@@ -250,4 +255,5 @@ async function main() {
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'\n'+note+'\n');
   } finally {await browser.close();}
 }
-main().catch(e=>{console.error(e);console.log('::error::'+e.message.replaceAll('\n','%0A'));process.exitCode=1;});
+module.exports={playCourse};
+if(require.main===module)main().catch(e=>{console.error(e);console.log('::error::'+e.message.replaceAll('\n','%0A'));process.exitCode=1;});
