@@ -6533,7 +6533,12 @@
         if(route.frames)setFrameMode('armed');
       };
       if(window.PracticeLinks)open();
-      else waitForDispatch('Training',()=>loadDispatch('PracticeLinks'),open,showHome);
+      else {
+        // A shortcut can replace a running match without a page load.
+        // Retire its clock and inputs before waiting for the drill catalogue.
+        menuScreen('home');
+        waitForDispatch('Training',()=>loadDispatch('PracticeLinks'),open,showHome);
+      }
     }
     else if (hash.startsWith('#room/')) {
       const code = hash.slice(6).toUpperCase();
