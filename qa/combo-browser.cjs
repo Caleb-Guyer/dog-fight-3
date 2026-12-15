@@ -434,6 +434,7 @@ async function testSoloCpu(page, mobile) {
 
 async function testFrameAdvance(page, mobile) {
   await page.goto(root + '#training/landing-buffer');
+  await page.locator('#frame-status').waitFor({state:'visible'});
   const status = page.locator('#frame-status');
   const button = id => mobile ? page.locator('#'+id).tap() : page.locator('#'+id).click();
   const session = mobile && await page.context().newCDPSession(page);
@@ -582,6 +583,7 @@ async function testStockClock(page, mobile) {
   await press('[data-do="resume"]');
   if (mobile) {
     await page.goto(root + '#training/combos');
+    await page.locator('#combo-controls').waitFor({state:'visible'});
     assert(await clock.isHidden());
     await page.goto(root + '#solo');
     await press('[data-mode="local"]');
@@ -608,6 +610,7 @@ async function testStockClock(page, mobile) {
   assert.deepEqual(await page.locator('#hud .percentage').allTextContents(), ['300%', '300%']);
   assert.equal(await page.locator('#countdown').textContent(), 'Sudden Death');
   await page.goto(root + '#training/combos');
+  await page.locator('#combo-controls').waitFor({state:'visible'});
   assert(await clock.isHidden());
   console.log((mobile ? 'Phone touch' : 'Desktop keyboard') + ' passed stock rules, saved timer, pause, tiebreak, KO and rematch.');
 }
@@ -2554,6 +2557,7 @@ async function testDevice(browser, mobile) {
     await testJumpPower(page, mobile);
     await testAttackPress(page, mobile);
     await page.goto(root + '#training/combos');
+    await page.locator('#combo-controls').waitFor({state:'visible'});
     const text = id => page.locator('#' + id).innerText();
     const activate = id => mobile ? page.locator('#' + id).tap() : page.locator('#' + id).click();
     const ticks = ms => page.clock.runFor(ms);
