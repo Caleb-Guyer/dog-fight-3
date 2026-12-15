@@ -270,9 +270,21 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
       });
       watch.observe(radar,{attributes:true});
     })));
-    // Keep holding the same direction through a real KO. A fresh Jump chooses the exit.
+    // Fern's Cut throws Otis behind her. Clear his body before running off the left lip.
+    await host.waitForFunction(()=>{
+      const [fern,otis]=matchSample.known.dogs;
+      return !fern.attack && fern.ground===0 && otis.ground===0 && otis.x<fern.x && !otis.stun;
+    });
+    await host.keyboard.down(keys.jump);
     await host.keyboard.down(keys.left);
     try{
+      try{
+        await host.waitForFunction(()=>{
+          const [fern,otis]=matchSample.known.dogs;
+          return fern.ground<0 && fern.x<otis.x;
+        });
+      }finally{await host.keyboard.up(keys.jump);}
+      // Hold through a real KO. Only a fresh Jump should choose the exit.
       await Promise.all(pages.map((p,i)=>p.waitForFunction(label=>
         document.querySelector('#hud .return-cue').textContent===label,i===0?'Move / jump':'On lift')));
       const xs=await Promise.all(pages.map(p=>p.evaluate(()=>matchSample.known.dogs[0].stockLift.x)));
