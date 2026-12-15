@@ -199,6 +199,14 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 #break button:hover:enabled{border-color:var(--ink)}
 #break #exit{border:0;text-decoration:underline;text-underline-offset:3px}
 #break #fight-camera:disabled{opacity:.72}
+#break .touch-editor{margin:0;min-width:0}
+#break .touch-editor button{padding-inline:4px;font-size:14px}
+@media(max-height:475px) and (min-width:550px){
+  #break[open]{width:min(560px,calc(100vw - 30px));gap:6px;padding:10px 14px}
+  #break h2{font-size:1.7rem;padding-bottom:4px}
+  #break>.fight-settings{grid-template-columns:1fr 1.4fr 1fr 1fr}
+  #break .touch-choices{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
 @media(max-width:540px){#fight-top{inset:5px 6px auto}#stage-title{font-size:clamp(16px,4.7vw,22px)}.fight-title{gap:5px}#fight-top #fight-menu{font-size:16px;padding-inline:9px}}
 #break button:focus{outline:3px solid #a44b35;outline-offset:2px}
 

@@ -705,7 +705,8 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
       });
       assert(geometry.height<=52 && geometry.target && geometry.clean && geometry.actions===1,JSON.stringify(geometry));
       await phone.locator('#fight-menu').tap();await phone.locator('#resume:focus').waitFor();
-      assert(await phone.locator('#break').evaluate(el=>el.scrollWidth<=el.clientWidth && el.scrollHeight<=el.clientHeight));
+      const pause=await phone.locator('#break').evaluate(el=>({width:el.clientWidth,height:el.clientHeight,contentWidth:el.scrollWidth,contentHeight:el.scrollHeight}));
+      assert(pause.contentWidth<=pause.width && pause.contentHeight<=pause.height,JSON.stringify({size,pause}));
       if(size.width===390)await phone.screenshot({path:'pack-pause-phone.png'});
       await phone.locator('#resume').tap();await phone.locator('#ring:focus').waitFor();
     }
