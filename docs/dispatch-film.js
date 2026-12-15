@@ -1,16 +1,20 @@
-/* Projection and sound for the four chapter films. Shots are staged in a 320 × 180 area. */
+/* Projection and sound for the six chapter films. Shots are staged in a 320 × 180 area. */
 (() => {
   'use strict';
   const partSeconds = 8;
   const fps = 24;
   const posters = { opening: [0.85, 6.7], rescue: [5.8, 3.4], boss: [2.3, 4.5], ending: [6.25, 6.25],
-    nightmail:[4.4,5.6], firstlight:[5.3,5.2] };
+    nightmail:[4.4,5.6], firstlight:[5.3,1.25,5.2,6.6,6.8] };
   // Cues use movie time. Nothing plays ahead of a cut, a seek or a pause.
   const tracks = {
     nightmail:[[0.2,'rail'],[0.6,'rail'],[1.1,'rail'],[1.7,'whistle'],[3.4,'reed',196],[4.6,'step'],
       [6.1,'metal'],[7.2,'metal'],[8.1,'reed',246.94],[9.6,'slide'],[10.4,'wind'],[11.7,'step'],[13.6,'rail'],[15,'pluck',293.66]],
     firstlight:[[0.1,'slide'],[0.9,'latch'],[1.5,'rail'],[2.3,'creak'],[4.7,'reed',220],[6.3,'wind'],
-      [8.4,'bell',392],[9.1,'bell',392],[10.8,'paper'],[11.9,'metal'],[12.25,'chime',493.88],[12.55,'chime',587.33],[14.5,'reed',392]],
+      [8.4,'bell',392],[9.1,'bell',392],[11.2,'wind'],[13.9,'reed',392],
+      [16.8,'paper'],[17.7,'metal'],[18.1,'chime',493.88],[18.5,'chime',587.33],[20.5,'reed',392],[22.1,'pluck',293.66],
+      [24.6,'latch'],[25.5,'chime',392],[26.4,'chime',493.88],[27.3,'chime',587.33],[28.2,'whistle'],[29.4,'rail'],[30.1,'rail'],[30.8,'rail'],
+      [32.1,'pluck',196],[32.6,'pluck',246.94],[33.1,'pluck',293.66],[33.6,'pluck',392],[34.1,'pluck',493.88],[34.6,'pluck',587.33],
+      [35.4,'paper'],[36.2,'reed',392],[37.6,'bell',392],[38.3,'bell',392]],
     opening: [
       [0.12, 'reed', 196],
       [0.26, 'rail'],
@@ -407,7 +411,10 @@
     ],
     firstlight: [
       ['East Signal Box', 'Clover fits the red lens. Noodle yanks the brake wire. The front wheels stop over the river.'],
-      ['Clover', 'That’s Pip. Two rings! Now help me with this sack. Who put all these clocks in here?'],
+      ['Pip', 'One for the train. One for you, Clover. Come on home.'],
+      ['Noodle', 'They took the clocks down when they closed our stops. I figured if I put ’em back, the mail would come.'],
+      ['Clover', 'There. Six on the dot. You do the clocks, Noodle. I’ll do the mail.'],
+      ['Dog Fight 3  ·  Credits', 'Game by Caleb-Guyer. Made with OpenAI Codex. Thanks to everyone who played the early builds.'],
     ],
   };
   window.DispatchFilm = Film;

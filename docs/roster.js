@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const {fighters,kits,specials,smashes,moves,timeMove}=window.DogFight;
+  const {fighters,kits,specials,smashes,moves,grabs,pummels,throws,timeMove}=window.DogFight;
   Object.assign(fighters,{
     fern:{...fighters.pip,base:'pip',name:'Fern',breed:'Whippet',style:'Whiff punisher',color:'#a9dc94',
       strength:'Fern can backstep just outside a punch.',move:'Needle Run',tip:'Step back with Neutral Special. When the punch misses, lunge with Side Special.',speed:422,jump:702,weight:.80},
@@ -10,6 +10,36 @@
   // New attacks use the same frame-based hit and shield resolution as the original cast.
   kits.fern={...kits.pip,specials:{...kits.pip.specials},tilts:{...kits.pip.tilts}};
   kits.otis={...kits.brisket,specials:{...kits.brisket.specials},tilts:{...kits.brisket.tilts}};
+  function grapple(dog,id,dash,pivot,pummel,forward,back,up,down){
+    Object.assign(kits[dog],{grab:id,dashGrab:dash,pivotGrab:pivot,pummel,throws:{forward,back,up,down}});
+    for(const key of [id,dash,pivot,pummel,forward,back,up,down])timeMove(grabs[key] || pummels[key] || throws[key]);
+  }
+  const hook={grip:[31,-44],hold:.96,reel:4/60};
+  const scoop={grip:[32,-53],hold:1.29,reel:7/60};
+  Object.assign(grabs,{
+    fernCuff:{...hook,label:'Cuff Catch',frames:[4,3,13],box:[38,-37,20,19]},
+    fernPass:{...hook,label:'Passing Lane',frames:[5,4,20],box:[41,-34,23,21],reel:9/60,pass:true,carry:1.17,brake:980},
+    fernHitch:{...hook,label:'Hitch Step',frames:[3,3,16],box:[43,-34,23,19],carry:.16,brake:2900},
+    otisScoop:{...scoop,label:'Low Scoop',frames:[6,5,21],box:[30,-34,25,28]},
+    otisPlow:{...scoop,label:'Snowplow',frames:[10,8,26],box:[38,-32,34,30],carry:1.32,brake:560},
+    otisHinge:{...scoop,label:'Gate Latch',frames:[6,7,22],box:[42,-42,34,34],carry:.44,brake:1600}
+  });
+  pummels.fernKnee={label:'Quick Knee',frames:[3,2,7],dmg:1.5,recoil:[5,-9],hitPause:1};
+  pummels.otisBump={label:'Shoulder Bump',frames:[8,3,12],dmg:3.5,recoil:[9,-5],hitPause:3};
+  const toss=(label,frames,via,release,dmg,base,growth,angle,extra)=>({label,frames,via,release,dmg,base,growth,angle,...extra});
+  Object.assign(throws,{
+    fernChase:toss('Chase Toss',[4,2,8],[21,-54],[47,-42],5,163,2.7,32,{stun:.26}),
+    fernRelay:toss('Baton Pass',[8,3,16],[-2,-82],[-54,-46],9,241,4.35,25),
+    fernSkip:toss('Skip Up',[6,2,9],[35,-54],[26,-79],5,337,2.35,73,{jumpCancel:true,link:2,stun:.28}),
+    fernCut:toss('Cut Behind',[7,2,13],[0,-63],[-42,-43],6,206,2.4,-38,{reverseLaunch:true,bounce:{lift:104,scale:.19,carry:1.15}}),
+    otisShunt:toss('Shunt',[11,5,22],[22,-69],[74,-53],12,314,4.8,27,{hard:true}),
+    otisUnload:toss('Unload',[14,5,24],[-8,-89],[-66,-62],13,332,4.9,48,{hard:true}),
+    otisLoft:toss('Loft',[9,4,14],[8,-65],[0,-91],8,402,3.5,89),
+    otisDrop:toss('Dead Weight',[13,4,18],[17,-84],[38,-53],11,307,3.2,-79,{bounce:{lift:196,scale:.36,carry:.27}})
+  });
+  grapple('fern','fernCuff','fernPass','fernHitch','fernKnee','fernChase','fernRelay','fernSkip','fernCut');
+  grapple('otis','otisScoop','otisPlow','otisHinge','otisBump','otisShunt','otisUnload','otisLoft','otisDrop');
+  kits.otis.shoulderCarry={lift:10/60,rest:[-6,-79],walk:129,air:86,hop:511};
   kits.fern.footwork={...kits.pip.footwork,reverseFrames:9,turnBrake:4000};
   kits.otis.footwork={...kits.brisket.footwork,reverseFrames:3,turnBrake:1290};
   kits.fern.recovery='Switchback rises diagonally. Face the stage, aim up and tap Special.';

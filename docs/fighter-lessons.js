@@ -351,7 +351,7 @@
         [65,'','Watch Brisket try to raise his shield.']];
       return [...start,[9,'','Release Attack as Paw Pat connects.'],[1,'attack','Tap Attack for Collar Tug.'],
         ...(this.branch?[[19,'','Wait for Pip to shield.'],[1,'grab','Catch his shield.'],[14,'','Let the grab settle.'],
-          [1,'right','Aim right for Yard Heave.']]:[[10,'','Release Attack after the tug.'],[1,'attack','Tap Attack for Yard Gate.']]),
+          [1,'right','Aim right for Shunt.']]:[[10,'','Release Attack after the tug.'],[1,'attack','Tap Attack for Yard Gate.']]),
         [80,'','Watch the finish.']];
     }
   }

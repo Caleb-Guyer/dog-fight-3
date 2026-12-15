@@ -64,10 +64,10 @@ function cupInput(world, tick) {
   const edge = direction > 0 ? floor.x2 : floor.x1;
   if(fighter.kind==='fern' || fighter.kind==='otis'){
     const otis=fighter.kind==='otis',brake=(edge-fighter.x)*direction;
-    const guardRange=rival.kind==='pip' || rival.kind==='otis'?125:rival.kind==='fern'?170:90;
+    const guardRange=['pip','otis','clover'].includes(rival.kind)?125:rival.kind==='fern'?170:90;
     // Close inside Pip's kick instead of starting a slow swing from its tip.
-    const range=rival.kind==='fern' || rival.kind==='pip'?65:92;
-    const approachLimit=rival.kind==='fern'?285:rival.kind==='otis'?220:rival.kind==='pip'?165:180;
+    const range=['fern','pip','otis'].includes(rival.kind)?65:rival.kind==='clover'?128:92;
+    const approachLimit=rival.kind==='fern'?285:rival.kind==='otis'?270:['pip','clover'].includes(rival.kind)?165:180;
     if (gap(floor)>5 || fighter.ledge) return pipInput(world,tick,floor);
     if(rival.stockLift || rival.stockGuard || rival.respawning || rival.ledge || rival.x<floor.x1-12 || rival.x>floor.x2+12)
       return {x:Math.abs(fighter.x-center)>50 ? Math.sign(center-fighter.x):0};

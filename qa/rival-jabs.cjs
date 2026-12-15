@@ -63,10 +63,10 @@ test('Otis sees the held shield after Collar Tug, commits to the grab and can be
     assert.deepEqual(hits.slice(0,2).map(e=>e[1]),['otisPawPat','otisCollarTug']);
     if(answer==='idle')assert.equal(hits[2][1],'otisYardGate');
     if(answer==='shield'){
-      assert.deepEqual(hits[2],['grabCatch','brisketBearHug',true]);
+      assert.deepEqual(hits[2],['grabCatch','otisScoop',true]);
       assert(Object.values(DogFight.kits.otis.throws).includes(hits[3][1]));
     }
-    if(answer==='roll'){assert(moves.includes('brisketBearHug'));assert(rolls.includes(0));assert.equal(hits.length,2);}
+    if(answer==='roll'){assert(moves.includes('otisScoop'));assert(rolls.includes(0));assert.equal(hits.length,2);}
     if(answer==='jump'){assert(moves.includes('otisYardGate'));assert.equal(hits.length,2);}
   }
 });

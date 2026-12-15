@@ -77,7 +77,14 @@ async function story(browser,mobile){
   assert.equal(await get('#machine-name'),'Noodle');
   await page.waitForFunction(()=>window.DispatchFilms?.firstlight && document.querySelector('#story-title').textContent==='Two short rings' && !document.querySelector('#film-pause').disabled);
   const signal=await still();await act('#story-next');assert.notEqual(await still(),signal);
-  await act('#story-next');await act('[data-do=close]');
+  assert.equal(await get('#story-speaker'),'Pip');
+  await act('#story-next');assert.match(await get('#story-text'),/clocks down/);
+  await act('#story-next');assert.match(await get('#story-text'),/Six on the dot/);
+  const dawn=await still();
+  await act('#story-next');assert.match(await get('#story-speaker'),/Credits/);
+  assert.notEqual(await still(),dawn);assert.match(await get('#film-time'),/0:40/);
+  await page.screenshot({path:mobile?'adventure-credits-phone.png':'adventure-credits-wide.png'});
+  await act('#story-next');assert.equal(await get('#dialog-title'),'Adventure complete');await act('[data-do=close]');
   assert.match(await get('#route-marks'),/2 \/ 2/);
   await act('#route-films');assert.equal(await page.locator('[data-reel]:enabled').count(),2);
   await act('#dialog-close');await act('#route-switch');

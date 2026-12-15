@@ -3520,6 +3520,35 @@
     }
   }
 
+  // Keep the handoff between catch and release, with a longer stride for Fern
+  // and the weight low over Otis's planted paws.
+  function gripPose(id,source,hit,other={}){
+    const base=kitMoves[source];
+    kitMoves[id]={...base,...other,hit:{...base.hit,...hit}};
+  }
+  gripPose('fernCuff','pipCollarTag',{lean:5,headTurn:-3,fistX:14,rightX:6});
+  gripPose('fernPass','pipTagDash',{torsoTurn:23,bodyX:6,rightX:11,leftX:-9,ear:-6,scarf:-9});
+  gripPose('fernHitch','pipHeelHook',{bodyY:4,kneeOut:6,headTurn:-13,torsoTurn:-8});
+  gripPose('fernCuffHold','pipCollarTagHold',{},{
+    hold:{...kitMoves.pipCollarTagHold.hold,headTurn:-12,fistX:5,rightX:5,torsoTurn:6}});
+  gripPose('fernKnee','pipPawDrum',{rightX:9,rightY:-14,rightFootTurn:-37,frontKneeY:-8,
+    torsoTurn:-7,bodyY:-2,rearX:-4,rearY:-5},{fromHold:'fernCuffHold',rearStrike:false,openHands:false});
+  gripPose('fernChase','pipKickoff',{bodyX:5,rightX:14,rightY:-7,torsoTurn:9,fistX:13});
+  gripPose('fernRelay','pipSlipTurn',{bodyX:-4,leftX:-9,headTurn:-15,torsoTurn:-32,fistX:-34});
+  gripPose('fernSkip','pipPopFly',{bodyY:-3,torsoTurn:-14,fistX:6,rightY:-4});
+  gripPose('fernCut','pipSlipTurn',{bodyY:5,headTurn:5,fistY:5,leftX:-8,kneeOut:6});
+  gripPose('otisScoop','brisketBearHug',{bodyY:4,kneeOut:6,fistY:2,rearY:4,headTurn:8});
+  gripPose('otisPlow','brisketFreightHug',{bodyX:8,bodyY:6,torsoTurn:22,headTurn:8,ear:-6});
+  gripPose('otisHinge','brisketGateSwing',{bodyX:-2,bodyY:4,rightX:9,fistX:12});
+  gripPose('otisScoopHold','brisketBearHugHold',{},{
+    hold:{...kitMoves.brisketBearHugHold.hold,bodyY:3,kneeOut:5,fistY:-4,rearY:-3}});
+  gripPose('otisBump','brisketBearSqueeze',{bodyX:5,bodyY:-1,headTurn:7,torsoTurn:19,
+    shoulderY:-4,fistX:3,fistY:-1,rearX:3,charmTurn:20},{fromHold:'otisScoopHold'});
+  gripPose('otisShunt','brisketYardHeave',{bodyX:6,torsoTurn:22,fistX:19,fistY:-5,rearY:-2});
+  gripPose('otisUnload','brisketSuplex',{bodyY:1,torsoTurn:-31,headTurn:-14,ear:-7});
+  gripPose('otisLoft','brisketPress',{kneeOut:4,headTurn:-20,torsoTurn:-9,fistY:-24});
+  gripPose('otisDrop','brisketSitSlam',{torsoTurn:24,bodyY:7,kneeOut:9,fistY:8,rearY:5});
+
   // The supporting foot stays planted while the striking limb follows the player's aim.
   const tiltLimbs = {
     cloverLineDrive: { fistY:14, shoulderY:4, fistTurn:22, torsoTurn:8, headTurn:5, rearY:-5 },

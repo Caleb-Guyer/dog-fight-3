@@ -76,8 +76,8 @@ async function jabLesson(browser,site,dog,device){
       if(dog==='fern')assert.deepEqual(match.hits.slice(0,2).map(h=>h[1]),['fernToeFlick','fernSlipstream']);
       else{
         assert.deepEqual(match.hits.slice(0,2).map(h=>h[1]),['otisPawPat','otisCollarTug']);
-        assert.deepEqual(match.hits[2],['grabCatch','brisketBearHug',true],JSON.stringify(match));
-        assert.equal(match.hits[3][1],'brisketYardHeave');
+        assert.deepEqual(match.hits[2],['grabCatch','otisScoop',true],JSON.stringify(match));
+        assert.equal(match.hits[3][1],'otisShunt');
       }
     }
     await page.clock.install({time:new Date('2031-03-01Z')});
@@ -87,7 +87,7 @@ async function jabLesson(browser,site,dog,device){
     const fern=dog==='fern';
     assert.match(await page.locator('#move-caption').textContent(),fern?/Stride Kick.*10%/:/Yard Gate.*17%/);
     await enter('#move-branch');await enter('#move-play');await page.clock.runFor(4200);
-    assert.match(await page.locator('#move-caption').textContent(),fern?/Slipstream.*9%/:/Yard Heave.*19%/);
+    assert.match(await page.locator('#move-caption').textContent(),fern?/Slipstream.*9%/:/Shunt.*19%/);
     await enter('#move-try');await page.locator('#school-guide').waitFor();await page.clock.runFor(3000);
     await tap('attack');
     if(fern){

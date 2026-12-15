@@ -109,7 +109,7 @@
       tone(125, 41, 0.1, 0, 'triangle', 0.095);
       tone(110, 50, 0.045, 0.082, 'square', 0.025);
     } else if (name === 'grabCatch') {
-      const pitch = { pip: 470, brisket: 130, noodle: 315, clover: 635 }[window.DogFight.bodyType(detail.f.kind)];
+      const pitch = { pip: 470, brisket: 130, noodle: 315, clover: 635,fern:710,otis:98 }[detail.f.skin || detail.f.kind];
       tone(pitch * 1.25, pitch, 0.052, 0, 'square', 0.035);
       tone(pitch, pitch * 0.8, 0.065, 0.01, 'triangle', 0.06);
       if (detail.grabStyle === 'dash') tone(pitch * 0.72, pitch, 0.043, 0.027, 'triangle', 0.045);
@@ -119,8 +119,8 @@
         pip: [410, 230, 'square'],
         brisket: [145, 62, 'triangle'],
         noodle: [320, 540, 'triangle'],
-        clover: [885, 610, 'sine'],
-      }[window.DogFight.bodyType(detail.f.kind)];
+        clover: [885, 610, 'sine'],fern:[650,335,'triangle'],otis:[112,48,'square']
+      }[detail.f.skin || detail.f.kind];
       tone(start, end, 0.053, 0, wave, wave === 'square' ? 0.033 : 0.085);
       tone(end * 0.7, end * 0.45, 0.055, 0.009, 'triangle', 0.068);
     } else if (name === 'blastThreat') {
