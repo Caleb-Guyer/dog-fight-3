@@ -1262,6 +1262,7 @@
     if(finalBattle.endReason==='sudden')$('outcome').textContent=finalBattle.timePoints?
       'Won the tiebreak at 300%':'Sudden Death · '+$('outcome').textContent;
     if(couchSeries)couchSeries.record(finalBattle);
+    $('record-warning').textContent='Couldn’t save this fight on this device.';
     $('record-warning').hidden=true;
     if(!practice && !bell && !story && !couchSpar && openingReturn===null && !pairOpening &&
       (net || couch || boatOpening.value==='standard' || roundStage!=='wharf')){
@@ -1279,7 +1280,11 @@
       cleared=Math.max(cleared,readProgress());
       nextChapter=null;
       if(chapter===cleared){
-        cleared++;write(save,cleared);
+        cleared++;
+        if(!write(save,cleared)){
+          $('record-warning').textContent='Mission cleared for this tab only. Progress couldn’t be saved.';
+          $('record-warning').hidden=false;
+        }
         nextChapter=Math.min(cleared,calls.length-1);
       }
     }

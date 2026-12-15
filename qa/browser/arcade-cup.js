@@ -485,9 +485,49 @@ async function bossEntrance(browser,device){
     }
   }finally{await page.close();}
 }
+async function cupStorage(browser){
+  const context=await browser.newContext({viewport:{width:980,height:700}});
+  try{
+    const other=await context.newPage(),p=await context.newPage(),slot='dog-fight-3.cup.pip';
+    for(const tab of [p,other]){
+      tab.setDefaultTimeout(15000);
+      tab.on('pageerror',e=>{errors.push(e.message);console.error(e.stack);});
+    }
+    await other.goto(root+'help.html#saves');
+    await p.goto(root);
+    await p.locator('#home-cup').click();
+    await p.locator('[data-cup-dog=pip]').waitFor();
+    await p.evaluate(key=>{
+      const write=Storage.prototype.setItem,step=DogFight.Battle.prototype.step;
+      Storage.prototype.setItem=function(k,v){
+        if(k===key&&!window.canWrite)throw new DOMException('Full','QuotaExceededError');
+        return write.call(this,k,v);
+      };
+      DogFight.Battle.prototype.step=function(...args){
+        if(window.forceWin&&this.end===null&&this.dogs[1]?.stocks&&this.matchFrames%25===0)this.knockouts([this.dogs[1]]);
+        return step.apply(this,args);
+      };
+    },slot);
+    const start=p.locator('#cup-select [data-do=cup-start]');
+    if(await p.locator('[data-cup-dog=pip]').getAttribute('aria-pressed')!=='true')await p.locator('[data-cup-dog=pip]').click();
+    await start.click();
+    await p.waitForFunction(()=>!document.querySelector('#storage-warning').hidden);
+    const read=()=>other.evaluate(key=>localStorage.getItem(key),slot);
+    assert.equal(await read(),null);
+    const fresh=JSON.stringify({active:{id:'second-tab',started:true,retries:2,coat:0,wins:[]},clears:1});
+    await other.evaluate(([key,value])=>localStorage.setItem(key,value),[slot,fresh]);
+    await p.evaluate(()=>{window.canWrite=true;window.forceWin=true;});
+    await p.getByRole('heading',{name:'Round 1 clear',exact:true}).waitFor();
+    assert.match(await p.locator('.cup-result [role=status]').textContent(),/tab only/);
+    assert.equal(await read(),fresh);
+    await p.reload();
+    await p.waitForFunction(()=>!!window.YardCup);
+    assert.equal(await p.evaluate(k=>YardCup.read(JSON.parse(localStorage.getItem(k))).active.id,slot),'second-tab');
+  }finally{await context.close();}
+}
 async function main(){
   const browser=await chromium.launch({executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim(),headless:true});
-  try {await playCup(browser);await mobileAndFilms(browser);await returningFighter(browser);
+  try {await cupStorage(browser);await playCup(browser);await mobileAndFilms(browser);await returningFighter(browser);
     for(const device of ['desktop','phone','pad'])await bossEntrance(browser,device);assert.deepEqual(errors,[]);}
   finally {await browser.close();}
 }

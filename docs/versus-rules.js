@@ -791,25 +791,41 @@
     tools.ontoggle=()=>{if(tools.isConnected)attempt.pauseToolsOpen=tools.open;};
     document.querySelector('[data-do=resume]').focus();
   }
-  function updateCup(kind,change,durable,practice,unsavedCup,cupEntry) {
+  // A temporary run may resume saving only if the slot still holds the
+  // same data as when the write failed. Another tab may have moved on.
+  const cupBase=new WeakMap();
+  async function updateCup(kind,change,durable,practice,unsavedCup,cupEntry) {
     const key = 'dog-fight-3.cup.' + kind;
     const commit = () => {
       const entry = cupEntry(kind,practice), next = change(entry);
       if (next && next !== entry) {
         next.playedAt = Date.now();
         if(practice){practice.set(kind,next);return next;}
+        const pending=unsavedCup.get(kind);
+        let base=pending && cupBase.get(pending);
         try {
+          const current=localStorage.getItem(key);
+          if(pending && base!==current)throw Error('Cup slot changed');
+          base=current;
           localStorage.setItem(key,JSON.stringify(next));
           unsavedCup.delete(kind);
-        } catch(error) { if(durable)throw error;unsavedCup.set(kind,next); }
+        } catch(error) {
+          if(durable)throw error;
+          unsavedCup.set(kind,next);cupBase.set(next,base);
+        }
       }
       return next;
     };
-    if (practice || !navigator.locks) return Promise.resolve(commit());
-    return navigator.locks.request(key,commit).catch(error=>{
-      if (error.name==='SecurityError') return commit();
+    if(practice)return commit();
+    let entered=false;
+    try{
+      const locks=navigator.locks;
+      if(!locks){entered=true;return commit();}
+      return await locks.request(key,()=>{entered=true;return commit();});
+    }catch(error){
+      if(!entered && error.name==='SecurityError')return commit();
       throw error;
-    });
+    }
   }
   async function saveCup(position,{showDialog,current,loadDispatch,updateCup,home,back}){
     const a=position.cupRound;
@@ -862,15 +878,18 @@
         const id=run?.id || Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
         return cup.begin(e,id,coat());
       },!!key);
-      if(!ready())return;
-      if(!entry)return back();
+      if(!entry){if(ready())back();return;}
+      // Never charge a retry or consume a suspended fight on a failed
+      // launch. Only undo this exact claim, never a later result.
+      const release=()=>updateCup(kind,e=>{
+        if(e.playedAt!==entry.playedAt || JSON.stringify(e.active)!==JSON.stringify(entry.active))return null;
+        return {...e,active:shown};
+      },false);
+      if(!ready()){await release();return;}
       try{play(entry,resume);}catch(error){
-        if(resume)await updateCup(kind,e=>{
-          const a=e.active,r=entry.active;
-          if(!a?.started || a.saved || a.id!==r.id || a.retries!==r.retries || a.wins.length!==r.wins.length)return null;
-          return {...e,active:{...a,saved:key}};
-        },true);
-        throw error;
+        await release();
+        back();
+        return;
       }
       if(key)window.DispatchSuspend?.discardCup(key);
     }
@@ -953,7 +972,7 @@
       '</span></small> <strong>'+(result?action+' ':'')+name+'</strong></span>'+
       (result?'<span class="cup-intent" aria-hidden="true"></span>':' <span class="cup-intent">'+action+'</span>');
   }
-  function cupResult(battle,attempt,won,{showDialog,announce,stockLabel,tenth,cardTime}){
+  function cupResult(battle,attempt,won,{showDialog,announce,stockLabel,tenth,cardTime,temporary}){
     const cup=window.YardCup,round=attempt.round+1,entry=attempt.settled;
     const boss=battle.mode==='adventure',clear=won && round===cup.rounds;
     const winner=battle.dogs[boss?(won?0:1):battle.end];
@@ -973,7 +992,7 @@
       (won?cupOpponent(attempt.kind,round,'Next opponent','Fight',true):cupOpponent(attempt.kind,attempt.round,'Your opponent','Rematch',true))+'</button></div>';
     showDialog('result',title,'<div class="cup-result"><div class="winner">'+(won?'<span data-podium></span>':'')+'<div><h3>'+
       headline+'</h3><p>'+line+'</p></div></div>'+ticket+'<div class="cup-advance">'+
-      advance+scorecard+'</div></div>',false);
+      advance+scorecard+'</div>'+(temporary?'<p role="status">This run is saved in this tab only.</p>':'')+'</div>',false);
     const result=document.querySelector('.cup-result');
     result.querySelector('.primary').focus();
     const rival=result.querySelector('.cup-opponent strong');
@@ -992,7 +1011,7 @@
       '<button id="cup-back" class="utility">Main menu</button></header>'+
       '<div class="cup-posters" role="group" aria-label="Choose your fighter">'+cards+'</div>'+
       '<footer class="cup-ticket" aria-live="polite" aria-atomic="true"><button type="button" class="primary cup-opponent" data-do="cup-start"></button></footer>'+
-      '<p data-cup-storage hidden>Progress lasts for this tab while storage is unavailable.</p></div>';
+      '<p data-cup-storage hidden>This run is saved in this tab only.</p></div>';
     const startButton=root.querySelector('[data-do=cup-start]'),dogs=[...root.querySelectorAll('[data-cup-dog]')];
     let chosen;
     function preview(id){
