@@ -76,6 +76,9 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.waitForFunction(()=>!matchMedia('(prefers-reduced-motion: reduce)').matches);
     await p.locator('#fight-menu').click();await p.locator('#fight-camera:enabled').click();
     assert.equal(await p.locator('#fight-camera').innerText(),'Camera · Wide');
+    await p.locator('#resume').click();
+    await p.evaluate(()=>{window.dispatchEvent(new Event('blur'));window.dispatchEvent(new Event('focus'));});
+    await p.locator('#break[open] #resume:focus').waitFor();
     await p.locator('#exit').click();await p.locator('#couch-source:focus').waitFor();
     assert.equal(await p.locator('#camera-mode').getAttribute('aria-pressed'),'true');
     await p.locator('#camera-mode').click();await p.emulateMedia({reducedMotion:'reduce'});
@@ -96,6 +99,11 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.locator('#couch-stocks').selectOption('1');
     const padDown=(index,button,down)=>p.evaluate(([i,b,v])=>{pads[i].buttons[b]={pressed:v,value:Number(v)};},[index,button,down]);
     async function pulse(index,button){await padDown(index,button,true);await p.waitForTimeout(90);await padDown(index,button,false);await p.waitForTimeout(90);}
+    assert.equal(await p.locator('#couch-profile').inputValue(),'0');
+    await pulse(1,8);assert.equal(await p.locator('#couch-profile').inputValue(),'1');
+    await selectSlot(2);assert.equal(await p.locator('#couch-profile').inputValue(),'0');
+    await selectSlot(3);assert.equal(await p.locator('#couch-profile').inputValue(),'1');
+    await p.locator('#couch-profile').selectOption('0');
     await pulse(1,9);await p.locator('#stage-ballot[open]').waitFor();
     assert.equal(await cards.count(),6);
     assert.match(await p.locator('#ballot-rule').textContent(),/4 fighters · 1 stock/);

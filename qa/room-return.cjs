@@ -83,7 +83,7 @@ for(const count of [2,4])test(count+' seats recover the same fight including uns
 });
 test('a returning seat retains its scorecard vote and can finish readying for the next round',t=>{
   const h=roomTable(t,2),[host,guest]=h.rooms,seed=host.round;
-  for(const r of h.rooms)r.reportFinish(0);h.flush();
+  for(const r of h.rooms)r.reportFinish(0,381);h.flush();
   guest.voteNext('laundry');h.flush();host.toggleRematch();h.flush();
   guest.link.close();h.flush();assert(host.holding);guest.toggleRematch();
   h.advance(300);assert(!host.holding && !guest.holding);

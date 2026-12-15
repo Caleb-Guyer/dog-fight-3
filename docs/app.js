@@ -5057,6 +5057,7 @@
     menuScreen('online-lobby');
     afterStory = null;
     $('online-code').value = invite;
+    $('online-code').dataset.duelInvite=invite;
     window.DogOnline.fillRoster($);
     onlineStatus('idle', message, '');
     $(invite ? 'online-join' : 'online-quick').focus({ preventScroll: true });
@@ -5111,7 +5112,11 @@
     return peerLibrary;
   }
   async function seekOpponent(action) {
-    const code = $('online-code').value.trim().toUpperCase();
+    const field=$('online-code'),invite=window.DogOnline.invitation(field.value,'duel');
+    const code=invite?.code || '';
+    if(action==='join' && invite?.kind==='group' && field.dataset.duelInvite!==code){
+      location.href='./pack.html?room='+code;return;
+    }
     if (action === 'join' && !window.DogOnline.validCode(code)) {
       $('online-status').textContent = 'Enter a six-character room code. Use letters or the digits 2–9.';
       $('online-code').focus();
@@ -5182,7 +5187,14 @@
   $('open-code-pad').onclick=showCodePad;
   $('online-create').onclick = () => seekOpponent('create');
   $('online-join-form').onsubmit = (e) => { e.preventDefault(); seekOpponent('join'); };
-  $('online-code').oninput = (e) => { e.target.value = e.target.value.toUpperCase(); };
+  $('online-code').oninput = (e) => { e.target.dataset.duelInvite='';e.target.value = e.target.value.toUpperCase(); };
+  $('online-code').onpaste = e=>{
+    const value=e.clipboardData?.getData('text') || '';
+    const invite=window.DogOnline.invitation(value,'duel');
+    if(!invite)return;
+    e.preventDefault();e.target.value=invite.code;
+    e.target.dataset.duelInvite=invite.kind==='duel'?invite.code:'';
+  };
   $('online-roster').onclick = (e) => {
     const dog = e.target.closest('[data-dog]');
     if (!dog || dog.disabled) return;

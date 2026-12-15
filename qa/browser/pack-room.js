@@ -112,6 +112,13 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     }
     for(const p of pages){await p.waitForFunction(()=>document.querySelectorAll('#seats li').length===4);
       assert(await p.locator('#arena').isHidden());assert.match(await p.locator('#seats').innerText(),/Tester 4 · Clover/);}
+    assert.match(code,/^G/);
+    await host.locator('#hide-names').check();
+    assert.doesNotMatch(await host.locator('#seats').innerText(),/Tester 4/);
+    assert.match(await host.locator('#seats').innerText(),/Tester 1/);
+    assert.equal(await host.locator('.remove-seat').count(),3);
+    assert.equal(await pages[1].locator('.remove-seat').count(),0);
+    await host.locator('#hide-names').uncheck();
     await host.screenshot({path:'pack-select-desktop.png'});await pages[3].screenshot({path:'pack-select-phone.png',fullPage:true});
     await pages[3].locator('#leave').click();await host.waitForFunction(()=>document.querySelectorAll('#seats li').length===3);
     await pages[3].locator('#join').click();await host.waitForFunction(()=>document.querySelectorAll('#seats li').length===4);

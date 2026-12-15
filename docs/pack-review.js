@@ -1,21 +1,12 @@
 (() => {
   'use strict';
-  const {PackBattle}=window.DogPack;
+  const {PackBattle,smashExchange}=window.DogPack;
   const {FinishTape,seededRandom,idleInput,launchInfluence,moves,specials,smashes,throws,pummels}=window.DogFight;
   function contactName(hit){
     const id=hit?.move;
     if(!id)return '';
     return (moves[id] || specials[id] || smashes[id] || throws[id] || pummels[id])?.label ||
       ({footstool:'Footstool',trump:'Ledge trump',return:'Returning disc',drive:'Line Drive'})[id] || '';
-  }
-  function smashExchange(type,e){
-    if(type==='hit' && e.interruptedSmash)
-      return {attacker:e.f.index,rival:e.owner.index,move:e.interruptedSmash,reply:e.moveId,startupLeft:e.startupLeft,result:e.chargingSmash?'charge':'windup'};
-    if(type!=='attackClash' || e.projectile)return null;
-    const a=e.f,b=e.target,heavy=a.attack?.smashSide?a:b,light=heavy===a?b:a;
-    if(!heavy.attack?.smashSide || light.attack?.moveId!==light.kit.ground[0])return null;
-    return {attacker:heavy.index,rival:light.index,move:heavy.attack.moveId,reply:light.attack.moveId,charge:Math.round((heavy.attack.power || 0)*100),
-      result:e.winner===null?'recoil':e.winner===heavy.index?'won':'lost'};
   }
   function exchangeCall(e){
     const heavy=contactName({move:e.move}),light=contactName({move:e.reply});
@@ -222,9 +213,9 @@
     const padFor=(station,pads)=>station.shared?pads[0]:pads.find(p=>station.source==='pad'+p.index);
     function stationFor(i,pads){
       const seat=play.world.seats[i],source=seat.source,shared=tape.online || source==='solo';
-      const bindings=shared?0:source.startsWith('keys')?Number(source.slice(-1)):Number(seat.slot===1);
+      const bindings=shared?0:window.DogPack.seatBindings(seat);
       const station={i,source,shared,bindings,keys:new window.DogPack.PackKeys(),reader:new window.DogPack.PackInput(),
-        opening:new window.FightControls.OpeningInput(),actions:new Map(Object.entries(layout.keyboard[bindings]).map(([action,code])=>[code,action]))};
+        opening:new window.FightControls.OpeningInput(),actions:new Map(Object.entries(layout.keyboard[bindings] || {}).map(([action,code])=>[code,action]))};
       station.reader.suppressHeld(padFor(station,pads));
       return station;
     }

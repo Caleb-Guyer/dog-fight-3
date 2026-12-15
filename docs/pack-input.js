@@ -113,5 +113,18 @@
       tapDash:saved?.[i]?.[3]===true
     }));
   }
-  Object.assign(window.DogPack,{PackKeys,PackInput,packPreferences});
+  // Device assignments can move. The pad layout stays with the player's seat.
+  function seatBindings(seat){
+    return seat.source.startsWith('keys')?Number(seat.source.slice(-1)):seat.padLayout ?? Number(seat.slot===1);
+  }
+  function couchLayouts(layout,preferences,profiles,styles=[]){
+    const choices=['P1 layout','P2 layout'].map((name,i)=>({key:'p'+(i+1),name,style:styles[i]}));
+    for(const profile of profiles){
+      choices.push({key:'saved/'+profile.name,name:profile.name,style:'auto'});
+      layout.pad.push({...profile.pad});
+      preferences.push(packPreferences(null,[profile.prefs])[0]);
+    }
+    return choices;
+  }
+  Object.assign(window.DogPack,{PackKeys,PackInput,packPreferences,seatBindings,couchLayouts});
 })();

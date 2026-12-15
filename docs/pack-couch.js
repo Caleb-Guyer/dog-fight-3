@@ -70,7 +70,7 @@
       this.edit=seat.slot;
       return true;
     }
-    poll(pads,onChange,onStart,onStage,columns=()=>3,onCpu){
+    poll(pads,onChange,onStart,onStage,columns=()=>3,onCpu,onProfile){
       for(const pad of pads){
         const old=this.previous.get(pad.index)||{},state=this.samplePad(pad);
         const {held,x,y}=state;
@@ -91,6 +91,7 @@
           continue;
         }
         if(!seat)continue;
+        if(press(8) && onProfile){this.edit=seat.slot;onProfile();continue;}
         const cpuKey=onCpu && [2,3,4,5].find(press);
         if(cpuKey && onCpu(cpuKey))return;
         if(press(9)&&this.canStart(pads)){onStart();return;}
@@ -103,11 +104,50 @@
     }
   }
   const checkActions=['jump','attack','special','smash','shield','grab'];
+  const clashCalls={
+    charge:['Charge interrupted','Jab caught charge'],
+    windup:['Startup interrupted','Jab caught startup'],
+    recoil:['Even clash','Even clash'],
+    won:['Smash beat jab','Jab lost clash'],
+    lost:['Smash lost clash','Jab beat smash']
+  };
   class ButtonCheck extends window.DogPack.PackBattle {
-    constructor(seats,stage,seed,partner){
+    constructor(seats,stage,seed,partner,onEvent=()=>{}){
       super(seats,stage,seed,3,partner,0);
       this.seed=seed;
-      this.stations=seats.map(s=>s.source==='cpu'?null:{ready:false,held:0,label:'',lastInput:-Infinity,buttons:0,x:0,y:0});
+      this.stations=seats.map(s=>s.source==='cpu'?null:{ready:false,held:0,label:'',lastInput:-Infinity,buttons:0,x:0,y:0,jump:null,outcome:'',until:0});
+      this.emit=(type,event)=>{
+        if(type==='jump'){
+          const f=event.f,s=this.stations[f.index];
+          if(s){
+            // Wait for the engine to finish the tap window before calling a full jump.
+            s.jump=f.ground>=0 || f.coyote>0?'pending':null;
+            if(s.jump===null && f.jumps===0 && f.cutJump)this.call(s,'Air jump');
+          }
+        }else if(type==='attackClash' || type==='hit' && event.interruptedSmash){
+          const exchange=window.DogPack.smashExchange(type,event);
+          if(exchange){
+            const [heavy,light]=clashCalls[exchange.result];
+            this.call(this.stations[exchange.attacker],heavy);
+            this.call(this.stations[exchange.rival],light);
+          }
+        }
+        onEvent(type,event);
+      };
+    }
+    call(station,text){
+      if(!station)return;
+      station.outcome=text;station.until=this.matchFrames+90;
+    }
+    jumpCall(s,f){
+      if(s.jump===null)return;
+      if(f.ground>=0 || f.vy>=0 || f.stun || f.tumble || f.grip || f.airDodge || f.ledge || f.stockLift){
+        s.jump=null;return;
+      }
+      if(!f.shortHopFlight && f.tapHopFloor!==undefined)return;
+      const jump=f.shortHopFlight?'Short hop':'Full jump';
+      const label=f.attack?.airSide?jump+' · '+f.attack.label:jump;
+      if(s.jump!==label){s.jump=label;this.call(s,label);}
     }
     get allReady(){return this.stations.every(s=>!s || s.ready);}
     knockouts(out){
@@ -131,14 +171,17 @@
             const direction=(x<0?'←':x>0?'→':'')+(y<0?'↑':y>0?'↓':'');
             const names=checkActions.filter((_,j)=>buttons&(1<<j)).map(k=>k[0].toUpperCase()+k.slice(1));
             s.label=[direction,...names].filter(Boolean).join(' + ');
-            Object.assign(s,{buttons,x,y});
+            if((buttons & ~s.buttons) || !buttons && this.dogs[i].ground>=0 && (x!==s.x || y!==s.y))s.outcome='';
           }
         }
+        Object.assign(s,{buttons,x,y});
       }
       super.frame(inputs);
       for(const [i,s] of this.stations.entries()){
         const f=this.dogs[i];
-        if(!s || s.buttons || s.y || !inputs[i].x || f.ground<0 || f.attack || f.shield || f.grip || f.stun)continue;
+        if(!s)continue;
+        this.jumpCall(s,f);
+        if(s.buttons || s.y || !inputs[i].x || f.ground<0 || f.attack || f.shield || f.grip || f.stun)continue;
         const arrow=inputs[i].x<0?'←':'→';
         s.label=f.teeter?'At ledge '+arrow:f.run?'Dash '+arrow:f.vx?'Walk '+arrow:arrow;
       }
@@ -179,12 +222,21 @@
       return choices[(i+this.games.length-1)%choices.length];
     }
   }
-  function mount({table,thumb,select,launch,spar,readPads,saveName,bindings}){
+  function mount({table,thumb,select,launch,spar,readPads,saveName,bindings,layouts,saveLayout}){
     const el=id=>document.getElementById(id), panel=el('couch-slots');
     let connected='',nameSlot=null;
     const tag=el('couch-tag'),columns=()=>getComputedStyle(el('roster')).gridTemplateColumns.split(' ').length;
     const names={keys0:'Keyboard 1',keys1:'Keyboard 2',cpu:'CPU',off:'Open'};
     const label=source=>names[source]||'Pad '+(Number(source.slice(3))+1);
+    const profileField=el('couch-profile');
+    layouts.forEach(({name},i)=>profileField.add(new Option(name,String(i))));
+    function pickProfile(index){
+      const seat=table.current;
+      if(!seat.source.startsWith('pad') || !layouts[index])return;
+      seat.padLayout=index;seat.ready=false;
+      saveLayout(seat.slot,layouts[index].key);refresh();
+    }
+    profileField.onchange=()=>pickProfile(Number(profileField.value));
     const levels=window.DogFight.cpuLevels,levelField=el('couch-level');
     for(const [id,level] of Object.entries(levels))levelField.add(new Option(level.name,id));
     const cards=new Map(Array.from(el('roster').children,card=>{
@@ -219,11 +271,13 @@
         c.style.visibility=open?'hidden':'visible';if(!open)thumb(c,s.dog,.77,seatCoat(table.seats,s.slot));
       }
       const pad=pads.find(p=>'pad'+p.index===active.source),keys=bindings[Number(active.source.slice(-1))];
-      const padLabels=window.FightControls.padLegend(pad);
+      const padLabels=window.FightControls.padLegend(pad,layouts[active.padLayout]?.style);
+      el('couch-profile-row').hidden=!active.source.startsWith('pad');
+      profileField.value=String(active.padLayout);
       const hint=active.source.startsWith('keys')?
         [window.FightControls.keyName(keys.left)+' / '+window.FightControls.keyName(keys.right),window.FightControls.keyName(keys.attack),window.FightControls.keyName(keys.special)]:
         pad?['D-pad',padLabels[0],padLabels[1]]:null;
-      el('couch-hint').textContent=(hint?'P'+(active.slot+1)+' · '+hint[0]+' pick · '+hint[1]+' ready · '+hint[2]+' change. ':'')+'Start on a controller to join.';
+      el('couch-hint').textContent=(hint?'P'+(active.slot+1)+' · '+hint[0]+' pick · '+hint[1]+' ready · '+hint[2]+' change. ':'')+(pad?padLabels[8]+' changes layout.':'Start on a controller to join.');
       const cpu=active.source==='cpu';
       levelField.value=active.cpuLevel || 'arcade';
       el('couch-level-row').hidden=!cpu;el('couch-name-row').hidden=cpu;
@@ -281,7 +335,7 @@
       },
       poll(pads,onStage){
         if(connected!==pads.map(p=>p.index).join(','))refresh();
-        table.poll(pads,refresh,launch,onStage,columns,cpuButton);
+        table.poll(pads,refresh,launch,onStage,columns,cpuButton,()=>pickProfile((table.current.padLayout+1)%layouts.length));
       }
     };
   }
