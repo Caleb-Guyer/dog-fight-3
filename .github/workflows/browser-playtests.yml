@@ -420,6 +420,26 @@ jobs:
             cup-*.png
             result-*.png
           retention-days: 5
+  touch-settings:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check both touch layouts in portrait and landscape
+        run: |
+          npm install --prefix "$RUNNER_TEMP/df3" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory docs > "$RUNNER_TEMP/cup-http.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/touch-layout.js
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: thumb-layout
+          path: touch-*.png
+          retention-days: 3
   saved-games:
     runs-on: ubuntu-24.04
     timeout-minutes: 8

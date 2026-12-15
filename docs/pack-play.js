@@ -1803,6 +1803,7 @@
     }
   }
   choose(dog);showSelect();
+  if(matchMedia('(pointer:coarse)').matches)import('./pack-touch.js?v=1').catch(()=>{});
   window.packOpening?.finish($(couch?'couch-start':story?'take-call':practice||bell?'ledge-start':solo?'spar':'quick'),couch);
   if(setup&&!link.hidden)link.focus();
   if(!solo&&query.has('room')){
