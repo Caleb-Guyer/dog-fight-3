@@ -39,6 +39,29 @@
     status(s){this.events.status(s);}
     send(c,msg){if(c?.open){try{c.send(msg);}catch{c.close();}}}
     broadcast(msg){for(const c of this.peers.values())this.send(c,msg);}
+    // Two consecutive slow trips, allowing a little room for jitter inside
+    // the eight predicted frames. A guest-to-guest input crosses two links.
+    updateDelay(){
+      const ms=[...this.peers.values()].map(c=>c.rtt||0).sort((a,b)=>b-a);
+      const slow=(ms[0]||0)+(ms[1]||0)>220;
+      if(slow===!!this.slow)return;
+      this.setDelay(slow);
+      this.broadcast(['delay',slow]);
+    }
+    setDelay(slow){
+      this.slow=slow;this.events.delay?.(slow);
+    }
+    probe(link,now=performance.now()){
+      link.pulse=(link.pulse||0)+1;link.sentAt=now;
+      this.send(link,['pulse',link.pulse]);
+    }
+    measure(link,id,now=performance.now()){
+      if(id!==link.pulse || link.sentAt==null || this.phase!=='lobby')return;
+      const ms=now-link.sentAt;link.sentAt=null;
+      if(ms<0 || ms>4000)return;
+      link.rtt=Math.min(ms,link.previous??0);link.previous=ms;
+      this.updateDelay();
+    }
     clearWait(){clearTimeout(this.wait);clearTimeout(this.retryTimer);}
     resetResult(){
       this.stateReports=new Map();this.progressAt=Date.now();this.lastFrame=0;this.finishAt=null;
@@ -117,13 +140,16 @@
         else this.send(this.link,['depart',this.round]);
         const peer=this.peer;
         this.peer=null;peer?.disconnect?.();
-        if(peer)setTimeout(()=>peer.destroy(),350);
+        // Leave menus immediately. Let a reliable channel drain a final turn
+        // of queued frames and the departure before destroying it. A false
+        // disconnect would reserve this seat for another twenty seconds.
+        if(peer)setTimeout(()=>peer.destroy(),2000);
       }
       this.close();
     }
     close(){
       this.phase='idle';this.resetReturn();this.canReturn=false;this.clearWait();clearTimeout(this.clock);clearTimeout(this.signal);
-      clearInterval(this.monitor);
+      clearInterval(this.monitor);if(this.slow)this.setDelay(false);
       const peer=this.peer;this.peer=null;peer?.destroy();
       this.removed.clear();this.canCheck=false;this.peers.clear();this.resetResult();this.game=0;this.canVoteNext=true;this.crowdHits=false;this.fighterTilts=false;this.fighterAerials=this.fighterSmashes=this.shoulderContact=this.fighterFootwork=this.rimSetup=this.edgeHops=this.fighterLedges=this.chargedOpeners=this.grappleKits=this.groundCombat=false;this.combatRevision=1;this.canTeams=false;this.canWharf=false;this.canGarden=false;this.teamPartner=0;this.teamRevision=0;this.canClock=false;this.minutes=7;this.canStocks=false;this.canTimeBattle=false;this.stocks=3;this.seats=[];this.deadline=0;this.code='';this.id=0;this.round=null;
     }
@@ -155,7 +181,7 @@
           const links=hosting?[...this.peers.values()]:[this.link];
           for(const link of links){if(!link?.open)continue;
             if(Date.now()-(link.heard||Date.now())>(this.canReturn && this.round!=null?10000:30000)){link.close();continue;}
-            this.send(link,['pulse']);}
+            if(hosting && this.phase==='lobby')this.probe(link);else this.send(link,['pulse']);}
         },4000);
       });
       peer.on('connection',c=>{
@@ -188,8 +214,13 @@
               this.replayTo(c,id);this.send(c,['resume-ok',this.round]);return;
             }
             this.resetReady();this.seats.push({...p,id,ready:false});this.seats.sort((a,b)=>a.id-b.id);
-            this.send(c,['welcome',id,rulesVersion]);this.publish();return;
+            this.send(c,['welcome',id,rulesVersion]);this.publish();
+            for(const delay of [80,700])setTimeout(()=>{
+              if(current() && this.phase==='lobby' && this.peers.get(id)===c && c.open)this.probe(c);
+            },delay);
+            return;
           }
+          if(m[0]==='echo'){this.measure(c,m[1]);return;}
           this.message(id,m);
         });
         const gone=()=>{clearTimeout(ttl);if(!current())return;
@@ -234,6 +265,12 @@
         if(this.peer!==peer||this.link!==c||!Array.isArray(m))return;
         c.heard=Date.now();
         switch(m[0]){
+          case 'pulse':
+            if(this.phase==='lobby' && Number.isSafeInteger(m[1]))this.send(c,['echo',m[1]]);
+            break;
+          case 'delay':
+            if(this.phase==='lobby' && typeof m[1]==='boolean')this.setDelay(m[1]);
+            break;
           case 'link-wait':
             if(this.canReturn && this.round!=null && m[1]===this.round && Number.isInteger(m[2]) && m[2]>=0 && !(m[2]&~this.playerMask())){
               this.waitingMask=m[2];this.notifyReturn();
@@ -276,7 +313,7 @@
             this.canStocks=(stockCounts.includes(m[11]) || this.canTimeBattle && this.minutes>0 && m[11]==='time') && Number.isSafeInteger(m[7]) && m[7]>=0;
             this.stocks=this.canStocks?m[11]:3;
             this.teamPartner=this.canTeams?m[6]:0;this.teamRevision=this.canTeams || this.canClock || this.canStocks?m[7]:0;
-            this.events.lobby(this,m[4]);break;
+            this.setDelay(m[13]===true);this.events.lobby(this,m[4]);break;
           case 'start':if(this.phase==='lobby' && this.validSeats(m[1]) && m[1].length>=2 &&
             stageIdsForPlayers(m[1].length,this.canWharf,this.canGarden).includes(m[2]) && Number.isSafeInteger(m[3])){
               if(this.canStocks && m[10]!==this.stocks)return;
@@ -409,7 +446,7 @@
       const link=this.peers.get(id);
       if(link.ticket)this.removed.add(link.ticket);
       this.peers.delete(id);this.seats=this.seats.filter(s=>s.id!==id);
-      this.send(link,['removed']);setTimeout(()=>link.close(),350);
+      this.send(link,['removed']);setTimeout(()=>link.close(),2000);
       this.resetReady();this.publish('Seat opened. Ready up to play.');
     }
     checkProgress(){
@@ -479,6 +516,7 @@
     }
     resetReady(){clearTimeout(this.clock);this.deadline=0;for(const s of this.seats)s.ready=false;}
     publish(note=''){
+      this.updateDelay();
       this.canWharf=[...this.peers.values()].every(c=>c.wharf);
       this.canGarden=[...this.peers.values()].every(c=>c.garden);
       const pool=this.stagePool();
@@ -498,7 +536,7 @@
       if(!canTeams)this.teamPartner=0;
       this.canVoteNext=[...this.peers.values()].every(c=>c.scorecardStages);
       this.broadcast(['lobby',this.seats,this.stage,this.deadline?Math.max(1,this.deadline-Date.now()):0,note,
-        this.canVoteNext?scorecardStages:null,this.canTeams?this.teamPartner:null,this.teamRevision,this.canClock?this.minutes:null,this.canWharf?wharfStage:null,this.canGarden?gardenStage:null,this.canStocks?this.stocks:null,this.canTimeBattle?timeRules:null]);
+        this.canVoteNext?scorecardStages:null,this.canTeams?this.teamPartner:null,this.teamRevision,this.canClock?this.minutes:null,this.canWharf?wharfStage:null,this.canGarden?gardenStage:null,this.canStocks?this.stocks:null,this.canTimeBattle?timeRules:null,!!this.slow]);
       this.events.lobby(this,note);
     }
     setTeams(partner){
