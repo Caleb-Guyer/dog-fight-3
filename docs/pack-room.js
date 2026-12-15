@@ -72,14 +72,16 @@
     resetReturn(){
       clearTimeout(this.redial);clearTimeout(this.returnLimit);
       for(const timer of this.reservations.values())clearTimeout(timer);
-      this.reservations.clear();this.waitingMask=0;this.rejoining=false;this.recent=null;
+      this.reservations.clear();this.returnDeadlines=new Map();this.returnUntil=0;this.waitingMask=0;this.rejoining=false;this.recent=null;
     }
     get holding(){return !!this.waitingMask || this.rejoining;}
-    connectionNote(){
-      if(this.rejoining)return 'Reconnecting to room '+this.code+'…';
-      if(!this.waitingMask)return '';
+    connectionNote(now=Date.now()){
+      if(!this.holding)return '';
+      const remaining=Math.max(0,Math.min(20,Math.ceil((this.returnUntil-now)/1000)));
+      const time=' · '+remaining+'s';
+      if(this.rejoining)return 'Reconnecting to room '+this.code+time;
       const names=this.seats.filter(s=>this.waitingMask & (1<<s.id)).map(s=>this.events.label?.(s,this.seats.indexOf(s)) || s.name || roster[s.dog].name);
-      return 'Waiting for '+names.join(' and ')+' to reconnect…';
+      return 'Waiting for '+names.join(' and ')+' to reconnect'+time;
     }
     notifyReturn(){
       this.progressAt=Date.now();
@@ -87,11 +89,13 @@
       this.events.connection?.(this.connectionNote());
     }
     shareWait(){
-      this.broadcast(['link-wait',this.round,this.waitingMask]);this.notifyReturn();
+      this.returnUntil=this.waitingMask?Math.min(...this.returnDeadlines.values()):0;
+      // Relative time keeps guests independent of the host's wall clock.
+      this.broadcast(['link-wait',this.round,this.waitingMask,Math.max(0,this.returnUntil-Date.now())]);this.notifyReturn();
     }
     reserve(id){
       if(this.reservations.has(id))return;
-      this.waitingMask|=1<<id;
+      this.waitingMask|=1<<id;this.returnDeadlines.set(id,Date.now()+returnWindow);
       const round=this.round;
       this.reservations.set(id,setTimeout(()=>{
         if(this.round===round && this.reservations.has(id))this.dropSeats('The connection timed out. Ready up for another fight.');
@@ -121,7 +125,7 @@
     }
     returnToHost(peer){
       if(this.rejoining)return;
-      this.rejoining=true;this.notifyReturn();
+      this.returnUntil=Date.now()+returnWindow;this.rejoining=true;this.notifyReturn();
       const round=this.round,code=this.code;
       this.returnLimit=setTimeout(()=>{
         if(this.peer===peer && this.round===round && this.rejoining)this.fail('Could not reconnect to '+code+'. Join the room again.');
@@ -135,7 +139,9 @@
       this.redial=setTimeout(attempt,250);
     }
     leave(){
-      if(this.canReturn && this.round!=null){
+      // A deliberate closure is final. Silent data-channel loss still retries.
+      const closingLobby=this.host && this.phase==='lobby' && this.peers.size;
+      if(closingLobby || this.canReturn && this.round!=null){
         if(this.host)this.broadcast(['room-closed',this.round]);
         else this.send(this.link,['depart',this.round]);
         const peer=this.peer;
@@ -273,6 +279,12 @@
             break;
           case 'link-wait':
             if(this.canReturn && this.round!=null && m[1]===this.round && Number.isInteger(m[2]) && m[2]>=0 && !(m[2]&~this.playerMask())){
+              // The host ignores new votes while a seat is held. A request may have
+              // crossed this notice in transit. Keep confirmed choices but free the
+              // local buttons so the player can vote after the scorecard resumes.
+              if(m[2]){this.sendingVote=false;this.pendingRematch=null;}
+              const remaining=Number.isFinite(m[3])?Math.max(0,Math.min(returnWindow,m[3])):returnWindow;
+              this.returnUntil=m[2]?Date.now()+remaining:0;
               this.waitingMask=m[2];this.notifyReturn();
             }
             break;
@@ -287,7 +299,8 @@
             break;
           case 'removed':this.fail('The host removed your seat. Choose another room.');break;
           case 'room-closed':
-            if(this.canReturn && this.round!=null && m[1]===this.round)this.fail('The host closed the room.');
+            if((this.phase==='lobby' && m[1]===null) ||
+               (this.canReturn && this.round!=null && m[1]===this.round))this.fail('The host closed the room.');
             break;
           case 'busy':
             if(restoring){this.fail('This fight is no longer open. Join '+this.code+' again.');break;}
@@ -361,7 +374,7 @@
       if(m[1]===this.round && (this.phase==='fight' || this.phase==='results')){
         if(this.canReturn && m[0]==='depart'){this.dropSeats('A player left. The room is still open.',id);return;}
         if(this.canReturn && m[0]==='link-ready' && this.reservations.has(id)){
-          clearTimeout(this.reservations.get(id));this.reservations.delete(id);this.waitingMask&=~(1<<id);
+          clearTimeout(this.reservations.get(id));this.reservations.delete(id);this.returnDeadlines.delete(id);this.waitingMask&=~(1<<id);
           this.shareWait();
           if(this.phase==='results')this.publishResult();else this.checkFinish();
           return;

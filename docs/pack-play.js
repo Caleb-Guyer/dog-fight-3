@@ -1609,8 +1609,17 @@
       else if(!world){if(room.phase!=='idle')$('leave').click();else $('home').click();}
     }
   }
+  let nextReturnUpdate=0;
   function loop(now){
     updateScore();
+    if(net && room.holding && now>=nextReturnUpdate){
+      nextReturnUpdate=now+250;
+      const note=room.connectionNote();
+      const line=ended?$('rematch-state'):$('ledge-cue');
+      if(line.textContent!==note)line.textContent=note;
+      if(fightMenu.open && $('break-note').textContent!==note)$('break-note').textContent=note;
+      if(stockReview?.dialog.open && $('review-room').textContent!==note)$('review-room').textContent=note;
+    }
     if(unfocused && !net){debt=0;last=now;requestAnimationFrame(loop);return;}
     const pads=unfocused?[]:readPads(),pad=pads[0];
     if(stockReview?.dialog.open){stockReview.update(now,pads);last=now;debt=0;requestAnimationFrame(loop);return;}

@@ -143,3 +143,71 @@ test('a pre-score preview still checks positions in a mixed group',t=>{
   const h=roomTable(t,3,'score');
   assert(h.rooms.every(r=>r.canCheck && !r.checkScore && r.grappleKits));
 });
+
+for(const vote of ['rematch','stage'])test('an in-flight '+vote+' from a connected player unlocks after a different seat reconnects',t=>{
+  const h=roomTable(t,4),[host,a,b,c]=h.rooms;
+  for(const r of h.rooms)r.reportFinish(0,58);
+  h.flush();assert(h.rooms.every(r=>r.phase==='results'));
+  // The host learns C disconnected before receiving A's request, but A has not received link-wait.
+  c.link.close();
+  const request=()=>vote==='stage'?a.voteNext('wharf'):a.toggleRematch();
+  request();h.flush();
+  assert(host.holding);
+  h.advance(320);
+  assert(h.rooms.every(r=>r.phase==='results'&&!r.holding));
+  assert.equal(a.pendingRematch,null);assert.equal(a.sendingVote,false);
+  assert.equal(host.rematchMask,0);assert.equal(host.nextVotes[a.id],null);
+  request();h.flush();
+  assert(vote==='stage'?h.rooms.every(r=>r.nextVotes[a.id]==='wharf'):h.rooms.every(r=>r.rematchMask===2));
+});
+for(const n of [2,3,4])test(n+' seats, a final KO confirmation lost in transit is sent once after reconnect',t=>{
+  const h=roomTable(t,n),host=h.rooms[0],last=h.rooms.at(-1);
+  const round=host.round;
+  h.block((link,m)=>link===last.link&&m[0]==='finish');
+  for(const r of h.rooms)r.reportFinish(1,134);
+  h.flush();assert.equal(host.finishes.size,n-1);
+  last.link.close();h.flush();h.block(null);
+  assert(h.rooms.every(r=>r.phase==='fight'&&r.holding));
+  h.advance(310);
+  assert(h.rooms.every(r=>r.phase==='results'&&!r.holding&&r.localFinish===1&&r.round===round&&r.game===1));
+  assert.equal(host.finishes.size,n);
+  for(const r of h.rooms){r.toggleRematch();h.flush();}
+  assert(h.rooms.every(r=>r.phase==='fight'&&r.round!==round&&r.game===2));
+});
+for(const n of [2,3,4])test(n+' seats, cancellation at 9999 ms never starts an abandoned countdown',t=>{
+  const h=roomTable(t,n),host=h.rooms[0],last=h.rooms.at(-1);
+  host.back();h.flush();
+  host.ready();h.flush();assert(host.deadline>0);
+  h.advance(9999);assert(h.rooms.every(r=>r.phase==='lobby'));
+  host.ready();h.flush();h.advance(1);assert(h.rooms.every(r=>!r.deadline&&r.phase==='lobby'));
+  host.ready();h.flush();h.advance(9999);
+  const channel=last.link;
+  last.leave();channel.close(); // the test double for Peer.destroy has no transport
+  h.flush();h.advance(1);
+  assert.equal(host.phase,'lobby');assert.equal(host.seats.length,n-1);
+  assert(!host.seats.some(s=>s.ready));assert.equal(host.deadline,0);
+  const fresh=h.join(7);assert.equal(fresh.phase,'lobby');
+  host.ready();h.flush();h.advance(10000);
+  assert.equal(host.phase,'fight');assert.equal(fresh.phase,'fight');
+  assert.equal(host.seats.length,n);assert.equal(host.round,fresh.round);
+});
+
+for(const n of [2,3,4])test(n+' seats, host closing from fighter select ends the room even immediately after a set',t=>{
+  const h=roomTable(t,n),host=h.rooms[0];
+  for(const r of h.rooms)r.reportFinish(0,490);
+  h.flush();assert(h.rooms.every(r=>r.phase==='results'));
+  host.fighterSelect();host.leave();
+  h.flush();
+  assert(h.rooms.every(r=>r.phase==='idle'));
+  assert.equal(h.notes.filter(s=>s==='The host closed the room.').length,n-1);
+  h.advance(24000);assert(h.rooms.every(r=>r.phase==='idle'));
+});
+test('a missing seat shows a bounded countdown on every client that clears on return',t=>{
+  const h=roomTable(t,4),[host,a,b,c]=h.rooms;
+  c.link.close();h.flush();
+  for(const r of h.rooms){
+    assert.match(r.connectionNote(),/20s/);
+    assert.match(r.connectionNote(r.returnUntil-4700),/5s/);
+  }
+  h.advance(300);assert(h.rooms.every(r=>!r.holding && !r.connectionNote()));
+});

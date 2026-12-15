@@ -3,7 +3,7 @@ if(process.env.GITHUB_ACTIONS!=='true'||process.env.RUNNER_OS!=='Linux')throw Er
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright-core');
 const {execFileSync}=require('node:child_process');
-const root='http://127.0.0.1:8080/pack.html';
+const root='http://127.0.0.1:8080/pack.html',closing=process.argv.includes('--closing');
 function monitor(){
   const stats=window.metrics={rounds:0,cues:0,maxRows:0,maxAhead:0,maxPending:0};
   let active;
@@ -105,10 +105,13 @@ function monitor(){
         assert.deepEqual(s.stocks,lead.stocks);assert.equal(s.end,lead.end);
         assert(s.frames>0 && s.end!==null && s.stocks.filter(n=>n===0).length>=3);
       }
-    }while(elapsed()<3600);
+    }while(closing?round<4:elapsed()<3600);
     await host.locator('#again').click();await host.locator('#leave').click();
-    await all(p=>p.locator('#create').waitFor());
-    assert(round>=12&&rotations>=3);
+    await all(p=>p.locator('#create').waitFor({timeout:6000}));
+    for(const p of pages.slice(1))assert.match(await p.locator('#status').textContent(),/host closed the room/i);
+    if(closing)assert.equal(rotations,1);
+    else assert(round>=12&&rotations>=3);
+    assert.deepEqual(errors,[]);
     console.log('::notice::Room closed',round,rotations,elapsed());
   }catch(e){
     for(const p of pages)console.error(await p.evaluate(()=>({metrics:window.metrics,action:document.activeElement?.id,
