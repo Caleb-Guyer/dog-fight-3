@@ -19,8 +19,8 @@ function monitor(){
     const b=this.world,f=b.dogs[this.mine],t=this.head-this.openingFrames;
     if(t>=0){
       const middle=b.layout.length/2,delta=middle-f.x;
-      const run=this.mine===3;
-      input={...DogFight.idleInput,x:run?1:Math.abs(delta)>35?Math.sign(delta):0,
+      const run=this.mine>0 && t>1200;
+      input={...DogFight.idleInput,x:run?(f.x<middle?-1:1):Math.abs(delta)>35?Math.sign(delta):0,
         jump:!run&&t%110<15,attack:!run&&t%29<2,smash:!run&&t%112>95};
     }
     const result=tick.call(this,input);
@@ -74,9 +74,9 @@ function monitor(){
           await guest.locator('#code').fill(code);await guest.locator('#join').click();
         }
         await all(p=>p.waitForFunction(()=>document.querySelectorAll('#seats li').length===4&&!document.querySelector('#seats [data-ready=true]')));
-        await host.locator('#room-stocks').selectOption('time');
-        await host.locator('#room-clock').selectOption('1');
-        await all(p=>p.waitForFunction(()=>document.querySelector('#room-clock').value==='1'&&document.querySelector('#room-stocks').value==='time'));
+        await host.locator('#room-stocks').selectOption('3');
+        await host.locator('#room-clock').selectOption('3');
+        await all(p=>p.waitForFunction(()=>document.querySelector('#room-clock').value==='3'&&document.querySelector('#room-stocks').value==='3'));
         await host.locator('#stage').click();await host.locator('[data-vote='+stage+']').click();
         for(const p of [...pages.slice(1),host])await p.locator('#ready').click();
       }else{
@@ -103,7 +103,7 @@ function monitor(){
         assert(s.maxRows<=49&&s.maxPending<=8&&s.maxAhead<=8);
         assert.equal(s.stamp,lead.stamp);assert.deepEqual(s.points,lead.points);
         assert.deepEqual(s.stocks,lead.stocks);assert.equal(s.end,lead.end);
-        assert(s.frames>=3600);
+        assert(s.frames>0 && s.end!==null && s.stocks.filter(n=>n===0).length>=3);
       }
     }while(elapsed()<3600);
     await host.locator('#again').click();await host.locator('#leave').click();
