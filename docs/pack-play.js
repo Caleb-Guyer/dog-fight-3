@@ -620,7 +620,9 @@
     if(ended && $('result').open)$(couchSeries?'rematch':'next-stage').focus();
     else if(couch&&!world)$('couch-start').focus();
   });
+  let warmingUp=false;
   function showSelect(){
+    warmingUp=false;
     stockReview?.dismiss();
     exercise=null;$('ledge-cue').hidden=true;closeFightMenu();
     if($('result').open){
@@ -671,6 +673,8 @@
       $('room-format-label').textContent=room.host?'Format':'Host’s format';$('room-format').value=String(room.teamPartner);
       $('address').textContent=room.code;updateBallot();
       const me=room.seats.find(s=>s.id===room.id);$('ready').disabled=room.seats.length<2;
+      $('warmup').hidden=room.seats.length!==1 || !room.host;
+      $('ready').hidden=!$('warmup').hidden;
       $('ready').textContent=me?.ready?'Cancel ready':'Ready';
     }
     stagePreview();
@@ -700,9 +704,20 @@
     delay:slow=>{$('room-lag').hidden=!slow;},
     status:s=>{$('status').textContent=s;showSelect();},
     unavailable:code=>{$('duel').href='./index.html#room/'+code;$('duel').textContent='Try '+code+' in Duel rules';},
-    lobby:(r,note)=>{showSelect();if(r.phase==='lobby'){
+    lobby:(r,note)=>{
+      if(warmingUp && r.phase==='lobby' && r.seats.length===1)return;
+      const joined=warmingUp && r.phase==='lobby' && r.seats.length>1;
+      showSelect();
+      if(r.phase==='lobby'){
+      if(joined){
+        // Do not carry a held attack or jump through to Ready.
+        const pad=readPads()[0];
+        if(pad){const state=menuState(pad);padMask=state.bits;stick=state.dir;}
+        $('status').tabIndex=-1;$('status').focus();
+        note='Player joined. Pick your fighter and press Ready.';
+      }
       if($('hide-names').checked && typeof note==='string' && note.endsWith(' returned to fighter select.'))note='A player returned to fighter select.';
-      $('status').textContent=note||(r.seats.length===1?'Send a friend the room code or copy the invite.':r.host?'Your Ready button starts a 10-second countdown. If everyone is ready, the fight starts now.':'Pick a dog and press Ready.');
+      $('status').textContent=note||(r.seats.length===1?(r.quick?'Looking for players. Warm up until someone joins.':'Send the invite. Warm-up ends when a player joins.'):r.host?'Your Ready button starts a 10-second countdown. If everyone is ready, the fight starts now.':'Pick a dog and press Ready.');
       countdown();}},
     connection:note=>{
       if(!net)return;
@@ -1088,6 +1103,18 @@
     try{await navigator.clipboard.writeText(u.href);$('status').textContent='Invite copied.';}catch{$('status').textContent=u.href;}};
   $('solo-stage').onchange=stagePreview;
   $('ready').onclick=()=>room.ready();
+  function startWarmup(){
+    if(room.phase!=='lobby' || !room.host || room.seats.length!==1)return;
+    const pick=room.seats[0].vote,stage=Object.hasOwn(stageCatalog,pick)?pick:room.stage;
+    const rival=dog==='brisket'?'pip':'brisket';
+    warmingUp=true;
+    start([person(),{dog:rival,name:'CPU',cpuLevel:'rookie'}],stage,fightSeed(stage),0,false);
+    $('stage-title').textContent='Warm-up · '+stageCatalog[stage].name;
+    $('exit').textContent='Back to room';
+    $('ledge-cue').textContent='Waiting for players…';
+    $('ledge-cue').hidden=false;
+  }
+  $('warmup').onclick=startWarmup;
   function fightSeed(stage){
     return stage==='wharf' && boatOpening.value!=='standard'?39:crypto.getRandomValues(new Uint32Array(1))[0];
   }
@@ -1112,6 +1139,7 @@
     const act=currentAct(),crew=act.partner?[act.partner,...act.rivals]:act.rivals;
     const cast=[{...person(),dog:act.dog},...crew.map(id=>({dog:id,name:roster[id].name}))];
     start(cast,act.stage,fightSeed(act.stage),0,false,act.partner?1:0);
+    if(!wharfDispatch && chapter===readProgress() && (read(save)!==null || write(save,0)))write(save+'.time',Date.now());
     if(applyBoatOpening())return;
     act.opening?.forEach(([ground,across,face],i)=>{
       const deck=world.terrain[ground];
@@ -1286,6 +1314,7 @@
           $('record-warning').textContent='Mission cleared for this tab only. Progress couldn’t be saved.';
           $('record-warning').hidden=false;
         }
+        else write(save+'.time',Date.now());
         nextChapter=Math.min(cleared,calls.length-1);
       }
     }
@@ -1438,13 +1467,14 @@
   };
   $('exit').onclick=()=>{
     if(net){room.leave();$('status').textContent='You left the room.';}
-    const disconnected=missingSeat;
+    const disconnected=missingSeat,backToRoom=warmingUp;
     if(couch && disconnected)table.edit=disconnected.slot;
     showSelect();
     const pad=readPads()[0];
     if(pad){const state=menuState(pad);padMask=state.bits;stick=state.dir;}
     if(couch)table.syncPads(readPads());
-    if(couch && !disconnected)$('couch-slots').children[table.edit].focus();
+    if(backToRoom)$('warmup').focus();
+    else if(couch && !disconnected)$('couch-slots').children[table.edit].focus();
     else $(couch?'couch-source':practice||bell?'ledge-start':story?'take-call':solo?'spar':'quick').focus();
   };
   const keyMaps=layout.keyboard.map(row=>Object.fromEntries(Object.entries(row).map(([a,k])=>[k,a])));
@@ -1683,6 +1713,7 @@
         $('call').textContent='Confirming finish…';debt=0;
         room.reportFinish(end,window.DogPack.confirmedStamp(net.known,room.checkScore));break;
       }
+      if(warmingUp && end!==null){startWarmup();break;}
       if(end!==null)finish(end);else if(story&&!world.teamPartner&&world.dogs[0].absent)finish(-1,true);
     }
     if(!world){requestAnimationFrame(loop);return;}
