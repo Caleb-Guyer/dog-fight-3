@@ -375,9 +375,32 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     assert((await Promise.all(pages.map(p=>p.evaluate(()=>matchSample.known.crowdHits && matchSample.world.crowdHits)))).every(Boolean));
     const runners=pages.slice(1);
     for(const p of pages)await p.evaluate(()=>{window.firstMatch=matchSample;});
-    await Promise.all(runners.map(p=>p.keyboard.down(keys.right)));
-    try{await Promise.all(pages.map(p=>p.locator('#result[open] #rematch:enabled').waitFor({timeout:55000})));}
-    finally{await Promise.all(runners.map(p=>p.keyboard.up(keys.right)));}
+    // Each new lift can now put the runner on either side of Fern. Running all
+    // three to the right can pin a runner against her on the short left lift.
+    async function runOut(p,index){
+      for(let life=3;life>0;life--){
+        const side=await p.evaluate(i=>{
+          const {dogs,end}=matchSample.known;
+          if(end!==null || !dogs[i].stocks)return 0;
+          return dogs[i].x<dogs[0].x?-1:1;
+        },index);
+        if(!side)return;
+        const key=side<0?keys.left:keys.right;
+        await p.keyboard.down(key);
+        try{
+          await p.waitForFunction(([i,n])=>{
+            const {dogs,end}=matchSample.known;
+            return end!==null || dogs[i].stocks<n;
+          },[index,life],{timeout:22000});
+        }finally{await p.keyboard.up(key);}
+        if(life>1)await p.waitForFunction(i=>{
+          const {dogs,end}=matchSample.known;
+          return end!==null || dogs[i].stockLift?.ready;
+        },index);
+      }
+    }
+    await Promise.all([...runners.map((p,i)=>runOut(p,i+1)),
+      ...pages.map(p=>p.locator('#result[open] #rematch:enabled').waitFor({timeout:55000}))]);
     const boards=await Promise.all(pages.map(p=>p.locator('#standings tbody').innerText().then(text=>text.replace('You · ',''))));assert(boards.every(b=>b===boards[0]));
     await pages[3].locator('#rematch').click();await host.getByText('1 of 4 ready to play again',{exact:true}).waitFor();
     await pages[3].locator('#rematch').click();await host.getByText('0 of 4 ready to play again',{exact:true}).waitFor();
@@ -498,8 +521,31 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     const p=pages[2];await p.goto(root+'pack.html?story');await p.locator('#take-call').click();
     await p.locator('#film[open]').waitFor();await p.screenshot({path:'pack-story.png'});await p.locator('#roll').click();
     await p.waitForFunction(()=>document.querySelector('#hud').textContent.includes('Clover'));await p.keyboard.press('j');await p.locator('#fight-menu').click();await p.locator('#exit').click();
-    await p.goto(root+'pack.html?solo');await p.locator('[data-dog=otis]').click();await p.locator('#rival').selectOption('fern');await p.locator('#spar').click();
+    await p.goto(root+'pack.html?solo');
+    await p.evaluate(()=>{
+      const update=YardScore.Player.prototype.update;
+      YardScore.Player.prototype.update=function(...args){window.soundtrack=this;return update.apply(this,args);};
+    });
+    const full=await p.evaluate(()=>document.fullscreenEnabled);
+    if(full){
+      await p.locator('#select-full').click();
+      await p.waitForFunction(()=>!!document.fullscreenElement);
+    }
+    await p.locator('[data-dog=otis]').click();await p.locator('#rival').selectOption('fern');await p.locator('#spar').click();
     assert.match(await p.locator('#hud').innerText(),/Tester 3 · Otis/);
+    await p.waitForFunction(()=>window.soundtrack?.bus && soundtrack.step>0);
+    await p.locator('#fight-menu').click();
+    await p.waitForFunction(()=>!soundtrack.bus);
+    await p.locator('#fight-music').click();
+    assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('dog-fight-3.config')).musicVolume),0);
+    if(full){
+      await p.locator('#fight-full').click();
+      await p.waitForFunction(()=>!document.fullscreenElement);
+    }
+    await p.locator('#fight-music').click();await p.locator('#resume').click();
+    await p.waitForFunction(()=>!!soundtrack.bus);
+    await p.locator('#fight-menu').click();await p.locator('#exit').click();
+    await p.waitForFunction(()=>!soundtrack.bus);
     if(!live && !process.argv.includes('--cloud')){
       const a=pages[0],b=pages[1];await Promise.all([a,b].map(p=>p.goto(root+'pack.html')));
       await a.locator('#quick').click();await a.locator('#address').waitFor();await b.locator('#quick').click();

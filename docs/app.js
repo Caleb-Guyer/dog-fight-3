@@ -3777,7 +3777,8 @@
     PracticeFeedback:'practice-feedback.js?v=hop-read-1', DogOnline:'online.js?v=grip-1',
     LessonGuide:'lesson-guide.js?v=coach-copy-2',
     YardScore:'score.js?v=shared-roster-1',
-    StageMusic:'stage-music.js?v=1',
+    StageMusic:'stage-music.js?v=2',
+    PracticeLinks:'practice-links.js?v=1',
     RecoveryCoach:'recovery-coach.js?v=wide-returns-1', MatchReview:'match-review.js?v=group-results-1',
     StockCall:'stock-call.js?v=finish-call-1', BellBreak:'bell-break.js?v=shared-roster-1',
     FightCamera:'fight-camera.js?v=recovery-inset-1',
@@ -6499,94 +6500,8 @@
         startMatch({...settings,mode:'training',stage:'picnic',form:'original',p1,p2,fetch:false});
         drill('combo',false,'dashPressure','punish');
       }
-    } else if (hash === '#training/compare-defenses') {
-      leaveOnline();afterStory=null;
-      startMatch({...settings,mode:'training',p1:'brisket',p2:'pip',stage:'nightmail',fetch:false});
-      drill('combo',false,'late','strike');
-    } else if (hash === '#training/shield-punish') {
-      leaveOnline();
-      afterStory = null;
-      startMatch({...settings, mode:'training', p1:'brisket', p2:'pip', stage:'nightmail', fetch:false});
-      drill('combo', false, 'record', 'punish');
     } else if (hash === '#training/tapes' || hash.startsWith('#training/tapes/')) {
       showHome(false);practiceTapes(hash);
-    } else if (hash === '#training/read-the-hop') {
-      leaveOnline();
-      afterStory = null;
-      startMatch({...settings, mode:'training', p1:'pip', p2:'brisket', stage:'nightmail', fetch:false});
-      drill('combo', false, 'mix');
-    } else if (hash === '#training/haymaker' || hash === '#training/catch-haymaker' || hash === '#training/smash-clash') {
-      leaveOnline();
-      afterStory = null;
-      startMatch({...settings, mode:'training', p1:'brisket', p2:'pip', stage:'nightmail', fetch:false});
-      drill('footwork', false, hash === '#training/smash-clash' ? 'power' : hash === '#training/haymaker' ? 'armor' : 'armorGrab');
-    } else if (hash === '#training/dash-shield' || hash === '#training/hold-center' || hash === '#training/brace') {
-      leaveOnline();
-      afterStory = null;
-      startMatch({...settings, mode:'training', p1:'pip', p2:'brisket', stage:'nightmail', fetch:false});
-      drill('footwork',false,hash==='#training/brace'?'brace':hash==='#training/hold-center'?'center':'dashShield');
-    } else if (hash === '#training/disc-reflect' || hash === '#training/disc-return') {
-      leaveOnline();
-      afterStory = null;
-      startMatch({...settings, mode:'training', p1:'pip', p2:'clover', stage:'nightmail', fetch:false});
-      drill('footwork',false,hash === '#training/disc-reflect' ? 'reflect' : 'returnFire');
-    } else if (hash === '#training/shoulder-carry') {
-      leaveOnline();
-      afterStory = null;
-      startMatch({ ...settings, mode:'training', p1:'brisket', p2:'pip', stage:'nightmail', fetch:false });
-      drill('escape',false,'carry');
-    } else if (hash === '#training/grab-escape') {
-      leaveOnline();
-      afterStory = null;
-      startMatch({ ...settings, mode:'training', p1:'pip', p2:'brisket', stage:'nightmail', fetch:false });
-      drill('escape',false,'gripEscape');
-    } else if (hash === '#training/shield-break') {
-      leaveOnline();
-      afterStory = null;
-      startMatch({ ...settings, mode:'training', p1:'pip', p2:'brisket', stage:'nightmail', fetch:false });
-      drill('shield', false, 'breakEscape');
-    } else if (hash === '#training/dodge-timing') {
-      leaveOnline();
-      afterStory = null;
-      startMatch({ ...settings, mode:'training', p1:'clover', p2:'pip', stage:'nightmail', fetch:false });
-      drill('shield', false, 'dodgeTiming');
-    } else if (hash === '#training/spot-counter') {
-      leaveOnline();
-      afterStory = null;
-      startMatch({ ...settings, mode:'training', p1:'clover', p2:'brisket', stage:'nightmail', fetch:false });
-      drill('shield', false, 'counterGrab');
-    } else if (hash === '#training/roll-habit') {
-      leaveOnline();afterStory=null;practiceSide='left';
-      startMatch({...settings,mode:'training',p1:'pip',p2:'brisket',stage:'picnic',fetch:false});
-      drill('roll',false,'scout');
-    } else if (hash === '#training/ledge-patience') {
-      leaveOnline();
-      afterStory = null;
-      practiceSide = 'left';
-      startMatch({...settings, mode:'training', p1:'pip', p2:'brisket', stage:'picnic', fetch:false});
-      drill('climb',false,'patience');
-    } else if (hash === '#training/ledge-return') {
-      leaveOnline();
-      afterStory = null;
-      practiceSide = 'left';
-      startMatch({ ...settings, mode:'training', p1:'pip', p2:'brisket', stage:'nightmail', fetch:false });
-      drill('climb',false,'rise');
-    } else if (hash === '#training/jump-ins') {
-      leaveOnline();
-      afterStory = null;
-      startMatch({ ...settings, mode:'training', p1:'pip', p2:'pip', stage:'nightmail', fetch:false });
-      drill('shield', false, 'yourHop');
-    } else if (hash === '#training/blast-radar' || hash === '#training/last-stock') {
-      menuScreen('match');
-      afterStory = null;
-      startMatch({ ...settings, mode:'training', p1:'pip', p2:'clover', stage:'picnic', fetch:false });
-      const finish = hash === '#training/last-stock';
-      drill('launch', false, finish ? 'lastStock' : 'survival', 1, !finish);
-    } else if (hash === '#training/landing-buffer') {
-      menuScreen('match');
-      afterStory = null;
-      startMatch({ ...settings, mode:'training', p1:'brisket', p2:'pip', stage:'picnic', fetch:false });
-      setFrameMode('armed');
     } else if (hash === '#solo/shield-read-set') startShieldReadMatch(true);
     else if (hash === '#solo/shield-read') startShieldReadMatch();
     else if (hash === '#solo' || hash === '#local') {
@@ -6606,191 +6521,19 @@
         $('online-create').focus({preventScroll:true});
       });
     }
-    else if (hash === '#training/corner-pressure' || hash === '#training/light-shield') {
-      menuScreen('match');
-      afterStory = null;
-      startMatch({ ...settings, mode:'training', p1:'pip', p2:'brisket', stage:'picnic', fetch:false });
-      drill('edge', false, hash === '#training/light-shield'?'light':'corner');
-    }
-    else if (hash === '#training/edges' || hash === '#training/ledge-catch') {
-      menuScreen('match');
-      afterStory = null;
-      startMatch({ ...settings, mode: 'training', p1: 'brisket', p2: 'pip', stage: 'bandstand', fetch: false });
-      drill('edge', false, hash === '#training/ledge-catch' ? 'shortCatch' : 'lip');
-    }
-    else if (hash === '#training/footstools') {
-      menuScreen('match');
-      afterStory = null;
-      startMatch({ ...settings, mode:'training', stage:'picnic', fetch:false });
-      drill('spacing', false, 'footstool');
-    }
-    else if (hash === '#training/wall-jumps' || hash === '#training/impact-tech' || hash === '#training/ceiling-tech' || hash === '#training/wall-spring') {
-      menuScreen('match');
-      afterStory = null;
-      startMatch({ ...settings, mode:'training', p1:'pip', p2:'brisket', stage:'laundry', fetch:false });
-      drill('wall', false, 'left', hash === '#training/wall-spring' ? 'spring' : hash === '#training/ceiling-tech' ? 'ceiling' : hash === '#training/impact-tech' ? 'impact' : 'pip');
-    }
-    else if (hash === '#training/spike-impact') {
-      menuScreen('match');
-      afterStory = null;
-      startMatch({ ...settings, mode:'training', p1:'pip', p2:'noodle', stage:'picnic', fetch:false });
-      drill('launch', false, 'spikeFloor', 1, 'impact');
-    }
-    else if (hash === '#training/crawl') {
-      leaveOnline();
-      afterStory = null;
-      startMatch({...settings, p1:'noodle', p2:'clover', stage:'picnic', mode:'training', fetch:false});
-      drill('footwork',false,'crawl');
-    }
-    else if (hash === '#training/read-the-tech') {
-      leaveOnline();afterStory=null;
-      startMatch({...settings,mode:'training',p1:'pip',p2:'clover',stage:'picnic',fetch:false});
-      drill('launch',false,'readTech');
-    }
-    else if (hash === '#training/get-up') {
-      leaveOnline();
-      afterStory = null;
-      startMatch({...settings, mode:'training', p1:'pip', p2:'clover', stage:'picnic', fetch:false});
-      drill('launch', false, 'bait');
-    }
-    else if (hash === '#training/boost-grab' || hash === '#training/dash-up-smash') {
-      leaveOnline();
-      afterStory = null;
-      startMatch({...settings, mode:'training', p1:'brisket', p2:'pip', stage:'picnic', fetch:false});
-      drill('footwork',false,hash==='#training/boost-grab'?'boostGrab':'boostSmash');
-    }
-    else if (hash === '#training/attack-cancel') {
-      menuScreen('match');
-      afterStory = null;
-      startMatch({ ...settings, mode:'training', p1:'noodle', p2:'pip', stage:'nightmail', fetch:false });
-      drill('footwork', false, 'cancelDash');
-    }
-    else if (hash === '#training/angled-tilts') {
-      menuScreen('match');
-      afterStory = null;
-      startMatch({ ...settings, mode:'training', p1:'noodle', p2:'pip', stage:'picnic', fetch:false });
-      drill('footwork', false, 'angleHigh');
-    }
-    else if (hash === '#training/braking' || hash === '#training/catch-the-landing') {
-      menuScreen('match');
-      afterStory = null;
-      startMatch({ ...settings, mode: 'training', p2: 'pip', stage: 'picnic', fetch: false });
-      drill('footwork', false, hash === '#training/braking' ? 'brake' : 'antiAir');
-    }
-    else if (/^#training\/turn\/(pip|brisket|noodle|clover|fern|otis)$/.test(hash)) {
-      menuScreen('match');
-      afterStory=null;
-      startMatch({...settings,mode:'training',p1:hash.split('/')[2],p2:'brisket',stage:'nightmail',form:'flat',fetch:false});
-      drill('turn');
-    }
-    else if (hash === '#training/breakaway') {
-      menuScreen('match');
-      afterStory=null;
-      startMatch({...settings,mode:'training',p1:'clover',p2:'pip',stage:'nightmail',fetch:false});
-      drill('launch',false,'breakaway');
-    }
-    else if (hash === '#training/tumble') {
-      menuScreen('match');
-      afterStory = null;
-      startMatch({ ...settings, mode:'training', p1:'pip', p2:'brisket', stage:'picnic', fetch:false });
-      drill('launch', false, 'juggle');
-    }
-    else if (hash === '#training/rapid-jab' || hash === '#training/escape-flurry') {
-      menuScreen('match');
-      afterStory = null;
-      startMatch({ ...settings, mode:'training',p1:'pip',p2:'brisket',stage:'nightmail',fetch:false });
-      drill('combo',false,hash === '#training/rapid-jab' ? 'flurry' : 'escapeFlurry');
-    }
-    else if (hash === '#training/combos') {
-      menuScreen('match');
-      afterStory = null;
-      startMatch({ ...settings, mode: 'training', p1: 'clover', p2: 'pip', stage: 'picnic', fetch: false });
-      drill('combo', false, 'example');
-    }
-    else if (hash === '#training/ferry') {
-      menuScreen('match');
-      afterStory = null;
-      startMatch({ ...settings, mode:'training', p1:'brisket', p2:'pip', stage:'canal', fetch:false });
-      drill('platform', false, 'ferry');
-    }
-    else if (hash === '#training/pick-your-landing') {
-      menuScreen('match');
-      afterStory = null;
-      startMatch({ ...settings, mode:'training', p1:'pip', p2:'brisket', stage:'bandstand', fetch:false });
-      drill('platform', false, 'layers');
-    }
-    else if (hash === '#training/shield-drop') {
-      menuScreen('match');
-      afterStory = null;
-      startMatch({ ...settings, mode: 'training', p1: 'brisket', p2: 'pip', stage: 'bandstand', fetch: false });
-      drill('platform', false, 'shield-drop');
-    }
-    else if (hash === '#training/runoff-trump' || hash === '#training/escape-runoff') {
-      afterStory=null; practiceSide='left';
-      startMatch({...settings,mode:'training',p1:'pip',p2:'brisket',stage:'nightmail',fetch:false});
-      drill('trump',false,hash==='#training/runoff-trump'?'runoff':'escape');
-    }
-    else if (hash === '#training/beat-the-edgeguard') {
-      afterStory = null;
-      practiceSide = 'left';
-      startMatch({...settings,mode:'training',p1:'pip',p2:'brisket',stage:'picnic',fetch:false});
-      drill('air',false,'highReturn');
-    }
-    else if (/^#training\/interrupted-return(?:\/(pip|brisket|noodle|clover|fern|otis))?$/.test(hash)) {
-      menuScreen('match');
-      afterStory = null;
-      practiceSide = 'left';
-      startMatch({...settings,mode:'training',p1:hash.split('/')[2] || 'pip',p2:'noodle',stage:'nightmail',fetch:false});
-      drill('air',false,'interrupted');
-    }
-    else if (/^#training\/last-dodge(?:\/(pip|brisket|noodle|clover|fern|otis))?$/.test(hash)) {
-      menuScreen('match');
-      afterStory = null;
-      practiceSide = 'left';
-      startMatch({...settings, mode:'training', p1:hash.split('/')[2] || 'pip', p2:'brisket', stage:'nightmail', fetch:false});
-      drill('air', false, 'lastDodge', false);
-    }
-    else if (hash === '#training/launch-height') {
-      menuScreen('match');
-      afterStory = null;
-      startMatch({...settings, mode:'training', p1:'pip', p2:'brisket', stage:'nightmail', fetch:false});
-      drill('freshness', false, 'drive');
-    }
-    else if (hash === '#training/rage') {
-      menuScreen('match');
-      afterStory = null;
-      startMatch({ ...settings, mode: 'training', p1: 'brisket', p2: 'pip', stage: 'nightmail', fetch: false });
-      drill('freshness', false, 'rage');
-    }
-    else if (/^#training\/sweet-spots(?:\/(pip|brisket|noodle|clover|fern|otis))?$/.test(hash)) {
-      menuScreen('match');
-      afterStory = null;
-      startMatch({ ...settings, mode:'training', p1:hash.split('/')[2] || 'noodle', p2:'brisket', stage:'nightmail', fetch:false });
-      drill('spacing', false, 'sweet');
-    }
-    else if (hash === '#training/fast-fall') {
-      menuScreen('match');
-      afterStory = null;
-      startMatch({ ...settings, mode:'training', p1:'noodle', p2:'pip', stage:'nightmail', fetch:false });
-      drill('spacing', false, 'fastfall');
-    }
-    else if (hash === '#training/jump-in-damage') {
-      leaveOnline();
-      afterStory = null;
-      startMatch({...settings, mode:'training', p1:'pip', p2:'brisket', stage:'nightmail', fetch:false});
-      drill('spacing', false, 'airPower');
-    }
-    else if (hash === '#training/short-hops' || hash === '#training/flick-jump') {
-      menuScreen('match');
-      afterStory = null;
-      startMatch({ ...settings, mode: 'training', p1: 'pip', p2: 'brisket', stage: 'picnic', fetch: false });
-      drill('spacing', false, 'landing',undefined,hash==='#training/flick-jump'?'flick':undefined);
-    }
-    else if (hash === '#training/landing-cancel') {
-      menuScreen('match');
-      afterStory = null;
-      startMatch({ ...settings, mode: 'training', p1: 'brisket', p2: 'pip', stage: 'picnic', fetch: false });
-      drill('spacing', false, 'cancel');
+    else if (hash.startsWith('#training/')) {
+      const open=()=>{
+        if(location.hash!==hash)return;
+        const route=window.PracticeLinks(hash);
+        if(!route)return showHome();
+        menuScreen('match');afterStory=null;
+        if(route.left)practiceSide='left';
+        startMatch({...settings,mode:'training',fetch:false,...route.match});
+        if(route.drill)drill(...route.drill);
+        if(route.frames)setFrameMode('armed');
+      };
+      if(window.PracticeLinks)open();
+      else waitForDispatch('Training',()=>loadDispatch('PracticeLinks'),open,showHome);
     }
     else if (hash.startsWith('#room/')) {
       const code = hash.slice(6).toUpperCase();

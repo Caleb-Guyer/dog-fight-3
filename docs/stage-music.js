@@ -1,6 +1,7 @@
 /* Second sides for the five arena records. All notation is in eighth notes. */
 (() => {
   'use strict';
+  if(!window.YardScore)return;
   const {scores, score}=window.YardScore;
   const second={picnic:'ant-parade',laundry:'crosswind',bandstand:'lantern-swing',nightmail:'brake-van',canal:'low-water'};
   const tracks=Object.entries(second).flat();
