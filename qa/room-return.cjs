@@ -18,7 +18,7 @@ function roomTable(t,count,legacy=false){
         c.send=m=>{
           if(blocked?.(c,m))return;
           const data=structuredClone(m);
-          if(legacy && data[0]==='hello')data.length=Math.min(19,data.length);
+          if(legacy && data[0]==='hello')data.length=Math.min(legacy==='score'?27:19,data.length);
           queue.push(()=>{if(other.open)other.emit('data',data);});
         };
         c.close=()=>{
@@ -118,4 +118,28 @@ test('leaving a fight deliberately releases the seat and closing the host releas
   for(const r of [host,a]){r.ready();h.flush();}
   assert.equal(a.phase,'fight');host.leave();h.flush();
   assert.equal(a.phase,'idle');assert(h.notes.includes('The host closed the room.'));
+});
+
+test('identical winner but conflicting KO credits block a result on all four seats',t=>{
+  const h=roomTable(t,4);
+  const seats=['pip','brisket','fern','otis'].map(dog=>({dog}));
+  const legacy=new Set(),scores=new Set();
+  for(const [i,r] of h.rooms.entries()){
+    assert(r.checkScore);
+    const w=new PackBattle(seats,'garden',54,1);
+    w.matchFrames=84;
+    w.dogs[3].lastContact={by:i===2?null:0,frame:80};
+    w.knockouts(w.dogs.slice(1));
+    assert.equal(w.end,0);
+    for(const dog of w.dogs)dog.lastContact=null;
+    legacy.add(DogPack.confirmedStamp(w));
+    const stamp=DogPack.confirmedStamp(w,r.checkScore);scores.add(stamp);
+    r.reportFinish(0,stamp);
+  }
+  assert.equal(legacy.size,1);assert.equal(scores.size,2);
+  h.flush();assert(h.rooms.every(r=>r.phase==='lobby'));
+});
+test('a pre-score preview still checks positions in a mixed group',t=>{
+  const h=roomTable(t,3,'score');
+  assert(h.rooms.every(r=>r.canCheck && !r.checkScore && r.grappleKits));
 });

@@ -5340,7 +5340,8 @@
     if(edit.mode!=='idle'){
       edit.mode='idle';edit.down.clear();drawLayouts();return;
     }
-    if(edit.source==='school')schoolList();
+    if(edit.source==='fighter-select')history.back();
+    else if(edit.source==='school')schoolList();
     else if(edit.source==='controls') showControls();
     else if(edit.source==='options') showOptions();
     else if(edit.source==='lobby')openProfiles('lobby',edit.slot);
@@ -6457,7 +6458,10 @@
     } else if (hash === '#options') {
       showHome(false);showOptions();
     } else if (hash === '#controls') {
-      showHome(false);openLayouts('home');
+      showHome(false);
+      const fromSelect=location.search==='?from=select' && history.length>1 &&
+        document.referrer.split(/[?#]/)[0]===new URL('pack.html',location.href).href;
+      openLayouts(fromSelect?'fighter-select':'home');
     } else if(hash==='#local/controllers'){
       leaveOnline();settings.mode='local';editing=0;toLobby();openCouchPads('lobby');
     } else if (hash === '#local/profiles') {

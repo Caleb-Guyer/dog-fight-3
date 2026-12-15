@@ -1147,6 +1147,7 @@
     net=network?new PackRollback(seats,stage,seed,mine,(n,v)=>room.frame(n,v),openingFrames,room.crowdHits,room.teamPartner,room.canClock?room.minutes:0,room.fighterTilts,room.combatRevision,room.stocks,room.fighterAerials,room.fighterSmashes,room.shoulderContact,room.fighterFootwork,room.rimSetup,room.edgeHops,room.fighterLedges,room.chargedOpeners,room.groundCombat,room.grappleKits):null;
     if(net){
       net.review=stockTape;
+      net.checkScore=room.checkScore;
       if(room.canCheck)net.onCheck=(frame,stamp)=>room.reportState(frame,stamp);
     }
     world=buttonCheck || (net?net.world:new PackBattle(seats,stage,seed,couch?stockValue($('couch-stocks').value):stocks,couch?table.teamPartner:storyPartner,couch?Number($('couch-clock').value):bell?3:0));intro=network || buttonCheck?0:openingFrames;ended=false;debt=0;last=performance.now();
@@ -1680,7 +1681,7 @@
       const end=net?net.known.end:world.end;
       if(net && end!==null){
         $('call').textContent='Confirming finish…';debt=0;
-        room.reportFinish(end,window.DogPack.confirmedStamp(net.known));break;
+        room.reportFinish(end,window.DogPack.confirmedStamp(net.known,room.checkScore));break;
       }
       if(end!==null)finish(end);else if(story&&!world.teamPartner&&world.dogs[0].absent)finish(-1,true);
     }
@@ -1731,8 +1732,48 @@
     requestAnimationFrame(loop);
   }
   addEventListener('pagehide',()=>room.leave());
+  // Keep the draft in this history entry only. Never carry nicknames,
+  // active connections or readiness across an edit to controls.
+  const link=$('control-link');
+  link.href='./index.html?from=select#controls';
+  link.addEventListener('click',e=>{
+    if(e.button || e.ctrlKey || e.shiftKey || e.metaKey || e.altKey)return;
+    const draft=couch?{
+      players:table.seats.map(({dog,source,cpuLevel,untouched})=>({dog,source,cpuLevel,untouched})),
+      slot:table.edit,partner:table.teamPartner,firstToTwo,checkNext,
+      stocks:$('couch-stocks').value,clock:$('couch-clock').value
+    }:{stage:$('solo-stage').value,rival:$('rival').value,chapter};
+    const back=new URL(location.href);back.searchParams.delete('room');
+    history.replaceState({...history.state,setup:draft},'',back);
+  });
+  addEventListener('pageshow',e=>{
+    // A page-cache restore still has the old key map and controller bindings.
+    if(e.persisted && history.state?.setup)location.reload();
+  });
+  const setup=history.state?.setup;
+  if(setup){
+    history.replaceState({...history.state,setup:null},'');
+    if(couch && setup.players?.length===4){
+      for(const [i,s] of setup.players.entries()){
+        table.setSource(i,s.source);table.choose(s.dog,table.seats[i]);
+        table.edit=i;table.setLevel(s.cpuLevel);
+      }
+      table.setTeams(setup.partner);
+      table.seats.forEach((s,i)=>s.untouched=!!setup.players[i].untouched);
+      table.edit=setup.slot;firstToTwo=setup.firstToTwo;checkNext=setup.checkNext;
+      seriesToggle.setAttribute('aria-pressed',String(firstToTwo));
+      $('couch-stocks').value=setup.stocks;$('couch-clock').value=setup.clock;
+      syncClock('couch',setup.stocks==='time');couchPanel.refresh();dog=table.current.dog;
+    }else if(story && setup.chapter<=cleared && calls[setup.chapter]){
+      chapter=setup.chapter;dog=currentAct().dog;
+    }else if(solo && !practice && !bell && !story){
+      if(Object.hasOwn(stages,setup.stage))$('solo-stage').value=setup.stage;
+      if(Object.hasOwn(roster,setup.rival))$('rival').value=setup.rival;
+    }
+  }
   choose(dog);showSelect();
   window.packOpening?.finish($(couch?'couch-start':story?'take-call':practice||bell?'ledge-start':solo?'spar':'quick'),couch);
+  if(setup&&!link.hidden)link.focus();
   if(!solo&&query.has('room')){
     const code=String(query.get('room')).trim().toUpperCase();$('code').value=code;
     if(window.DogOnline.validCode(code))room.open('join',code);

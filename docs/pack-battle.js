@@ -805,7 +805,7 @@
       })};
   }
   // Hash confirmed simulation values only. Presentation, names and predicted frames differ locally.
-  function confirmedStamp(world){
+  function confirmedStamp(world,checkScore=false){
     let hash=2166136261;
     const add=n=>{hash=Math.imul(hash^(n|0),16777619);};
     add(world.matchFrames);add(world.clockFrames);add(world.end??-2);
@@ -815,6 +815,19 @@
       add(f.ground);add(f.face);add(f.jumps);add(f.grip?.target??-1);
       for(const n of [f.x,f.y,f.vx,f.vy,f.damage,f.stun,f.shieldHP])add(Math.round(n*256));
       for(const c of f.attack?.moveId || '')add(c.charCodeAt(0));
+    }
+    if(checkScore){
+      // Old clients only compare movement. New rooms also agree on
+      // KO credits, tied places and scores before publishing a result.
+      add(world.teamPartner);add(world.stockLosses.length);
+      for(const loss of world.stockLosses){
+        add(loss.frame);add(loss.seat);add(loss.by??-1);add(loss.place);
+      }
+      for(const place of world.timePlaces||[])add(place);
+      for(const c of world.endReason||'')add(c.charCodeAt(0));
+      for(const f of world.dogs){
+        add(f.lastContact?.by??-1);add(f.lastContact?.frame??-1);
+      }
     }
     return hash>>>0;
   }
@@ -861,7 +874,7 @@
         if(!correct)correct=row.some((v,i)=>v.some((x,j)=>guess[i][j]!==x));
         this.run(this.known,row,this.confirmed,this.review);this.held=row.map(heldInput);
         this.rows.delete(this.confirmed);this.predicted.delete(this.confirmed++);
-        if(this.onCheck && this.confirmed%120===0 && this.known.end===null)this.onCheck(this.confirmed,confirmedStamp(this.known));
+        if(this.onCheck && this.confirmed%120===0 && this.known.end===null)this.onCheck(this.confirmed,confirmedStamp(this.known,this.checkScore));
       }
       if(correct){
         this.world.copyFightFrom(this.known);
