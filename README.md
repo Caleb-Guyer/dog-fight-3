@@ -34,6 +34,26 @@ Pip starts **The Last Dispatch**. Clover takes over in Chapter Two. **Lantern Sh
 
 Your browser keeps progress on this site. Fight Records lists the last 12 completed fights. Full replays and suspended missions need additional browser storage. Private windows, site-data removal and changing devices can leave a save behind. Brackets and winner rotations last in the current tab. [Manage saves](https://caleb-guyer.github.io/dog-fight-3/help.html#saves) before moving to another device.
 
+## On the tracks
+
+| [Edge Duel](https://caleb-guyer.github.io/dog-fight-3/help.html#edge-duel) | [Four-player local](https://caleb-guyer.github.io/dog-fight-3/pack.html?local) |
+| --- | --- |
+| ![Brisket hits Pip with Haymaker on the Night Mail](docs/assets/screens/duel.png) | ![Two fights at the opposite edges of Thistle Steps](docs/assets/screens/four.png) |
+| **Arcade Cup** | **Lantern Shift** |
+| ![Pip faces Noodle in the first round of the Cup](docs/assets/screens/cup.png) | ![Four dogs meet on the station platform at dawn](docs/assets/screens/dawn.png) |
+
+[Watch the five-second play](https://caleb-guyer.github.io/dog-fight-3/help.html#edge-duel). Pip recovers, Brisket parries, then Haymaker takes the stock. Recorded in the local Edge Duel drill using two keyboard layouts.
+
+## Tested setups
+
+| Setup | Coverage |
+| --- | --- |
+| Hosted Chrome on Ubuntu, keyboard | Fight School, Cup, local and online modes |
+| Simulated standard gamepads | Controller prompts, seat assignment, disconnect and return |
+| Emulated touch at phone sizes | Tutorial, fighter select, fights, results and saves |
+
+Physical gamepads, mobile browsers and different home networks still need player checks. Use the web link or serve the folder over HTTP. Double-clicking individual files can leave features unavailable.
+
 ## Run your own copy
 
 The game is a static site. Unzip the package and serve the included docs folder. With Python installed, run `python -m http.server 8000 --directory docs --bind 127.0.0.1` and open [the local game](http://127.0.0.1:8000/). Online play still needs internet access. Use HTTPS or localhost for full browser features.

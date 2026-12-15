@@ -12,6 +12,9 @@ const root='http://127.0.0.1:8080/',slot='dog-fight-3.lantern-shift.v1';
       page.setDefaultTimeout(8000);
       page.on('pageerror',e=>{errors.push(e.message);console.error(e);});
       await page.goto(root+'#options');
+      const preview=await page.locator('meta[property="og:image"]').getAttribute('content');
+      assert.equal(preview,'https://caleb-guyer.github.io/dog-fight-3/assets/screens/dawn.png');
+      assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').filter(r=>r.name.includes('/screens/')).length),0);
       const link=page.locator('[data-do=help]');
       await link.waitFor();
       const build=await page.locator('html').getAttribute('data-build');
@@ -46,6 +49,17 @@ const root='http://127.0.0.1:8080/',slot='dog-fight-3.lantern-shift.v1';
       assert.equal(await page.locator('#network-note [data-version]').innerText(),build);
       await page.goto(root+'#online/duel');await page.locator('#online-quick').waitFor();
       assert.equal(await page.locator('.duel-note [data-version]').textContent(),build);
+      await page.goto(root+'help.html#edge-duel');
+      const clip=page.locator('#edge-duel video'),box=await clip.boundingBox();
+      assert(box.x>=0 && box.x+box.width<=width);
+      const info=await clip.evaluate(async v=>{
+        await v.play();
+        return {time:v.duration,w:v.videoWidth,h:v.videoHeight};
+      });
+      assert(info.time>5 && info.time<6 && info.w===1280 && info.h===720);
+      await page.waitForFunction(()=>document.querySelector('video').currentTime>.25);
+      await page.locator('#edge-duel a').click();await page.locator('#couch-start').waitFor();
+      assert.match(await page.locator('#couch-start').textContent(),/Start edge duel/i);
       await page.addInitScript(()=>{
         Storage.prototype.setItem=function(){throw new DOMException('Storage full','QuotaExceededError');};
       });
