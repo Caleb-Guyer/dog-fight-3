@@ -1,0 +1,25 @@
+name: Long session
+on:
+  push:
+    tags: ['qa/endurance/*']
+permissions:
+  contents: read
+jobs:
+  rematches:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 72
+    strategy:
+      fail-fast: false
+      matrix:
+        screen: [desktop, phone]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check long sessions at normal speed
+        run: |
+          npm install --prefix "$RUNNER_TEMP/df3" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory docs > "$RUNNER_TEMP/soak-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/endurance.js "${{ matrix.screen }}"

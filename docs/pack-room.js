@@ -140,7 +140,10 @@
         else this.send(this.link,['depart',this.round]);
         const peer=this.peer;
         this.peer=null;peer?.disconnect?.();
-        if(peer)setTimeout(()=>peer.destroy(),350);
+        // Leave menus immediately. Let a reliable channel drain a final turn
+        // of queued frames and the departure before destroying it. A false
+        // disconnect would reserve this seat for another twenty seconds.
+        if(peer)setTimeout(()=>peer.destroy(),2000);
       }
       this.close();
     }
@@ -443,7 +446,7 @@
       const link=this.peers.get(id);
       if(link.ticket)this.removed.add(link.ticket);
       this.peers.delete(id);this.seats=this.seats.filter(s=>s.id!==id);
-      this.send(link,['removed']);setTimeout(()=>link.close(),350);
+      this.send(link,['removed']);setTimeout(()=>link.close(),2000);
       this.resetReady();this.publish('Seat opened. Ready up to play.');
     }
     checkProgress(){

@@ -110,3 +110,15 @@ test('slow guest routes warn the full lobby without changing a vote, seat or rea
   assert.deepEqual(warnings,[true,false,true,false]);
   room.phase='fight';sample(a,400);sample(a,400);assert(!room.slow);
 });
+
+test('a departure behind a half-second of queued traffic drains after the menu is available',t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  let closed=false,departed=false;
+  const guest=new PackRoom({},seats[1]);
+  guest.peer={destroy(){closed=true;}};
+  guest.host=false;guest.round=152;guest.phase='fight';guest.canReturn=true;
+  guest.link={open:true,send:msg=>setTimeout(()=>{if(!closed)departed=msg;},510)};
+  guest.leave();assert.equal(guest.phase,'idle');
+  t.mock.timers.tick(510);assert.deepEqual(departed,['depart',152]);assert(!closed);
+  t.mock.timers.tick(1500);assert(closed);
+});

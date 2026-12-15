@@ -102,7 +102,11 @@ async function run(browser,seats,rtt){
     await last.locator('#fight-menu').click();await last.locator('#exit').click();
     await last.locator('#create').waitFor();
     await Promise.all(pages.slice(0,-1).map(p=>p.waitForFunction(n=>document.querySelectorAll('#seats li').length===n && !document.querySelector('#room').hidden,seats-1)));
+    console.log('departure delivered',seats,rtt);
     assert.deepEqual(errors,[]);
+  }catch(e){
+    for(const p of pages)console.log(await p.evaluate(()=>[stats,document.querySelector('#status').innerText,document.querySelector('#ledge-cue').innerText,document.querySelector('#seats').childElementCount]));
+    throw e;
   }finally{await Promise.all(pages.map(p=>p.context().close()));}
 }
 (async()=>{
