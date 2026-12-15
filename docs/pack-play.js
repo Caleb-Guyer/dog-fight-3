@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  if(window.packOpening?.failed)return;
   const $=id=>document.getElementById(id);
   const {roster,seatCoat,stages,stageCatalog,stockMinutes,teamFor,teamColors,ballot,duelDraw,cleanName,PackRoom,PackBattle,PackRollback,scene}=window.DogPack;
   const query=new URLSearchParams(location.search), story=query.has('story'), couch=query.has('local'), ledge=query.has('ledge')&&!story&&!couch, grabs=query.has('grabs')&&!story&&!couch&&!ledge;
@@ -1261,6 +1262,7 @@
     if(finalBattle.endReason==='sudden')$('outcome').textContent=finalBattle.timePoints?
       'Won the tiebreak at 300%':'Sudden Death · '+$('outcome').textContent;
     if(couchSeries)couchSeries.record(finalBattle);
+    $('record-warning').textContent='Couldn’t save this fight on this device.';
     $('record-warning').hidden=true;
     if(!practice && !bell && !story && !couchSpar && openingReturn===null && !pairOpening &&
       (net || couch || boatOpening.value==='standard' || roundStage!=='wharf')){
@@ -1278,7 +1280,11 @@
       cleared=Math.max(cleared,readProgress());
       nextChapter=null;
       if(chapter===cleared){
-        cleared++;write(save,cleared);
+        cleared++;
+        if(!write(save,cleared)){
+          $('record-warning').textContent='Mission cleared for this tab only. Progress couldn’t be saved.';
+          $('record-warning').hidden=false;
+        }
         nextChapter=Math.min(cleared,calls.length-1);
       }
     }
@@ -1726,6 +1732,7 @@
   }
   addEventListener('pagehide',()=>room.leave());
   choose(dog);showSelect();
+  window.packOpening?.finish($(couch?'couch-start':story?'take-call':practice||bell?'ledge-start':solo?'spar':'quick'),couch);
   if(!solo&&query.has('room')){
     const code=String(query.get('room')).trim().toUpperCase();$('code').value=code;
     if(window.DogOnline.validCode(code))room.open('join',code);

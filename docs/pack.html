@@ -1,11 +1,77 @@
 <!doctype html>
-<html lang="en" data-build="7bf15fa3"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fighter select · Dog Fight 3</title><link rel="icon" href="./assets/favicon.png"><link rel="stylesheet" href="./pack.css?v=a998e1acb325eb0e">
+<html lang="en" data-build="102a226d"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fighter select · Dog Fight 3</title><link rel="icon" href="./assets/favicon.png"><style>
+#opening{position:fixed;inset:0;z-index:10;display:grid;place-content:center;text-align:center;padding:1rem;background:#252434;color:#f3e7c9;font:1rem/1.4 system-ui,sans-serif}
+#opening[hidden]{display:none}
+#opening img{max-width:72vw;width:19rem;image-rendering:pixelated;margin:auto}
+#opening p{min-height:1.5em}
+#opening a{color:inherit;margin-left:1em}
+#opening button{padding:.6em .9em;background:#f6c765;color:#252434;font:inherit;cursor:pointer}
+</style>
+<script>
+window.packOpening=(()=>{
+  const get=id=>document.getElementById(id);
+  let failed=false,chosen=false;
+  function error(e){
+    // A failed optional score must not keep an offline fight from starting.
+    if(e.target?.tagName==='SCRIPT'){
+      const path=new URL(e.target.src).pathname;
+      if(/\/(score|stage-music|pack-score)\.js$/.test(path))return;
+      if(path.includes('/vendor/') && ['local','solo','story','bell','grabs','ledge','intercept','rush','crossfire','rim','bench','lasso'].some(k=>new URLSearchParams(location.search).has(k)))return;
+    }else if(e.target?.rel!=='stylesheet')return;
+    fail();
+  }
+  function fail(){
+    failed=true;
+    if(!get('opening'))return;
+    get('opening').hidden=false;
+    get('opening-note').textContent='Fighter select couldn’t load.';
+    get('opening-start').textContent='Retry';
+    get('opening-start').disabled=false;
+    get('opening-start').focus();
+  }
+  function choose(){
+    if(failed){location.reload();return;}
+    chosen=true;get('opening-start').disabled=true;
+    get('opening-note').textContent='Opening fighter select…';
+  }
+  function key(e){
+    if(e.code==='Escape')location.href='./index.html';
+    if(e.code!=='Enter'||e.target.closest?.('a,button'))return;
+    e.preventDefault();
+    if(!e.repeat && get('opening-start'))choose();
+  }
+  function attach(){
+    if(new URLSearchParams(location.search).has('local'))get('opening-start').textContent='Choose stage';
+    get('opening-start').onclick=choose;
+    if(failed)fail();
+  }
+  function finish(button,confirm){
+    if(failed)return;
+    removeEventListener('error',error,true);
+    removeEventListener('keydown',key,true);
+    get('opening').hidden=true;
+    get('select').inert=false;
+    if(chosen && button){if(confirm)button.click();else button.focus();}
+  }
+  addEventListener('error',error,true);
+  addEventListener('keydown',key,true);
+  addEventListener('DOMContentLoaded',()=>{if(!get('opening').hidden)fail();},{once:true});
+  return {attach,finish,get failed(){return failed;}};
+})();
+</script>
+<link rel="stylesheet" href="./pack.css?v=a998e1acb325eb0e">
 <script defer src="./runtime/controls.js?v=08b24d3b32161740"></script><script defer src="./runtime/fighters-art.js?v=cb416ae45bb0fffc"></script><script defer src="./runtime/engine.js?v=8cce69dda41cf64a"></script>
 <script defer src="./runtime/arena-art.js?v=4344ead9d1678257"></script><script defer src="./runtime/render.js?v=130309978e98f5dc"></script><script defer src="./vendor/peerjs-1.5.5.min.js"></script><script defer src="./online.js?v=ee588763243f551f"></script>
-<script defer src="./pack-battle.js?v=2b560c2c5d30e3a7"></script><script defer src="./pack-grab.js?v=a037a014f8d1fa65"></script><script defer src="./pack-ledge.js?v=0a479d07514c2fb7"></script><script defer src="./pack-art.js?v=7ac15cfce0caec8f"></script><script defer src="./pack-room.js?v=92240c9b64f8dffa"></script><script defer src="./fight-records.js?v=2bd21ba2e586ca00"></script><script defer src="./player-profiles.js?v=8715c01db3ebb1db"></script><script defer src="./pack-couch.js?v=87848db87a3b102e"></script><script defer src="./pack-spacing.js?v=893695113bd13fa7"></script><script defer src="./pack-input.js?v=77b46dff350970ba"></script><script defer src="./pack-sound.js?v=0fe76bd42748c7bb"></script><script defer src="./pack-review.js?v=8a373fa5389d9f37"></script><script defer src="./pack-play.js?v=cf5f74073a3a311b"></script>
+<script defer src="./pack-battle.js?v=2b560c2c5d30e3a7"></script><script defer src="./pack-grab.js?v=a037a014f8d1fa65"></script><script defer src="./pack-ledge.js?v=0a479d07514c2fb7"></script><script defer src="./pack-art.js?v=7ac15cfce0caec8f"></script><script defer src="./pack-room.js?v=3c4adcf3ed14b812"></script><script defer src="./fight-records.js?v=2bd21ba2e586ca00"></script><script defer src="./player-profiles.js?v=8715c01db3ebb1db"></script><script defer src="./pack-couch.js?v=87848db87a3b102e"></script><script defer src="./pack-spacing.js?v=893695113bd13fa7"></script><script defer src="./pack-input.js?v=77b46dff350970ba"></script><script defer src="./pack-sound.js?v=0fe76bd42748c7bb"></script><script defer src="./pack-review.js?v=8a373fa5389d9f37"></script><script defer src="./pack-play.js?v=519c1c2d05694791"></script>
 <script defer src="./score.js?v=bb1f739d7afc6de1"></script><script defer src="./stage-music.js?v=1f6dca7712bbf4df"></script><script defer src="./pack-score.js?v=520d95c6df5c35b6"></script></head>
-<body><main id="select">
+<body><section id="opening" aria-label="Loading fighter select">
+<img src="./assets/wordmark.png" alt="Dog Fight 3">
+<p id="opening-note" role="status">Loading fighter select…</p>
+<div><button id="opening-start" type="button">Continue</button><a href="./index.html">Main menu</a></div>
+</section>
+<script>packOpening.attach();</script>
+<main id="select" inert>
 <header><a id="home" href="./index.html">‹ Main menu</a><img src="./assets/wordmark.png" alt="Dog Fight 3"><button type="button" id="select-full" hidden>Fullscreen</button></header>
 <div class="bill"><div><p id="mode">Online versus</p><h1 id="heading">Fighter select</h1></div><label class="tag">Player name <input id="tag" maxlength="16" autocomplete="off" placeholder="Player 1"></label></div>
 <div class="print"><div class="hero"><canvas id="stage-ticket" width="480" height="230" aria-hidden="true"></canvas><canvas id="hero" width="320" height="180" aria-hidden="true"></canvas>
@@ -13,12 +79,12 @@
 <div class="opponents"><h2 id="room-title">Matchmaking</h2><ol id="seats"></ol>
 <div id="privacy" hidden><label><input type="checkbox" id="hide-names"> Hide nicknames</label><button id="neutral" type="button" class="quiet">Clear my name</button></div>
 <div id="entry"><button class="gold" id="quick" title="Public rooms for 2–4 players">Quickplay</button><button id="create">Create room</button>
-<form id="join-form"><label for="code">Room code or invite</label><div><input id="code" autocapitalize="characters" autocomplete="off" spellcheck="false"><button id="join">Join</button></div></form><small id="network-note">Quickplay · 2–4 players. Your nickname is shared. Direct or relayed connection. <a href="./help.html?from=online#online">Online details · <span data-version>7bf15fa3</span></a></small></div>
+<form id="join-form"><label for="code">Room code or invite</label><div><input id="code" autocapitalize="characters" autocomplete="off" spellcheck="false"><button id="join">Join</button></div></form><small id="network-note">Quickplay · 2–4 players. Your nickname is shared. Direct or relayed connection. <a href="./help.html?from=online#online">Online details · <span data-version>102a226d</span></a></small></div>
 <div id="room" hidden><div class="roomline"><strong id="address"></strong><button id="copy">Copy invite</button></div>
 <label class="team-format" id="room-format-row" hidden><span id="room-format-label">Format</span> <select id="room-format"></select></label>
 <div class="room-limits"><label id="room-stocks-row" hidden>Battle <select id="room-stocks"></select></label><label class="team-format" id="room-clock-row" hidden>Time limit <select id="room-clock"></select></label></div>
 <div class="stage-line"><button id="stage" aria-haspopup="dialog">Vote for a stage</button><span id="vote-summary" aria-live="polite"></span></div>
-<small id="room-lag" role="status" hidden>Slow connection. The fight may pause while inputs catch up.</small>
+<small id="room-lag" role="status" hidden>Slow connection. Expect pauses. Try a closer host or fewer players.</small>
 <button class="gold" id="ready">Ready</button><button class="quiet" id="leave">Leave room</button></div>
 <section id="couch" hidden><div id="couch-slots" aria-label="Fighter seats"></div>
 <fieldset class="seat-edit"><legend id="couch-edit">P1</legend><label>Controls <select id="couch-source"></select></label><label id="couch-profile-row" hidden>Pad layout <select id="couch-profile"></select></label><label id="couch-name-row">Player name <input id="couch-tag" maxlength="16" autocomplete="off"></label><label id="couch-level-row" hidden>CPU level <select id="couch-level"></select></label></fieldset>
