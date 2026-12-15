@@ -63,6 +63,15 @@
     for(let i=0;i<index;i++)if(seats[i].source!=='off' && seats[i].dog===dog)coat++;
     return coat;
   }
+  function smashExchange(type,e){
+    if(type==='hit' && e.interruptedSmash)
+      return {attacker:e.f.index,rival:e.owner.index,move:e.interruptedSmash,reply:e.moveId,startupLeft:e.startupLeft,result:e.chargingSmash?'charge':'windup'};
+    if(type!=='attackClash' || e.projectile)return null;
+    const a=e.f,b=e.target,heavy=a.attack?.smashSide?a:b,light=heavy===a?b:a;
+    if(!heavy.attack?.smashSide || light.attack?.moveId!==light.kit.ground[0])return null;
+    return {attacker:heavy.index,rival:light.index,move:heavy.attack.moveId,reply:light.attack.moveId,charge:Math.round((heavy.attack.power || 0)*100),
+      result:e.winner===null?'recoil':e.winner===heavy.index?'won':'lost'};
+  }
   class PackBattle extends Battle {
     constructor(seats,stage,seed,stocks=3,partner=0,minutes=0,fighterTilts=true,combatRevision=2,fighterAerials=true,fighterSmashes=true,shoulderContact=true,fighterFootwork=true,rimSetup=true,edgeHops=true,fighterLedges=true,chargedOpeners=true,groundCombat=true){
       if(!stageIdsForPlayers(seats.length).includes(stage))throw new RangeError('Stage unavailable for this player count');
@@ -569,6 +578,11 @@
       const arrival=source<2 && to>=2?wharfTerrain(this.time+.65)[to]:landing;
       const gap=Math.max(0,landing.x1-from.x2,from.x1-landing.x2,arrival.x1-from.x2,from.x1-arrival.x2);
       const takeoff=source<2?(source===0?from.x2-28:from.x1+28):to<2?(to===0?from.x1+30:from.x2-30):middle(from);
+      // A boat rider jumps first. Guard the pier for a beat instead of trading places.
+      if(source<2 && target>=2 && gap<=65 && Math.abs(f.x-takeoff)<=35){
+        if(brain.pierWatch?.boat!==target)brain.pierWatch={boat:target,until:this.time+.55};
+        if(this.time<brain.pierWatch.until)return {...idleInput,x:steer(takeoff)};
+      }else brain.pierWatch=null;
       if(gap>65 || Math.abs(f.x-takeoff)>19 || f.landingLag || f.prev.jump){
         return {...idleInput,x:steer(takeoff)};
       }
@@ -777,6 +791,32 @@
   const {pack,unpack,validInput,heldInput}=window.DogOnline;
   // Every peer advances its own fighter immediately. The second world advances only
   // when every seat's real input for that frame has arrived over the reliable channel.
+  function groupResult(world,seats,mode,side,round=1){
+    if(world.end===null)return null;
+    // Save seat numbers and fighters, never room addresses, nicknames or controller IDs.
+    return {group:1,mode,side,round,time:Date.now(),stage:world.layout?.id || world.stage,
+      frames:world.matchFrames,winner:world.end,reason:world.endReason || 'ko',timed:!!world.timePoints,
+      players:world.standings().map(row=>{
+        const seat=seats[row.seat];
+        return {seat:row.seat,slot:seat.slot ?? row.seat,kind:seat.dog,cpu:seat.source==='cpu',
+          coat:world.coatFor(row.seat),team:world.team(world.dogs[row.seat]) || '',
+          place:row.place,kos:row.kos,falls:row.selfKOs,score:world.timePoints?.[row.seat] ?? row.stocks};
+      })};
+  }
+  // Hash confirmed simulation values only. Presentation, names and predicted frames differ locally.
+  function confirmedStamp(world){
+    let hash=2166136261;
+    const add=n=>{hash=Math.imul(hash^(n|0),16777619);};
+    add(world.matchFrames);add(world.clockFrames);add(world.end??-2);
+    add(world.suddenDeath?.round);add(world.suddenDeath?.contenders);
+    for(const f of world.dogs){
+      add(f.index);add(f.stocks);add(world.timePoints?.[f.index]);add(f.absent);
+      add(f.ground);add(f.face);add(f.jumps);add(f.grip?.target??-1);
+      for(const n of [f.x,f.y,f.vx,f.vy,f.damage,f.stun,f.shieldHP])add(Math.round(n*256));
+      for(const c of f.attack?.moveId || '')add(c.charCodeAt(0));
+    }
+    return hash>>>0;
+  }
   class PackRollback {
     constructor(seats,stage,seed,mine,send,openingFrames=0,crowdHits=true,partner=0,minutes=0,fighterTilts=true,combatRevision=2,stocks=3,fighterAerials=true,fighterSmashes=true,shoulderContact=true,fighterFootwork=true,rimSetup=true,edgeHops=true,fighterLedges=true,chargedOpeners=true,groundCombat=true){
       this.world=new PackBattle(seats,stage,seed,stocks,partner,minutes,fighterTilts,combatRevision,fighterAerials,fighterSmashes,shoulderContact,fighterFootwork,rimSetup,edgeHops,fighterLedges,chargedOpeners,groundCombat);
@@ -820,6 +860,7 @@
         if(!correct)correct=row.some((v,i)=>v.some((x,j)=>guess[i][j]!==x));
         this.run(this.known,row,this.confirmed,this.review);this.held=row.map(heldInput);
         this.rows.delete(this.confirmed);this.predicted.delete(this.confirmed++);
+        if(this.onCheck && this.confirmed%120===0 && this.known.end===null)this.onCheck(this.confirmed,confirmedStamp(this.known));
       }
       if(correct){
         this.world.copyFightFrom(this.known);
@@ -838,5 +879,5 @@
       this.predicted.set(n,row);this.run(this.world,row,n);this.head++;this.confirm();return true;
     }
   }
-  window.DogPack={roster,seatCoat,stockCounts,stockMinutes,validMinutes,teamFor,teamColors,validPartner,stages,stageCatalog,signalTerrain,wharfTerrain,stageIdsForPlayers,onlineStageIds:stageIdsForPlayers,cleanName,PackBattle,PackRollback,idleInput};
+  window.DogPack={roster,seatCoat,stockCounts,stockMinutes,validMinutes,teamFor,teamColors,validPartner,stages,stageCatalog,signalTerrain,wharfTerrain,stageIdsForPlayers,onlineStageIds:stageIdsForPlayers,cleanName,smashExchange,PackBattle,PackRollback,groupResult,confirmedStamp,idleInput};
 })();

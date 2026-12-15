@@ -39,7 +39,20 @@
   const fighter = (kind) => typeof kind === 'string' && Object.hasOwn(window.DogFight.fighters, kind);
   const validCode = (value) => typeof value === 'string' && /^[A-HJ-NP-Z2-9]{6}$/.test(value);
   const randomInt = () => crypto.getRandomValues(new Uint32Array(1))[0];
-  const roomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => roomAlphabet[n % 32]).join('');
+  const roomCode = (kind='duel') => (kind==='group'?'G':'D')+
+    Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>roomAlphabet[n%32]).join('');
+  // Pasted legacy URLs always win over the new code prefixes.
+  function invitation(value,fallback){
+    let code=String(value??'').trim(),kind;
+    try{
+      const url=new URL(code,'https://invite.invalid/');
+      if(url.searchParams.has('room')){kind='group';code=url.searchParams.get('room');}
+      else if(/^#room\//i.test(url.hash)){kind='duel';code=url.hash.slice(6);}
+    }catch{}
+    code=code.toUpperCase();
+    if(!validCode(code))return null;
+    return {code,kind:kind || (code.startsWith('D')?'duel':code.startsWith('G') || code.startsWith('QUCKA')?'group':fallback)};
+  }
 
   function pack(input,lightGuard) {
     const values = axes.map((key) => Math.round(Math.max(-1, Math.min(1, input[key] || 0)) * 127) || 0);
@@ -868,5 +881,5 @@
       }
     }
   }
-  window.DogOnline = { paintPreview, paintLobby, warmupMenu, fillRoster, OnlineSession, validCode, roomAlphabet, pack, unpack, validInput, heldInput };
+  window.DogOnline = { paintPreview, paintLobby, warmupMenu, fillRoster, OnlineSession, validCode, roomAlphabet, roomCode, invitation, pack, unpack, validInput, heldInput };
 })();

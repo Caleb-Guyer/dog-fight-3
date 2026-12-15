@@ -784,7 +784,7 @@
   function loadSheet(sheet){
     if($(sheet+'-sheet'))return;
     const link=document.createElement('link');
-    link.id=sheet+'-sheet';link.rel='stylesheet';link.href='./'+sheet+'.css?v='+(sheet==='replays'?'score-slip-1':'move-guide-1');
+    link.id=sheet+'-sheet';link.rel='stylesheet';link.href='./'+sheet+'.css?v='+(sheet==='replays'?'group-results-1':'move-guide-1');
     link.onerror=()=>link.remove();document.head.append(link);
   }
   function showDialog(kind, title, html, close = true) {
@@ -2799,6 +2799,11 @@
   function showMatchCard(index,archived=null,id=null,focus=null) {
     if(!window.MatchReview)return waitForDispatch('Match stats',()=>loadDispatch('MatchReview'),
       ()=>showMatchCard(index,archived,id,focus),()=>archived?showRecords(id):showResult());
+    if(archived?.group===1){
+      reviewCard={id,archived};
+      showDialog('record-card','Match stats',window.MatchReview.groupCard(archived,recordModes,cardTime,portrait));
+      document.querySelector('[data-do=card-back]').focus();return;
+    }
     const result = archived ? null : online.match?.confirmedWorld || world;
     const set = archived ? null : online.series || localSet;
     const games = archived ? [archived] : set?.games || [{stage:result.stage, winner:result.end, card:result.matchCard}];
@@ -3773,7 +3778,7 @@
     LessonGuide:'lesson-guide.js?v=coach-copy-2',
     YardScore:'score.js?v=shared-roster-1',
     StageMusic:'stage-music.js?v=1',
-    RecoveryCoach:'recovery-coach.js?v=wide-returns-1', MatchReview:'match-review.js?v=score-call-1',
+    RecoveryCoach:'recovery-coach.js?v=wide-returns-1', MatchReview:'match-review.js?v=group-results-1',
     StockCall:'stock-call.js?v=finish-call-1', BellBreak:'bell-break.js?v=shared-roster-1',
     FightCamera:'fight-camera.js?v=recovery-inset-1',
     FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
@@ -5057,6 +5062,7 @@
     menuScreen('online-lobby');
     afterStory = null;
     $('online-code').value = invite;
+    $('online-code').dataset.duelInvite=invite;
     window.DogOnline.fillRoster($);
     onlineStatus('idle', message, '');
     $(invite ? 'online-join' : 'online-quick').focus({ preventScroll: true });
@@ -5111,7 +5117,11 @@
     return peerLibrary;
   }
   async function seekOpponent(action) {
-    const code = $('online-code').value.trim().toUpperCase();
+    const field=$('online-code'),invite=window.DogOnline.invitation(field.value,'duel');
+    const code=invite?.code || '';
+    if(action==='join' && invite?.kind==='group' && field.dataset.duelInvite!==code){
+      location.href='./pack.html?room='+code;return;
+    }
     if (action === 'join' && !window.DogOnline.validCode(code)) {
       $('online-status').textContent = 'Enter a six-character room code. Use letters or the digits 2–9.';
       $('online-code').focus();
@@ -5182,7 +5192,14 @@
   $('open-code-pad').onclick=showCodePad;
   $('online-create').onclick = () => seekOpponent('create');
   $('online-join-form').onsubmit = (e) => { e.preventDefault(); seekOpponent('join'); };
-  $('online-code').oninput = (e) => { e.target.value = e.target.value.toUpperCase(); };
+  $('online-code').oninput = (e) => { e.target.dataset.duelInvite='';e.target.value = e.target.value.toUpperCase(); };
+  $('online-code').onpaste = e=>{
+    const value=e.clipboardData?.getData('text') || '';
+    const invite=window.DogOnline.invitation(value,'duel');
+    if(!invite)return;
+    e.preventDefault();e.target.value=invite.code;
+    e.target.dataset.duelInvite=invite.kind==='duel'?invite.code:'';
+  };
   $('online-roster').onclick = (e) => {
     const dog = e.target.closest('[data-dog]');
     if (!dog || dog.disabled) return;

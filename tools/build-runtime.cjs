@@ -25,13 +25,13 @@ async function build() {
     let source = await fs.readFile(path.join(site, name), 'utf8');
     if (name === 'app.js') source = await fs.readFile(path.join(site, 'pack-sound.js'), 'utf8') + '\n' + source;
     if (name === 'engine.js') source += '\n' + await fs.readFile(path.join(site, 'roster.js'), 'utf8');
-    // Art helpers and menu handlers are private. Simulation and replay code retain their function names.
+    // Exports use explicit property names. Preserve classes for replay type checks.
     const result = await minify(source, {
       compress: { defaults: false, booleans: true, sequences: true, join_vars: true,
         comparisons: true, evaluate: true, properties: true, computed_props: true, dead_code: true, unused: true, arrows: true,
         reduce_vars: true, collapse_vars: true, hoist_props: true },
       mangle: name === 'fighters-art.js' ? { properties: { regex: spriteJoints } } : true,
-      keep_fnames: !['app.js', 'render.js', 'fighters-art.js', 'arena-art.js'].includes(name),
+      keep_fnames: false,
       keep_classnames: true,
       format: { comments: /^!/ }
     });
@@ -83,7 +83,7 @@ async function build() {
   const packPath = path.join(site, 'pack.html');
   const pack = await fs.readFile(packPath, 'utf8');
   let versioned = pack;
-  for (const match of pack.matchAll(/(?:src|href)="\.\/((?:runtime\/|pack[.-]|online\.js)[^"?]*)(?:\?v=[a-f0-9]+)?"/g)) {
+  for (const match of pack.matchAll(/(?:src|href)="\.\/((?:runtime\/|pack[.-]|fight-records\.js|player-profiles\.js|online\.js)[^"?]*)(?:\?v=[a-f0-9]+)?"/g)) {
     const bytes = await fs.readFile(path.join(site, match[1]));
     const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
     versioned = versioned.replace(match[0], match[0].split('=')[0] + '="./' + match[1] + '?v=' + hash + '"');
