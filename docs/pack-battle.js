@@ -791,6 +791,18 @@
   const {pack,unpack,validInput,heldInput}=window.DogOnline;
   // Every peer advances its own fighter immediately. The second world advances only
   // when every seat's real input for that frame has arrived over the reliable channel.
+  function groupResult(world,seats,mode,side,round=1){
+    if(world.end===null)return null;
+    // Save seat numbers and fighters, never room addresses, nicknames or controller IDs.
+    return {group:1,mode,side,round,time:Date.now(),stage:world.layout?.id || world.stage,
+      frames:world.matchFrames,winner:world.end,reason:world.endReason || 'ko',timed:!!world.timePoints,
+      players:world.standings().map(row=>{
+        const seat=seats[row.seat];
+        return {seat:row.seat,slot:seat.slot ?? row.seat,kind:seat.dog,cpu:seat.source==='cpu',
+          coat:world.coatFor(row.seat),team:world.team(world.dogs[row.seat]) || '',
+          place:row.place,kos:row.kos,falls:row.selfKOs,score:world.timePoints?.[row.seat] ?? row.stocks};
+      })};
+  }
   // Hash confirmed simulation values only. Presentation, names and predicted frames differ locally.
   function confirmedStamp(world){
     let hash=2166136261;
@@ -867,5 +879,5 @@
       this.predicted.set(n,row);this.run(this.world,row,n);this.head++;this.confirm();return true;
     }
   }
-  window.DogPack={roster,seatCoat,stockCounts,stockMinutes,validMinutes,teamFor,teamColors,validPartner,stages,stageCatalog,signalTerrain,wharfTerrain,stageIdsForPlayers,onlineStageIds:stageIdsForPlayers,cleanName,smashExchange,PackBattle,PackRollback,confirmedStamp,idleInput};
+  window.DogPack={roster,seatCoat,stockCounts,stockMinutes,validMinutes,teamFor,teamColors,validPartner,stages,stageCatalog,signalTerrain,wharfTerrain,stageIdsForPlayers,onlineStageIds:stageIdsForPlayers,cleanName,smashExchange,PackBattle,PackRollback,groupResult,confirmedStamp,idleInput};
 })();

@@ -9,18 +9,6 @@
   const zones=['left','right','top','bottom'];
   const large={viaduct:'Lantern Viaduct',foundry:'Lowbell Foundry',signal:'Signal Crossing',wharf:'Saltwind Wharf',garden:'Thistle Steps'};
   function stageTitle(id){return Object.hasOwn(large,id)?large[id]:Object.hasOwn(arenas,id)?arenas[id].name:'';}
-  function groupResult(world,seats,mode,side,round=1){
-    if(world.end===null)return null;
-    // Save seat numbers and fighters, never room addresses, nicknames or controller IDs.
-    return {group:1,mode,side,round,time:Date.now(),stage:world.layout?.id || world.stage,
-      frames:world.matchFrames,winner:world.end,reason:world.endReason || 'ko',timed:!!world.timePoints,
-      players:world.standings().map(row=>{
-        const seat=seats[row.seat];
-        return {seat:row.seat,slot:seat.slot ?? row.seat,kind:seat.dog,cpu:seat.source==='cpu',
-          coat:world.coatFor(row.seat),team:world.team(world.dogs[row.seat]) || '',
-          place:row.place,kos:row.kos,falls:row.selfKOs,score:world.timePoints?.[row.seat] ?? row.stocks};
-      })};
-  }
   function validGroup(entry){
     const p=entry.players;
     if(!Array.isArray(p) || p.length<2 || p.length>4 || !count(entry.time) || entry.time>8.64e15 ||
@@ -129,5 +117,5 @@
     return {id:'spacing-approach',label:'Practice a landing aerial',
       why:name+' landed '+p.hits+(p.hits===1?' hit':' hits')+' in this game. Work on placing an aerial just before touching down.'};
   }
-  window.FightRecords={Book,groupResult,validGroup,stageTitle,validCard,coaching,throwLosses,prefix,limit};
+  window.FightRecords={Book,validGroup,stageTitle,validCard,coaching,throwLosses,prefix,limit};
 })();

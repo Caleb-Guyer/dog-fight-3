@@ -657,6 +657,7 @@
     status:s=>{$('status').textContent=s;showSelect();},
     unavailable:code=>{$('duel').href='./index.html#room/'+code;$('duel').textContent='Try '+code+' in Duel rules';},
     lobby:(r,note)=>{showSelect();if(r.phase==='lobby'){
+      if($('hide-names').checked && typeof note==='string' && note.endsWith(' returned to fighter select.'))note='A player returned to fighter select.';
       $('status').textContent=note||(r.seats.length===1?'Send a friend the room code or copy the invite.':r.host?'Your Ready button starts a 10-second countdown. If everyone is ready, the fight starts now.':'Pick a dog and press Ready.');
       countdown();}},
     connection:note=>{
@@ -1025,7 +1026,11 @@
     }
     start(list,stage,seed,0,false);
   }
-  $('hide-names').onchange=()=>{write(hiddenKey,$('hide-names').checked?'1':'0');showSelect();};
+  $('hide-names').onchange=()=>{
+    write(hiddenKey,$('hide-names').checked?'1':'0');
+    if($('status').textContent.endsWith(' returned to fighter select.'))$('status').textContent='A player returned to fighter select.';
+    showSelect();
+  };
   $('neutral').onclick=()=>{$('tag').value='';$('tag').onchange();$('tag').focus();};
   $('tag').onchange=()=>{$('neutral').hidden=!cleanName($('tag').value);$('tag').value=cleanName($('tag').value);write(nameKey,$('tag').value);room.pick(person());};
   $('create').onclick=()=>room.open('create');$('quick').onclick=()=>room.open('quick');
@@ -1210,7 +1215,7 @@
     $('record-warning').hidden=true;
     if(!practice && !bell && !story && !couchSpar && openingReturn===null && !pairOpening &&
       (net || couch || boatOpening.value==='standard' || roundStage!=='wharf')){
-      const record=window.FightRecords.groupResult(finalBattle,seats,net?'online':couch?'local':'solo',mine,
+      const record=window.DogPack.groupResult(finalBattle,seats,net?'online':couch?'local':'solo',mine,
         net?room.game:couchSeries?.games.length || 1);
       if(record && window.FightRecords.validGroup(record)){
         const id=historyBook.add(record);

@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window=globalThis;
 for(const f of ['engine','roster','online','pack-battle','fight-records','match-review'])require('../docs/'+f+'.js');
-const {Book,groupResult,validGroup}=FightRecords;
+const {Book,validGroup}=FightRecords,{groupResult}=DogPack;
 function memory(){
   const data=new Map();
   return {key:i=>[...data.keys()][i],get length(){return data.size;},setItem:(k,v)=>data.set(k,v),getItem:k=>data.get(k),removeItem:k=>data.delete(k)};

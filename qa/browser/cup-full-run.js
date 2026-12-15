@@ -62,6 +62,30 @@ function cupInput(world, tick) {
   const floor = floors.reduce((best, next) => gap(next) < gap(best) ? next : best);
   const center = (floor.x1 + floor.x2) / 2;
   const edge = direction > 0 ? floor.x2 : floor.x1;
+  if(fighter.kind==='fern' || fighter.kind==='otis'){
+    const otis=fighter.kind==='otis',brake=(edge-fighter.x)*direction;
+    const guardRange=rival.kind==='pip' || rival.kind==='otis'?125:rival.kind==='fern'?170:90;
+    const range=rival.kind==='fern'?65:92;
+    const approachLimit=rival.kind==='fern'?285:rival.kind==='otis'?220:180;
+    if (gap(floor)>5 || fighter.ledge) return pipInput(world,tick,floor);
+    if(rival.stockLift || rival.stockGuard || rival.respawning || rival.ledge || rival.x<floor.x1-12 || rival.x>floor.x2+12)
+      return {x:Math.abs(fighter.x-center)>50 ? Math.sign(center-fighter.x):0};
+    if(fighter.grip)return {x:direction,grab:tick%6<2};
+    if(fighter.ground<0)return {x:direction,attack:distance<122&&tick%8<3};
+    if(dy>74&&world.terrain[fighter.ground].thin)return {y:1,jump:tick%10<2};
+    if(dy< -72 && distance<135)return {x:direction,jump:tick%16<10,y:-1,smash:!fighter.smashCharge};
+    const move=rival.attack,last=move?.second || move;
+    const swinging=move && move.time<last.start+last.active && distance<guardRange;
+    const incoming=world.projectiles.some(d=>d.owner!==fighter.index && (fighter.x-d.x)*d.vx>0 &&
+        Math.abs(fighter.x-d.x)<140 && Math.abs(fighter.y-38-d.y)<66);
+    if((swinging||incoming) && fighter.shieldHP>.18)return {shield:true};
+    if(fighter.shield && distance<90)return otis?{y:-1,smash:true}:{x:direction,grab:true};
+    if(rival.shield && distance<65)return {x:direction,grab:tick%10<2};
+    if(distance<range && Math.abs(dy)<72)return {x:direction,smash:!fighter.smashCharge};
+    if(distance<approachLimit && Math.abs(dy)<66 && brake>100)
+      return {x:direction,special:!fighter.attack && !fighter.stun};
+    return {x:direction};
+  }
   if (fighter.kind === 'brisket') {
     if(rival.kind==='clover' && fighter.ground>=0 && !fighter.ledge && !fighter.grip){
       if(rival.stockLift || rival.stockGuard)
@@ -168,6 +192,8 @@ function attachPad(policy, signature) {
 }
 
 const routes = {
+  fern: {opponents:['noodle','clover','otis'], signature:'fernside'},
+  otis: {opponents:['brisket','fern','pip'], signature:'otisside'},
   pip: {opponents:['noodle','clover','brisket'], signature:'pipPounce'},
   brisket: {opponents:['pip','noodle','clover'], signature:'brisketCharge'},
   noodle: {opponents:['brisket','clover','pip'], signature:'noodleLeadSnap'},

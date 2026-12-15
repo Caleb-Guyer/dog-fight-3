@@ -444,7 +444,7 @@
       if(this.holding || !this.finishes.has(0))return;
       if(this.returnSeat!==null){
         const index=this.seats.findIndex(s=>s.id===this.returnSeat);
-        this.back((this.events.label?'P'+(index+1):this.seats[index].name || 'P'+(index+1))+' returned to fighter select.');return;
+        this.back((this.seats[index].name || 'P'+(index+1))+' returned to fighter select.');return;
       }
       if(this.finishes.size!==this.seats.length)return;
       if(new Set(this.finishes.values()).size!==1){this.back('The round results differed. Choose fighters for a fresh match.');return;}
