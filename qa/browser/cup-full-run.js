@@ -128,16 +128,34 @@ function cupInput(world, tick) {
   }
   // Use Disc Chase to close on Noodle when his tether covers the approach.
   if (fighter.kind === 'clover' && rival.kind === 'noodle') return pipInput(world, tick, floor);
+  if(fighter.kind==='clover' && rival.kind==='brisket'){
+    // Stay out of the fresh stock guard and avoid committing to a drive
+    // when the shoulder is already moving. Grab out of a successful block.
+    const toward=Math.sign(center-fighter.x);
+    if(fighter.attack?.moveId==='cloverSail')
+      return {x:toward,special:fighter.x<floor.x1+5||fighter.x>floor.x2-5||fighter.y>floor.y-12};
+    if(gap(floor)>4 || fighter.ledge)
+      return {x:toward,jump:!!fighter.ledge||fighter.vy>40&&tick%10<3,y:-1,special:!fighter.jumps&&fighter.y>floor.y-20};
+    if(fighter.ground>=0&&!fighter.grip){
+      if(rival.stockLift||rival.stockGuard||rival.respawning||rival.ledge)
+        return {x:Math.abs(fighter.x-center)>50?toward:0};
+      const swing=rival.attack,range=swing?.moveId==='brisketCharge'?230:120;
+      if(fighter.shield&&distance<94&&(!swing||swing.time>swing.start+swing.active))
+        return {x:direction,grab:true};
+      if(swing&&swing.time<swing.start+swing.active&&distance<range&&fighter.shieldHP>.2)
+        return {shield:true};
+      if(dy>60&&world.terrain[fighter.ground].thin)return {y:1,jump:tick%10<2};
+      if(dy< -70&&distance<180)return {y:-1,smash:tick%10<4};
+      if(distance<70&&rival.shield)return {grab:true,x:direction};
+      if(distance<90&&rival.damage<45)return {x:direction,attack:tick%7<3};
+      if(distance<480)return {x:direction,smash:!fighter.smashCharge};
+    }
+  }
   if (gap(floor) > 6 || fighter.ledge) {
     return {x:Math.sign(center - fighter.x), y:-1,
       jump:(fighter.ledge || fighter.vy > 10) && tick % 10 < 3,
       special:fighter.y > floor.y && !fighter.jumps && tick % 12 < 7};
   }
-  // When Brisket starts Shoulder Charge, block the active rush. Starting
-  // Line Drive here leaves Clover exposed before the disc comes out.
-  if(fighter.kind==='clover' && fighter.ground>=0 && rival.attack?.moveId==='brisketCharge' &&
-      distance<245 && rival.attack.time<rival.attack.start+rival.attack.active)
-    return {shield:true};
   const reach = fighter.kind === 'noodle' ? (rival.kind === 'clover' ? 205 : 185) : 480;
   const approach = distance > reach - 30 || direction !== fighter.face ? direction : 0;
   // Noodle can interrupt an approach with a short poke between tether swings.
