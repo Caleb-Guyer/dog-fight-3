@@ -534,6 +534,7 @@ test('Guard the crossing registers an airborne hit, a missed landing, and a fres
     for(let n=0;n<200 && !result;n++)result=drill.step(w,defend?{...empty,jump:n>=26&&n<40,attack:n===intercept}:empty);
     assert.equal(result,defend?'clear':'landed',[dog,roof,drill.frames]);assert(drill.airborne);
     if(defend)assert(w.dogs[1].damage>0);
+    else assert.equal(drill.frames,roof?55:57,'Pip should cross in one jump');
   }
 });
 

@@ -51,6 +51,8 @@
       const lip=roof===0?home.x2:home.x1,farLip=roof===0?away.x1:away.x2;
       this.edge={x:lip,y:home.y,left:roof===1};
       const [player,runner]=world.dogs;
+      // The lesson is one roof-to-roof jump. Save the two-hop grate route for free fights.
+      world.brains[runner.index].deckRoutes=false;
       Object.assign(player,{x:lip-towardGap*30,y:home.y,ground:roof,face:towardGap});
       Object.assign(runner,{x:farLip+towardGap*125,y:away.y,ground:1-roof,face:-towardGap});
       const emit=world.emit;
