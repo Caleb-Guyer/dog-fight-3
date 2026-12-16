@@ -3019,8 +3019,8 @@
       }
       // Solo replays reconstruct the CPU. Older checkpoints retain the footwork they recorded.
       if(this.cpuLevel==='rookie')this.bot.rookieWindup=true;
-      if(this.mode==='solo'){this.bot.discWatch=true;this.bot.readLasso=true;this.bot.castApproach=true;this.bot.wideReturns=true;
-        if(this.dogs[1].kind==='otis' || this.dogs[1].kind==='noodle' && this.cpuLevel!=='rookie')this.bot.readApproach=true;}
+      if(this.mode==='solo'){this.bot.checkRunway=true;this.bot.discWatch=true;this.bot.readLasso=true;this.bot.castApproach=true;this.bot.wideReturns=true;
+        if(this.dogs[1].kind==='otis' || ['noodle','brisket'].includes(this.dogs[1].kind) && this.cpuLevel!=='rookie')this.bot.readApproach=true;}
       if(this.mode==='solo' && this.cpuLevel==='rival' && this.groundCombat && ['fern','otis'].includes(this.dogs[1].kind))
         this.bot.jabReads=true;
       if(config.jabOpening && this.bot.jabReads){
@@ -3104,7 +3104,7 @@
     resetCpu() {
       const memory = this.bot;
       this.bot = {timer:0, pulse:{}, hold:0, guard:0, landingGuardUntil:0, jumpHold:0, hop:null, hopDelay:0, smashHold:0};
-      if (memory) for (const key of ['discWatch','readApproach','rookieWindup','jabReads','ropePunish','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','castApproach','wideReturns','liftReadEnabled','lipRoutes','returnPerches','readPlatforms','perchTech','platformCounters','multiGuard','cornerRolls','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
+      if (memory) for (const key of ['discWatch','checkRunway','readApproach','rookieWindup','jabReads','ropePunish','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','castApproach','wideReturns','liftReadEnabled','lipRoutes','returnPerches','readPlatforms','perchTech','platformCounters','multiGuard','cornerRolls','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
         if (memory[key] !== undefined) this.bot[key] = memory[key];
       if(memory?.hopHabit)this.bot.hopHabit={...memory.hopHabit,seen:false};
       if(memory?.landingHabit)this.bot.landingHabit=memory.landingHabit;
@@ -11988,6 +11988,16 @@
           f.smashCharge || f.jumpSquat || f.shield || f.shieldDrop || f.shieldBreak || f.floorAction || f.tumble ||
           r.stockGuard || r.stockLift || r.dodge || r.invuln || r.grip || r.shield)return null;
       const dir=f.face,gap=(r.x-f.x)*dir,closing=(f.vx-r.vx)*dir;
+      if(f.kind==='brisket'){
+        // Close the distance after a disc connects. A shield, a retreat or
+        // stepping back to the edge can bait the long recovery on a miss.
+        if(f.damage<=0 || gap<105 || gap>=205 || closing<=120 || r.smashCharge || r.attack?.smashSide ||
+            !r.moveHistory.some(e=>e.moveId==='cloverRound'||e.moveId==='cloverLineDrive'))return null;
+        const floor=this.terrain[f.ground];
+        if((dir>0?floor.x2-f.x:f.x-floor.x1)<=300)return null;
+        this.bot.nextIntercept=this.time+1.25;
+        return {...idleInput,x:dir,special:true,tapped:{special:true}};
+      }
       if(rope){
         // Lead Snap needs both paws planted. Otherwise meet the approach with Tug.
         if(gap>110 && gap<175+Math.max(0,closing)*.09){
@@ -12630,7 +12640,7 @@
       const adapt=this.cpuLevel!=='rival' || (f.damage>0 && (!this.clockFrames || this.clockFrames>600) &&
         !foe.smashCharge && !foe.attack?.smashSide && !brain.missedSmash);
       if(adapt && brain.readApproach && !brain.pressure && !brain.shieldHabit?.count && !brain.coverTech && !brain.castHop &&
-          !brain.slipTarget && (f.kind==='noodle' || f.kit.specials.side==='otisside')){
+          !brain.slipTarget && (f.kind==='noodle' || f.kind==='brisket' || f.kit.specials.side==='otisside')){
         const intercept=this.interceptApproach(f,foe);
         if(intercept)return intercept;
       }
@@ -13357,7 +13367,7 @@
             result.y = 1;
           } else result.x = Math.sign(dx);
           // A locked lunge keeps travelling even after its hit. Leave room to stop at the lip.
-          if(brain.lipRoutes && !result.y){
+          if((brain.checkRunway || brain.lipRoutes) && !result.y){
             const id=f.kit.specials[result.x?'side':'neutral'],velocity=specialVelocity[id];
             if(velocity){
               const endX=f.x+(result.x || f.face)*velocity[0]*specials[id].end;

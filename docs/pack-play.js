@@ -22,9 +22,9 @@
   const historyBook=new window.FightRecords.Book(disk);
   const write=(k,v)=>{try{disk.setItem(k,v);return true;}catch{$('save-warning').hidden=false;return false;}};
   const calls=[
-    {title:'The missing lantern',dog:'fern',rivals:['clover'],stage:'viaduct',level:'rookie',speaker:'Clover',
-      quote:'“Last train. One lantern. Let’s see those legs, Fern.”',
-      line:'The mail train needs a light. Beat Clover in a three-stock fight to carry the lantern. Hold Shield until her disc comes back.',
+    {title:'The missing lantern',dog:'fern',rivals:['clover'],stage:'viaduct',level:'rookie',speaker:'Fern',
+      quote:'“Clover, give me that lantern. I promised Otis he’d be on the last train.”',
+      line:'Take Clover’s three stocks to win the lantern. Hold Shield until her disc comes back.',
       clear:'Clover hands you the lantern. Down at Lowbell, a hammer taps twice. Otis is still inside.'},
     {title:'The last shift',dog:'fern',rivals:['otis'],stage:'foundry',level:'arcade',speaker:'Otis',
       quote:'“That fire’s been mine for thirty winters. Show me I can leave it.”',
@@ -689,6 +689,7 @@
     edgeOpening={attacker:0,damage:120,tip:ropeEntry};
     $('select').hidden=false;$('arena').hidden=true;$('call').textContent='';
     const lobby=room.phase==='lobby',busy=room.phase==='connecting';
+    $('select').classList.toggle('in-room',lobby);
     $('privacy').hidden=solo||busy;
     $('neutral').hidden=!cleanName($('tag').value);
     $('control-link').hidden=busy||lobby;
@@ -708,7 +709,14 @@
         const li=document.createElement('li'),label=document.createElement('span'),state=document.createElement('small'),mug=document.createElement('canvas');
         mug.width=64;mug.height=48;mug.setAttribute('aria-hidden','true');thumb(mug,s.dog,.57,seatCoat(room.seats,i));
         const team=teamFor(room.teamPartner,i);li.style.setProperty('--tint',team?teamColors[team]:tints[i]);li.dataset.ready=String(s.ready);
-        label.textContent=fighterLabel(s,i);state.textContent=(team?team+' · ':'')+(s.id===room.id?'You · ':'')+(s.ready?'Ready':s.id===0?'Host':'Picking');
+        const tag=tagFor(s,i,false),name=roster[s.dog].name;
+        label.className='seat-name';
+        if(tag!==name){
+          const nickname=document.createElement('bdi');
+          nickname.textContent=tag;label.append(nickname,' · ');
+        }
+        label.append(name);
+        state.textContent=(team?team+' · ':'')+(s.id===room.id?'You · ':'')+(s.ready?'Ready':s.id===0?'Host':'Picking');
         li.append(mug,label,state);
         if(room.host && s.id!==0){
           const kick=document.createElement('button');
@@ -726,6 +734,15 @@
       $('room-clock').value=String(room.canClock?room.minutes:0);
       $('room-format-row').hidden=!room.canTeams;$('room-format').disabled=!room.host;
       $('room-format-label').textContent=room.host?'Format':'Host’s format';$('room-format').value=String(room.teamPartner);
+      $('room-settings').hidden=!room.host;
+      $('guest-rules').hidden=room.host;
+      if(!room.host){
+        $('guest-rules').textContent=[
+          room.canTeams && $('room-format').selectedOptions[0]?.text,
+          scoreLabel(room.stocks),
+          room.canClock && room.minutes ? room.minutes+' min' : 'No time limit'
+        ].filter(Boolean).join(' · ');
+      }
       $('address').textContent=room.code;updateBallot();
       const me=room.seats.find(s=>s.id===room.id);$('ready').disabled=room.seats.length<2;
       $('warmup').hidden=room.seats.length!==1 || !room.host;

@@ -228,8 +228,10 @@
       };
     }
     static pausePanel(world,showDialog,screenAction) {
+      const restart=world.checkpoint && world.atCheckpoint?.stocks===1 ?
+        '<button class="utility" data-do="dispatch-rematch">Restart mission</button>' : '';
       showDialog('pause','Adventure paused','<p>'+world.layout.name+' · '+world.objective+
-        '</p><div class="dialog-actions"><button class="primary" data-do="resume">Resume</button><button class="utility" data-do="suspend-mission">Suspend &amp; quit</button><button class="utility" data-do="dispatch-retry">Retry</button><button class="utility" data-do="controls">Controls</button><button class="utility" data-do="moves">Move list</button>'+screenAction+
+        '</p><div class="dialog-actions"><button class="primary" data-do="resume">Resume</button><button class="utility" data-do="suspend-mission">Suspend &amp; quit</button><button class="utility" data-do="dispatch-retry">Retry</button>'+restart+'<button class="utility" data-do="controls">Controls</button><button class="utility" data-do="moves">Move list</button>'+screenAction+
         '</div><div class="dialog-actions"><button class="utility" data-do="route">Route map</button><button class="utility" data-do="home">Main menu</button></div>'+this.patternChoices(world));
       document.querySelector('[data-do=resume]').focus();
     }
@@ -320,12 +322,27 @@
       if (text!==label.textContent) label.textContent=text;
       call.hidden=false;bar.hidden=!offer;bar.value=offer?.held || 0;
     }
+    static sailOrder(world,recovery,helpers) {
+      const f=world.dogs[0];
+      if(world.chapter!==2 || f.kind!=='clover' || f.ledge || f.respawning || f.stocks<1 ||
+          f.ground>=0 || world.finished || f.stockLift)return;
+      const sailing=f.attack?.moveId==='cloverSail';
+      if(sailing ? f.attack.folded || f.attack.released : !(recovery&2) || f.attack || f.dodge || f.airDodge)return;
+      const device=helpers.device();
+      const special=device===1?helpers.padFor(0,'special'):device===2?'Special':helpers.keyFor(0,'special');
+      if(!sailing)return 'Disc Sail · Hold '+(device?'Up':helpers.keyFor(0,'up'))+' + '+special;
+      if(recovery===null)return 'Release '+special+' to land';
+      const deck=world.terrain[0];
+      const side=f.x<deck.x1?'right':f.x>deck.x2?'left':'';
+      if(!side)return;
+      return 'Hold '+special+' and steer '+(device?side:side+' ('+helpers.keyFor(0,side)+')');
+    }
     static refreshScore(world,adventureKey,cupAttempt,roomCount,helpers) {
       const {$,tenth,showPercent,recoveryStrip,stockLabel,stockPaws,offstageOptions,grapplePrompt,seatPad,padFor,keyFor,countMarks}=helpers;
       const hero = world.dogs[0], foes = world.foes;
       const recovery = world.bridge || hero.absent ? null : offstageOptions(hero, world.terrain);
       const grip = world.grapple;
-      const order = !grip || grip.phase === 'throw' || world.team ? world.objective : grapplePrompt(world,grip,0);
+      const order = !grip || grip.phase === 'throw' || world.team ? DispatchView.sailOrder(world,recovery,helpers) || world.objective : grapplePrompt(world,grip,0);
       const offer=world.stockOffer, jump=offer && (seatPad(offer.seat)?padFor(offer.seat,'jump'):
         !offer.seat && matchMedia('(pointer:coarse)').matches?'Jump':keyFor(offer.seat,'jump'));
       const key = [world.roomIndex, world.wave, hero.stocks, tenth(hero.damage), world.stamps, order, recovery,jump,offer?.held,offer?.release,
