@@ -919,17 +919,7 @@
     return drawMoveThumbnail;
   }
   let renderer;
-  function fetchGuide(showDialog,device,keyFor,padFor){
-    const buttons=action=>device===2?'':(' ('+(device===1?padFor:keyFor)(0,action)+')');
-    showDialog('ball','Fetch Ball',
-      '<p id="fetch-keys"></p><p>Swat the ball three times for a gold shot. Catching it keeps the charge.</p>'+
-      '<p>To drop it on a rival, jump, let go of the direction and tap Grab. Tap Attack near the falling ball to catch it mid-swing.</p>'+
-      '<div class="dialog-actions"><button class="primary" data-do="fetch-match">Play Fetch · 3 stocks</button>'+
-      '<button class="utility" data-do="drop-catch">Try the drop</button><button class="utility" data-do="defend-drop">Defend the landing</button>'+
-      '<button class="utility" data-do="close">Got it</button></div>');
-    document.getElementById('fetch-keys').textContent='Catch with Grab'+buttons('grab')+'. Aim and tap Attack'+buttons('attack')+' or Grab to throw.';
-  }
-  window.MoveGuide={sheet:moveGuide,fetchGuide,drawThumbnail(...args){
+  window.MoveGuide={sheet:moveGuide,drawThumbnail(...args){
     renderer??=makeThumbnailRenderer(window.DogFightView.thumbnailTools);
     return renderer(...args);
   }};

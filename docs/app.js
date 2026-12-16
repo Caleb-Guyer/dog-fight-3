@@ -973,9 +973,11 @@
   $('dialog').addEventListener('click', (e) => {
     if (e.target === $('dialog')) exitDialog();
   });
-  $('ball-info').onclick = function fetchGuide(){
-    if(!window.MoveGuide)return waitForDispatch('Fetch Ball',()=>loadDispatch('MoveGuide'),fetchGuide,()=>$('ball-info').focus());
-    window.MoveGuide.fetchGuide(showDialog,promptDevice(getPads()),keyFor,padFor);
+  $('ball-info').onclick=()=>{
+    const device=promptDevice(getPads()),key=a=>device===2?'':' ('+(device?padFor:keyFor)(0,a)+')';
+    showDialog('ball','Fetch Ball','<p id="fetch-keys"></p><p>Three swats turn the ball gold. In midair, release the direction and tap Grab to drop it. Attack to catch it again.</p>'+
+      '<div class="dialog-actions"><button class="primary" data-do="fetch-match">Play Fetch · 3 stocks</button><button class="utility" data-do="drop-catch">Try the drop</button><button class="utility" data-do="defend-drop">Defend the landing</button></div>');
+    $('fetch-keys').textContent='Catch with Grab'+key('grab')+'. Aim and tap Attack'+key('attack')+' or Grab to throw.';
   };
   let arenaPreview=null;
   function chooseArena(picking=false,form=picking?world.form:lobbyForm(),stage=picking?world.stage:settings.stage,focusId) {
