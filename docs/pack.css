@@ -338,10 +338,7 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 #room-settings select{display:block;min-width:0;padding:.4rem .25rem;margin:2px 0 0;height:38px}
 #guest-rules{margin:.4rem 0;color:var(--gold);font-size:.9rem}
 .in-room .opponents{gap:6px;padding:14px}
-.in-room #seats .seat-name{display:flex;align-items:center;gap:.32em}
-.in-room .seat-name bdi{min-width:1.6em;overflow:hidden;text-overflow:ellipsis}
-.in-room #seats .seat-name{white-space:pre}
-.in-room #seats .seat-name bdi{white-space:nowrap}
+.in-room #seats .seat-name bdi{display:inline-block;vertical-align:bottom;max-width:calc(100% - 4.65em);overflow:hidden;text-overflow:ellipsis}
 .in-room .tag input{max-width:22ch}
 @media(min-width:681px){.in-room .tag input{width:22ch}}
 .in-room #privacy{margin:0}
@@ -411,7 +408,6 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
   .in-room .hero{min-height:143px}
   .in-room #seats li:has(.remove-seat){grid-template-columns:26px minmax(0,1fr) auto auto;font-size:13px}
   .in-room #seats li:has(.remove-seat) small{max-width:46px;line-height:1.1}
-  .in-room #seats .seat-name{gap:0}
   #room-settings{grid-template-columns:1fr 1fr}
   #room-settings .team-format:first-child{grid-column:1/-1}
 }
