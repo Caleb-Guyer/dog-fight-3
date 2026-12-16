@@ -128,7 +128,7 @@
       if(seat.source!=='cpu' || seat.cpuLevel!=='rival' || seat.dog!=='noodle')delete brain.ropePunish;
       if(brain.checkRunway && (seat.dog==='fern'||seat.dog==='otis'))brain.wideReturns=true;
       if(seat.source!=='cpu')return brain;
-      if(seat.dog==='otis' || seat.dog==='noodle' && seat.cpuLevel!=='rookie')brain.readApproach=true;
+      if(seat.dog==='otis' || ['noodle','brisket'].includes(seat.dog) && seat.cpuLevel!=='rookie')brain.readApproach=true;
       if(seat.cpuLevel==='rookie')brain.rookieWindup=true;
       if(seat.cpuLevel==='rival')Object.assign(brain,{lipRoutes:true,dashBackEnabled:true,cornerRolls:true,readDashAttacks:true,readLasso:true,wideReturns:true,readPlatforms:true});
       if(seat.cpuLevel==='rival' && brain.perchTech)brain.landingHabit={choice:0,count:0};

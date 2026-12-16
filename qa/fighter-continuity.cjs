@@ -104,3 +104,31 @@ for(const dog of Object.keys(fighters))test(dog+' CPU returns with the selected 
     assert.notDeepEqual(cue(dog),cue(f.stats.base));
   }
 });
+
+function response({side=1,level='arcade',hit=true,edge=false,jump=-1,attack=-1,guard=0,retreat=0}={}){
+ const w=new PackBattle([{dog:'clover'},{dog:'brisket',source:'cpu',cpuLevel:level}],'nightmail',1452);
+ const [f,b]=w.dogs,deck=w.terrain[0],start=edge?(side>0?deck.x2-230:deck.x1+230):(deck.x1+deck.x2)/2;
+ Object.assign(f,{ground:0,x:start+side*154,y:deck.y,face:-side,vx:-side*220,invuln:0,moveHistory:hit?[{moveId:'cloverRound',power:1}]:[]});
+ Object.assign(b,{ground:0,x:start,y:deck.y,face:side,vx:0,invuln:0,damage:20});
+ const hits=[];w.emit=(name,e)=>{if(['hit','block','grabCatch','parry'].includes(name))hits.push([n,name,e.moveId,e.owner?.kind,e.f?.kind])};
+ let n=0,opened;
+ for(;n<66;n++){
+ const row=[{...idle,x:n<retreat?side:0,shield:n<guard,jump:n>=jump&&jump>=0&&n<jump+2,attack:attack===n},w.cpuSeat(1)];
+ if(n===0)opened=w.brains[1].nextIntercept;
+ w.frame(row);
+ }return {opened,hits};}
+test('Brisket challenges a disc approach after seeing it and leaves time to block or jump back and punish',()=>{
+  assert.equal(response({level:'rookie'}).opened,undefined);
+  for(const side of [-1,1])for(const level of ['arcade','rival']){
+    const opts={side,level};
+    assert.equal(response({...opts,hit:false}).opened,undefined);
+    assert.equal(response({...opts,edge:true}).opened,undefined);
+    const idleResult=response(opts);
+    assert.equal(idleResult.opened,1.25);
+    assert.deepEqual(idleResult.hits[0],[10,'hit','brisketCharge','brisket','clover']);
+    const guard=response({...opts,guard:24,attack:29});
+    assert.deepEqual(guard.hits.slice(0,2),[[8,'block','brisketCharge','brisket','clover'],[36,'hit','cloverTap','clover','brisket']]);
+    const bait=response({...opts,jump:3,retreat:20,attack:22});
+    assert.deepEqual(bait.hits[0],[28,'hit','cloverOrbit','clover','brisket']);
+  }
+});
