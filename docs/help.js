@@ -62,7 +62,7 @@
       catch{message('This browser has blocked storage.');return;}
       ask(verb+' '+slot.label+'?',restore?(before===null?'Save this entry on this device?':'This replaces your current '+slot.label+' progress on this device.') :
         'This erases this slot on this device. Download a backup first if you want to keep it.',verb,()=>{
-        desk.change(localStorage,slot.key,before,restore?slot.value:null);
+        desk.change(localStorage,slot.key,before,restore?slot.value:null,slot.playedAt);
         return slot.label+(restore?' restored.':' cleared.');
       });
     };

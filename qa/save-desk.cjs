@@ -63,3 +63,24 @@ test('old yard saves migrate at the same stop as the game and blocked storage is
   assert.equal(entry.value.room,3);assert.equal(entry.value.stamps,9);
   assert.throws(()=>inventory({getItem(){throw Error('Storage blocked');}}),/blocked/);
 });
+
+test('Lantern restores its own Continue time or none, including a failed timestamp write',()=>{
+  const key='lantern-shift.v1',name=prefix+key,when=name+'.time',storage=memory();
+  storage.setItem(name,2);storage.setItem(when,1732111111111);
+  const {text}=backup(storage),[slot]=preview(text);
+  assert.equal(slot.playedAt,1732111111111);
+  change(storage,key,'2',null);
+  assert.equal(storage.getItem(when),null);
+  change(storage,key,null,slot.value,slot.playedAt);
+  assert.equal(backup(storage).text,text);
+  const older=JSON.parse(text);delete older.shiftPlayedAt;
+  const [old]=preview(JSON.stringify(older));
+  change(storage,key,'2',old.value,old.playedAt);assert.equal(storage.getItem(when),null);
+  storage.setItem(name,3);storage.setItem(when,98);
+  const failing={...storage,setItem(k,v){if(k===when)throw Error('Full');storage.setItem(k,v);}};
+  assert.throws(()=>change(failing,key,'3',slot.value,slot.playedAt),/Full/);
+  assert.equal(storage.getItem(name),'3');assert.equal(storage.getItem(when),'98');
+  for(const bad of [0,-3,0.3,'123',Number.MAX_VALUE]){
+    older.shiftPlayedAt=bad;assert.throws(()=>preview(JSON.stringify(older)));
+  }
+});

@@ -22,7 +22,8 @@
       return save;
     },s=>s.complete?'Complete':'Stop '+(s.room+1)+' / '+book.rooms.length);
   }
-  add('lantern-shift.v1','Lantern Shift',n=>{
+  const shift='lantern-shift.v1';
+  add(shift,'Lantern Shift',n=>{
     requireValue(Number.isInteger(n) && n>=0 && n<=4);return n;
   },n=>n+' / 4 calls');
   function route(run){
@@ -59,7 +60,10 @@
   function backup(storage){
     const {entries,damaged}=inventory(storage);
     requireValue(entries.length);
-    return {text:JSON.stringify({format,slots:Object.fromEntries(entries.map(v=>[v.key,v.value]))}),damaged};
+    const data={format,slots:Object.fromEntries(entries.map(v=>[v.key,v.value]))};
+    const playedAt=Number(storage.getItem(prefix+shift+'.time'));
+    if(shift in data.slots && Number.isSafeInteger(playedAt) && playedAt>0)data.shiftPlayedAt=playedAt;
+    return {text:JSON.stringify(data),damaged};
   }
   function preview(text){
     requireValue(typeof text==='string' && text.length<=256000);
@@ -67,15 +71,32 @@
     requireValue(doc?.format===format && doc.slots && Object.keys(doc.slots).length);
     return Object.entries(doc.slots).map(([key,raw])=>{
       const slot=slots[key];requireValue(slot);
-      return {...slot,value:slot.read(raw)};
+      const entry={...slot,value:slot.read(raw)};
+      if(key===shift && doc.shiftPlayedAt!==undefined){
+        requireValue(Number.isSafeInteger(doc.shiftPlayedAt) && doc.shiftPlayedAt>0);
+        entry.playedAt=doc.shiftPlayedAt;
+      }
+      return entry;
     });
   }
-  function change(storage,key,before,value){
+  function change(storage,key,before,value,playedAt){
     const slot=slots[key];requireValue(slot);
     const k=prefix+key;
     if(storage.getItem(k)!==before)throw new Error('This save changed in another tab. Check the latest copy first.');
-    if(value===null)storage.removeItem(k);
-    else storage.setItem(k,JSON.stringify(slot.read(value)));
+    const next=value===null?null:JSON.stringify(slot.read(value));
+    const store=text=>text===null?storage.removeItem(k):storage.setItem(k,text);
+    store(next);
+    if(key===shift){
+      // Old backups have the call number only. Don't inherit a timestamp
+      // from a different run, or keep a partial import if the second write fails.
+      try{
+        if(next!==null && Number.isSafeInteger(playedAt) && playedAt>0)storage.setItem(k+'.time',String(playedAt));
+        else storage.removeItem(k+'.time');
+      }catch(error){
+        if(storage.getItem(k)===next)store(before);
+        throw error;
+      }
+    }
   }
   window.SaveDesk={prefix,slots,inventory,backup,preview,change};
 })();

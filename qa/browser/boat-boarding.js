@@ -46,11 +46,13 @@ async function boarding(browser,site,touch=false){
     }
     await page.clock.runFor(100);await chord(['jump']);
     await page.clock.runFor(1850);
-    for(let n=0;n<100 && await page.evaluate(()=>trip.frames<81);n++)await page.clock.runFor(16);
+    // Drop once Pip is over the hull. With both crews able to board now,
+    // an early dodge at the bow ends before the incoming strike.
+    for(let n=0;n<100 && await page.evaluate(()=>trip.frames<88);n++)await page.clock.runFor(16);
     const start=await page.evaluate(()=>trip);
-    assert.deepEqual(start.decks,[2,2,3,3]);assert(!start.firstJump);assert.equal(start.frames,81);
+    assert.deepEqual(start.decks,[2,2,3,3]);assert(!start.firstJump);assert.equal(start.frames,88);
     await chord(['down','jump']);await page.clock.runFor(66);
-    assert.equal(await page.evaluate(()=>trip.drop),82);
+    assert.equal(await page.evaluate(()=>trip.drop),89);
     await chord(['shield']);await page.clock.runFor(850);
     const end=await page.evaluate(()=>trip);
     assert.equal(end.dodge,'neutralAirDodge');assert(end.boarded,'Pip lands on the opposing boat');

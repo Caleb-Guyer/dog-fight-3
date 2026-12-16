@@ -391,6 +391,29 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.waitForFunction(()=>storyFight.layout?.id==='viaduct' && storyFight.matchFrames>1);
     await eliminate([1]);await p.locator('#result[open]').waitFor();
     assert.equal(await p.evaluate(()=>localStorage.getItem('dog-fight-3.lantern-shift.v1')),'4');
+    // Clear a partial run in a second tab while the final call is underway.
+    const second=await p.context().newPage();
+    try{
+      await second.goto(root+'help.html#saves');
+      await second.evaluate(()=>localStorage.setItem('dog-fight-3.lantern-shift.v1','3'));
+      await second.reload();
+      await p.goto(root+'pack.html?story');
+      await p.evaluate(()=>{
+        const frame=DogPack.PackBattle.prototype.frame;
+        DogPack.PackBattle.prototype.frame=function(...args){window.storyFight=this;return frame.apply(this,args);};
+      });
+      await p.locator('#take-call').click();await p.locator('#roll').click();
+      await p.waitForFunction(()=>window.storyFight?.matchFrames>1);
+      await second.getByRole('button',{name:'Clear Lantern Shift',exact:true}).click();
+      await second.locator('#apply').click();
+      await second.waitForFunction(()=>localStorage.getItem('dog-fight-3.lantern-shift.v1')===null);
+      await eliminate([2,3]);await p.locator('#film[open]').waitFor();await p.locator('#roll').click();
+      await p.locator('#record-warning').waitFor();
+      assert.match(await p.locator('#record-warning').textContent(),/another tab/);
+      assert.equal(await p.evaluate(()=>localStorage.getItem('dog-fight-3.lantern-shift.v1')),null);
+      await p.locator('#again').click();await p.locator('#take-call').waitFor();
+      assert.equal(await p.locator('#room-title').textContent(),'Call 1 of 4');
+    }finally{await second.close();}
     for(const previous of ['3',null]){
       const key='dog-fight-3.lantern-shift.v1';
       const savedAt=await p.evaluate(({key,previous})=>{

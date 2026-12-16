@@ -42,11 +42,14 @@
       ending:{speaker:'Otis',quote:'“Thirty winters waiting for that bell to stop. Give it here, Pip. One more.”'}}
   ];
   const save='dog-fight-3.lantern-shift.v1',wharfDispatch=query.get('story')==='wharf';
-  const readProgress=()=>{
-    const value=Number(read(save));
-    return Number.isInteger(value)?Math.max(0,Math.min(calls.length,value)):0;
-  };
-  let cleared=readProgress(),chapter=Math.min(cleared,calls.length-1),nextChapter=null;
+  const progressCount=text=>/^[0-4]$/.test(text)?Number(text):0;
+  let shiftSlot=read(save),cleared=progressCount(shiftSlot),chapter=Math.min(cleared,calls.length-1),nextChapter=null;
+  function refreshShift(){
+    const current=read(save);
+    if(current===shiftSlot)return;
+    shiftSlot=current;cleared=progressCount(current);
+    if(!wharfDispatch)chapter=Math.min(cleared,calls.length-1);
+  }
   if(wharfDispatch)chapter=calls.length-1;
   const currentAct=()=>calls[chapter];
   let dog=buzzer?(query.get('bell')==='guard'?'brisket':'pip'):lasso?'noodle':rim?(query.get('rim')==='attack'?'clover':'fern'):rush?(query.get('rush')==='otis'?'otis':'fern'):intercept?(query.get('intercept')==='defend'?'pip':'noodle'):story?currentAct().dog:read('dog-fight-3.pack-dog')||'pip';if(!Object.hasOwn(roster,dog))dog='pip';
@@ -732,7 +735,7 @@
     stagePreview();
     if(couch)couchPanel?.refresh();else refreshCoats();
     if(story){
-      cleared=Math.max(cleared,readProgress());
+      refreshShift();
       const act=currentAct(),picker=$('story-act');
       if(dog!==act.dog)choose(act.dog);
       picker.replaceChildren();
@@ -1206,7 +1209,10 @@
     const cast=[{...person(),dog:act.dog},...crew.map(id=>({dog:id,name:roster[id].name,
       source:'cpu',cpuLevel:id===act.partner?'arcade':act.level}))];
     start(cast,act.stage,fightSeed(act.stage),0,false,act.partner?1:0);
-    if(!boatPractice() && chapter===readProgress() && (read(save)!==null || write(save,0)))write(save+'.time',Date.now());
+    if(!boatPractice() && chapter===progressCount(shiftSlot) && read(save)===shiftSlot){
+      if(shiftSlot===null && write(save,0))shiftSlot='0';
+      if(shiftSlot!==null)write(save+'.time',Date.now());
+    }
     if(applyBoatOpening())return;
     act.opening?.forEach(([ground,across,face],i)=>{
       const deck=world.terrain[ground];
@@ -1374,15 +1380,17 @@
     $('stock-report').hidden=true;reportUntil=0;
     if(story && win){
       $('outcome').textContent=boatPractice()?'Practice complete. Story progress unchanged.':currentAct().clear;
-      cleared=Math.max(cleared,readProgress());
       nextChapter=null;
-      if(!boatPractice() && chapter===cleared){
+      if(!boatPractice() && read(save)!==shiftSlot){
+        $('record-warning').textContent='Lantern Shift changed in another tab. That save was kept.';
+        $('record-warning').hidden=false;
+      }else if(!boatPractice() && chapter===cleared){
         cleared++;
         if(!write(save,cleared)){
           $('record-warning').textContent='Mission cleared for this tab only. Progress couldn’t be saved.';
           $('record-warning').hidden=false;
         }
-        else write(save+'.time',Date.now());
+        else{shiftSlot=String(cleared);write(save+'.time',Date.now());}
         nextChapter=Math.min(cleared,calls.length-1);
       }
     }
