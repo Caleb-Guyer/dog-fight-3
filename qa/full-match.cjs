@@ -98,7 +98,10 @@ test('late packets give both players the same P2 knockdown and original landing 
   for(const [slot,p] of peers.entries()){
     for(let n=p.net.received;n<peers[1-slot].packets.length;n++)p.net.receive(n,peers[1-slot].packets[n]);
     p.net.confirm(p.world);const film=new MatchFilm(p.tape.fullMatch());
-    const found=await film.defenses(p.net.confirmedWorld.matchCard);marks.push(found);
+    const confirmed=p.net.confirmedWorld;
+    const verified=await window.MatchReview.verifyFilm(film,{stage:confirmed.stage,form:confirmed.form,winner:confirmed.end,card:confirmed.matchCard});
+    assert.equal(verified,film);
+    const found=await film.defenses(confirmed.matchCard);marks.push(found);
     assert.equal(found.length,1);assert.equal(found[0].slot,1);assert.equal(found[0].type,'knockdown');
     const {tape}=film.exchange(found[0].frame-30,60),run=tape.playback(0,()=>{},1);
     while(run.frame<run.length)run.step({...idleInput,shield:run.frame===24});

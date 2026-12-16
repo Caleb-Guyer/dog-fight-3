@@ -65,6 +65,23 @@ async function run(browser,mobile) {
     await press('[data-do=trial-replay]');await press('[data-do=clip-back]');
     await page.waitForFunction(()=>document.activeElement.dataset.savedClip==='finish');
     assert.deepEqual(await entries(),first);
+    if(!mobile){
+      // Change only the replay's recorded KO timestamp in this isolated profile.
+      await page.evaluate(async id=>{
+        const read=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});
+        const db=await read(indexedDB.open('dog-fight-3.replays'));
+        try{
+          const key=[id,-1],film=await read(db.transaction('blocks').objectStore('blocks').get(key));
+          film.falls[0].at--;
+          await read(db.transaction('blocks','readwrite').objectStore('blocks').put(film,key));
+        }finally{db.close();}
+      },first[0].id);
+      await page.locator('[data-saved-clip=full]').press('Enter');
+      await page.getByRole('status').filter({hasText:'no longer matches this scorecard'}).waitFor();
+      assert.deepEqual(await entries(),first);
+      assert.deepEqual(await timelineFacts(),timeline);
+      assert.equal(await page.evaluate(()=>document.activeElement.dataset.savedClip),'full');
+    }
     await page.keyboard.press('Escape');await page.keyboard.press('Escape');
     assert.equal(await page.evaluate(()=>document.activeElement.id),'home-records');
     const guarded=await page.evaluate(()=>{
