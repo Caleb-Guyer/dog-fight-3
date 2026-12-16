@@ -23,6 +23,7 @@ jobs:
           node qa/browser/mode-entry.js
           node qa/browser/lantern-shift.js
           node qa/browser/graduate.js
+          node qa/browser/frame-costs.js
           node qa/browser/clean-adventure.js
           node qa/browser/drill-return.js
           node qa/browser/four-layouts.js

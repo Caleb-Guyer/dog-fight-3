@@ -84,7 +84,7 @@ async function profile(browser){
     assert.deepEqual(errors,[]);assert.equal(counts.confirmed,224);assert(counts.discs>=2&&counts.corrections>=30&&counts.stall===16);
     return {...counts,ready:round(ready),loaded:round(loaded),sim:pair(column('sim',v=>!v.waiting&&!v.correction)),
       correction:pair(column('sim',v=>v.correction)),draw:pair(column('draw')),total:pair(column('total')),
-      interval:pair(intervals),slow:intervals.filter(n=>n>34).length,reads,
+      interval:pair(intervals),worst:[intervals.indexOf(Math.max(...intervals))+1,round(Math.max(...intervals))],slow:intervals.filter(n=>n>34).length,reads,
       gc:[garbage.length,round(pauses.reduce((a,b)=>a+b,0)),round(Math.max(0,...pauses))]};
   }finally{await page.close();}
 }
@@ -93,11 +93,11 @@ async function profile(browser){
   try{
     const samples=[];
     for(let i=0;i<3;i++){const row=await profile(browser);samples.push(row);console.log('Frame sample',i+1,JSON.stringify(row));}
-    const fields=['ready','loaded','sim','correction','draw','total','interval','slow','reads','gc','stall','corrections','confirmed'];
+    const fields=['ready','loaded','sim','correction','draw','total','interval','worst','slow','reads','gc','stall','corrections','confirmed'];
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,[
       '### Signal Crossing · four seats · Ubuntu 24.04 · '+browser.version()+' · 844 × 390 · 4× CPU slowdown',
       'Each row is a new profile. Times are in milliseconds. Pairs give p95 / p99. GC gives collection count / total time / longest pause. GC can overlap other work. The stall count comes from two scripted packet delays. All accepted inputs are replayed for comparison.',
-      '| DOM ready | Load | Sim | Correction | Draw | Frame work | Interval | Over 34 ms | Layout reads | GC | Stalls | Corrections | Confirmed |',
+      '| DOM ready | Load | Sim | Correction | Draw | Frame work | Interval | Worst frame / ms | Over 34 ms | Layout reads | GC | Stalls | Corrections | Confirmed |',
       '|'+fields.map(()=> '---:').join('|')+'|',
       ...samples.map(row=>'|'+fields.map(key=>[].concat(row[key]).join(' / ')).join('|')+'|'),''].join('\n'));
     // Budget only recurrent misses. Each simulation still has to match its replay.

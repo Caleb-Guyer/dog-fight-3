@@ -287,3 +287,48 @@ for(const count of [2,4])for(const drop of ['before','input','report','card','af
     }
   });
 }
+
+function unansweredLink(){
+  const c=new EventEmitter(),rtc=c.peerConnection=new EventTarget();
+  c.close=()=>c.emit('close');
+  c.answer=()=>{rtc.remoteDescription={type:'answer'};rtc.dispatchEvent(new Event('signalingstatechange'));};
+  return c;
+}
+test('a room answer survives retries, clears on a new code and ignores a canceled join', t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const missing=[],notes=[],peers=[];
+  const r=new PackRoom({status:m=>notes.push(m),lobby:()=>{},unavailable:s=>missing.push(s)},
+    {dog:'pip',name:''},()=>{
+      const p=new EventEmitter();peers.push(p);p.destroy=()=>{};p.connect=unansweredLink;return p;
+    });
+  t.after(()=>r.close());
+  const dial=()=>{peers.at(-1).emit('open');return r.link;};
+  r.open('join','GAB234');
+  dial().answer();assert.match(notes.at(-1),/Room found/);
+  t.mock.timers.tick(7200);dial();t.mock.timers.tick(7200);dial();t.mock.timers.tick(7200);
+  assert.equal(r.phase,'idle');assert.equal(r.link,null);
+  assert.match(notes.at(-1),/host answered.*network/);assert.deepEqual(missing,[]);
+  r.open('join','GAB235');const late=dial();r.leave();
+  r.open('join','GAB236');dial();late.answer();assert.doesNotMatch(notes.at(-1),/Room found/);
+  for(let n=0;n<3;n++)t.mock.timers.tick(7200);
+  assert.deepEqual(missing,['GAB236']);assert.match(notes.at(-1),/still open/);
+});
+test('a duel distinguishes a signaling answer from an unregistered code', t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const notes=[];
+  global.Peer=class extends EventEmitter{connect(){return this.link=unansweredLink();}destroy(){}};
+  const r=new DogOnline.OnlineSession({status:(_,s)=>notes.push(s),closed:s=>notes.push(s)});
+  t.after(()=>{r.close();delete global.Peer;});
+  r.action='join';r.code='DAB234';
+  for(const failure of ['timeout','close','missing']){
+    r.register(false);r.peer.emit('open');const link=r.peer.link;
+    if(failure==='missing'){
+      r.peer.emit('error',{type:'peer-unavailable'});link.answer();assert.match(notes.at(-1),/No open room/);
+    }else{
+      link.answer();assert.match(notes.at(-1),/Room found/);
+      if(failure==='timeout')t.mock.timers.tick(15000);else link.close();
+      assert.match(notes.at(-1),/host answered.*network/);
+    }
+    assert.equal(r.phase,'idle');
+  }
+});

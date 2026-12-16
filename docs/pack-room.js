@@ -156,11 +156,12 @@
     close(){
       this.phase='idle';this.resetReturn();this.canReturn=false;this.clearWait();clearTimeout(this.clock);clearTimeout(this.signal);
       clearInterval(this.monitor);if(this.slow)this.setDelay(false);
-      const peer=this.peer;this.peer=null;peer?.destroy();
+      const peer=this.peer;this.peer=this.link=null;peer?.destroy();
       this.removed.clear();this.canCheck=this.checkScore=false;this.peers.clear();this.resetResult();this.game=0;this.canVoteNext=true;this.crowdHits=false;this.fighterTilts=false;this.fighterAerials=this.fighterSmashes=this.shoulderContact=this.fighterFootwork=this.rimSetup=this.edgeHops=this.fighterLedges=this.chargedOpeners=this.defenseKits=this.grappleKits=this.groundCombat=false;this.combatRevision=1;this.canTeams=false;this.canWharf=false;this.canGarden=false;this.teamPartner=0;this.teamRevision=0;this.canClock=false;this.minutes=7;this.canStocks=false;this.canTimeBattle=false;this.stocks=3;this.seats=[];this.deadline=0;this.code='';this.id=0;this.round=null;
     }
     open(mode,code='',pool=0,attempt=0,quick=mode==='quick'){
       this.close();
+      if(!attempt)this.hostAnswered=false;
       if(mode==='join'&&!validCode(code)){this.status('Enter the six letters or digits from the invite.');return;}
       const hosting=mode!=='join';
       this.host=hosting;this.phase='connecting';this.pool=pool;this.quick=quick;
@@ -174,6 +175,7 @@
       const retry=()=>{if(!current())return;
         if(quick&&!hosting && attempt<2){this.open('quick','',pool,attempt+1,true);}
         else if(attempt<2){this.open(mode,this.code,pool,attempt+1,quick);}
+        else if(this.hostAnswered)this.fail(window.DogOnline.pathFailed);
         else{const missing=this.code;this.fail('Could not reach the host. Check that their room is still open, then join again.');
           if(!hosting&&!quickCodes.includes(missing))this.events.unavailable?.(missing);}};
       this.wait=setTimeout(retry,quick?5500:7200);
@@ -266,6 +268,11 @@
     dial(peer,retry,restoring=false){
       const c=peer.connect(prefix+this.code,{reliable:true,serialization:'json'});
       this.link=c;
+      if(!restoring&&!this.quick)window.DogOnline.watchAnswer(c,()=>{
+        if(this.peer!==peer || this.link!==c || this.phase!=='connecting')return;
+        this.hostAnswered=true;
+        this.status('Room found. Connecting to the host…');
+      });
       c.on('open',()=>{if(this.peer===peer && this.link===c){c.heard=Date.now();this.send(c,['hello',this.person,this.ticket,rulesVersion,scorecardStages,crowdRules,teamRules,clockRules,wharfStage,tiltRules,gardenStage,combatRules,stockRules,aerialRules,smashRules,shoulderRules,footworkRules,rimRules,edgeHopRules,returnFeature,restoring?this.round:null,timeRules,ledgeRules,chargedOpenerRules,groundCombatRules,stateRule,grappleRule,scoreRule,defenseRule]);}});
       c.on('data',m=>{
         if(this.peer!==peer||this.link!==c||!Array.isArray(m))return;

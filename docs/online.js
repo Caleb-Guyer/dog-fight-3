@@ -209,6 +209,21 @@
     }
   }
 
+  // An answer confirms the code worked, even when ICE cannot carry data.
+  // A failed STUN or TURN lookup alone can still lead to a direct connection.
+  const pathFailed='The host answered, but the connection failed. Try a different network or switch hosts.';
+  function watchAnswer(conn,notify) {
+    const rtc=conn.peerConnection;
+    if(!rtc)return;
+    function changed(){
+      const answered=rtc.remoteDescription?.type==='answer';
+      if(!answered && rtc.signalingState!=='closed')return;
+      rtc.removeEventListener?.('signalingstatechange',changed);
+      if(answered){conn.hostAnswered=true;notify();}
+    }
+    rtc.addEventListener?.('signalingstatechange',changed);
+    changed();
+  }
   class OnlineSession {
     constructor(events) {
       this.events = events;
@@ -308,9 +323,12 @@
           const conn = peer.connect(address, { label: channel, serialization: 'json', reliable: true });
           if (!conn) return this.close('Could not open a connection. Try again.');
           this.useConnection(peer, conn, false);
+          if(!quick)watchAnswer(conn,()=>{
+            if(this.peer===peer && this.pending.has(conn))this.status('connecting','Room found. Connecting to the host…');
+          });
           this.later(15000, () => {
             if (quick && ++this.attempts < 3) this.retryQuick();
-            else this.close('Could not reach the other player. Try another room or network.');
+            else this.close(conn.hostAnswered?pathFailed:'Could not reach the other player. Try another room or network.');
           });
         }
       });
@@ -539,7 +557,7 @@
           if(this.recovery?.dial===conn)this.recovery.dial=null;
         }else if (wasPending && !host && !this.link && !this.recovery) {
           if (this.action === 'quick') this.retryQuick();
-          else this.close('The room closed before the match started.');
+          else this.close(conn.hostAnswered?pathFailed:'The room closed before the match started.');
         }
       };
       conn.on('close', lost);
@@ -924,5 +942,5 @@
       field.select();
     }
   }
-  window.DogOnline = { updateVotes, copyInvite, paintPreview, paintLobby, warmupMenu, fillRoster, OnlineSession, validCode, roomAlphabet, roomCode, invitation, pack, unpack, validInput, heldInput };
+  window.DogOnline = { watchAnswer, pathFailed, updateVotes, copyInvite, paintPreview, paintLobby, warmupMenu, fillRoster, OnlineSession, validCode, roomAlphabet, roomCode, invitation, pack, unpack, validInput, heldInput };
 })();

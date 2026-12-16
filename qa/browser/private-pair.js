@@ -19,7 +19,7 @@ async function check(browser,relay){
         const Native=window.RTCPeerConnection;
         window.RTCPeerConnection=class extends Native{
           constructor(options={},...args){
-            const iceServers=onlyRelay==='tcp'?(options.iceServers || []).map(s=>({...s,
+            const iceServers=onlyRelay==='blocked'?[]:onlyRelay==='tcp'?(options.iceServers || []).map(s=>({...s,
               urls:[].concat(s.urls).map(url=>url.startsWith('turn:')?url+'?transport=tcp':url)
             })):options.iceServers;
             super(onlyRelay?{...options,iceServers,iceTransportPolicy:'relay'}:options,...args);
@@ -57,6 +57,16 @@ async function check(browser,relay){
     assert(/^G[A-Z2-9]{5}$/.test(code));
     await b.locator('#code').fill(code);const join=Date.now();
     await b.locator('#join').click();
+    if(relay==='blocked'){
+      await b.waitForFunction(()=>document.querySelector('#status').textContent.includes('Room found'));
+      await b.waitForFunction(()=>document.querySelector('#status').textContent.includes('host answered'));
+      row.waitMs=Date.now()-join;
+      assert(await b.locator('#join').isEnabled());
+      assert(!/Try /.test(await b.locator('#duel').innerText()));
+      assert.equal(await b.evaluate(()=>links.filter(l=>l.remoteDescription?.type==='answer').length),3);
+      assert.equal(errors.length,0);
+      row.passed=true;return true;
+    }
     await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelectorAll('#seats li').length===2)));
     row.joinMs=Date.now()-join;
     row.pairs=await Promise.all(pages.map(p=>p.evaluate(async()=>{
@@ -98,10 +108,15 @@ async function check(browser,relay){
       local.start();
       try{assert(await check(browser,'relay'),'Isolated relay did not reach play');}
       finally{local.stop();}
+      assert(await check(browser,'blocked'),'Missing or misleading connection failure message');
       return;
     }
     const direct=await check(browser,false);
     const relay=await check(browser,'relay') || await check(browser,'tcp');
     assert(direct&&relay,'A transport did not reach confirmed play. See numeric transport summaries.');
   }finally{await browser.close();}
-})().catch(e=>{console.error(e);process.exitCode=1;});
+})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{
+  // node-turn keeps allocation timers alive after stop(). Only this dedicated
+  // relay process exits here, after teardown and with its original status.
+  if(lab)process.stdout.write('',()=>process.exit(process.exitCode||0));
+});
