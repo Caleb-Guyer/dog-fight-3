@@ -803,6 +803,7 @@
     dialogType = kind;
     $('dialog').dataset.view = kind;
     $('dialog-title').textContent = title;
+    delete $('dialog-body').dataset.training;
     $('dialog-body').innerHTML = html;
     if(['pause','options','controls'].includes(kind))touchPanel();
     $('dialog-close').hidden = !close;
@@ -3445,8 +3446,8 @@
       if(review)showMatchCard(review.index);
     }
   }
-  function practiceFromCard(slot) {
-    const review=reviewCard, {card,stage}=review.game;
+  function practiceFromCard(slot,review=reviewCard) {
+    const {card,stage}=review.game;
     const tip=window.FightRecords.coaching(card,slot);
     if(!tip)return;
     const [fighter,rival]=[0,1].map(n=>{
@@ -4487,6 +4488,11 @@
     selectChapter(nightUnlocked()?nightChapter:yardChapter);
     showRoute();
   };
+  function trainingMenu(){
+    loadSheet('practice-menu');
+    if(!window.PracticeDirectory)return waitForDispatch('Training',()=>loadDispatch('PracticeDirectory'),trainingMenu,dismiss);
+    window.PracticeDirectory.menu(records,settings.p1,{showDialog,toLobby,fighterSheet,practiceFromCard,recoveryClinic});
+  }
   document.querySelector('.mode-rack').onclick = (e) => {
     const b = e.target.closest('[data-enter-mode]');
     if (!b) return;
@@ -4496,6 +4502,7 @@
     save();
     audioReady();
     sound('menu');
+    if(settings.mode==='training')return trainingMenu();
     toLobby();
   };
   const schoolLessons=window.FightSchool.lessons;
@@ -4859,15 +4866,17 @@
     if(study==='reply')secondChance({rescue:true,clip,result:battle,slot:0,from:'school'});else if(study)launchLab({clip,result:battle,launch});else recoverySheet({rescue:true,wide,kind,clip,launch,result:battle,from:'school'});
   }
   function leaveFighterSheet(){
+    if($('dialog-body').hasAttribute('data-training'))return trainingMenu();
     if(page==='match' && (matchConfig?.schoolFinal || spar) && world?.end!=null)return showResult();
     if(page==='match' && world?.lesson?.course)return dismiss();
     schoolList();
   }
-  function fighterSheet(kind){
-    if(!window.FighterSchool)return waitForDispatch('Fighter lessons',()=>loadDispatch('FighterSchool'),()=>fighterSheet(kind),leaveFighterSheet);
+  function fighterSheet(kind,training=false){
+    if(!window.FighterSchool)return waitForDispatch('Fighter lessons',()=>loadDispatch('FighterSchool'),()=>fighterSheet(kind,training),training?trainingMenu:leaveFighterSheet);
     window.FighterSchool.sheet(kind,{storage,fighters,portrait,savedCoat,showDialog,root:$('dialog-body'),
-      choose:fighterSheet,start:startFighterLesson,spar:startSparring,cup:cupSheet,back:leaveFighterSheet,
-      backLabel:page==='match' && world?.lesson?.course?'Back to lesson':(matchConfig?.schoolFinal || spar) && page==='match'?'Back to results':'Fight School'});
+      choose:id=>fighterSheet(id,training),start:startFighterLesson,spar:startSparring,cup:cupSheet,back:leaveFighterSheet,
+      backLabel:training?'Training':page==='match' && world?.lesson?.course?'Back to lesson':(matchConfig?.schoolFinal || spar) && page==='match'?'Back to results':'Fight School'});
+    if(training)$('dialog-body').dataset.training='';
   }
   function openTryout(kind=settings[editing?'p2':'p1']){
     const back=()=>{if(page==='match')toLobby();else dismiss();showLobbyOptions('lobby-tryout');};

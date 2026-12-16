@@ -291,3 +291,20 @@ dialog[data-view='combo-compare'] { width:min(580px,calc(100% - 16px)); }
 .reply-table th,.reply-table td { padding:5px 3px; border-bottom:1px solid #736a70; }
 .reply-table th { font-size:.85em; }
 .reply-table .utility { width:100%; text-align:left; }
+
+dialog[data-view='training-menu'] { width:min(510px,calc(100% - 20px)); }
+dialog[data-view='training-menu'] #dialog-body { display:grid; gap:10px; }
+.training-pick {
+  display:grid; grid-template-columns:clamp(48px,14vw,78px) 1fr; align-items:center;
+  padding:8px; gap:12px; text-align:left; border:2px solid var(--ink);
+  box-shadow:2px 3px 0 var(--edge); background:var(--paper); color:var(--ink);
+}
+.training-pick img { width:100%; image-rendering:pixelated; }
+.training-pick strong { display:block; font:clamp(18px,4.9vw,25px)/1.12 var(--pixel); }
+.training-pick small { display:block; margin-top:5px; font:14px/1.3 var(--body); }
+.training-pick:hover,.training-pick:focus { background:var(--gold); }
+@media (max-height:480px) {
+  .training-pick { grid-template-columns:44px 1fr; padding:4px; }
+  .training-pick strong { font-size:18px; }
+  .training-pick small { margin-top:2px; font-size:12px; }
+}

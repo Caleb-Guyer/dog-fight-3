@@ -19,7 +19,7 @@
   const liftFeature='lift-chords-1', tiltedGrabFeature='tilted-grabs-1', ropeTipFeature='rope-tips-1', tugKnotFeature='tug-knot-1';
   const resumeChannel=channel+'-resume';
   const signatureDashFeature='signature-dashes-1',tiltFeature='fighter-tilts-1',combatFeature='combat-revision-2',fighterAirFeature='fighter-aerials-1',smashFeature='fighter-smashes-1',shoulderFeature='shoulder-contact-1',footworkFeature='fighter-footwork-1',rimFeature='rim-setup-1',edgeHopFeature='edge-hops-1',ledgeFeature='fighter-ledges-1';
-  const chargedOpenerFeature='charged-openers-1',groundCombatFeature='ground-combat-1',grappleFeature='grapple-kits-1';
+  const chargedOpenerFeature='charged-openers-1',groundCombatFeature='ground-combat-1',grappleFeature='grapple-kits-1',fetchFeature='fetch-reset-1';
   const readyFeature='ready-seats-1';
   const tagOf=v=>typeof v==='string'?v.normalize('NFKC').replace(/[^\p{L}\p{N} ._-]/gu,'').trim().slice(0,16):'';
   const resumeTime=18000;
@@ -273,7 +273,7 @@
       this.closingHeight=false;
       this.shieldPogo=false;
       this.aimedDrive=false;
-      this.groundSpace=this.wallSpring=this.risingCatch=this.lightGuard=this.impactTech=this.dashSmash=this.heldAerials=this.dropAerials=this.liftChords=this.tiltedGrabs=this.ropeTips=this.tugKnot=this.signatureDashes=this.fighterTilts=this.fighterAerials=this.fighterSmashes=this.shoulderContact=this.fighterFootwork=this.rimSetup=this.edgeHops=this.fighterLedges=this.grappleKits=this.groundCombat=this.chargedOpeners=this.modernCombat=false;
+      this.groundSpace=this.wallSpring=this.risingCatch=this.lightGuard=this.impactTech=this.dashSmash=this.heldAerials=this.dropAerials=this.liftChords=this.tiltedGrabs=this.ropeTips=this.tugKnot=this.signatureDashes=this.fighterTilts=this.fighterAerials=this.fighterSmashes=this.shoulderContact=this.fighterFootwork=this.rimSetup=this.edgeHops=this.fighterLedges=this.fetchReset=this.grappleKits=this.groundCombat=this.chargedOpeners=this.modernCombat=false;
       this.code = action === 'create' ? roomCode() : code;
       this.attempts = 0;
       this.round = 0;
@@ -338,7 +338,7 @@
       });
     }
     useConnection(peer, conn, host, restoring=false, attempt=0) {
-      if (!host && !restoring) this.itemDrops=this.closingHeight=this.shieldPogo=this.aimedDrive=this.groundSpace=this.wallSpring=this.risingCatch=this.lightGuard=this.impactTech=this.dashSmash=this.heldAerials=this.dropAerials=this.liftChords=this.tiltedGrabs=this.ropeTips=this.tugKnot=this.signatureDashes=this.fighterTilts=this.fighterAerials=this.fighterSmashes=this.shoulderContact=this.fighterFootwork=this.rimSetup=this.edgeHops=this.fighterLedges=this.grappleKits=this.groundCombat=this.chargedOpeners=this.modernCombat=false;
+      if (!host && !restoring) this.itemDrops=this.closingHeight=this.shieldPogo=this.aimedDrive=this.groundSpace=this.wallSpring=this.risingCatch=this.lightGuard=this.impactTech=this.dashSmash=this.heldAerials=this.dropAerials=this.liftChords=this.tiltedGrabs=this.ropeTips=this.tugKnot=this.signatureDashes=this.fighterTilts=this.fighterAerials=this.fighterSmashes=this.shoulderContact=this.fighterFootwork=this.rimSetup=this.edgeHops=this.fighterLedges=this.fetchReset=this.grappleKits=this.groundCombat=this.chargedOpeners=this.modernCombat=false;
       this.pending.add(conn);
       const timeout = setTimeout(() => {
         if (this.pending.delete(conn)) conn.close();
@@ -355,8 +355,8 @@
           return conn.send(['resume',this.roomTicket,this.round,attempt,this.match.received]);
         }
         if (!host){
-          const msg=this.action === 'join' ? ['join',this.kind,this.coat,counterpickFeature,timeFeature,roomFeature,rematchFeature,dropFeature,heightFeature,pogoFeature,driveFeature,spaceFeature,resumeFeature,springFeature,catchFeature,lightFeature,impactFeature,dashSmashFeature,aerialFeature,dropAerialFeature,liftFeature,tiltedGrabFeature,ropeTipFeature,tugKnotFeature,signatureDashFeature,tiltFeature,combatFeature,fighterAirFeature,smashFeature,shoulderFeature,footworkFeature,rimFeature,edgeHopFeature,ledgeFeature,chargedOpenerFeature,groundCombatFeature,grappleFeature] :
-            ['join',this.kind,this.coat,rematchFeature,dropFeature,heightFeature,pogoFeature,driveFeature,spaceFeature,springFeature,catchFeature,lightFeature,impactFeature,dashSmashFeature,aerialFeature,dropAerialFeature,liftFeature,tiltedGrabFeature,ropeTipFeature,tugKnotFeature,signatureDashFeature,tiltFeature,combatFeature,fighterAirFeature,smashFeature,shoulderFeature,footworkFeature,rimFeature,edgeHopFeature,ledgeFeature,chargedOpenerFeature,groundCombatFeature,grappleFeature];
+          const msg=this.action === 'join' ? ['join',this.kind,this.coat,counterpickFeature,timeFeature,roomFeature,rematchFeature,dropFeature,heightFeature,pogoFeature,driveFeature,spaceFeature,resumeFeature,springFeature,catchFeature,lightFeature,impactFeature,dashSmashFeature,aerialFeature,dropAerialFeature,liftFeature,tiltedGrabFeature,ropeTipFeature,tugKnotFeature,signatureDashFeature,tiltFeature,combatFeature,fighterAirFeature,smashFeature,shoulderFeature,footworkFeature,rimFeature,edgeHopFeature,ledgeFeature,chargedOpenerFeature,groundCombatFeature,grappleFeature,fetchFeature] :
+            ['join',this.kind,this.coat,rematchFeature,dropFeature,heightFeature,pogoFeature,driveFeature,spaceFeature,springFeature,catchFeature,lightFeature,impactFeature,dashSmashFeature,aerialFeature,dropAerialFeature,liftFeature,tiltedGrabFeature,ropeTipFeature,tugKnotFeature,signatureDashFeature,tiltFeature,combatFeature,fighterAirFeature,smashFeature,shoulderFeature,footworkFeature,rimFeature,edgeHopFeature,ledgeFeature,chargedOpenerFeature,groundCombatFeature,grappleFeature,fetchFeature];
           if(this.events.playerTag)msg.push(readyFeature,{tag:tagOf(this.events.playerTag())});
           conn.send(msg);
         }
@@ -426,6 +426,7 @@
           this.chargedOpeners=data.includes(chargedOpenerFeature);
           this.groundCombat=data.includes(groundCombatFeature);
           this.grappleKits=data.includes(grappleFeature);
+          this.fetchReset=data.includes(fetchFeature);
           this.modernCombat=data.includes(combatFeature);
           this.ropeTips=data.includes(ropeTipFeature) && window.DogFight.validCoat(data[2]);
           this.impactTech=data.includes(impactFeature) && window.DogFight.validCoat(data[2]);
@@ -463,6 +464,7 @@
             if(this.chargedOpeners)reply.push(chargedOpenerFeature);
             if(this.groundCombat)reply.push(groundCombatFeature);
             if(this.grappleKits)reply.push(grappleFeature);
+            if(this.fetchReset)reply.push(fetchFeature);
             if(this.modernCombat)reply.push(combatFeature);
             if(this.action==='create' && data.includes(resumeFeature)){
               this.roomTicket=crypto.randomUUID();
@@ -503,6 +505,7 @@
           this.chargedOpeners=data.includes(chargedOpenerFeature);
           this.groundCombat=data.includes(groundCombatFeature);
           this.grappleKits=data.includes(grappleFeature);
+          this.fetchReset=data.includes(fetchFeature);
           this.modernCombat=data.includes(combatFeature);
           this.ropeTips=data.includes(ropeTipFeature);
           this.shieldPogo=data.includes(pogoFeature);
@@ -726,6 +729,7 @@
       if(this.chargedOpeners===false)config.chargedOpeners=false;
       if(this.groundCombat===false)config.groundCombat=false;
       if(this.grappleKits===false)config.grappleKits=false;
+      if(this.fetchReset===false)config.fetchReset=false;
       if(this.modernCombat===false)config.combatRevision=1;
       if(rules)Object.assign(config,{stockCount:rules.lives,minutes:rules.minutes,fetch:rules.fetch});
       if (this.timeMinutes) Object.assign(config, {timeBattle:true,minutes:this.timeMinutes});

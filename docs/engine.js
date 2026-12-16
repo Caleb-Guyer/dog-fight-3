@@ -2768,6 +2768,8 @@
       this.mode = config.mode;
       this.cpuLevel = config.mode === 'solo' && Object.hasOwn(cpuLevels, config.cpuLevel) ? config.cpuLevel : 'arcade';
       this.fetch = config.fetch;
+      // Old recordings and mixed-version rooms keep the original in-flight ball rule.
+      if(this.fetch && config.fetchReset!==false)this.fetchReset=true;
       this.itemDrops=config.itemDrops!==false;
       if(config.shieldPogo!==false)this.shieldPogo=true;
       if(config.aimedDrive!==false)this.aimedDrive=true;
@@ -3479,7 +3481,7 @@
       const {emit, random, ...state} = source;
       // Copy one graph so both ends of a grab and fighter keys in hit ledgers stay linked.
       Object.assign(this, structuredClone(state));
-      for(const rule of ['itemDrops','shieldPogo','aimedDrive','groundSpace','wallSpring','risingCatch',
+      for(const rule of ['fetchReset','itemDrops','shieldPogo','aimedDrive','groundSpace','wallSpring','risingCatch',
         'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot','signatureDashes','fighterTilts','combatRevision','fighterAerials','fighterSmashes','shoulderContact','fighterFootwork','rimSetup','edgeHops','fighterLedges','chargedOpeners','groundCombat','grappleKits']){
         if(!(rule in state))delete this[rule];
       }
@@ -10674,7 +10676,7 @@
       return pick;
     }
     loseStock(f, spendStock = true) {
-      if(this.ball?.holder===f.index){this.ball=null;this.nextBall=3.5;}
+      if(this.ball?.holder===f.index || this.fetchReset && this.ball?.owner===f.index){this.ball=null;this.nextBall=3.5;}
       if (f.grip) this.breakGrapple(false,f.grip);
       const points=this.suddenDeath ? null : this.matchCard?.points;
       const hit=this.matchCard?.players[f.index].lastHit;
