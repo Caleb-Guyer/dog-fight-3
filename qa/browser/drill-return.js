@@ -9,6 +9,34 @@ async function run(browser,mobile){
   const press=s=>mobile?page.locator(s).tap():page.locator(s).click();
   page.setDefaultTimeout(12000);
   try{
+    const training='[data-enter-mode=training]';
+    await page.goto(root);await press(training);
+    await page.locator('#train-free:focus').waitFor();
+    assert.equal(await page.locator('.training-pick').count(),3);
+    assert.match(await page.locator('#train-loss').innerText(),/sample KO/);
+    assert(await page.locator('.training-pick').evaluateAll(rows=>rows.every(el=>el.scrollWidth<=el.clientWidth+1)));
+    await page.screenshot({path:'training-'+(mobile?'phone':'desk')+'.png'});
+    await press('#train-dog');await press('[data-class-dog=otis]');
+    assert.equal(await page.locator('[data-class-back]').innerText(),'Training');
+    await press('[data-class-back]');await press('#train-free');await press('#lobby-home');
+    // This is a saved-results fixture. The last loss was from the second seat,
+    // followed by a win and a shared-keyboard loss that should be ignored.
+    await page.evaluate(()=>{
+      const book=new FightRecords.Book(localStorage);
+      const player=kind=>({kind,coat:0,damage:0,hits:1,blocks:0,parries:0,techs:0,knockdowns:0,shieldBreaks:0});
+      const card={players:['otis','fern'].map(player),frames:5400,reason:'ko',losses:[
+        {slot:1,frame:5400,damage:114,remaining:0,zone:'bottom',suddenRound:0}
+      ]};
+      const entry={time:Date.now()-1000,mode:'online',side:1,stage:'nightmail',form:'original',round:0,winner:0,card};
+      book.add(entry);
+      book.add({...entry,time:entry.time+1,winner:1});
+      book.add({...entry,time:entry.time+2,mode:'local'});
+    });
+    await press(training);await page.locator('#train-loss').waitFor();
+    assert.match(await page.locator('#train-loss').textContent(),/Fern vs Otis .*Practice recovery/);
+    await press('#train-loss');await page.locator('#recovery-tip:visible').waitFor();
+    await press('#return-fight');await page.locator('#dialog[data-view=record-card]').waitFor();
+    assert.equal(await page.evaluate(()=>new FightRecords.Book(localStorage).list().length),3);
     await page.goto(root+'#training/free/fern');await press('#practice-menu');
     const search=page.locator('#practice-query');
     for(const [term,id,dog] of [['Saltwind Wharf','ledge-wharf','Pip'],['double grab','combo-pairs','Fern'],
