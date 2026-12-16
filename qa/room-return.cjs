@@ -211,3 +211,72 @@ test('a missing seat shows a bounded countdown on every client that clears on re
   }
   h.advance(300);assert(h.rooms.every(r=>!r.holding && !r.connectionNote()));
 });
+
+require('../docs/pack-review.js');
+for(const count of [2,4])for(const drop of ['before','input','report','card','after']){
+  test(count+' connected seats at the final KO, departure at '+drop,t=>{
+    const h=roomTable(t,count),{rooms,matches,flush}=h,host=rooms[0],last=rooms.at(-1),link=last.link;
+    const cards=rooms.map(()=>[]);
+    for(const [i,peer] of matches.entries()){
+      peer.review=new DogPack.StockReview(i);
+      const r=rooms[i];
+      r.events.results=()=>{
+        if(r.phase==='results'&&r.game===1&&cards[i].length===0){
+          assert.notEqual(peer.known.end,null);
+          cards[i].push(DogPack.groupResult(peer.known,host.seats,'online',i));
+        }
+      };
+      for(const w of [peer.known,peer.world]){
+        for(const f of w.dogs.slice(1))Object.assign(f,{
+          x:-48-f.index*65,y:w.blastBounds().bottom-2,ground:-1,vy:445,stocks:1,respawning:0,invuln:0,
+          lastContact:f.index===1?{by:0,frame:0}:null,
+        });
+      }
+    }
+    const broken={before:'finish',input:'frame',report:'finish',card:'results'};
+    h.block((c,m)=>c===(drop==='card'?link.other:link)&&m[0]===broken[drop]);
+    function confirm(){
+      for(const [i,m] of matches.entries()){
+        m.confirm();
+        if(m.known.end!==null)rooms[i].reportFinish(m.known.end,DogPack.confirmedStamp(m.known,rooms[i].checkScore));
+      }
+      flush();
+    }
+    for(const m of matches)assert(m.tick(DogFight.idleInput));
+    flush();confirm();
+    if(drop==='before'){
+      assert(rooms.every(r=>r.phase==='fight'));
+      last.leave();flush();h.advance(22000);
+      assert(cards.every(list=>!list.length));
+      assert(rooms.slice(0,-1).every(r=>r.phase==='lobby'&&r.seats.length===count-1&&!r.holding));
+      return;
+    }
+    if(drop!=='after'){
+      if(drop==='card'){
+        assert.equal(host.phase,'results');assert.equal(last.phase,'fight');
+        assert.equal(cards.at(-1).length,0);
+      }else assert(cards.every(list=>!list.length));
+      link.close();flush();assert(rooms.every(r=>r.holding));
+      h.block(null);h.advance(320);confirm();
+    }
+    assert(rooms.every(r=>r.phase==='results'&&!r.holding));
+    for(const [i,m] of matches.entries()){
+      const card=cards[i][0];
+      assert.equal(card.winner,0);assert.equal(card.players[0].kos,1);
+      assert.deepEqual(card.players,cards[0][0].players);
+      assert.equal(card.frames,cards[0][0].frames);
+      const play=m.review.playback();while(play.step()){}
+      assert.deepEqual(DogPack.groupResult(play.world,host.seats,'online',i).players,card.players);
+      assert.equal(DogPack.confirmedStamp(play.world,true),DogPack.confirmedStamp(m.known,true));
+    }
+    if(drop==='after'){
+      last.leave();flush();assert(rooms.slice(0,-1).every(r=>r.phase==='lobby'));
+    }else{
+      const next=count===2?'canal':'wharf';
+      for(const r of rooms){r.voteNext(next);flush();}
+      assert(rooms.every(r=>r.nextLeaders().includes(next)));
+      for(const r of rooms){r.toggleRematch();flush();}
+      assert(rooms.every(r=>r.game===2&&r.stage===next&&r.phase==='fight'));
+    }
+  });
+}

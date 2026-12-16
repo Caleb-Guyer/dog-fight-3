@@ -23,6 +23,7 @@ jobs:
           node qa/browser/score.js
           node qa/browser/touch-layout.js
           node qa/browser/visual-readability.js
+          node qa/browser/screen-switch.js
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

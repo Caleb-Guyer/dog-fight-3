@@ -15,7 +15,7 @@ function art(source){
     return canvas;
   }};
   new Function('window','document',source.replace('window.DogArt = Object.freeze(',
-    'window.cels={poses,kitMoves,frameNumber,getFrame,frameCanvas}; window.DogArt = Object.freeze('))(scope,document);
+    'window.cels={poses,kitMoves,frameNumber,getFrame,frameCanvas'+(source===after?',skins,fighterName':'')+'}; window.DogArt = Object.freeze('))(scope,document);
   return scope.cels;
 }
 for(const kind of Object.keys(window.DogFight.fighters))test(kind+' keeps its animation pixels, coats and attachment points',()=>{
@@ -35,4 +35,37 @@ for(const kind of Object.keys(window.DogFight.fighters))test(kind+' keeps its an
     }
   }
   console.log(kind,count,'cels × four coats');
+});
+
+// The two costume-specific tails sit farther from the base torso. Catch
+// a detached tuft even if the overall bounds and hand anchors stay the same.
+function islands(frame){
+  const {width:w,height:h,indices:p}=frame,visit=p.slice(),pieces=[];
+  for(let i=0;i<p.length;i++)if(visit[i]){
+    const queue=[i];visit[i]=0;
+    for(let k=0;k<queue.length;k++){
+      const x=queue[k]%w,y=Math.floor(queue[k]/w);
+      for(let a=Math.max(x-1,0);a<=Math.min(w-1,x+1);a++)for(let b=y-1;b<=y+1;b++){
+        const j=b*w+a;if(visit[j]){visit[j]=0;queue.push(j);}
+      }
+    }
+    pieces.push(queue.length);
+  }
+  return pieces.sort((a,b)=>b-a);
+}
+for(const dog of ['otis','fern'])test(dog+' keeps its tail attached across shared and individual moves',()=>{
+  const {poses,kitMoves,frameNumber,getFrame,skins,fighterName}=art(after),base=fighterName(dog);
+  let checked=0;
+  for(const pose of new Set(poses)){
+    if(kitMoves[pose] && !pose.startsWith(dog))continue;
+    const numbers=new Set();
+    for(let n=0;n<=180;n++)for(const back of [false,true])
+      numbers.add(frameNumber(pose,n/30,n/180,base,back));
+    for(const n of numbers)for(let dir=0;dir<(pose==='directionalAirDodge'?8:1);dir++){
+      const parts=islands(getFrame(base,pose,n,dir,skins[dog]));
+      assert(parts[0]>60 && !(parts[1]>=6),[dog,pose,n,dir,parts].join('/'));
+      checked++;
+    }
+  }
+  console.log(dog,checked,'connected poses');
 });

@@ -124,20 +124,40 @@
     else musicLevel=previousLevel;
     soundButton();writeSoundSettings();unlock();
   };
+  const rootScreen=document.documentElement;
+  const canFill=!!((document.fullscreenEnabled && rootScreen.requestFullscreen) ||
+    (document.webkitFullscreenEnabled && rootScreen.webkitRequestFullscreen));
+  const isFull=()=>!!(document.fullscreenElement || document.webkitFullscreenElement);
+  let screenBusy=false;
+  async function changeScreen(){
+    if(!canFill || screenBusy)return;
+    screenBusy=true;
+    try{
+      if(isFull())await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else if(rootScreen.requestFullscreen)await rootScreen.requestFullscreen({navigationUI:'hide'});
+      else await rootScreen.webkitRequestFullscreen();
+      updateFullscreen();
+    }catch{
+      for(const id of ['select-full','fight-full'])$(id).textContent='Retry fullscreen';
+    }finally{screenBusy=false;}
+  }
   function updateFullscreen(){
     for(const id of ['select-full','fight-full']){
-      const b=$(id);b.hidden=!document.fullscreenEnabled || !document.documentElement.requestFullscreen;
-      b.textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen';
-      b.onclick=async()=>{
-        try{
-          if(document.fullscreenElement)await document.exitFullscreen();
-          else await document.documentElement.requestFullscreen();
-        }catch{b.textContent='Try fullscreen again';}
-      };
+      const b=$(id);b.hidden=!canFill;
+      b.textContent=isFull()?'Exit fullscreen':'Fullscreen';
+      b.title=b.textContent+' (F)';b.setAttribute('aria-keyshortcuts','F');
+      b.onclick=changeScreen;
     }
   }
   updateFullscreen();
   document.addEventListener('fullscreenchange',updateFullscreen);
+  document.addEventListener('webkitfullscreenchange',updateFullscreen);
+  document.addEventListener('keydown',e=>{
+    if(e.code!=='KeyF'||!canFill||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||
+      e.target.closest?.('input,textarea,select,[contenteditable=true]'))return;
+    e.preventDefault();
+    if(!e.repeat)changeScreen();
+  });
   function unlock(){
     if(!soundOn || !volume)return;
     if(!audio){
@@ -1137,7 +1157,7 @@
   $('join-form').onsubmit=e=>{e.preventDefault();
     const invite=window.DogOnline.invitation($('code').value,'group'),code=invite?.code || '';
     if(invite?.kind==='duel'){location.href='./index.html#room/'+code;return;}
-    $('duel').textContent='Duel rules & sets';$('duel').href='./index.html#online/duel';room.open('join',code);};
+    $('duel').textContent='1v1 rules & sets';$('duel').href='./index.html#online/duel';room.open('join',code);};
   $('cancel').onclick=$('leave').onclick=()=>{
     room.leave();$('status').textContent='';showSelect();$('quick').focus();
     const back=new URL(location.href);
