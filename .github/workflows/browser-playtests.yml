@@ -22,6 +22,7 @@ jobs:
           node qa/browser/graduate.js
           node qa/browser/clean-adventure.js
           node qa/browser/drill-return.js
+          node qa/browser/four-layouts.js
   couch-camera:
     runs-on: ubuntu-24.04
     timeout-minutes: 4
@@ -518,7 +519,7 @@ jobs:
           persist-credentials: false
       - name: Play all lessons and measure menu and match timing
         run: |
-          node --test qa/attack-reach.cjs qa/fight-school.cjs qa/rematch-film.cjs qa/fighter-lessons.cjs qa/layouts.cjs qa/pad-feedback.cjs qa/couch-select.cjs qa/winner-stays.cjs
+          node --test qa/guide-roster.cjs qa/attack-reach.cjs qa/fight-school.cjs qa/rematch-film.cjs qa/fighter-lessons.cjs qa/layouts.cjs qa/pad-feedback.cjs qa/couch-select.cjs qa/winner-stays.cjs
           npm install --prefix "$RUNNER_TEMP/df3" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
           python3 -m http.server 8080 --bind 127.0.0.1 --directory docs > "$RUNNER_TEMP/school-http.log" 2>&1 &
           game_pid=$!

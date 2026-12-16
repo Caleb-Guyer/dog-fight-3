@@ -1047,7 +1047,7 @@
     if(!window.MoveGuide)return waitForDispatch(fighters[kind].name+' moves',()=>loadDispatch('MoveGuide'),
       ()=>showMoves(kind,section,fromPause,focusSide),()=>{if(fromPause)showPause();else if(page==='match')$('game').focus();});
     backToPause=fromPause;
-    showDialog('moves',fighters[kind].name+' moves',window.MoveGuide.sheet(kind,section,{keyFor,padFor,strikeKeys,specialInputs}));
+    showDialog('moves',fighters[kind].name+' moves',window.MoveGuide.sheet(kind,section,{keyFor,padFor,strikeKeys,specialInputs,settings}));
     for(const canvas of document.querySelectorAll('[data-direction]'))
       drawMoveThumbnail(canvas,kind,canvas.dataset.direction,canvas.dataset.category);
     if(focusSide)document.querySelector('[data-watch-move="'+focusSide+'"]').focus();

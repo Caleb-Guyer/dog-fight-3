@@ -1,6 +1,8 @@
 (() => {
   'use strict';
   const descriptions = {
+    fernHurdle:'Kick the rival upward. If it hits, jump right away and chase with a forward air. On a miss, you have to finish the kick.',
+    otisHeelBrake:'Bump the rival with your shoulder, then stamp on both sides. The stamp stays low. A jumper can clear it.',
     fernPhotoFinish:'Plant the back paw and reach with the front heel. The tip sends a rival low and away. Up close the kick loses its bite.',
     fernHeelFlip:'Kick above and slightly in front of Fern. The heel passes behind her on the way down for a softer hit.',
     fernSplitStance:'Kick low on both sides at once. The back heel hits harder, so face away to catch a roll with it.',
@@ -217,7 +219,7 @@
       (category==='air'?'<button type="button" class="utility" data-watch-move="land-'+direction+'" aria-label="Compare '+move.label+' landings">Compare landings</button>':'')+'</div></li>'
     );
   }
-  function moveGuide(kind,section,{keyFor,padFor,strikeKeys,specialInputs}) {
+  function moveGuide(kind,section,{keyFor,padFor,strikeKeys,specialInputs,settings={}}) {
     const {kits,fighters,moves,smashes,specials,grabs,pummels,throws}=window.DogFight;
     const kit = kits[kind],
       f = fighters[kind];
@@ -233,6 +235,10 @@
           '</button>',
       )
       .join('');
+    const [button,title]=({air:['attack','Attack'],specials:['special','Special'],throws:['grab','Grab'],
+      smashes:['smash','Smash'],defense:['shield','Shield']})[section];
+    const binding='<p class="guide-binding"><strong>'+title+'</strong> '+[0,1].map(i=>
+      '<span>P'+(i+1)+' · '+keyFor(i,button)+' / '+padFor(i,button)+'</span>').join('')+'</p>';
     const moveSet =
       section === 'throws' ? { ...grabs, ...pummels, ...throws } : { air: moves, smashes, specials }[section];
     const inputs = { air: airInputs, smashes: smashInputs, specials: specialInputs, throws: throwInputs }[
@@ -411,19 +417,20 @@
         '</ul>';
     } else if (section === 'throws') {
       contents =
-        '<p class="recovery-note"><strong>Grab</strong> Use '+keyFor(0,'grab')+' (P1), '+keyFor(1,'grab')+' (P2), '+padFor(0,'grab')+' on the P1 gamepad, or Grab on touch. Grab during a run to catch ahead. Reverse and press Grab together to catch behind. For a boost grab, start a dash attack and tap Grab in its first two frames. Hold back as you grab for a sliding pivot catch. After a catch, tap Attack to pummel or tap a direction to throw. Forward follows your new facing. Grab again also throws forward. Tap action buttons when caught to escape.</p><ul class="move-rows guide-throws">' +
+        '<p class="recovery-note">After a catch, tap Attack to pummel or aim to throw. Tap Grab again to throw forward. If you’re caught, tap action buttons to escape.</p>'+
+        '<details class="move-notes"><summary>Running grabs</summary><p>Grab while running to catch ahead. Reverse and press Grab together to catch behind. For a boost grab, start a dash attack and tap Grab in the first two frames. Hold back as you grab for a sliding pivot catch. Forward follows your new facing.</p></details><ul class="move-rows guide-throws">' +
         rows +
         '</ul>';
     } else if (section === 'smashes') {
       contents =
-        '<p class="recovery-note"><strong>Charge</strong> Aim and hold Smash (P1 '+keyFor(0,'smash')+', P2 '+keyFor(1,'smash')+', P1 controller '+padFor(0,'smash')+'), then release. A tap swings immediately. Full charge takes one second. You can hold it for one more second before the move fires. Repeating a move lowers its damage and launch power. Try Training → Move freshness → KO test to see when this changes a stock.</p><ul class="move-rows guide-smashes">' +
+        '<p class="recovery-note"><strong>Charge</strong> Aim and hold Smash, then release. A tap swings immediately. Full charge takes one second. You can hold it for one more second before the move fires. Repeating a move lowers its damage and launch power. Try Training → Move freshness → KO test to see when this changes a stock.</p><ul class="move-rows guide-smashes">' +
         rows +
         '</ul>';
     } else if (section === 'specials') {
       contents =
         '<p class="recovery-note"><strong>Offstage</strong> ' +
         kit.recovery + ' While Up Special is rising beside a solid ledge, tap Grab (P1 '+keyFor(0,'grab')+', P2 '+keyFor(1,'grab')+') to cut the move short. Your paws are exposed for two frames before the catch.' +
-        '</p><p>In the air, tap neutral Special, then immediately flick behind you for a <strong>B-reverse</strong>. Your dog turns and reverses its sideways speed. Flick back and release <em>before</em> Special for a turnaround that keeps your drift. Combine both inputs for a <strong>wavebounce</strong>. Try Training → Aerial practice.</p><ul class="move-rows guide-specials">' +
+        '</p><details class="move-notes"><summary>Changing direction in the air</summary><p>In the air, tap neutral Special, then immediately flick behind you for a <strong>B-reverse</strong>. Your dog turns and reverses its sideways speed. Flick back and release <em>before</em> Special for a turnaround that keeps your drift. Combine both inputs for a <strong>wavebounce</strong>. Try Training → Aerial practice.</p></details><ul class="move-rows guide-specials">' +
         rows +
         '</ul>' +
         ledgeMove;
@@ -434,11 +441,14 @@
         '</div><p>' +
         kit.combo + '</p>' +
         (kind==='fern' || kind==='otis'?'<button type="button" class="utility" data-watch-move="jab-chain">Practice jab follow-ups</button>':'')+
-        '<p>Walk to a ledge to balance there. Dash to run off. Land an aerial at the tip of a platform with sideways speed to slide off and attack again. Try Training → Edge practice.' +
+        '<details class="move-notes"><summary>Edges, clashes and jab locks</summary><p>Walk to a ledge to balance there. Dash to run off. Land an aerial at the tip of a platform with sideways speed to slide off and attack again. Try Training → Edge practice.' +
         '</p><p>When ground swings clash, a hit worth 9 more damage carries through. A finishing smash hit needs just 2 more damage to beat a first or second jab. Charging a two-hit smash steadily strengthens its opening clash against jabs. The second hit launches farther as the rival’s damage climbs. A jab can still interrupt the windup. You can also bat Clover’s flying discs. Try Training → Footwork practice → Clash jabs.' +
         '</p><p>If the rival misses a landing, tap neutral Attack for ' + moves[kit.ground[0]].label +
         '. You can jab lock twice before finishing with ' + smashes[kit.smashes.down].label + ' (Down + Smash). Try Training → Launch practice → Jab lock.' +
-        '</p><h3 class="guide-section">Ground tilts</h3><p>Aim and tap Attack. Angle a forward tilt with a shallow diagonal on the stick, Walk + a diagonal on keyboard, or a slide from the center dot to a diagonal on touch. Aim high to tag a jumper or low to cover a recovery. With Tilt stick enabled, hold Up or Down and flick the aim stick sideways.</p><p>Out of a run, release forward briefly, then press forward and Attack together to slide into a tilt. Reverse and tap Attack to strike behind you while your paws still skid forward. Up and down tilts work straight out of the run.</p><ul class="move-rows guide-tilts">' +
+        '</p></details><h3 class="guide-section">Ground tilts</h3><p>Aim and tap Attack.'+
+        (settings.quickAttack1===false?' Release quickly. Holding Attack starts a smash.':'')+
+        (settings.tiltStick?' Flick the aim stick to tilt.':'')+
+        '</p><details class="move-notes"><summary>Angles and running tilts</summary><p>Angle a forward tilt with a shallow diagonal on the stick, Walk + a diagonal on keyboard, or a slide from the center dot to a diagonal on touch. Aim high to tag a jumper or low to cover a recovery. With Tilt stick enabled, hold Up or Down and flick the aim stick sideways.</p><p>Out of a run, release forward briefly, then press forward and Attack together to slide into a tilt. Reverse and tap Attack to strike behind you while your paws still skid forward. Up and down tilts work straight out of the run.</p></details><ul class="move-rows guide-tilts">' +
         Object.entries(kit.tilts)
           .map(([side, id]) => guideMoveRow(moves[id], tiltInputs[side], side, 'tilts', id))
           .join('') +
@@ -446,14 +456,14 @@
         guideMoveRow(moves[kit.dashAttack], 'Run + Attack', 'dash', 'dash', kit.dashAttack) +
         '</ul>' +
         ledgeMove +
-        '<h3 class="guide-section">Aerial attacks</h3><p>Jump + Attack gives a rising short-hop aerial. For a short hop, release Jump ('+keyFor(0,'jump')+' for P1, '+padFor(0,'jump')+' on the P1 pad) within six frames, or press Short Hop ('+keyFor(0,'hop')+' for P1). Tap Attack on the way down for a low approach. Short-hop aerials deal 85% damage. Flick Down in the last three frames before the apex or as you descend to fast-fall. Forward follows your facing.</p><p>Press Shield during an aerial in the last seven frames before touchdown to halve its landing recovery, rounded up. Mint streaks at the paws mark a landing cancel. Keep holding Shield to block the reply. Try <strong>Training → Aerial practice → Landing cancel</strong>.</p><p>Each forward air has a clean hit and a softer follow-through. Practice landing the late hit into a jab in <strong>Training → Aerial practice → Landing hits</strong>.</p><p>Steer with the left stick and flick the right stick to swing in a separate direction. On keyboard, aim left/right/up/down with '+strikeKeys(0)+' for P1 or '+strikeKeys(1)+' for P2. On touch, flick outward from Smash. For a running back air, reverse direction with Jump and steer back along your original path. Try <strong>Aerial practice → Approach</strong>.</p><ul class="move-rows guide-airs">' +
+        '<h3 class="guide-section">Aerial attacks</h3><p>Jump + Attack gives a rising short-hop aerial. For a short hop, release Jump ('+keyFor(0,'jump')+' for P1, '+padFor(0,'jump')+' on the P1 pad) within six frames, or press Short Hop ('+keyFor(0,'hop')+' for P1). Tap Attack on the way down for a low approach. Short-hop aerials deal 85% damage.</p><details class="move-notes"><summary>Fast falls, landings and back airs</summary><p>Flick Down in the last three frames before the apex or as you descend to fast-fall. Forward follows your facing.</p><p>Press Shield during an aerial in the last seven frames before touchdown to halve its landing recovery, rounded up. Mint streaks at the paws mark a landing cancel. Keep holding Shield to block the reply. Try <strong>Training → Aerial practice → Landing cancel</strong>.</p><p>Each forward air has a clean hit and a softer follow-through. Practice landing the late hit into a jab in <strong>Training → Aerial practice → Landing hits</strong>.</p><p>Steer with the left stick and flick the right stick to swing in a separate direction. On keyboard, aim left/right/up/down with '+strikeKeys(0)+' for P1 or '+strikeKeys(1)+' for P2. On touch, flick outward from Smash. For a running back air, reverse direction with Jump and steer back along your original path. Try <strong>Aerial practice → Approach</strong>.</p></details><ul class="move-rows guide-airs">' +
         rows +
         '</ul>';
     }
     return '<div class="guide-dogs" role="group" aria-label="Fighter move list">' +
         tabs +
         '</div>' +
-        sections +
+        sections + binding +
         contents +
         '<div class="dialog-actions"><button class="primary" data-do="close">Got it</button></div>';
   }
