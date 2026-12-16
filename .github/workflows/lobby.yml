@@ -22,6 +22,7 @@ jobs:
           signal=$!
           trap 'kill "$server" "$signal"' EXIT
           node qa/browser/pack-room.js --layout
+          node qa/browser/shared-roster.js
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -29,4 +30,5 @@ jobs:
           path: |
             room-*.png
             pack-select-*.png
+            shared-roster-*.png
           retention-days: 3

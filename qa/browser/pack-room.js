@@ -127,7 +127,7 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
         return {width:innerWidth,height:innerHeight,side:document.documentElement.scrollWidth-innerWidth,
           bottom:Math.ceil(Math.max(...ids.map(id=>box(id).bottom))+scrollY),heightAll:document.documentElement.scrollHeight,
           overlaps:box('#roster').top<box('#dog-name').bottom,
-          cuts:[...document.querySelectorAll('#roster strong,#ready,#stage')].filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.id||el.textContent)};
+          cuts:[...document.querySelectorAll('#roster strong,#ready,#stage,#seats .seat-name')].filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.id||el.textContent)};
       });
       console.log('Lobby fit',guest?'guest':'host',JSON.stringify(m));
       assert(m.side<=1);assert(!m.overlaps);assert.deepEqual(m.cuts,[]);

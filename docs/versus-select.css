@@ -38,11 +38,12 @@ dialog[data-view='stage-strike'] { width:min(820px,calc(100% - 16px)); }
 #couch-target { gap:4px; }.couch-heading span { font:14px var(--body); margin-right:4px; }
 #couch-target button,.couch-seat button,.couch-board .utility { border:1px solid #787481; color:var(--cream); background:#343443; padding:6px 9px; font:14px/1.15 var(--body); box-shadow:none; min-height:36px; }
 #couch-target [aria-pressed=true] { background:var(--gold); color:var(--ink); border-color:var(--gold); }
-#couch-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; }
+#couch-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:7px; }
 #couch-grid[data-phase=stages] { grid-template-columns:repeat(5,minmax(0,1fr)); }
 #couch-grid button { position:relative; display:grid; justify-items:center; min-width:0; overflow:hidden; border:2px solid #676777; background:#383645; }
 #couch-grid button[aria-pressed=true] { border-color:var(--gold); }
 #couch-grid button:disabled { opacity:1; }
+#couch-grid [data-choice=fern] { background:#3c513e; }#couch-grid [data-choice=otis] { background:#58414b; }
 #couch-grid [data-choice=pip] { background:#62484a; }#couch-grid [data-choice=brisket] { background:#394e62; }
 #couch-grid [data-choice=noodle] { background:#365650; }#couch-grid [data-choice=clover] { background:#50445e; }
 #couch-grid :is(img,canvas) { display:block; image-rendering:pixelated; width:100%; height:clamp(60px,13vh,148px); object-fit:contain; }
@@ -68,7 +69,7 @@ dialog[data-view='stage-strike'] { width:min(820px,calc(100% - 16px)); }
 .couch-help summary { cursor:pointer; width:fit-content; padding:5px 0; font:bold 14px var(--body); }
 #dialog[data-view=couch] :is(button,summary):focus-visible { outline:3px solid #e6f3ec; outline-offset:2px; }
 @media (max-width:690px) and (orientation:portrait) {
-  #couch-grid { gap:3px; }#couch-grid[data-phase=stages] { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  #couch-grid { gap:3px; grid-template-columns:repeat(3,minmax(0,1fr)); }#couch-grid[data-phase=stages] { grid-template-columns:repeat(3,minmax(0,1fr)); }
   #couch-grid :is(img,canvas) { height:clamp(48px,9vh,80px); }#couch-grid strong { font-size:14px; }
   .couch-seats { gap:6px; }.couch-seat { grid-template-columns:minmax(0,1fr); grid-template-areas:'head' 'art' 'choice' 'detail' 'colors' 'ready'; gap:4px; padding:6px; }
   .couch-seat canvas { height:clamp(50px,8vh,72px); object-fit:contain; }.couch-seat small { min-height:2.5em; }

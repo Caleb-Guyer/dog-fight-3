@@ -17,6 +17,8 @@ async function play(browser,profile,viewport){
     await page.goto(root+'#local');await press('#pick-together');
     await page.locator('#couch-grid [data-choice=clover]').waitFor();
     assert.deepEqual(await page.locator('#couch-grid strong').allTextContents(),['Pip','Brisket','Noodle','Clover','Fern','Otis']);
+    const rows=await page.locator('#couch-grid button').evaluateAll(nodes=>nodes.map(n=>n.offsetTop));
+    assert.equal(new Set(rows).size,profile==='phone'?2:1);
     await choose('noodle');await press('[data-target="1"]');await choose('noodle');
     assert.deepEqual(await page.locator('[data-choice=noodle] [data-chip]').allTextContents(),['P1','P2']);
     await press('[data-seat="1"] [data-action=coat]');await ready(0);

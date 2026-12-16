@@ -709,7 +709,14 @@
         const li=document.createElement('li'),label=document.createElement('span'),state=document.createElement('small'),mug=document.createElement('canvas');
         mug.width=64;mug.height=48;mug.setAttribute('aria-hidden','true');thumb(mug,s.dog,.57,seatCoat(room.seats,i));
         const team=teamFor(room.teamPartner,i);li.style.setProperty('--tint',team?teamColors[team]:tints[i]);li.dataset.ready=String(s.ready);
-        label.textContent=fighterLabel(s,i);state.textContent=(team?team+' · ':'')+(s.id===room.id?'You · ':'')+(s.ready?'Ready':s.id===0?'Host':'Picking');
+        const tag=tagFor(s,i,false),name=roster[s.dog].name;
+        label.className='seat-name';
+        if(tag!==name){
+          const nickname=document.createElement('bdi');
+          nickname.textContent=tag;label.append(nickname,' · ');
+        }
+        label.append(name);
+        state.textContent=(team?team+' · ':'')+(s.id===room.id?'You · ':'')+(s.ready?'Ready':s.id===0?'Host':'Picking');
         li.append(mug,label,state);
         if(room.host && s.id!==0){
           const kick=document.createElement('button');
