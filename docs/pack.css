@@ -301,6 +301,11 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 #privacy label{display:flex;align-items:center;gap:6px;font-size:.85rem}
 #privacy input{width:1rem;height:1rem;accent-color:var(--gold)}
 #privacy button,#seats .remove-seat{font:inherit;font-size:.8rem;padding:.3rem .45rem;min-height:32px}
+@media(min-width:681px) and (max-width:820px){
+  #entry{grid-template-columns:minmax(0,1fr)}
+  #entry button{padding:.4rem .5rem}
+  #entry form{min-width:0}
+}
 #network-note{grid-column:1/-1;color:var(--muted);line-height:1.4}
 #seats li:has(.remove-seat){grid-template-columns:32px minmax(0,1fr) auto auto}
 @media(max-width:460px){#seats li:has(.remove-seat){grid-template-columns:32px minmax(0,1fr) auto}#seats li:has(.remove-seat) small{grid-row:2;grid-column:2}#seats .remove-seat{grid-column:3;grid-row:1/3}}

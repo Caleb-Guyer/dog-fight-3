@@ -1198,7 +1198,7 @@
       const root=document.createElement('div');
       root.className='hud-card'+(slot?' two':'');
       root.innerHTML='<span class="hud-portrait"><img alt=""></span><div><span class="hud-name"><small></small></span>'+
-        '<strong class="percentage"></strong><span class="lives">'+(team?team.map((kind,i)=>'<img alt="" title="'+fighters[kind].name+
+        '<strong class="percentage"></strong><span class="lives" role="img">'+(team?team.map((kind,i)=>'<img alt="" title="'+fighters[kind].name+
           '" src="'+portrait(kind,battle.relayCoats[slot][i])+'">').join(''):scored?'':training?'∞':stockPaws(total,total))+'</span></div>';
       const picture=root.querySelector('.hud-portrait'), name=root.querySelector('.hud-name');
       picture.firstChild.src=portrait(f.kind,coat);

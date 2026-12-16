@@ -1548,7 +1548,13 @@
     else exhibition();
   };
   fightMenu.oncancel=e=>{e.preventDefault();resume();};
-  $('result').oncancel=e=>e.preventDefault();
+  function backFromResults(){
+    // Changing setup online affects the other players. Require confirmation
+    // there and on drills whose second button starts a new challenge.
+    if(net || rim || reel)$('again').focus();
+    else $('again').click();
+  }
+  $('result').oncancel=e=>{e.preventDefault();backFromResults();};
   $('again').onclick=()=>{if(net){if(room.holding){room.leave();showSelect();}else room.fighterSelect();return;}
     if(rim && exercise?.mode==='speed'){location.href='./index.html#solo/slip-the-rim';return;}
     if(reel && exercise?.defend && exercise.outcome==='defended'){
@@ -1557,6 +1563,7 @@
     if(story && nextChapter!==null){chapter=nextChapter;nextChapter=null;}
     showSelect();if(story)$('take-call').focus();
     else if(couch)$('couch-slots').children[table.edit].focus();
+    else selectStart().focus();
   };
   $('exit').onclick=()=>{
     if(net){room.leave();$('status').textContent='You left the room.';}
@@ -1656,8 +1663,28 @@
       if(ended){table.edit=seat.slot;$('again').click();}else resume();
     }else moveMenuFocus(action==='ArrowUp' || action==='ArrowLeft'?-1:1,ended?$('result'):fightMenu);
   },true);
+  function selectStart(){
+    if(couch)return $('couch-slots').children[table.edit];
+    if(solo)return $(story?'take-call':practice||bell?'ledge-start':'spar');
+    return $('roster').querySelector('[aria-pressed=true]') || $('quick');
+  }
+  function backFromSelect(){
+    if(room.phase==='idle')$('home').click();
+    else roomQuestion('exit');
+  }
   addEventListener('keydown',e=>{
-    if(stockReview?.dialog.open||e.defaultPrevented||!world||ended)return;
+    if(e.defaultPrevented || stockReview?.dialog.open)return;
+    if(!world){
+      if(e.code==='Escape' && !isFull() && !document.querySelector('dialog[open]') && !$('select').inert){
+        e.preventDefault();
+        if(!e.repeat){
+          if(e.target.closest?.('input,textarea,select'))selectStart().focus();
+          else backFromSelect();
+        }
+      }
+      return;
+    }
+    if(ended || $('film').open)return;
     if(e.code==='Escape' || e.code==='KeyP'){
       e.preventDefault();if(!e.repeat){if(fightMenu.open)resume();else openFightMenu(table?.missing(seats,readPads()));}return;
     }
@@ -1772,8 +1799,8 @@
     if((bits&1)&&!(previous.bits&1))document.activeElement?.click();
     if((bits&2)&&!(previous.bits&2)){
       if(ballotDialog.open)ballotDialog.close();
-      else if(couch && ended)$('again').click();
-      else if(!world){if(room.phase==='lobby')roomQuestion('exit');else if(room.phase!=='idle')$('leave').click();else $('home').click();}
+      else if(ended)backFromResults();
+      else if(!world)backFromSelect();
     }
   }
   let nextReturnUpdate=0;
@@ -1982,6 +2009,8 @@
   if(matchMedia('(pointer:coarse)').matches)import('./pack-touch.js?v=1').catch(()=>{});
   window.packOpening?.finish($(couch?'couch-start':story?'take-call':practice||bell?'ledge-start':solo?'spar':'quick'),couch);
   if(setup&&!link.hidden)link.focus();
+  else if(document.activeElement===document.body && !query.has('room') && !matchMedia('(pointer:coarse)').matches)
+    selectStart().focus({preventScroll:true});
   if(!solo&&query.has('room')){
     const code=String(query.get('room')).trim().toUpperCase();$('code').value=code;
     if(window.DogOnline.validCode(code))room.open('join',code);

@@ -70,7 +70,7 @@
       this.edit=seat.slot;
       return true;
     }
-    poll(pads,onChange,onStart,onStage,columns=()=>3,onCpu,onProfile){
+    poll(pads,onChange,onStart,onStage,columns=()=>3,onCpu,onProfile,onBack){
       for(const pad of pads){
         const old=this.previous.get(pad.index)||{},state=this.samplePad(pad);
         const {held,x,y}=state;
@@ -84,6 +84,12 @@
           if(!seat)continue;
           if(action)onStage(action);
           continue;
+        }
+        // Back unlocks a ready dog first. Only the lead controller may
+        // leave the setup so a second player cannot discard the lineup.
+        if(action==='back' && onBack && !seat?.ready &&
+            pad===pads[0] && (!seat || seat.slot===0 || !this.seats[0].source.startsWith('pad'))){
+          onBack();return;
         }
         if(!seat && (press(9)||press(0))){
           seat=this.seats.find(s=>s.untouched&&s.source.startsWith('keys'))||this.seats.find(s=>s.source==='off')||this.seats.find(s=>s.source==='cpu');
@@ -364,7 +370,7 @@
       },
       poll(pads,onStage){
         if(connected!==pads.map(p=>p.index).join(','))refresh();
-        table.poll(pads,refresh,launch,onStage,columns,cpuButton,()=>pickProfile((table.current.padLayout+1)%layouts.length));
+        table.poll(pads,refresh,launch,onStage,columns,cpuButton,()=>pickProfile((table.current.padLayout+1)%layouts.length),()=>el('home').click());
       }
     };
   }
