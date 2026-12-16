@@ -2,7 +2,9 @@
 const assert=require('node:assert/strict'),{execFileSync}=require('node:child_process');
 if(process.env.GITHUB_ACTIONS!=='true'||process.env.RUNNER_OS!=='Linux')throw Error('Hosted Linux only');
 const {chromium}=require('playwright-core');
-const url='https://caleb-guyer.github.io/dog-fight-3/pack.html';
+const lab=process.argv.includes('--lab');
+const url=lab?'http://127.0.0.1:8080/pack.html':'https://caleb-guyer.github.io/dog-fight-3/pack.html';
+const password=lab?require('node:crypto').randomBytes(18).toString('hex'):null;
 async function check(browser,relay){
   const pages=[],row={policy:relay||'default'},errors=[];
   const started=Date.now();
@@ -32,6 +34,12 @@ async function check(browser,relay){
           }
         };
       },relay);
+      if(lab)await p.route('**/vendor/peerjs-1.5.5.min.js',async route=>{
+        const response=await route.fetch();
+        const opts={host:'127.0.0.1',port:9001,path:'/df3',secure:false,
+          config:{iceServers:[{urls:'turn:127.0.0.1:3478',username:'pair',credential:password}]}};
+        await route.fulfill({response,body:await response.text()+'\nwindow.Peer=class extends Peer {constructor(id,o){super(id,{...o,...'+JSON.stringify(opts)+'});}};'});
+      });
       await p.goto(url);await p.locator('#create').waitFor();
       await p.evaluate(()=>{
         const tick=DogPack.PackRollback.prototype.tick;
@@ -84,6 +92,14 @@ async function check(browser,relay){
 (async()=>{
   const browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
   try{
+    if(lab){
+      const Turn=require('node-turn');
+      const local=new Turn({listeningIps:['127.0.0.1'],relayIps:['127.0.0.1'],authMech:'long-term',credentials:{pair:password}});
+      local.start();
+      try{assert(await check(browser,'relay'),'Isolated relay did not reach play');}
+      finally{local.stop();}
+      return;
+    }
     const direct=await check(browser,false);
     const relay=await check(browser,'relay') || await check(browser,'tcp');
     assert(direct&&relay,'A transport did not reach confirmed play. See numeric transport summaries.');

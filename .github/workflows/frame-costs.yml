@@ -14,8 +14,12 @@ jobs:
           persist-credentials: false
       - name: Compare simulation, drawing and rollback stalls in three fresh contexts
         run: |
-          npm install --prefix "$RUNNER_TEMP/df3" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
+          npm install --prefix "$RUNNER_TEMP/df3" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1 peer@1.0.2 node-turn@0.0.6
           python3 -m http.server 8080 --bind 127.0.0.1 --directory docs > "$RUNNER_TEMP/http.log" 2>&1 &
           server=$!
-          trap 'kill "$server"' EXIT
+          export NODE_PATH="$RUNNER_TEMP/df3/node_modules"
+          node -e "require('peer').PeerServer({host:'127.0.0.1',port:9001,path:'/df3'})" > "$RUNNER_TEMP/signal.log" 2>&1 &
+          signal=$!
+          trap 'kill "$server" "$signal"' EXIT
+          node qa/browser/private-pair.js --lab
           NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/frame-costs.js
