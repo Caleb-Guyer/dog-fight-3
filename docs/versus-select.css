@@ -200,6 +200,7 @@ dialog[data-view='tournament'] { width:min(790px,calc(100% - 16px)); }
 .cup-posters { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:clamp(7px,1vw,16px); }
 .cup-poster { position:relative; min-width:0; padding:0; text-align:left; background:#1b1d2a; color:#fff3d7; border:3px solid #696577; box-shadow:3px 4px #171724; }
 .cup-portrait { display:block; position:relative; }
+.cup-stamp { position:absolute; right:3%; bottom:3%; width:clamp(18px,23%,36px); pointer-events:none; }
 .cup-portrait canvas + canvas { position:absolute; inset:0; opacity:0; }
 @media (prefers-reduced-motion:no-preference) {
   .cup-poster[aria-pressed=true] .cup-portrait canvas + canvas { animation:cup-idle .72s step-end infinite; }

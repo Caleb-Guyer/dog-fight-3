@@ -308,3 +308,9 @@ dialog[data-view='training-menu'] #dialog-body { display:grid; gap:10px; }
   .training-pick strong { font-size:18px; }
   .training-pick small { margin-top:2px; font-size:12px; }
 }
+
+#dialog-body .guide-binding { display:flex; flex-wrap:wrap; gap:4px 14px; align-items:baseline; margin:10px 0; font-size:14px; }
+.guide-binding span { white-space:nowrap; }
+.move-notes { margin:8px 0; }
+.move-notes summary { width:fit-content; padding:7px 0; cursor:pointer; font-weight:bold; }
+.move-notes summary:is(:hover,:focus-visible) { color:var(--ink); background:var(--gold); }

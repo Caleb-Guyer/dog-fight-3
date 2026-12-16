@@ -494,11 +494,14 @@
         settings.volume +
         '%</output></label><label for="option-music">Music level <input type="range" id="option-music" min="0" max="100" step="5" value="'+
         settings.musicVolume+'"><output id="option-music-value">'+settings.musicVolume+'%</output></label>'+
+        '<label for="option-effects">Sound effects <input type="range" id="option-effects" min="0" max="100" step="5" value="'+
+        settings.effectsVolume+'"><output id="option-effects-value">'+settings.effectsVolume+'%</output></label>'+
         '<button type="button" id="open-sound-test">Sound Test</button><button type="button" data-do="bindings">Customize controls</button><button type="button" data-do="option-shake" aria-pressed="' +
         settings.shake +
         '">Camera shake <b>' +
         (settings.shake ? 'On' : 'Off') +
-        '</b></button>'+cameraButton()+['tiltStick','tiltStick2'].map((key,i)=>'<button type="button" data-do="option-'+key+'" aria-pressed="'+settings[key]+'">P'+(i+1)+
+        '</b></button><button type="button" data-do="option-flashes" aria-pressed="'+settings.flashes+'">Impact flashes <b>'+
+        (settings.flashes?'On':'Off')+'</b></button>'+cameraButton()+['tiltStick','tiltStick2'].map((key,i)=>'<button type="button" data-do="option-'+key+'" aria-pressed="'+settings[key]+'">P'+(i+1)+
           ' grounded aim stick <b>'+(settings[key]?'Tilt':'Smash')+'</b></button>').join('')+'<p>Also applies to the aim keys and a swipe from Smash on touch.</p>' +
         [1,2].map(slot => {
           const quick = settings['quickAttack'+slot];
@@ -998,7 +1001,7 @@
     const rival=result.querySelector('.cup-opponent strong');
     announce(title+'. '+headline+'. '+line+(rival?'. '+rival.textContent:''));
   }
-  function cupSelect(root,{kind,practice,progress,temporary,coatFor,back,start}){
+  function cupSelect(root,{kind,practice,progress,temporary,coatFor,back,start,cleared}){
     const {fighters}=window.DogFight;
     const art={pip:'picnic',brisket:'nightmail',noodle:'laundry',clover:'canal',fern:'laundry',otis:'bandstand'};
     const cards=Object.entries(fighters).map(([id,f])=>
@@ -1035,6 +1038,15 @@
     for(const dog of dogs){
       const id=dog.dataset.cupDog;
       cupPoster(dog,id,art[id],coatFor(id));
+      if(cleared?.(id)){
+        dog.setAttribute('aria-description','Arcade Cup champion');
+        dog.querySelector('.cup-portrait').insertAdjacentHTML('beforeend',
+          '<svg class="cup-stamp" viewBox="0 0 18 18" shape-rendering="crispEdges" aria-hidden="true">'+
+          '<path fill="#252337" d="M1 2h3V1h10v1h3v6h-2v2h-3v2h2v1h2v4H2v-4h2v-1h2v-2H3V8H1z"/>'+
+          '<path fill="#cc743a" d="M2 3h14v4h-2v2h-3v1H7V9H4V7H2zm2 1v2h1V4zm9 0v2h1V4zM8 9h2v4h4v2H4v-2h4z" fill-rule="evenodd"/>'+
+          '<path fill="#ffd36e" d="M5 2h8v5h-2v2H7V8H6V6H5zm3 8h1v2H8zm-3 3h8v1H5z"/>'+
+          '<path fill="#fff4cd" d="M6 3h6v1H6zm0 1h1v2H6z"/></svg>');
+      }
       dog.onfocus=()=>preview(id);
       dog.onclick=event=>{
         preview(id);

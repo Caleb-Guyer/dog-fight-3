@@ -256,6 +256,8 @@
     sound: true,
     volume: 75,
     musicVolume: 55,
+    effectsVolume:100,
+    flashes:true,
     shake: true,
     fixedCamera:false,
     cornerTips: true,
@@ -287,13 +289,14 @@
     settings.stockBreaks=s.stockBreaks===true;
     if(settings.timed && !settings.minutes)settings.minutes=3;
     for (const slot of ['p1', 'p2']) if (Object.hasOwn(fighters, s[slot])) settings[slot] = s[slot];
-    for (const key of ['fetch', 'sound', 'shake', 'tiltStick','flickJump1','flickJump2','quickAttack1','quickAttack2','bestOfThree','cornerTips']) if (typeof s[key] === 'boolean') settings[key] = s[key];
-    if (Number.isFinite(s.volume)) settings.volume = Math.max(0, Math.min(100, s.volume));
+    for (const key of ['fetch', 'sound', 'shake', 'flashes', 'tiltStick','flickJump1','flickJump2','quickAttack1','quickAttack2','bestOfThree','cornerTips']) if (typeof s[key] === 'boolean') settings[key] = s[key];
+    for(const key of ['volume','musicVolume','effectsVolume'])
+      if(Number.isFinite(s[key]))settings[key]=Math.max(0,Math.min(100,s[key]));
     settings.tiltStick2=typeof s.tiltStick2==='boolean'?s.tiltStick2:settings.tiltStick;
-    if (Number.isFinite(s.musicVolume)) settings.musicVolume = Math.max(0, Math.min(100, s.musicVolume));
   } catch {
     /* Settings are optional in private browsing. */
   }
+  FightView.flashes=settings.flashes;
   FightView.fixedCamera=settings.fixedCamera;
   function cameraButton(){
     const reduced=reducedReplays.matches;
@@ -392,8 +395,8 @@
     } catch {}
   }
   function tone(...notes) {
-    if (settings.sound && settings.volume && audioContext?.state==='running')
-      window.FightAudio.voice(audioContext,audioContext.destination,settings.volume/75,...notes);
+    if (settings.sound && settings.volume && settings.effectsVolume && audioContext?.state==='running')
+      window.FightAudio.voice(audioContext,audioContext.destination,settings.volume*settings.effectsVolume/7500,...notes);
   }
   function fightSound(name,e) {
     sound(name,e);
@@ -401,6 +404,7 @@
       window.PadFeedback?.contact(name,e,finishTrial?.player.battle || world,finishTrial,online.match?online.side:null,playPad,rumble);
   }
   function sound(name, detail = {}) {
+    if(!settings.effectsVolume)return;
     if(name==='ko' || name==='break') music?.duck(.33);
     else if(name==='parry' || name==='hit' && detail.emphatic) music?.duck(.16);
     window.FightAudio.cue(tone,name,detail);
@@ -1043,7 +1047,7 @@
     if(!window.MoveGuide)return waitForDispatch(fighters[kind].name+' moves',()=>loadDispatch('MoveGuide'),
       ()=>showMoves(kind,section,fromPause,focusSide),()=>{if(fromPause)showPause();else if(page==='match')$('game').focus();});
     backToPause=fromPause;
-    showDialog('moves',fighters[kind].name+' moves',window.MoveGuide.sheet(kind,section,{keyFor,padFor,strikeKeys,specialInputs}));
+    showDialog('moves',fighters[kind].name+' moves',window.MoveGuide.sheet(kind,section,{keyFor,padFor,strikeKeys,specialInputs,settings}));
     for(const canvas of document.querySelectorAll('[data-direction]'))
       drawMoveThumbnail(canvas,kind,canvas.dataset.direction,canvas.dataset.category);
     if(focusSide)document.querySelector('[data-watch-move="'+focusSide+'"]').focus();
@@ -1453,7 +1457,7 @@
     if(page!=='cup-select')menuScreen('cup-select');else dismiss();
     $('dialog-body').replaceChildren();
     window.VersusRulebook.cupSelect($('cup-select'),{
-      kind,practice:!!cupPractice,back:returnToHome,start:startCupRound,
+      kind,practice:!!cupPractice,back:returnToHome,start:startCupRound,cleared:id=>!cupPractice && cupEntry(id).clears,
       progress:id=>{if(!cupPractice)cupChoice=id;cupShown=cupEntry(id,cupPractice);return cupShown;},
       temporary:id=>!cupPractice && unsavedCup.has(id),coatFor:id=>cupEntry(id,cupPractice).active?.coat ?? savedCoat(0,id)
     });
@@ -3222,10 +3226,11 @@
     if (action === 'suspend-mission') return suspendMission();
     if (action === 'school-suspend') return suspendFirstFight();
     if (action === 'dispatch-rematch') beginRun(world.roomIndex, 0);
-    if (['option-sound', 'option-shake', 'option-tiltStick','option-tiltStick2','option-flickJump1','option-flickJump2','option-quickAttack1','option-quickAttack2'].includes(action)) {
+    if (['option-sound', 'option-shake','option-flashes', 'option-tiltStick','option-tiltStick2','option-flickJump1','option-flickJump2','option-quickAttack1','option-quickAttack2'].includes(action)) {
       const key = action.slice('option-'.length);
       settings[key] = !settings[key];
-      if(key!=='sound' && key!=='shake'){
+      if(key==='flashes')FightView.flashes=settings.flashes;
+      else if(key!=='sound' && key!=='shake'){
         profileTags[key.endsWith('2')?1:0]='';
         applyLayouts(true);
       }
@@ -4178,7 +4183,7 @@
     }
     $('film-pause').disabled = $('story-next').disabled = false;
     film = window.DispatchFilm.play(key,scene,fromLibrary,
-      () => ({ context: audioContext, volume: settings.sound ? settings.volume / 100 : 0 }), finishStory);
+      () => ({ context: audioContext, volume: settings.sound ? settings.volume / 100 : 0, music:settings.musicVolume/100, effects:settings.effectsVolume/100 }), finishStory);
     updateFilmButton();
     // A story film leads straight into its mission. Library screenings end on the reel shelf.
     if(!fromLibrary && !scene.completesChapter && !missionReady())loadMission().catch(()=>{});
@@ -4234,18 +4239,9 @@
     if (!checkpoint && intro) playScene(intro);
     else beginRun(index, checkpoint, checkpoint ? progress.atCheckpoint : null);
   }
-  function liftScore(clear) {
-    return stockLabel(clear.stocks)+' left · '+cardTime(clear.frames)+'.'+String(Math.floor(clear.frames%60*100/60)).padStart(2,'0');
-  }
   function showLiftTicket(clear) {
-    const bonus=yardChapter.bonus, open=yardChapter.liftUnlocked(progress);
-    const bridge=yardChapter.rooms[bonus.stampRoom], checkpoint=progress.room>bonus.stampRoom?bridge.checkpoints.length:progress.checkpoint;
     liftBest=yardChapter.liftBest(storage,null,liftBest);
-    const label=open?(clear?'Ride again':'Ride the lift'):progress.room>=bonus.stampRoom?
-      'Search '+(checkpoint?bridge.checkpoints[checkpoint-1].name:bridge.name):progress.started?'Continue chapter':'Begin chapter';
-    window.DispatchCovers.liftTicket(bonus,open,label,clear && liftScore(clear),liftBest && liftScore(liftBest),showDialog);
-    $('lift-enter').onclick=()=>open?beginRun(bonus.id,0):progress.room>=bonus.stampRoom?enterStop(bonus.stampRoom,checkpoint):continueAdventure();
-    $('lift-enter').focus();
+    window.DispatchCovers.liftTicket(yardChapter,progress,clear,liftBest,{stockLabel,cardTime,showDialog,beginRun,enterStop,continueAdventure});
   }
   function beginRun(index, checkpoint, atCheckpoint = null, cupRound = null, suspended = null, doubles = false) {
     corner=spar=null;
@@ -4361,31 +4357,12 @@
       noticeUntil = 0;
       $('dispatch-notice').hidden = true;
     }
-    const hero = world.dogs[0], foes = world.foes;
-    const recovery = world.bridge || hero.absent ? null : offstageOptions(hero, world.terrain);
-    const grip = world.grapple;
-    const order = !grip || grip.phase === 'throw' || world.team ? world.objective : grapplePrompt(world,grip,0);
-    const offer=world.stockOffer, jump=offer && (seatPad(offer.seat)?padFor(offer.seat,'jump'):
-      !offer.seat && matchMedia('(pointer:coarse)').matches?'Jump':keyFor(offer.seat,'jump'));
-    const key = [world.roomIndex, world.wave, hero.stocks, tenth(hero.damage), world.stamps, order, recovery,jump,offer?.held,offer?.release,
-      world.team?.[1].stocks,world.team && tenth(world.team[1].damage),...foes.flatMap((e) => [e.f.stocks, tenth(e.f.damage), e.hp])].join('|');
-    if (key === adventureKey) return;
-    adventureKey = key;
-    const marks=world.bossLesson?'Practice · Avoid the hit, then counter':world.sideRoute?'Noodle / Brisket / Clover':cupAttempt ? '' :
-      'Postmarks ' + countMarks(world.stamps) + ' / ' + campaign.rooms.length;
-    window.DispatchView.updateScoreboard(world,recovery,order,marks,{$,tenth,showPercent,showStocks,recoveryStrip,jump});
+    adventureKey=window.DispatchView.refreshScore(world,adventureKey,cupAttempt,campaign.rooms.length,scoreHelpers);
   }
   function showPercent(element, damage) {
     const css='percentage' + (damage >= 110 ? ' danger' : damage >= 65 ? ' high' : '');
     if(element.className!==css)element.className=css;
     if (element.textContent !== tenth(damage) + '%') element.innerHTML = percentDigits(damage) + '%';
-  }
-  function showStocks(element, count, name) {
-    const label = name + ' · ' + stockLabel(count);
-    if (element.getAttribute('aria-label') === label) return;
-    element.innerHTML = stockPaws(count);
-    element.setAttribute('aria-label', label);
-    element.title = label;
   }
   function runAdventure(dt, pads) {
     if(view.cupOpening){
@@ -4463,16 +4440,11 @@
   }
   $('dialog-body').addEventListener('click',e=>{if(e.target.closest('#open-sound-test'))showSoundTest();});
   $('dialog-body').addEventListener('input', (e) => {
-    if(e.target.id==='option-music'){
-      settings.musicVolume=Number(e.target.value);
-      $('option-music-value').textContent=settings.musicVolume+'%';
+    const id=e.target.id,key={'option-volume':'volume','option-music':'musicVolume','option-effects':'effectsVolume'}[id];
+    if(typeof key==='string'){
+      settings[key]=Number(e.target.value);
+      $(id+'-value').textContent=settings[key]+'%';
       save();audioReady();updateMusic();
-    }
-    if (e.target.id === 'option-volume') {
-      settings.volume = Number(e.target.value);
-      $('option-volume-value').textContent = settings.volume + '%';
-      save();
-      audioReady();
     }
   });
   $('dialog-body').addEventListener('click', (e) => {
@@ -5272,6 +5244,7 @@
     return pads[i] || (pads.length===1?pads[0]:null);
   }
   const padFor=(i,action)=>padNames(i,seatPad(i))[layout.pad[i][action]];
+  const scoreHelpers={$,tenth,showPercent,recoveryStrip,stockLabel,stockPaws,offstageOptions,grapplePrompt,seatPad,padFor,keyFor,countMarks};
   const strikeKeys=i=>['aimLeft','aimRight','aimUp','aimDown'].map(a=>keyFor(i,a)).join(' / ');
   const edit={slot:0,device:'keyboard',mode:'idle',source:'home',action:'',value:null,down:new Set(),last:''};
   function applyLayouts(persist) {

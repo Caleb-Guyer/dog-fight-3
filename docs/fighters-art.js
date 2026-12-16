@@ -5008,7 +5008,7 @@
     return s;
   }
 
-  function stance(name, pose, frame, octant = 0) {
+  function stance(name, pose, frame, octant = 0, skin) {
     if (wallPoses.includes(pose)) return wallStance(name, pose, frame);
     if (pose === 'ledgeRoll') return ledgeRollStance(name, frame);
     if (pose === 'ledgeClimb') return ledgeClimbStance(name, frame);
@@ -5623,7 +5623,17 @@
         break;
       case 'win':
         s.eye = happyEyes;
-        if (name==='pip') {
+        if(skin?.id==='fern'){
+          // Skip across the finish with one heel tucked, ears trailing.
+          s.wholeY=[0,-5,-9,-4][frame];s.torsoTurn=[9,2,-7,0][frame];
+          s.leftX=-7;s.leftY=[0,-3,-8,-5][frame];s.rightX=5;
+          s.rearX=-9;s.fistX=4;s.fistY=[-3,-8,-12,-6][frame];s.ear=[1,5,-3,-5][frame];
+        }else if(skin?.id==='otis'){
+          // Feet planted, one paw to the cap, then a small bow.
+          s.leftX=-5;s.rightX=5;s.bodyY=[1,0,1,4][frame];
+          s.fistX=[2,2,-2,0][frame];s.fistY=[-4,-14,-17,-13][frame];
+          s.headTurn=[-5,-9,3,16][frame];s.headY=[0,-1,0,3][frame];s.rearY=3;
+        }else if (name==='pip') {
           s.wholeY=[0,-3,-7,-2][frame];
           s.scarf=[0,-2,-4,-1][frame];
           s.fistY=[-5,-12,-17,-12][frame];
@@ -6088,7 +6098,7 @@
     const directionKey = pose === 'directionalAirDodge' && number !== 10 ? '/' + octant : '';
     const key = (skin?.id || name) + '/' + pose + '/' + number + directionKey;
     if (frames.has(key)) return frames.get(key);
-    const s = number >= 8 && kitMoves[pose]?.lip ? placeGrippingPaws(name, pose, number - 8) : stance(name, pose, number, octant);
+    const s = number >= 8 && kitMoves[pose]?.lip ? placeGrippingPaws(name, pose, number - 8) : stance(name, pose, number, octant,skin);
     const pixels = compose(name, s, skin);
     let left = W,
       top = H,

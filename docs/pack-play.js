@@ -95,6 +95,8 @@
   for(const id of ['arena','hud','touch','fight-top'])watchOverlay.observe($(id));
   let config;try{config=JSON.parse(read('dog-fight-3.config'));}catch{}
   const volume=Number.isFinite(config?.volume)?Math.max(0,Math.min(100,config.volume)):75;
+  const effects=Number.isFinite(config?.effectsVolume)?Math.max(0,Math.min(100,config.effectsVolume)):100;
+  window.DogFightView.FightView.flashes=config?.flashes!==false;
   let soundOn=typeof config?.sound==='boolean'?config.sound:read('dog-fight-3.pack-sound')!=='off';
   let audio=null,mix=null;
   let music=null,track=null,musicLevel=Number.isFinite(config?.musicVolume)?Math.max(0,Math.min(100,config.musicVolume)):55;
@@ -150,7 +152,7 @@
     }
     if(audio.state==='suspended')audio.resume().catch(()=>{});
   }
-  function tone(...notes){window.FightAudio.voice(audio,mix,volume/75,...notes);}
+  function tone(...notes){if(effects)window.FightAudio.voice(audio,mix,volume*effects/7500,...notes);}
   const audible=new Set(['clockBeat','attackClash','hit','sweetSpot','parry','ko','jump','block','ledgeTrump',
     'pummelHit','grabClash','smashReady','smashRelease','break','shieldPoke']);
   document.addEventListener('pointerdown',unlock,{once:true});
@@ -192,7 +194,7 @@
     if(type==='ko' && e.zone)flashes.push({type,x:e.x,y:e.y,zone:e.zone,seat:e.f.index,at:performance.now()});
     if(type==='hit' && e.emphatic)flashes.push({...e.point,at:performance.now(),heavy:true,face:e.face,power:e.power});
     else if(e.point && ['hit','block','parry','ledgeTrump','pummelHit','grabClash'].includes(type))flashes.push({x:e.point.x,y:e.point.y,at:performance.now(),parry:type==='parry',block:type==='block'?e.face:0,ledge:type==='ledgeTrump'?e.dir:0});
-    if(!unfocused && !document.hidden && soundOn && volume && mix && audio.state==='running'){
+    if(!unfocused && !document.hidden && soundOn && volume && effects && mix && audio.state==='running'){
       if(type==='ko' || type==='break')music?.duck(.4);
       window.FightAudio.cue(tone,type,e);
     }
@@ -1670,7 +1672,7 @@
   if(couch || !solo || buzzer){
     stockReview=window.DogPack.mountStockReview({layout,preferences,menuState,
       fixedCamera:()=>wideCamera || motion.matches,
-      notifySound:(type,e)=>{if(audible.has(type) && soundOn && volume && mix && audio.state==='running')window.FightAudio.cue(tone,type,e);},
+      notifySound:(type,e)=>{if(audible.has(type) && soundOn && volume && effects && mix && audio.state==='running')window.FightAudio.cue(tone,type,e);},
       onClose:restoreFocus=>{
         if(!restoreFocus)return;
         resetInputs(true);debt=0;last=performance.now();redrawPause=true;

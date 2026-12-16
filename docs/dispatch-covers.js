@@ -1640,7 +1640,14 @@
         '<button class="'+(night?'primary':'utility')+'" data-do="close">Route map</button><button class="utility" data-do="home">Main menu</button></div>',
     );
   }
-  function liftTicket(bonus,open,label,score,best,showDialog) {
+  function liftTicket(yardChapter,progress,clear,liftBest,{stockLabel,cardTime,showDialog,beginRun,enterStop,continueAdventure}) {
+    const $=id=>document.getElementById(id);
+    const liftScore=clear=>stockLabel(clear.stocks)+' left · '+cardTime(clear.frames)+'.'+String(Math.floor(clear.frames%60*100/60)).padStart(2,'0');
+    const bonus=yardChapter.bonus, open=yardChapter.liftUnlocked(progress);
+    const bridge=yardChapter.rooms[bonus.stampRoom], checkpoint=progress.room>bonus.stampRoom?bridge.checkpoints.length:progress.checkpoint;
+    const label=open?(clear?'Ride again':'Ride the lift'):progress.room>=bonus.stampRoom?
+      'Search '+(checkpoint?bridge.checkpoints[checkpoint-1].name:bridge.name):progress.started?'Continue chapter':'Begin chapter';
+    const score=clear && liftScore(clear),best=liftBest && liftScore(liftBest);
     showDialog('lift-ticket',score?'Dead Letter Lift clear':bonus.name,
       (open?'<p>The bridge postmark fits the brass slot. Noodle, Brisket and Clover are waiting, one on each landing. Take all three stocks before Pip loses his last.</p>':
       '<p>The lift takes a Sorting Bridge postmark. Look above the Crane House checkpoint, where the short shelves lead up to the gantry.</p>')+
@@ -1648,6 +1655,8 @@
       (best?'<p>Personal best · '+best+'</p>':'')+
       '<div class="dialog-actions"><button class="primary" id="lift-enter">'+label+
       '</button><button class="utility" data-do="route">Route map</button></div>');
+    $('lift-enter').onclick=()=>open?beginRun(bonus.id,0):progress.room>=bonus.stampRoom?enterStop(bonus.stampRoom,checkpoint):continueAdventure();
+    $('lift-enter').focus();
   }
   window.DispatchCovers = Object.freeze({draw,routeBoard,reelShelf,loadFilm,chapterClear,liftTicket,nextStop});
   // The films and the printed route map share the same native pixel grid and props.

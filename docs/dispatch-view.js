@@ -320,6 +320,29 @@
       if (text!==label.textContent) label.textContent=text;
       call.hidden=false;bar.hidden=!offer;bar.value=offer?.held || 0;
     }
+    static refreshScore(world,adventureKey,cupAttempt,roomCount,helpers) {
+      const {$,tenth,showPercent,recoveryStrip,stockLabel,stockPaws,offstageOptions,grapplePrompt,seatPad,padFor,keyFor,countMarks}=helpers;
+      const hero = world.dogs[0], foes = world.foes;
+      const recovery = world.bridge || hero.absent ? null : offstageOptions(hero, world.terrain);
+      const grip = world.grapple;
+      const order = !grip || grip.phase === 'throw' || world.team ? world.objective : grapplePrompt(world,grip,0);
+      const offer=world.stockOffer, jump=offer && (seatPad(offer.seat)?padFor(offer.seat,'jump'):
+        !offer.seat && matchMedia('(pointer:coarse)').matches?'Jump':keyFor(offer.seat,'jump'));
+      const key = [world.roomIndex, world.wave, hero.stocks, tenth(hero.damage), world.stamps, order, recovery,jump,offer?.held,offer?.release,
+        world.team?.[1].stocks,world.team && tenth(world.team[1].damage),...foes.flatMap((e) => [e.f.stocks, tenth(e.f.damage), e.hp])].join('|');
+      if (key === adventureKey) return key;
+      const marks=world.bossLesson?'Practice · Avoid the hit, then counter':world.sideRoute?'Noodle / Brisket / Clover':cupAttempt ? '' :
+        'Postmarks ' + countMarks(world.stamps) + ' / ' + roomCount;
+      DispatchView.updateScoreboard(world,recovery,order,marks,{$,tenth,showPercent,showStocks,recoveryStrip,jump});
+      return key;
+      function showStocks(element, count, name) {
+        const label = name + ' · ' + stockLabel(count);
+        if (element.getAttribute('aria-label') === label) return;
+        element.innerHTML = stockPaws(count);
+        element.setAttribute('aria-label', label);
+        element.title = label;
+      }
+    }
     static updateScoreboard(world,recovery,order,marks,{$,tenth,showPercent,showStocks,recoveryStrip,jump}) {
       const hero=world.dogs[0], foes=world.foes, lead=foes[0];
       const boss=world.layout.rules==='boss', horde=world.layout.rules==='horde';

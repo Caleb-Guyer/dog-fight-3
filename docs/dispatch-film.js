@@ -166,6 +166,9 @@
       return context && volume > 0 && context.state === 'running' ? context : null;
     }
     cue(kind, pitch = 392) {
+      const {music=1,effects=1}=this.mixer();
+      const levelScale=['reed','pluck','chime'].includes(kind)?music:effects;
+      if(!levelScale)return;
       const ctx = this.mix();
       if (!ctx) return;
       if (!this.bus) {
@@ -175,6 +178,7 @@
       }
       const now = ctx.currentTime;
       const voice = (wave, from, to, length, level, attack = 0.008, offset = 0) => {
+        level*=levelScale;
         const at = now + offset;
         const source = wave === 'noise' ? ctx.createBufferSource() : ctx.createOscillator();
         let instrument = source,
