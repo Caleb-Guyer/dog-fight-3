@@ -101,7 +101,21 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     assert.match(await pages[1].locator('#camera-mode').textContent(),/Wide/);
     await host.locator('#create').click();await host.locator('#address').waitFor();
     const code=await host.locator('#address').innerText();assert.match(code,/^[A-Z2-9]{6}$/);
+    const layout=process.argv.includes('--layout');
     for(const [index,p] of pages.slice(1).entries()){
+      if(index===1 && layout){
+        await host.locator('#stage').click();
+        assert.equal(await host.locator('[data-vote=random-duel] strong').innerText(),'Random duel');
+        assert.equal(await host.locator('[data-vote=random] strong').innerText(),'Random all');
+        await host.locator('[data-vote=canal]').click();
+        const guest=pages[1];await guest.locator('#stage').click();
+        await guest.locator('#stage-update').filter({hasText:'Canal Lock'}).waitFor();
+        await guest.locator('[data-vote=random-duel]').click();
+        await host.locator('#stage').click();
+        await host.locator('#stage-update').filter({hasText:'Tied'}).waitFor();
+        await host.locator('[data-filter=duel]').focus();
+        await host.screenshot({path:'room-vote-tie.png'});
+      }
       if(index===2){
         await p.goto(root+'pack.html?room='+code);
         await p.locator('#roster [data-dog=fern]').waitFor();
@@ -109,6 +123,14 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
       }
       else{await p.locator('#code').fill(root+'pack.html?room='+code);await p.locator('#join').click();}
       await p.locator('#address').waitFor();
+      if(index===1 && layout){
+        await host.locator('#stage-update').filter({hasText:'3–4 players need a large stage'}).waitFor();
+        await host.locator('[data-vote=random]:focus').waitFor();
+        await pages[1].locator('#vote-summary').filter({hasText:'Vote cleared'}).waitFor();
+        assert.equal(await host.locator('[data-vote]').count(),6);
+        await host.screenshot({path:'room-vote-cleared.png'});
+        await host.keyboard.press('Escape');
+      }
     }
     for(const p of pages){await p.waitForFunction(()=>document.querySelectorAll('#seats li').length===4);
       assert(await p.locator('#arena').isHidden());assert.match(await p.locator('#seats').innerText(),/Tester 4 · Clover/);}
@@ -158,6 +180,8 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
       await host.locator('#tag').fill('CinnamonRoll8888');
       await other.locator('#tag').fill('PassengerWWWWWWW');
       await host.locator('#stage').click();await host.locator('[data-vote=garden]').click();
+      await host.locator('#vote-summary').filter({hasText:'Leading'}).waitFor();
+      assert.doesNotMatch(await host.locator('#vote-summary').innerText(),/cleared/i);
       const failures=[];
       for(const [width,height] of [[1100,700],[1366,768],[844,390],[681,580],[320,670],[390,844],[430,920]]){
         for(const p of [host,other]){

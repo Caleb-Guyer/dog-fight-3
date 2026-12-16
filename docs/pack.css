@@ -76,6 +76,7 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 #stage-ballot::backdrop{background:#151321db}
 .ballot-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #stage-ballot h2,#stage-ballot h3{margin:0;font-family:Cabinet,monospace}
+#stage-update{margin:-6px 0 12px;color:var(--gold);font-size:.92rem}
 #ballot-rule{margin:5px 0 14px;color:#e3d9c7;font-size:.88rem}
 #stage-cards h3{font-size:1.05rem;margin:14px 0 6px}
 .stage-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}

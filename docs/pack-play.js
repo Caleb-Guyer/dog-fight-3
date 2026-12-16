@@ -370,7 +370,7 @@
     b.type='button';b.dataset.vote=id;
     if(id==='random' || id===duelDraw){
       const icon=document.createElement('span');icon.className='shuffle-mark';icon.textContent='?';icon.setAttribute('aria-hidden','true');b.append(icon);
-      name.textContent=stageName(id);
+      name.textContent=id===duelDraw?'Random duel':pool.every(key=>stages[key])?'Random large':'Random all';
     }else{
       const art=document.createElement('canvas');art.width=256;art.height=112;art.setAttribute('aria-hidden','true');
       if(id==='wharf' || id==='signal' || stageCatalog[id].movingPlatform!=null)art.dataset.motionPreview=id;
@@ -394,11 +394,21 @@
     };
     return b;
   }
+  let lastChoice=null,clearedChoice=null;
+  const voteLead=leaders=>leaders.length>1?'Tied · '+leaders.map(stageName).join(' / '):
+    leaders.length?'Leading · '+stageName(leaders[0]):'';
   function updateBallot(){
     const me=room.seats.find(s=>s.id===room.id),{pool,counts,leaders}=ballot(room.seats,room.stagePool());
     const voted=[...counts.values()].reduce((sum,n)=>sum+n,0);
     $('stage').textContent=me?.ready?'View stage votes':me?.vote?'Your vote · '+stageName(me.vote):'Vote for a stage';
-    $('vote-summary').textContent=voted+'/'+room.seats.length+' voted · '+(leaders.length>1?'Tied · '+leaders.map(stageName).join(' / '):leaders.length?'Leading · '+stageName(leaders[0]):'Random draw');
+    const choice=me?.vote || null;
+    if(choice)clearedChoice=null;
+    else if(lastChoice && lastChoice!=='random')clearedChoice=lastChoice;
+    lastChoice=choice;
+    if(clearedChoice && (clearedChoice===duelDraw?pool.some(key=>!stages[key]):pool.includes(clearedChoice)))clearedChoice=null;
+    $('vote-summary').textContent=clearedChoice?
+      'Vote cleared · '+(room.seats.length>2?'3–4 players need a large stage.':stageName(clearedChoice)+' is unavailable.'):
+      voted+'/'+room.seats.length+' voted · '+(voteLead(leaders)||'Random draw');
     if(ballotDialog.open)renderStageCards(pool,me?.vote,counts,me?.ready);
   }
   let stageFamily='duel';
@@ -411,7 +421,12 @@
   function renderStageCards(pool,selection,counts=new Map(),locked=false,voters=room.seats){
     const grid=$('stage-cards'),key=pool.join('/');
     const grouped=!couch && pool.some(id=>!stages[id]) && pool.some(id=>stages[id]);
-    $('stage-families').hidden=!grouped;
+    const filters=$('stage-families'),lostFilter=!grouped && filters.contains(document.activeElement);
+    filters.hidden=!grouped;
+    const status=$('stage-update');
+    const note=couch?'':!ended && clearedChoice?$('vote-summary').textContent:voteLead(ballot(voters,pool).leaders);
+    if(status.textContent!==note)status.textContent=note;
+    status.hidden=!note;
     if(grid.dataset.pool!==key){
       const previous=document.activeElement?.dataset.vote;
       grid.replaceChildren();grid.dataset.pool=key;grid.dataset.largeOnly=String(pool.every(id=>stages[id]));
@@ -427,7 +442,8 @@
         grid.append(row);
       }
       if(grouped)showStageFamily(stageFamily);
-      if(previous){
+      if(lostFilter)grid.querySelector('[data-vote]')?.focus();
+      else if(previous){
         const old=grid.querySelector('[data-vote="'+previous+'"]');
         (old?.getClientRects().length?old:$('close-ballot')).focus();
       }
@@ -701,6 +717,7 @@
     $('choose').hidden=story||intercept||rush||rim||lasso||buzzer;$('duel').hidden=solo||lobby||busy;
     $('room-title').textContent=story?'After the Night Mail':couch?'Choose a seat':buzzer?'Last three seconds':bell?'Beat the bell':lasso?'Last-rope return':bench?'Cross the benches':rim?'Rim Rattle':crossfire?'Cover both sides':rush?'Running attacks':reel?'Slip Lead into Loop Lift':intercept?'Meet the rush':lantern?'Lantern return':ledge?'Foundry ledge scramble':grabs?'Viaduct grab practice':solo?'Exhibition':lobby?'Fight room':'Matchmaking';
     $('seats').replaceChildren();
+    if(!lobby)lastChoice=clearedChoice=null;
     if(!lobby && ballotDialog.open)ballotDialog.close();
     if(lobby){
       const local=room.seats.findIndex(s=>s.id===room.id);
