@@ -1685,6 +1685,7 @@
     if(s.source==='cpu')return intro?window.DogFight.idleInput:world.cpuSeat(i);
     const keyboard=s.source.startsWith('keys'),index=window.DogPack.seatBindings(s);
     const pad=keyboard?null:pads.find(p=>'pad'+p.index===s.source);
+    if(buttonCheck && pad)buttonCheck.sampleSticks(i,pad);
     return input(pad,index,keyboard,i);
   }
   let padMask=0,stick=0;
@@ -1901,7 +1902,7 @@
       }
       const cue=el.previousElementSibling;
       const station=buttonCheck?.stations[i];
-      const status=station?(station.ready?'✓ Ready':station.held>0?'Hold to ready':station.outcome && displayed.matchFrames<station.until?station.outcome:displayed.matchFrames-station.lastInput<90?station.label:cue.dataset.readyHint):f.absent?(displayed.donor(f) && (localSeats&(1<<i))?'Attack + Special':''):(localSeats&(1<<i)) && window.DogFightView.confirmedFinisher(f,confirmed)?'Steer launch':f.stockLift?f.stockLift.ready?(localSeats&(1<<i)?'Move / jump':'On lift'):'Returning':f.stockGuard>0?'Protected':'';
+      const status=station?buttonCheck.stationCue(i,cue.dataset.readyHint):f.absent?(displayed.donor(f) && (localSeats&(1<<i))?'Attack + Special':''):(localSeats&(1<<i)) && window.DogFightView.confirmedFinisher(f,confirmed)?'Steer launch':f.stockLift?f.stockLift.ready?(localSeats&(1<<i)?'Move / jump':'On lift'):'Returning':f.stockGuard>0?'Protected':'';
       if(cue.textContent!==status){cue.textContent=status;cue.hidden=!status;cue.classList.toggle('borrow-cue',f.absent && !!status);}
       if(status){
         const frames=f.stockLift?window.DogFight.liftReserve(f.stockLift.time):f.stockGuard*60;

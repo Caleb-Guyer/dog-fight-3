@@ -54,7 +54,7 @@ const root='http://127.0.0.1:8080/';
     }
     async function sizeSelect(){await p.setViewportSize({width:1280,height:720});await wait('#select-full');}
     await p.goto(root+'?resize#cutscenes');await click('[data-reel=opening]');await wait('#film-pause:enabled');
-    if(await p.locator('#film-pause').innerText()==='Pause')await click('#film-pause');
+    if(await p.locator('#film-pause').getAttribute('data-paused')==='false')await click('#film-pause');
     await wait('#film-pause[data-paused=true]');
     await toggle(false);
     const read=()=>p.evaluate(()=>['film-time','story-speaker','story-text'].map(id=>document.getElementById(id).textContent));

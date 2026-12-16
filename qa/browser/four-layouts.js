@@ -114,6 +114,19 @@ const {chromium}=require('playwright-core');
     }
     await p.screenshot({path:'access-pads.png'});
     await p.setViewportSize({width:1280,height:720});
+    // The seat assignments above swap P1 and P4. Small stick offsets
+    // should follow the assigned station and never become movement inputs.
+    await p.evaluate(order=>{
+      pads[order[0]].axes[0]=.13;pads[order[3]].axes[3]=-.11;
+    },order);
+    await p.clock.runFor(160);
+    assert.deepEqual(await cards.allTextContents(),expected);
+    await p.clock.runFor(520);
+    assert.deepEqual(await cards.allTextContents(),['L stick → 13%',expected[1],expected[2],'R stick ↑ 11%']);
+    assert(await p.evaluate(()=>bout.dogs.every(f=>!f.vx&&!f.attack)));
+    await p.evaluate(()=>pads.forEach(pad=>pad.axes.fill(0)));
+    await p.clock.runFor(80);
+    assert.deepEqual(await cards.allTextContents(),expected);
     const actions=['jump','attack','shield','special'];
     await set(actions.map(x=>[x]));await p.clock.runFor(40);
     assert.deepEqual(await p.evaluate(()=>buttons),actions.map(x=>actions.map(y=>x===y)));

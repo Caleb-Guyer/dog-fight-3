@@ -406,6 +406,22 @@ test('the cabinet check reads each human independently, survives simultaneous KO
   }
 });
 
+test('a resting stick reading belongs only to the assigned pad and gives way to buttons, readiness and centering',()=>{
+  const seats=dogs.slice(0,3).map((dog,i)=>({dog,source:['keys0','pad2','pad0'][i],slot:i}));
+  const w=new DogPack.ButtonCheck(seats,'garden',34,0),empty=DogFight.idleInput;
+  const sync=(n,axes,input=empty)=>{
+    while(n-->0){w.sampleSticks(1,{axes});w.frame([empty,input,empty]);}
+  };
+  const show=i=>w.stationCue(i,'Ready hint');
+  sync(15,[.1,0]);sync(20,[-.1,0]);assert.equal(show(1),'Ready hint');
+  sync(10,[-.11,0]);assert.equal(show(1),'L stick ← 10%');
+  assert.equal(show(0),'Ready hint');assert.equal(show(2),'Ready hint');
+  sync(1,[0,0]);assert.equal(show(1),'Ready hint');
+  sync(30,[0,0,0,.18]);assert.equal(show(1),'R stick ↓ 18%');
+  sync(2,[0,0,0,.18],{...empty,attack:true});assert.equal(show(1),'Attack');
+  sync(30,[0,0,0,.18],{...empty,special:true,shield:true});assert.equal(show(1),'✓ Ready');
+});
+
 test('either station can practice the same side smash at three starting percentages on mirrored ledges',()=>{
   const idle=DogFight.idleInput;
   function attempt(dog,attacker,damage,guard=false){

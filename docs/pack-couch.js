@@ -149,6 +149,35 @@
       const label=f.attack?.airSide?jump+' · '+f.attack.label:jump;
       if(s.jump!==label){s.jump=label;this.call(s,label);}
     }
+    sampleSticks(index,pad){
+      const s=this.stations[index],axes=pad?.axes;
+      if(!s || !axes)return;
+      // Measure the calibrated signal before the gameplay dead zone. Brief
+      // sweeps through center shouldn't replace the last move or ready hint.
+      let peak=0,axis=0;
+      for(let i=0;i<Math.min(4,axes.length);i++){
+        if(Math.abs(axes[i])>Math.abs(peak)){peak=axes[i];axis=i;}
+      }
+      if(Math.abs(peak)<.07 || Math.abs(peak)>.46){
+        s.rest=null;s.offset='';return;
+      }
+      if(!s.rest || s.rest.axis!==axis || Math.abs(peak-s.rest.value)>.035){
+        s.rest={axis,value:peak,at:this.matchFrames};s.offset='';return;
+      }
+      if(this.matchFrames-s.rest.at<29)return;
+      const arrow=axis%2?(peak>0?'↓':'↑'):(peak>0?'→':'←');
+      const amount=Math.round(100*Math.abs(s.rest.value));
+      s.offset=(axis<2?'L':'R')+' stick '+arrow+' '+amount+'%';
+    }
+    stationCue(i,hint){
+      const s=this.stations[i];
+      if(s.ready)return '✓ Ready';
+      if(s.held>0)return 'Hold to ready';
+      if(s.outcome && this.matchFrames<s.until)return s.outcome;
+      const recent=this.matchFrames-s.lastInput<90;
+      if(!s.buttons && s.offset && (this.matchFrames-s.rest.at-29)%240<120)return s.offset;
+      return recent?s.label:hint;
+    }
     get allReady(){return this.stations.every(s=>!s || s.ready);}
     knockouts(out){
       super.knockouts(out);
