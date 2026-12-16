@@ -20,6 +20,12 @@ async function exportFinish(page,press,mobile){
     await page.route('**/finish-gif.js*',route=>route.abort(),{times:1});
     await press('#clip-export');
     await page.getByText('Could not make the GIF. Try again.',{exact:true}).waitFor();
+    // Cancel an actual export before the first worker reply, then restart from the same selected frame.
+    assert.equal(await page.locator('#clip-export').evaluate(b=>{
+      b.click();const running=b.textContent;b.click();return running;
+    }),'Cancel GIF');
+    await page.getByText('GIF cancelled.',{exact:true}).waitFor();
+    assert.equal(await page.locator('#clip-frame').textContent(),selected);
   }
   await press('#clip-export');
   const ready=page.getByRole('button',{name:'Download GIF',exact:true});

@@ -86,6 +86,31 @@ async function run(browser,mobile) {
         const {FinishTape,Battle,seededRandom,idleInput}=DogFight;
         const tape=new FinishTape(),w=new Battle({mode:'local',p1:'pip',p2:'brisket',stage:'picnic'},undefined,seededRandom(1));
         tape.record(w,idleInput,idleInput);
+        const full=new FinishTape(true);full.record(w,idleInput,idleInput);
+        const quota='0000000000000000-0000000000000001',prior=JSON.stringify(localStorage);
+        const put=IDBObjectStore.prototype.put;
+        let refused=0,all=false;
+        IDBObjectStore.prototype.put=function(value,key){
+          if(this.name==='blocks' && (all || key[1]===-1)){
+            refused++;throw new DOMException('Full','QuotaExceededError');
+          }
+          return put.apply(this,arguments);
+        };
+        try{
+          await MatchReview.save(quota,full);
+          all=true;
+          let failure;
+          try{await MatchReview.save(quota+'a',full);}catch(error){failure=error.name;}
+          if(failure!=='QuotaExceededError' || refused!==3)throw Error('The partial replay failed to report the quota limit');
+        }finally{IDBObjectStore.prototype.put=put;}
+        const inspect=r=>new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+        const check=await inspect(indexedDB.open('dog-fight-3.replays'));
+        try{
+          const tx=check.transaction(['games','blocks']);
+          const [game,short,missing]=await Promise.all([inspect(tx.objectStore('games').get(quota)),
+            inspect(tx.objectStore('blocks').get([quota,0])),inspect(tx.objectStore('games').get(quota+'a'))]);
+          if(!short || game.whole || missing || JSON.stringify(localStorage)!==prior)throw Error('Failed replay write affected the other saves');
+        }finally{check.close();}
         const ids=Array.from({length:13},(_,i)=>'9999999999999999-'+String(i).padStart(16,'0'));
         await Promise.all(ids.map(id=>MatchReview.save(id,tape)));
         const read=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});

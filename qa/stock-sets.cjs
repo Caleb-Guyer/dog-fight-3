@@ -605,6 +605,20 @@ async function timedBattles(browser,phone){
   await host.press('#pause');await host.press('#warmup-lobby');
   assert.equal(await p.locator('#online-room-code').innerText(),code);
   assert(await p.locator('#online-copy').isVisible());
+  const clean=await p.evaluate(async()=>{
+    const original=location.href,share=new URL(original);
+    share.searchParams.set('private','old-room');
+    history.replaceState(history.state,'',share);
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.inviteCopy=text;}}});
+    try{
+      document.getElementById('online-copy').click();
+      return window.inviteCopy;
+    }finally{
+      delete navigator.clipboard;
+      history.replaceState(history.state,'',original);
+    }
+  });
+  assert.equal(new URL(clean).search,'');assert.equal(new URL(clean).hash,'#room/'+code);
   await host.press('#online-warmup');
   await p.evaluate(()=>{
     window.warmPad={index:0,id:'Warm-up pad',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};

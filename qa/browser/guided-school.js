@@ -94,7 +94,21 @@ async function lesson(browser,device){
     const first=await picture.evaluate(c=>c.toDataURL());
     await clock(2800);
     assert.equal(await picture.evaluate(c=>c.toDataURL())===first,pad);
+    const checkCoach=async()=>{
+      const metrics=await page.evaluate(()=>{
+        const coach=document.querySelector('#school-coach'),header=document.querySelector('.match-top');
+        const r=coach.getBoundingClientRect();
+        return {top:r.top,header:header.getBoundingClientRect().bottom,scroll:coach.scrollWidth-coach.clientWidth,
+          offscreen:r.bottom-innerHeight,next:document.querySelector('#school-next').getBoundingClientRect().bottom-r.bottom};
+      });
+      assert(metrics.top>=metrics.header && metrics.scroll<=1 && metrics.offscreen<=1 && metrics.next<=0,JSON.stringify(metrics));
+    };
+    await checkCoach();
     await page.screenshot({path:'launch-lesson-'+device+'.png'});
+    if(touch)for(const [width,height] of [[320,568],[844,390],[390,844]]){
+      await page.setViewportSize({width,height});await clock(96);await checkCoach();
+      await page.screenshot({path:'launch-lesson-'+width+'.png'});
+    }
     await click('school-next');await clock(80);assert.equal(await picture.count(),0);
     assert.equal(await coach.getAttribute('data-lesson'),'tilt');
     // An unavailable optional lesson asset leaves normal controls playable and offers a retry.

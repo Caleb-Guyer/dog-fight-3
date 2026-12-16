@@ -100,3 +100,22 @@ test('late tech input corrects both the predicted knockdown and the resulting ad
     assert.equal(coaching(peer.net.confirmedWorld.matchCard,1),null);
   }
 });
+
+test('a full device and a damaged entry never evict a readable record for a tab-only result',()=>{
+  const store=memory(),book=new Book(store),record=finish(1000);
+  for(let i=0;i<limit;i++)book.add({...record,time:1000+i});
+  const saved=new Book(store).list();
+  const key=prefix+'9999999999999999-0123456789abcdef';
+  store.setItem(key,'{');
+  const write=store.setItem;store.setItem=()=>{throw new DOMException('Full','QuotaExceededError');};
+  for(let i=0;i<limit+3;i++)book.add({...record,time:2000+i,replay:true});
+  assert.equal(book.transient.size,limit);
+  assert.deepEqual(new Book(store).list(),saved);
+  assert(book.list().every(row=>!row.entry.replay));
+  store.setItem=write;
+  const next=book.add({...record,time:3000,replay:true});
+  assert.equal(book.list()[0].id,next);
+  const durable=new Book(store).list();
+  assert.equal(durable[0].id,next);assert(durable[0].entry.replay);
+  assert.deepEqual(durable.slice(1),saved.slice(0,-1));
+});
