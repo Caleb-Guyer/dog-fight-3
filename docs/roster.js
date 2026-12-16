@@ -10,6 +10,28 @@
   // New attacks use the same frame-based hit and shield resolution as the original cast.
   kits.fern={...kits.pip,specials:{...kits.pip.specials},tilts:{...kits.pip.tilts}};
   kits.otis={...kits.brisket,specials:{...kits.brisket.specials},tilts:{...kits.brisket.tilts}};
+  // A missed heel leaves Fern open on her back. Otis trades a slower
+  // get-up for one low, two-sided hit. Late boxes share the first hit ledger.
+  Object.assign(kits.fern,{
+    defense:{rollDistance:144,roll:[25,2,11],spot:[19,2,9]},
+    airDodge:{...kits.pip.airDodge,distance:138,directional:[35,3,13,12]},
+    ledgeRoll:{...kits.pip.ledgeRoll,label:'Running Start',distance:120},
+    wallKick:{rise:676,push:283,frames:5},floorAttack:'fernBackstretch'
+  });
+  Object.assign(kits.otis,{
+    defense:{rollDistance:108,roll:[31,4,15],spot:[24,3,14]},
+    airDodge:{...kits.brisket.airDodge,distance:104,neutral:[31,4,16,8]},
+    ledgeRoll:{...kits.brisket.ledgeRoll,label:'Short Haul',distance:99},
+    floorAttack:'otisDoubleStamp'
+  });
+  moves.fernBackstretch=strike('Backstretch',[8,3,19],[33,-19,32,15],5,138,2.3,24,{
+    floorAttack:true,hint:'Kick ahead on frame 8. The heel reaches farther behind Fern on frame 13 and hits harder.',
+    late:{start:13/60,active:3/60,box:[-39,-17,36,15],rear:true,dmg:7,base:163,growth:2.7,angle:25}
+  });
+  moves.otisDoubleStamp=strike('Double Stamp',[12,4,23],[0,-16,69,15],8,175,2.8,46,{
+    floorAttack:true,around:true,hint:'Otis plants both paws on frame 12. The low hit covers both sides. A jump clears it.'
+  });
+  timeMove(moves.fernBackstretch);timeMove(moves.otisDoubleStamp);
   function grapple(dog,id,dash,pivot,pummel,forward,back,up,down){
     Object.assign(kits[dog],{grab:id,dashGrab:dash,pivotGrab:pivot,pummel,throws:{forward,back,up,down}});
     for(const key of [id,dash,pivot,pummel,forward,back,up,down])timeMove(grabs[key] || pummels[key] || throws[key]);
@@ -65,11 +87,9 @@
     return {label,frames,box,dmg,base,growth,angle,...extra};
   }
   kits.fern.ground=['fernToeFlick','fernStrideKick'];
-  kits.fern.combo='Toe Flick pops the rival up. Tap Attack again for Stride Kick, or jump on contact and aim forward for Slipstream.';
   moves.fernToeFlick=strike('Toe Flick',[3,3,9],[38,-25,30,20],3,106,1.35,62,{link:3,jumpCancel:true,lockFrames:23,stun:.27});
   moves.fernStrideKick=strike('Stride Kick',[4,4,15],[51,-35,33,21],7,196,3.9,27,{step:160});
   kits.otis.ground=['otisPawPat','otisCollarTug','otisYardGate'];
-  kits.otis.combo='Paw Pat starts a three-hit string. Collar Tug draws the rival close. Tap Attack for Yard Gate on both sides, or tap Grab to choose a throw.';
   moves.otisPawPat=strike('Paw Pat',[5,5,10],[34,-35,34,23],4,87,1.45,23,{link:4,lockFrames:30,stun:.25});
   moves.otisCollarTug=strike('Collar Tug',[5,4,13],[42,-39,33,25],3,71,.8,32,{link:4,pull:true,stun:.20,grabCancel:true});
   moves.otisYardGate=strike('Yard Gate',[7,5,20],[0,-35,77,28],10,195,3.8,42,{around:true,hard:true});

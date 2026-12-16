@@ -18,7 +18,7 @@ function roomTable(t,count,legacy=false){
         c.send=m=>{
           if(blocked?.(c,m))return;
           const data=structuredClone(m);
-          if(legacy && data[0]==='hello')data.length=Math.min(legacy==='score'?27:19,data.length);
+          if(legacy && data[0]==='hello')data.length=Math.min(legacy==='defense'?28:legacy==='score'?27:19,data.length);
           queue.push(()=>{if(other.open)other.emit('data',data);});
         };
         c.close=()=>{
@@ -138,6 +138,13 @@ test('identical winner but conflicting KO credits block a result on all four sea
   }
   assert.equal(legacy.size,1);assert.equal(scores.size,2);
   h.flush();assert(h.rooms.every(r=>r.phase==='lobby'));
+});
+test('the last group preview keeps score checks but rolls back to shared defense on every seat',t=>{
+  const h=roomTable(t,4,'defense');
+  assert(h.rooms.every(r=>r.checkScore && r.grappleKits && !r.defenseKits));
+});
+test('four current clients all engage the same defense rules',t=>{
+  const h=roomTable(t,4);assert(h.rooms.every(r=>r.defenseKits && r.grappleKits));
 });
 test('a pre-score preview still checks positions in a mixed group',t=>{
   const h=roomTable(t,3,'score');

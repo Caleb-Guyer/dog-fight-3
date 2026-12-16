@@ -1,6 +1,8 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{createHash}=require('node:crypto'),{execFileSync}=require('node:child_process');
 global.window={};require('../docs/engine.js');
+const originalDogs=Object.keys(window.DogFight.fighters);
+require('../docs/roster.js');
 const repo=path.join(__dirname,'..'),reference='f818ae42d59c605a19b69b4dabab76df7c103ce7';
 const before=process.env.DF3_ART_REFERENCE?fs.readFileSync(process.env.DF3_ART_REFERENCE,'utf8'):
   execFileSync('git',['show',reference+':docs/fighters-art.js'],{cwd:repo,encoding:'utf8'});
@@ -18,7 +20,7 @@ function art(source){
     'window.cels={poses,kitMoves,frameNumber,getFrame,frameCanvas'+(source===after?',skins,fighterName':'')+'}; window.DogArt = Object.freeze('))(scope,document);
   return scope.cels;
 }
-for(const kind of Object.keys(window.DogFight.fighters))test(kind+' keeps its animation pixels, coats and attachment points',()=>{
+for(const kind of originalDogs)test(kind+' keeps its animation pixels, coats and attachment points',()=>{
   const a=art(before),b=art(after);
   let count=0;
   for(const pose of new Set(a.poses)){
@@ -60,7 +62,7 @@ for(const dog of ['otis','fern'])test(dog+' keeps its tail attached across share
     if(kitMoves[pose] && !pose.startsWith(dog))continue;
     const numbers=new Set();
     for(let n=0;n<=180;n++)for(const back of [false,true])
-      numbers.add(frameNumber(pose,n/30,n/180,base,back));
+      numbers.add(frameNumber(pose,n/30,n/180,base,back,window.DogFight.kits[dog]));
     for(const n of numbers)for(let dir=0;dir<(pose==='directionalAirDodge'?8:1);dir++){
       const parts=islands(getFrame(base,pose,n,dir,skins[dog]));
       assert(parts[0]>60 && !(parts[1]>=6),[dog,pose,n,dir,parts].join('/'));

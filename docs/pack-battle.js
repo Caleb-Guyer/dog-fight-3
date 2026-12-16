@@ -80,11 +80,11 @@
       result:e.winner===null?'recoil':e.winner===heavy.index?'won':'lost'};
   }
   class PackBattle extends Battle {
-    constructor(seats,stage,seed,stocks=3,partner=0,minutes=0,fighterTilts=true,combatRevision=2,fighterAerials=true,fighterSmashes=true,shoulderContact=true,fighterFootwork=true,rimSetup=true,edgeHops=true,fighterLedges=true,chargedOpeners=true,groundCombat=true,grappleKits=true){
+    constructor(seats,stage,seed,stocks=3,partner=0,minutes=0,fighterTilts=true,combatRevision=2,fighterAerials=true,fighterSmashes=true,shoulderContact=true,fighterFootwork=true,rimSetup=true,edgeHops=true,fighterLedges=true,chargedOpeners=true,groundCombat=true,grappleKits=true,defenseKits=true){
       if(!stageIdsForPlayers(seats.length).includes(stage))throw new RangeError('Stage unavailable for this player count');
       const layout=movingTerrain[stage]?{...stages[stage],terrain:movingTerrain[stage](0)}:stages[stage];
       super({p1:roster[seats[0].dog].base,p2:roster[seats[1].dog].base,mode:'local',stage:layout?'nightmail':stage,layout,
-        minutes:0,lesson:0,fetch:false,itemDrops:false,fighterTilts,combatRevision,fighterAerials,fighterSmashes,shoulderContact,fighterFootwork,rimSetup,edgeHops,fighterLedges,chargedOpeners,groundCombat,grappleKits},()=>{},seededRandom(seed));
+        minutes:0,lesson:0,fetch:false,itemDrops:false,fighterTilts,combatRevision,fighterAerials,fighterSmashes,shoulderContact,fighterFootwork,rimSetup,edgeHops,fighterLedges,chargedOpeners,groundCombat,grappleKits,defenseKits},()=>{},seededRandom(seed));
       this.seats=seats.map(s=>({...s}));
       this.packCoats=this.seats.map((_,i)=>seatCoat(this.seats,i));
       this.teamPartner=seats.length===4 && validPartner(partner)?partner:0;
@@ -870,9 +870,9 @@
     return hash>>>0;
   }
   class PackRollback {
-    constructor(seats,stage,seed,mine,send,openingFrames=0,crowdHits=true,partner=0,minutes=0,fighterTilts=true,combatRevision=2,stocks=3,fighterAerials=true,fighterSmashes=true,shoulderContact=true,fighterFootwork=true,rimSetup=true,edgeHops=true,fighterLedges=true,chargedOpeners=true,groundCombat=true,grappleKits=true){
-      this.world=new PackBattle(seats,stage,seed,stocks,partner,minutes,fighterTilts,combatRevision,fighterAerials,fighterSmashes,shoulderContact,fighterFootwork,rimSetup,edgeHops,fighterLedges,chargedOpeners,groundCombat,grappleKits);
-      this.known=new PackBattle(seats,stage,seed,stocks,partner,minutes,fighterTilts,combatRevision,fighterAerials,fighterSmashes,shoulderContact,fighterFootwork,rimSetup,edgeHops,fighterLedges,chargedOpeners,groundCombat,grappleKits);
+    constructor(seats,stage,seed,mine,send,openingFrames=0,crowdHits=true,partner=0,minutes=0,fighterTilts=true,combatRevision=2,stocks=3,fighterAerials=true,fighterSmashes=true,shoulderContact=true,fighterFootwork=true,rimSetup=true,edgeHops=true,fighterLedges=true,chargedOpeners=true,groundCombat=true,grappleKits=true,defenseKits=true){
+      this.world=new PackBattle(seats,stage,seed,stocks,partner,minutes,fighterTilts,combatRevision,fighterAerials,fighterSmashes,shoulderContact,fighterFootwork,rimSetup,edgeHops,fighterLedges,chargedOpeners,groundCombat,grappleKits,defenseKits);
+      this.known=new PackBattle(seats,stage,seed,stocks,partner,minutes,fighterTilts,combatRevision,fighterAerials,fighterSmashes,shoulderContact,fighterFootwork,rimSetup,edgeHops,fighterLedges,chargedOpeners,groundCombat,grappleKits,defenseKits);
       this.world.crowdHits=this.known.crowdHits=seats.length>=3 && crowdHits;
       this.mine=mine;this.send=send;this.count=seats.length;
       this.openingFrames=openingFrames;this.head=0;this.confirmed=0;this.rows=new Map();this.predicted=new Map();

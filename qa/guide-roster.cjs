@@ -25,6 +25,13 @@ for(const [kind,kit] of Object.entries(kits))test(kind+' guide and its demonstra
       }
       if(category==='air'&&move.late)
         assert(block.includes('Clean '+move.dmg+'%. Late '+move.late.dmg+'% from frame '+Math.round(move.late.start*60)));
+      if(move.landingWindow){
+        const [first,next]=move.landingWindow;
+        assert(block.includes('frames '+first+'–'+(next-1)+' takes '+move.land+' frames'));
+        assert(block.includes('cuts it to '+Math.ceil(move.land/2)+'.'));
+      }
+      if(move.meteor)assert(block.includes('flight frame '+(move.meteor+1)));
+      if(dir==='floorAttack')assert(block.includes(move.hint));
     };
     if(section==='air'){
       assert(page.includes('Holding Attack starts a smash')&&page.includes('Flick the aim stick to tilt'));
@@ -43,6 +50,19 @@ for(const [kind,kit] of Object.entries(kits))test(kind+' guide and its demonstra
       for(const grip of ['grab','dashGrab','pivotGrab'])row(grip,kit[grip],'throws',grabs);
       row('pummel',kit.pummel,'throws',pummels);
       for(const [dir,id] of Object.entries(kit.throws))row(dir,id,'throws',throws);
-    }else row('floorAttack',kit.floorAttack,'defense',moves);
+    }else{
+      row('floorAttack',kit.floorAttack,'defense',moves);
+      const {spot,roll}=kit.defense,{neutral,directional}=kit.airDodge;
+      assert(page.includes('on frames '+neutral[1]+'–'+neutral[2]));
+      assert(page.includes('on frames '+spot[1]+'–'+spot[2]+' and finishes on frame '+spot[0]));
+      assert(page.includes('gives you '+directional[3]+' frames of landing lag'));
+      assert(page.includes('forward roll in '+roll[0]+' frames'));
+      assert(page.includes('<strong>'+kit.ledgeRoll.label+'</strong>'));
+      for(const id of ['directionalAirDodge','ledgeRoll','floorAttack']){
+        const line=page.split('data-direction="'+id+'"')[1].split('</li>')[0];
+        if(kind==='fern')assert(!/\bPip\b/.test(line));
+        if(kind==='otis')assert(!/\bBrisket\b/.test(line));
+      }
+    }
   }
 });

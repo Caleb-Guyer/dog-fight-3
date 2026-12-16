@@ -375,7 +375,6 @@
         travel: [3, 16],
         distance: 118,
         ledgeFrame: 8,
-        tip: 'Pip finishes his burst fastest. Save it for a late cut toward the ledge.',
       },
       ground: ['pipJab', 'pipCross', 'pipHeel'],
       tilts: { forward: 'pipStampKick', up: 'pipChinFlick', down: 'pipDewclaw' },
@@ -390,7 +389,6 @@
         plant: 6,
         arrive: 16,
         distance: 96,
-        tip: 'Pip rolls just past a close guard. Tap Attack as he turns to jab first.',
       },
       grab: 'pipCollarTag',
       dashGrab: 'pipTagDash',
@@ -408,9 +406,6 @@
         up: 'pipFlip',
         down: 'pipPogo',
       },
-      style: 'Rush in, land two quick paws, then kick the rival out or jump after the second hit.',
-      combo:
-        'Tap Attack three times for Heel Kick. Tap once and hold the second Attack through Cross to start Speed Bag. Release for Bell Kick. For an aerial finish, press Jump, Forward and Attack together as Cross connects.',
       airAccel: 1060,
       airDrift: { speed: 314, brake: 1600, friction: 112 },
       wallKick: { rise:715, push:224, frames:5 },
@@ -427,7 +422,6 @@
         travel: [5, 23],
         distance: 96,
         ledgeFrame: 12,
-        tip: 'Brisket travels the shortest distance and stays untouchable longest. Drift close before you commit.',
       },
       ground: ['brisketCheck', 'brisketLift'],
       tilts: { forward: 'brisketGateCheck', up: 'brisketCrownLift', down: 'brisketDoorstop' },
@@ -442,7 +436,6 @@
         plant: 10,
         arrive: 24,
         distance: 113,
-        tip: 'Brisket takes longer to tuck his shoulder, then stays untouchable the longest.',
       },
       grab: 'brisketBearHug',
       shoulderCarry: { lift:8/60, rest:[-8,-77], walk:177, air:118, hop:582 },
@@ -471,10 +464,6 @@
         up: 'brisketCrown',
         down: 'brisketDrop',
       },
-      style:
-        'Get close. A shoulder check sets up a heavy uppercut, and a belly drop punishes anyone underneath.',
-      combo:
-        'Tap Attack for Body Check. As the shoulder connects, tap Attack for Bell Ringer or press Grab for Bear Hug. Once you catch the rival, tap a direction to throw.',
       airAccel: 540,
       airDrift: { speed: 226, brake: 820, friction: 66 },
       gravity: 1.17,
@@ -491,7 +480,6 @@
         travel: [4, 21],
         distance: 151,
         ledgeFrame: 10,
-        tip: 'Noodle travels farthest. Start farther out when you want to catch the lip.',
       },
       ground: ['noodleTrip', 'noodleReel', 'noodleSnap'],
       tilts: { forward: 'noodleKnotPoke', up: 'noodleLoopLift', down: 'noodleTailBroom' },
@@ -506,7 +494,6 @@
         plant: 7,
         arrive: 23,
         distance: 153,
-        tip: 'Noodle rolls farthest. A guard who waits at the end can grab him while he unwinds.',
       },
       grab: 'noodleLeadLoop',
       dashGrab: 'noodleRunningLoop',
@@ -529,9 +516,6 @@
         up: 'noodleLoop',
         down: 'noodleHook',
       },
-      style: 'Fight at rope length. Reel a rival in, then whip them away from the ledge.',
-      combo:
-        'Tap Attack for Ankle Tap, then again for Reel In. After the pull connects, tap Attack for Whiplash or press Special for Tug Rope.',
       airAccel: 715,
       airDrift: { speed: 258, brake: 1160, friction: 83 },
       wallKick: { rise:624, push:334, frames:7 },
@@ -548,7 +532,6 @@
         travel: [3, 18],
         distance: 128,
         ledgeFrame: 9,
-        tip: 'Clover has the quickest landing recovery. Aim down toward a platform to set up your next attack.',
       },
       ground: ['cloverTap', 'cloverSet'],
       tilts: { forward: 'cloverOneTwoPass', up: 'cloverCanopyTap', down: 'cloverBackspin' },
@@ -563,7 +546,6 @@
         plant: 7,
         arrive: 21,
         distance: 125,
-        tip: 'Clover pivots over her disc and lands farther in than Brisket, ready to turn sooner.',
       },
       grab: 'cloverDiscHook',
       dashGrab: 'cloverScoopSlide',
@@ -586,9 +568,6 @@
         up: 'cloverVolley',
         down: 'cloverSkip',
       },
-      style: 'Pop the rival up with the disc. Jump on contact to meet them with a volley.',
-      combo:
-        'Tap Attack twice. When Set Point connects, press Jump, Up and Attack together for Sky Volley. Jump with Attack alone for both beats of Orbit.',
       airAccel: 950,
       airDrift: { speed: 330, brake: 1870, friction: 140 },
       gravity: 0.96,
@@ -2793,6 +2772,7 @@
       if(config.edgeHops!==false)this.edgeHops=true;
       if(config.fighterLedges!==false)this.fighterLedges=true;
       if(config.grappleKits!==false)this.grappleKits=true;
+      if(config.defenseKits!==false)this.defenseKits=true;
       if(config.groundCombat!==false)this.groundCombat=true;
       if(config.fighterFootwork!==false)this.fighterFootwork=true;
       if(config.combatRevision!==1){
@@ -3462,11 +3442,13 @@
     get trainingPlayerSlot() { return this.comboPractice?.defending ? 1 : 0; }
     kitForRules(kind) {
       const kit=kits[kind],base=kits[fighters[kind].base];
-      if(!base || this.signatureDashes && this.fighterTilts && this.fighterAerials && this.fighterSmashes && this.fighterFootwork && this.fighterLedges && this.groundCombat && this.grappleKits)return kit;
+      if(!base || this.signatureDashes && this.fighterTilts && this.fighterAerials && this.fighterSmashes && this.fighterFootwork && this.fighterLedges && this.groundCombat && this.grappleKits && this.defenseKits)return kit;
       return {...kit,
+        ...(!this.defenseKits && {defense:base.defense,airDodge:base.airDodge,floorAttack:base.floorAttack,
+          ledgeRoll:base.ledgeRoll,wallKick:base.wallKick}),
         ...(!this.grappleKits && {grab:base.grab,dashGrab:base.dashGrab,pivotGrab:base.pivotGrab,pummel:base.pummel,
           throws:base.throws,shoulderCarry:base.shoulderCarry}),
-        ground:this.groundCombat?kit.ground:base.ground,combo:this.groundCombat?kit.combo:base.combo,
+        ground:this.groundCombat?kit.ground:base.ground,
         ledgeAttack:this.fighterLedges?kit.ledgeAttack:base.ledgeAttack,
         footwork:this.fighterFootwork?kit.footwork:base.footwork,
         smashes:this.fighterSmashes?kit.smashes:base.smashes,
@@ -3483,7 +3465,7 @@
       // Copy one graph so both ends of a grab and fighter keys in hit ledgers stay linked.
       Object.assign(this, structuredClone(state));
       for(const rule of ['fetchReset','itemDrops','shieldPogo','aimedDrive','groundSpace','wallSpring','risingCatch',
-        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot','signatureDashes','fighterTilts','combatRevision','fighterAerials','fighterSmashes','shoulderContact','fighterFootwork','rimSetup','edgeHops','fighterLedges','chargedOpeners','groundCombat','grappleKits']){
+        'impactTech','heldAerials','dropAerials','dashSmash','closingHeight','liftChords','tiltedGrabs','ropeTips','tugKnot','signatureDashes','fighterTilts','combatRevision','fighterAerials','fighterSmashes','shoulderContact','fighterFootwork','rimSetup','edgeHops','fighterLedges','chargedOpeners','groundCombat','grappleKits','defenseKits']){
         if(!(rule in state))delete this[rule];
       }
       this.random.state = random.state;

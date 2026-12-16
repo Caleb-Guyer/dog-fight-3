@@ -119,6 +119,19 @@ const {chromium}=require('playwright-core');
         }
         await saveFrame('poses-'+dog,art.canvas.toDataURL());
       }
+      // Each row runs through the fighter's own animation timings.
+      for(const dog of ['pip','fern','brisket','otis']){
+        const actions=['spotDodge','shieldRoll','neutralAirDodge','directionalAirDodge','floorAttack','ledgeClimb','ledgeRoll','wallTechJump','fall'];
+        const art=sheet(8*144,actions.length*116);
+        for(const [row,pose] of actions.entries())for(let col=0;col<8;col++){
+          const x=144*col,y=116*row;
+          art.fillStyle=row%2?'#30354e':'#f1e5c9';art.fillRect(x,y,144,116);
+          art.fillStyle=row%2?'#646982':'#baa986';art.fillRect(x,y+94,144,1);
+          DogArt.draw(art,dog,x+72,y+(pose.startsWith('ledge')?61:94),
+            {pose,phase:col/7,face:1,time:col/10,dodgeX:1});
+        }
+        await saveFrame('defense-'+dog,art.canvas.toDataURL());
+      }
       return stats;
     });
     console.table(stats);

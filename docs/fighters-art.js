@@ -3670,11 +3670,11 @@
     return 7;
   }
 
-  function shieldFrame(name, pose, phase, backRoll) {
+  function shieldFrame(name, pose, phase, backRoll, kit) {
     if (pose === 'parry') return Math.min(7, Math.floor(phase * 8));
     const rolling = pose === 'shieldRoll';
     const key = rolling ? 'roll' : 'spot';
-    const timing = window.DogFight?.kits?.[name]?.defense?.[key] || shieldStyles[name][key];
+    const timing = kit?.defense?.[key] || shieldStyles[name][key];
     const [length, first, last] = timing;
     const total = length + (rolling && backRoll ? 2 : 0);
     const tick = Math.min(total, Math.floor(phase * total + 1e-7));
@@ -3715,7 +3715,7 @@
     cloverVolleyLand:{bodyY:3,torsoTurn:-7,headTurn:-12,fistY:-10,rightX:4},
     cloverSkipLand:{bodyY:5,torsoTurn:13,fistY:7,fistX:4,leftX:-5,charmTurn:-20},
   };
-  function frameNumber(pose, time, phase, name = 'pip', backRoll = false) {
+  function frameNumber(pose, time, phase, name = 'pip', backRoll = false, kit=window.DogFight?.kits?.[name]) {
     const tick = (period) => Math.floor((Math.abs(time) % 1000000) * period);
     if (Object.hasOwn(aerialLandings,pose)) return Math.min(3,Math.floor(phase*4));
     if (pose === 'ledgeRoll') return ledgeRollFrame(name, phase);
@@ -3730,7 +3730,7 @@
     }
     if (airDodgePoses.includes(pose)) {
       const directed = pose === 'directionalAirDodge';
-      const spec = window.DogFight?.kits?.[name]?.airDodge || aerialStyles[name];
+      const spec = kit?.airDodge || aerialStyles[name];
       const [total, first, last] = spec[directed ? 'directional' : 'neutral'];
       const elapsed = Math.min(total, Math.floor(phase * total + 1e-7));
       if (elapsed < first) return Math.floor(2 * elapsed / first);
@@ -3740,7 +3740,7 @@
       const firstCel = directed ? 7 : 6;
       return firstCel + Math.min(10 - firstCel, Math.floor((elapsed - release) * (11 - firstCel) / (total - release)));
     }
-    if (shieldPoses.includes(pose)) return shieldFrame(name, pose, phase, backRoll);
+    if (shieldPoses.includes(pose)) return shieldFrame(name, pose, phase, backRoll,kit);
     if (pose === 'clashRecoil' || pose === 'crouchHit') return Math.min(3, Math.floor(phase * 4));
     if (pose === 'dizzy') return tick(6) % 4;
     if (pose === 'tumble') return tick(14) % 8;
@@ -5105,7 +5105,7 @@
     switch (pose) {
       case 'neutralAirDodge':
       case 'directionalAirDodge':
-        if (frame === 10) return stance(name, 'fall', 2);
+        if (frame === 10) return stance(name, 'fall', 2,0,skin);
         if (pose === 'neutralAirDodge') neutralAirStance(s, name, frame);
         else directedAirStance(s, name, frame, octant);
         break;
@@ -5656,6 +5656,28 @@
         }
         s.tail = [0,3,1,-2][frame];
         break;
+    }
+    if(skin){
+      const runner=skin.id==='fern';
+      if(pose==='idle'){
+        if(runner){s.torsoTurn=8;s.leftX=-4;s.rearX=-5;s.ear=frame===1?-4:1;}
+        else{s.fistY=-4;s.headTurn=frame===1?6:1;s.kneeOut=3;}
+      }else if(pose==='fall'){
+        if(runner){s.leftY-=6;s.leftX-=5;s.rightX+=5;s.torsoTurn+=10;}
+        else{s.fistY-=6;s.rearY-=4;s.kneeOut=4;s.headTurn+=5;}
+      }else if(pose==='floorAttack' && (frame===3 || frame===4)){
+        if(runner){s.rightX+=5;s.leftX-=frame===4?11:3;}
+        else{s.headTurn+=10;s.fistX+=3;s.rearX-=3;}
+      }else if(frame>0 && frame<9 && (pose==='shieldRoll'||pose==='spotDodge'||airDodgePoses.includes(pose))){
+        const tuck=Math.min(4,frame,9-frame);
+        if(runner){
+          s.headX-=tuck;s.torsoTurn-=4*tuck;s.leftX-=tuck;s.rearX-=tuck;
+          s.scarf-=tuck*2;
+        }else{
+          s.headY+=tuck;s.fistY-=tuck;s.rearY-=tuck;s.kneeOut+=tuck;
+          s.headTurn+=3*tuck;
+        }
+      }
     }
     return s;
   }
@@ -6268,7 +6290,7 @@
       // The caller supplies facing-local X. The canvas reflection below supplies the world facing.
       if (dx || dy) octant = (8 + Math.round(Math.atan2(dy, dx) * 4 / Math.PI)) % 8;
     }
-    const frame = getFrame(name, pose, frameNumber(pose, time, phase, name, options.backRoll), octant,skin);
+    const frame = getFrame(name, pose, frameNumber(pose, time, phase, name, options.backRoll, options.kit || window.DogFight?.kits?.[skin?.id]), octant,skin);
     const canvas = frameCanvas(frame,name,Number.isInteger(options.coat) && colorTables[name][options.coat] ? options.coat : 0,skin);
     ctx.save();
     ctx.imageSmoothingEnabled = false;

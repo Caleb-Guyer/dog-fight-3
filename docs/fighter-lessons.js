@@ -1,6 +1,14 @@
 (() => {
   'use strict';
   const {idleInput}=window.DogFight;
+  const fighterStyles={
+    pip:'Rush in, land two quick paws, then kick the rival out or jump after the second hit.',
+    brisket:'Get close. A shoulder check sets up a heavy uppercut, and a belly drop punishes anyone underneath.',
+    noodle:'Fight at rope length. Reel a rival in, then whip them away from the ledge.',
+    clover:'Pop the rival up with the disc. Jump on contact to meet them with a volley.',
+    fern:'Give ground with False Start. When a swing falls short, race back in with Needle Run.',
+    otis:'Wait for a landing. Catch it with Floor Shaker, or meet a jump with Bell Swing.',
+  };
   const courses={
     pip:{stage:'picnic',rival:'brisket',lessons:[
       {title:'Bounce twice',task:'Hit Brisket with Right + Special. As Pip bounces, release Special and tap it again toward Brisket.',success:'Both pounces hit. The first hit earned the second leap.',keys:[['right','special'],['right','special']]},
@@ -938,7 +946,7 @@
     const moves=courses[kind].lessons.slice(0,2).map((m,i)=>'<button type="button" class="utility" data-try-run="'+i+'">'+
       (i?'Recovery':'Signature')+' · '+m.title+(cleared(storage,kind+'-'+i)?' ✓':'')+'</button>').join('');
     showDialog('fighter-tryout','Fighter tryouts','<div class="cup-dogs" role="group" aria-label="Dogs to try">'+dogs+'</div>'+
-      '<h3 class="card-stage">'+fighters[kind].name+' · '+fighters[kind].style+'</h3><p>'+kits[kind].style+'</p>'+
+      '<h3 class="card-stage">'+fighters[kind].name+' · '+fighters[kind].style+'</h3><p>'+fighterStyles[kind]+'</p>'+
       '<div class="dialog-actions">'+moves+'<button class="utility" data-try-run="-1">Rooftop shuttle</button>'+
       (kind==='clover'?'<button class="utility" data-try-run="-2">Disc Range'+(best?' · '+best.throws+' throws · '+raceTime(best.frames):'')+'</button>':'')+'</div>'+
       '<p>Use P1 controls. Shuttle times are personal bests. The fastest dog sets the pace on the roof.</p>'+
