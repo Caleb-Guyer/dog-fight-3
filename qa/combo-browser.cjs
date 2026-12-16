@@ -1736,6 +1736,32 @@ async function testPracticeTapes(page,mobile) {
   await press('tape-link');
   const link=await page.locator('#tape-url').inputValue();
   assert(link.startsWith(root+'#training/tapes/'));
+  // No shared browser storage or session. A keyboard recording goes to a phone and vice versa.
+  const pickup=await page.context().browser().newContext(mobile
+    ? {viewport:{width:1280,height:800}}
+    : {viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  try{
+    const receiver=await pickup.newPage(),errors=[];
+    receiver.on('pageerror',error=>errors.push(error.message));
+    receiver.setDefaultTimeout(9000);
+    await receiver.clock.install({time:new Date('2030-01-02T00:00:00Z')});
+    await receiver.clock.pauseAt(new Date('2030-01-02T00:00:05Z'));
+    await receiver.goto(link);
+    const detail2=receiver.locator('#tape-detail');
+    await detail2.waitFor();
+    assert.match(await detail2.innerText(),/Brisket attacks. You play Pip at 35%/);
+    assert.equal(await receiver.locator('#tape-pick option:checked').innerText(),'Shared · Jab & wait');
+    const transfer=await trainingControls(receiver,!mobile,detail2);
+    await transfer.press('tape-a');
+    await transfer.hold(['attack']);await receiver.clock.runFor(55);
+    await transfer.hold(['shield']);await receiver.clock.runFor(2400);await transfer.hold([]);
+    assert.match(await receiver.locator('#combo-latest').innerText(),/Body Check · blocked/);
+    await receiver.goto(link.slice(0,-5));
+    assert.match(await receiver.locator('#tape-notice').innerText(),/link could not be read/);
+    assert(await receiver.locator('#dialog').isVisible());
+    assert(!await receiver.evaluate(()=>Object.keys(localStorage).some(k=>k.startsWith('df3.practice-tape.v1.'))));
+    assert.deepEqual(errors,[]);
+  }finally{await pickup.close();}
   await page.reload();
   await page.locator('#tape-pick').selectOption({label:'Saved · Jab & wait'});
   assert.match(await detail.innerText(),/Pip at 35%/);

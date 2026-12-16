@@ -68,7 +68,7 @@ const {chromium}=require('playwright-core');
           const display={radar,group:{numbers,labels,colors,mine,drawMarkers:radarMarkers,key:'Seats'}};
           const [,b,c,d]=match.dogs,from=c.x,ground=c.y,floor=d.ground,ledge=match.terrain[floor].x2,hold=d.x;
           const film=sheet(4*384,2*216),capture=[0,65,84,94,105,120,146,179];
-          let split=false,changes=0,radarFrames=0,missing=0,min=Infinity,returnFrame=-1;
+          let split=false,changes=0,radarFrames=0,missing=0,min=Infinity,returnFrame=-1,step=0,prev=[];
           // Staged positions are controlled so the camera sees the same flight and low return in every mode.
           for(let n=0;n<180;n++){
             const t=Math.min(1,Math.max(0,(n-68)/80)),arc=t===1?0:Math.sin(t*Math.PI);
@@ -82,7 +82,12 @@ const {chromium}=require('playwright-core');
               const {x,y,width}=display.placement,height=radar.height;
               ctx.drawImage(radar,x,y,width,height);
             }
-            const divided=Math.abs(points[0].tx-points[2].tx)>5;
+            // Screen translations can coincide mid-merge when the two panes have different scales.
+            const divided=Math.abs(points[0].tx-points[2].tx)>.01 || Math.abs(points[0].z-points[2].z)>.0001;
+            for(const [i,p] of points.entries()){
+              if(prev[i])step=Math.max(step,Math.abs(p.z/prev[i]-1));
+              prev[i]=p.z;
+            }
             if(divided!==split){changes++;split=divided;}
             const visible=p=>p.x>0&&p.x<w&&p.head>=54&&p.y<=631;
             if(!visible(points[0])||!visible(points[1]))missing++;
@@ -91,7 +96,7 @@ const {chromium}=require('playwright-core');
             const k=capture.indexOf(n);
             if(k>=0)film.drawImage(ctx.canvas,k%4*384,Math.floor(k/4)*216,384,216);
           }
-          stats.push({id,view,changes,missing,radarFrames,returnFrame,min:Math.round(min)});
+          stats.push({id,view,changes,missing,radarFrames,returnFrame,min:Math.round(min),step:+step.toFixed(4)});
           if(id==='garden'||id==='wharf')await saveFrame(id+'-'+view,film.canvas.toDataURL());
         }
       }
@@ -120,6 +125,7 @@ const {chromium}=require('playwright-core');
     assert.equal(stats.length,20);
     for(const row of stats){
       assert(row.min>=42 && !row.missing,JSON.stringify(row));
+      if(row.view==='paired')assert(row.step<.08,JSON.stringify(row));
       assert(row.changes===(row.view==='paired'?2:0),JSON.stringify(row));
       assert(row.returnFrame>=0&&row.returnFrame<144,JSON.stringify(row));
       if(row.view==='online')assert(row.radarFrames>0);

@@ -369,6 +369,9 @@
     const xs=tracked.map(f=>compose(f,clamp(f.x,bounds.left,bounds.right),'x'));
     const feet=tracked.map(f=>compose(f,clamp(f.y,bounds.top,bounds.bottom),'y'));
     const heads=tracked.map((f,i)=>feet[i]-f.stats.height-33);
+    // An upper platform is a possible landing, not a fighter. Ease in its
+    // headroom rather than snapping the zoom when a dog rises past it.
+    const highest=Math.min(...heads);
     // Compose around the landing. A short hop stays within the shot already reserved above the deck.
     let lead=0;
     if(playing.length && floor.length){
@@ -413,12 +416,12 @@
       c.z+=(desired-c.z)*smooth(10);c.holdUntil=now+340;
     }else if(now>=c.holdUntil && desired>c.z*1.035)c.z+=(desired-c.z)*smooth(2.1);
     // Keep the action inside the frame during a sprint or launch, even while easing back in.
-    const fit=Math.min(w/Math.max(maxX-minX+80,1),usableH/Math.max(maxY-minY+24,1));
+    const fit=Math.min(w/Math.max(maxX-minX+80,1),usableH/Math.max(maxY-highest+24,1));
     if(playing.length){
       c.z=Math.min(c.z,fit);
       const halfW=w/(2*c.z),halfH=h/(2*c.z);
       c.x=clamp(c.x,maxX+40-halfW,minX-40+halfW);
-      c.y=clamp(c.y,maxY+below/c.z-halfH,minY-above/c.z+halfH);
+      c.y=clamp(c.y,maxY+below/c.z-halfH,highest-above/c.z+halfH);
     }
     c.now=now;c.lastLanding=lastLanding;cameras.set(cameraKey,c);return c;
   }
