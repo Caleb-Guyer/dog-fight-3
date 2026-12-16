@@ -33,6 +33,7 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/df3" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
           export NODE_PATH="$RUNNER_TEMP/df3/node_modules"
+          node qa/browser/save-race.js --public
           node qa/browser/mode-entry.js --public
           node qa/browser/couch-battle.js --public
           node qa/browser/pack-room.js --public
