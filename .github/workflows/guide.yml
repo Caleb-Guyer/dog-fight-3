@@ -14,13 +14,15 @@ jobs:
           persist-credentials: false
       - name: Follow the field guide or run a targeted Cup playtest
         run: |
-          npm install --prefix "$RUNNER_TEMP/df3" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
+          npm install --prefix "$RUNNER_TEMP/df3" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1 axe-core@4.10.3
           python3 -m http.server 8080 --bind 127.0.0.1 --directory docs > "$RUNNER_TEMP/cup-http.log" 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid"' EXIT
           export NODE_PATH="$RUNNER_TEMP/df3/node_modules"
           if [[ "$GITHUB_REF_NAME" == qa/guide/cup-* ]]; then
             node qa/browser/cup-full-run.js clover
+          elif [[ "$GITHUB_REF_NAME" == qa/guide/access-* ]]; then
+            node qa/browser/access.js
           else
             node qa/browser/guide-paths.js
           fi
@@ -28,5 +30,7 @@ jobs:
         if: always() && !startsWith(github.ref_name, 'qa/guide/cup-')
         with:
           name: guide-paths
-          path: guide-paths.json
+          path: |
+            guide-paths.json
+            access.json
           retention-days: 3
