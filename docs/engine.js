@@ -3076,6 +3076,7 @@
         this.bot.liftReadEnabled=true;
         this.bot.returnPerches=true;
         this.bot.readPlatforms=true;
+        this.bot.landingSweep=true;
         this.bot.platformCounters=true;
         this.bot.multiGuard=true;
         this.bot.cornerRolls=true;
@@ -3898,7 +3899,17 @@
           else if (f.ground !== drill.platform) this.finishPlatformPractice('missed');
           return;
         }
+        if (drill.phase==='touchdown') {
+          if(f.ground!==0 || ++drill.ticks>27)this.finishPlatformPractice('deck');
+          return;
+        }
         if (f.ground >= 0) {
+          // Otis has six frames left after the second perch, fewer than his fastest aerial.
+          if(f.kind==='otis' && f.ground===0 && drill.phase==='fall'){
+            drill.phase='touchdown';drill.ticks=0;
+            this.emit('platformClimb',{f});
+            return;
+          }
           const landing = f.ground === 3 ? 'top' : f.ground === 1 && drill.phase === 'belowTop' ? 'wing' :
             f.ground === 0 && drill.phase === 'fall' ? 'deck' : 'missed';
           this.finishPlatformPractice(landing);
@@ -10253,7 +10264,9 @@
         else this.finishPlatformPractice(drill.phase === 'fall' && owner.ground < 0 && owner.attack?.airSide ? 'counter' : 'intercept', moveId);
       } else if (this.platformPractice && owner.index === 0 && target.index === 1) {
         const drill = this.platformPractice;
-        if (drill.phase === 'fall' && owner.attack?.airSide && owner.ground < 0 && owner.vy >= 0)
+        if (drill.pattern==='layers' && drill.phase==='touchdown' && moveId===owner.kit.tilts.down)
+          this.finishPlatformPractice('sweep',moveId);
+        else if (drill.phase === 'fall' && owner.attack?.airSide && owner.ground < 0 && owner.vy >= 0)
           this.finishPlatformPractice('aerial', moveId);
         else if (drill.pattern === 'top' && owner.ground === drill.platform && moveId === owner.kit.tilts.down)
           this.finishPlatformPractice('tilt', moveId);
@@ -11321,6 +11334,10 @@
         brain.hop = null;
         brain.jumpHold = brain.guard = brain.hold = 0;
       }
+      if (route.sweep && foe.ground===route.landing && f.ground===route.landing) {
+        brain.platformRoute = null;
+        return {...idleInput,y:1,attack:true,quickAttack:true,tapped:{attack:true}};
+      }
       if (foe.ground !== route.landing || (f.ground >= 0 && f.ground !== route.perch)) {
         brain.platformRoute = null;
         return null;
@@ -11331,6 +11348,10 @@
         if (this.terrain[next]?.thin && this.terrain[next].y < floor.y) return {...idleInput,y:1};
         if (!strike.plunge && f.y + f.vy*strike.start >= floor.y) {
           const quick = moves[f.kit.air.neutral], [cx,, radius] = quick.box;
+          if(brain.landingSweep && f.kind==='otis' && f.y+f.vy*quick.start>=floor.y){
+            route.sweep=true;
+            return {...idleInput,y:1};
+          }
           if (quick.start < strike.start && Math.abs(targetX - f.x - cx*f.face) <= radius + foe.stats.width) {
             brain.platformRoute = null;
             return {...idleInput,attack:true,tapped:{attack:true}};

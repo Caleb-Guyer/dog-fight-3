@@ -477,17 +477,19 @@
     const below = world.platformPractice.pattern === 'below';
     const status = $('platform-status'), tip = $('recovery-tip');
     if (world.platformPractice.pattern === 'layers') {
-      const drill = world.platformPractice;
+      const drill = world.platformPractice, sweep=world.dogs[0].kind==='otis';
       if (name === 'platformDrop' || (drill.phase === 'done' && name !== 'platformResult')) return;
       const feedback = {
         apex:['At the apex','Tap Down and release to land on top. Hold it to pass through.'],
         belowTop:['Through the top','Release Down to land on the side perch. Hold it to go through both.'],
-        fall:['Through both perches',world.dogs[0].kind === 'brisket' ? 'Keep Down held and tap Attack for Belly Drop.' : 'Release Down and tap Attack to catch the rival on the deck.'],
+        touchdown:['On the deck','Hold Down and tap Attack now.'],
+        sweep:['Cinder Sweep hit','Otis needs more room for an aerial. Sweep as his paws touch down.'],
+        fall:['Through both perches',sweep?'Keep Down held and tap Attack on landing for Cinder Sweep.':world.dogs[0].kind === 'brisket' ? 'Keep Down held and tap Attack for Belly Drop.' : 'Release Down and tap Attack to catch the rival on the deck.'],
         top:['Top perch','Next time hold Down from the apex until your paws clear the top.'],
         wing:['Side perch','You passed the top and caught the next perch. Keep Down held longer to reach the deck.'],
-        deck:['Landed on the deck','Try an aerial as soon as you clear the side perch.'],
+        deck:['Landed on the deck',sweep?'Hold Down through both perches. Tap Attack as Otis lands.':'Try an aerial as soon as you clear the side perch.'],
         aerial:[label + ' hit the rival','You passed both perches and attacked on the way down.'],
-        other:['Hit from another angle','Try a falling aerial after passing both perches.'],
+        other:['Hit from another angle',sweep?'Keep Down held. Tap Attack as Otis lands for Cinder Sweep.':'Try a falling aerial after passing both perches.'],
         missed:['Left the perches','Jump straight up from the chalk to try all three landings.'],
       }[e.outcome || drill.phase];
       if (feedback) {
@@ -1642,7 +1644,8 @@
     $('platform-slow').setAttribute('aria-pressed', String(!!world.platformPractice.slow));
     $('platform-status').dataset.result = 'ready';
     $('platform-status').textContent = layers ? 'Jump from the chalk' : ferry ? 'Challenger on the gate' : drop ? 'Hold Shield to start' : hold ? 'Defend the high platform' : below ? 'Rival below' : 'Rival on top';
-    return layers ? 'Jump straight up. At the apex, tap Down and release to land on top, or hold it to pass through. Watch for the second perch below.'
+    return layers && player.kind==='otis' ? 'Jump straight up. Hold Down from the top of your jump through both perches. Tap Attack as Otis lands for Cinder Sweep.'
+      : layers ? 'Jump straight up. At the apex, tap Down and release to land on top, or hold it to pass through. Watch for the second perch below.'
       : ferry ? 'Tap Attack to send the ferry left. Watch the challenger jump from the gate. Block the rising aerial or drop through and strike first.'
       : drop ? 'Hold Shield. When the rising aerial hits your shield, keep holding it, flick down-right and tap Attack for ' + moves[player.kit.air.down].label + '.'
       : hold ? 'Tap Attack to start. Watch the right wing. Shield the rising aerial or intercept the second jump.'

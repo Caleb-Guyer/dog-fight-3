@@ -38,7 +38,7 @@ test('damage changes hang time on both ledges, with one warning and a usable air
     step(w,0,{jump:true}); assert(f.vy<0);
   }
 });
-test('a last-frame ledge option wins over expiry for all four fighters', () => {
+test('a last-frame ledge option wins over expiry for all six fighters', () => {
   for (const kind of Object.keys(fighters)) for (const [button,action] of [
     [{shield:true},'ledgeRoll'], [{x:1},'ledgeClimb'], [{attack:true},'attack'], [{jump:true},'jump']]) {
     const events=[];

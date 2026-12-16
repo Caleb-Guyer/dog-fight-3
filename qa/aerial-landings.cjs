@@ -1,13 +1,14 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 global.window={matchMedia:()=>({matches:false})};
-require('../docs/engine.js');require('../docs/fighter-lessons.js');
+require('../docs/engine.js');
+require('../docs/roster.js');require('../docs/fighter-lessons.js');
 function inspect(file,marker,expose){
   const source=fs.readFileSync(path.join(__dirname,'../docs',file),'utf8');
   new Function('window',source.replace(marker,expose+';'+marker))(window);
 }
 inspect('render.js','window.DogFightView = {','window.pose=pose');
-inspect('fighters-art.js','window.DogArt = Object.freeze(','window.frameFor=getFrame');
+inspect('fighters-art.js','window.DogArt = Object.freeze(','window.frameFor=(kind,pose,n)=>getFrame(fighterName(kind),skins[kind]?.poses[pose] || pose,n,0,skins[kind])');
 const {kits,moves,idleInput}=window.DogFight;
 const {Battle,seededRandom}=window.DogFight;
 require('../docs/online.js');
@@ -21,7 +22,7 @@ function dodgeLanding(kind,slot,enabled=true){
   assert(lag>7);
   return {battle,dog,lag,step};
 }
-test('all four dogs carry the held swing through a dodge landing in either seat, then release it after one jump',()=>{
+test('all six dogs carry the held swing through a dodge landing in either seat, then release it after one jump',()=>{
   for(const kind of Object.keys(kits))for(const slot of [0,1])for(const stick of [false,true]){
     const {dog,lag,step}=dodgeLanding(kind,slot),back=-dog.face;
     for(let tick=1;tick<=lag+85;tick++){

@@ -57,7 +57,10 @@ async function impactAudio(browser,site){
     await p.keyboard.press('Escape');await p.locator('#sound').click();await p.keyboard.press('Escape');
     await p.evaluate(()=>{const f=bout.dogs[1];f.x=bout.blastBounds().right+15;bout.knockouts([f]);});
     await p.clock.runFor(45);
-    assert(await p.evaluate(()=>window.sawBurst));
+    assert.equal(await p.evaluate(()=>DogFightView.FightView.quietHits && !window.sawBurst),true);
+    await p.emulateMedia({reducedMotion:'no-preference'});
+    await p.clock.runFor(45);
+    assert(await p.evaluate(()=>!DogFightView.FightView.quietHits && window.sawBurst));
     assert.deepEqual(await p.evaluate(()=>levels),[.4,.4]);
     await p.screenshot({path:'pack-stock-burst.png'});
     assert.deepEqual(errors,[]);

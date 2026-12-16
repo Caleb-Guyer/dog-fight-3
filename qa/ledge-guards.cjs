@@ -2,6 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 global.window={};
 require('../docs/engine.js');
+require('../docs/roster.js');
 const {Battle,FinishTape,fighters,idleInput,seededRandom}=window.DogFight;
 const beat=1/60;
 function exchange(hero,guard,side,exit,opts={}) {
@@ -38,7 +39,7 @@ const openings={
   noodle:['noodleLeadSnap','rise','roll'],clover:['cloverLineDrive','rise','jump'],
 };
 for(const [guard,[smash,bad,good]] of Object.entries(openings)){
-  test(guard+' threatens a specific ledge exit while all four climbers can beat the read on either side',()=>{
+  test(guard+' threatens a specific ledge exit while all six climbers can beat the read on either side',()=>{
     for(const hero of Object.keys(fighters))for(const side of ['left','right']){
       const caught=exchange(hero,guard,side,bad), escape=exchange(hero,guard,side,good);
       assert.equal(caught.firstCharge,smash);

@@ -2,6 +2,7 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 global.window = {};
 require('../docs/engine.js');
+require('../docs/roster.js');
 require('../docs/online.js');
 const {Battle, idleInput, kits, moves, seededRandom} = window.DogFight;
 const dt=1/60, cfg={mode:'local',p1:'pip',p2:'brisket',stage:'nightmail',fetch:false};
@@ -18,7 +19,7 @@ function takeoff(w,slot,style) {
     attack:style==='chord' && n===0});
   assert(w.dogs[slot].ground<0);
 }
-test('the takeoff sets aerial power for all four dogs, both slots and every aim',()=>{
+test('the takeoff sets aerial power for all six dogs, both slots and every aim',()=>{
   const directions={forward:{x:1},back:{x:-1},up:{y:-1},down:{y:1},neutral:{}};
   for(const kind of Object.keys(kits)) for(const slot of [0,1]) for(const style of ['full','tap','hop','chord'])
     for(const [side,aim] of Object.entries(style==='chord'?{neutral:{}}:directions)) {

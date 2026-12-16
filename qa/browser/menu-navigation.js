@@ -47,10 +47,18 @@ async function controls(browser,phone){
   await page.clock.runFor(200);assert.equal(Number(await volume()),initial-5);
   await page.clock.runFor(420);assert(Number(await volume())<=initial-15);
   await hold();
-  await tap(13);await is('#option-music');await tap(13);await is('#open-sound-test');await tap(0);
+  await tap(13);await is('#option-music');await tap(13);await is('#option-effects');
+  await tap(13);await is('#open-sound-test');await tap(0);
   await is('#audition-track');const original=await page.locator('#audition-track').inputValue();
   await tap(15);assert.notEqual(await page.locator('#audition-track').inputValue(),original);
-  await tap(1);await is('#open-sound-test');await tap(1);await is('#home-options');
+  await tap(1);await is('#open-sound-test');
+  for(const action of ['bindings','option-shake','option-flashes']){
+    await tap(13);await is('[data-do='+action+']');
+  }
+  const flash=page.locator('[data-do=option-flashes]'),state=await flash.getAttribute('aria-pressed');
+  await tap(0);assert.notEqual(await flash.getAttribute('aria-pressed'),state);
+  await tap(0);assert.equal(await flash.getAttribute('aria-pressed'),state);
+  await tap(1);await is('#home-options');
   // Keyboard travel on the real responsive roster and native Tab navigation after controller use.
   await focus('[data-enter-mode=solo]');await page.keyboard.press('Enter');
   await focus('#roster [data-kind=pip]');await page.keyboard.press('ArrowRight');

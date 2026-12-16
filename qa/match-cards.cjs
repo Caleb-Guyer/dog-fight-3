@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 global.window = {};
 require('../docs/engine.js');
+require('../docs/roster.js');
 require('../docs/online.js');
 const {Battle, StockSet, seededRandom, idleInput, kits, moves} = window.DogFight;
 const cfg = {mode:'local',p1:'pip',p2:'brisket',stage:'picnic',fetch:false};
@@ -19,7 +20,7 @@ function until(w, predicate) {
   for (let i=0;i<100 && !predicate();i++) step(w);
   assert(predicate());
 }
-test('a pummel into a throw records the right move, damage and blast line for all four fighters', () => {
+test('a pummel into a throw records the right move, damage and blast line for all six fighters', () => {
   for (const p1 of Object.keys(kits)) {
     const w = create({p1}), [,b] = w.dogs, [attacker, defender] = w.matchCard.players;
     place(w);

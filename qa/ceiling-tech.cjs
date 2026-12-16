@@ -2,6 +2,7 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 global.window = {};
 require('../docs/engine.js');
+require('../docs/roster.js');
 require('../docs/online.js');
 const {Battle, fighters, seededRandom, idleInput} = window.DogFight;
 const tick = 1/60;
@@ -47,7 +48,7 @@ function shallowHit(w,slot,{floor=1,face=1,gap=0,beyond=false,drop=false,angle=2
   w.hit(f,owner,8,base,4.5,0,name,face,{x:f.x,y:f.y-15},{angle,hard:true,meteor},'bench');
   return f;
 }
-test('all four dogs can catch solid decks and thin lifts at impact, planting or rolling in either direction on either port',()=>{
+test('all six dogs can catch solid decks and thin lifts at impact, planting or rolling in either direction on either port',()=>{
   for(const kind of Object.keys(fighters))for(const floor of [0,1])for(const slot of [0,1])for(const dir of [-1,0,1]){
     const caught=[],w=new Battle({...config,p1:kind,p2:kind,stage:'canal'},(n,e)=>{if(n==='impactTech')caught.push([e.floor,e.dir]);},seededRandom(7));
     const f=shallowHit(w,slot,{floor,face:slot?-1:1}),damage=f.damage;
@@ -119,7 +120,7 @@ function intoBrick(w,slot,dir){
     ground:-1,jumps:1,stun:.4,ledgeLock:.3,usedUp:true,usedDodge:true});
   w.startTumble(f,false);return f;
 }
-test('all four dogs can spring on each of nine brace frames on either wall with the protection left from contact',()=>{
+test('all six dogs can spring on each of nine brace frames on either wall with the protection left from contact',()=>{
   for(const kind of Object.keys(fighters))for(const dir of [-1,1])for(const frame of [1,2,3,4,5,6,7,8,9,10]){
     const events=[],w=new Battle({...config,stage:'laundry',p1:kind},(name,e)=>{if(name==='wallTechJump')events.push(e.delay);});
     const f=intoBrick(w,0,dir);

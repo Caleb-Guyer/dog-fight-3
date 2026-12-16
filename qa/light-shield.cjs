@@ -2,6 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 global.window={};
 require('../docs/engine.js');
+require('../docs/roster.js');
 require('../docs/online.js');
 require('../docs/combo-lab.js');
 const {Battle,FinishTape,fighters,idleInput,seededRandom,shieldBubble,shieldContact}=window.DogFight;
@@ -9,7 +10,7 @@ const cfg={mode:'local',stage:'picnic',p1:'pip',p2:'brisket',fetch:false};
 const tick=1/60;
 const guard=light=>({...idleInput,shield:true,...(light?{lightShield:true}:{})});
 
-test('all four dogs can compare two actual Haymaker blocks from the same mark on either ledge',()=>{
+test('all six dogs can compare two actual Haymaker blocks from the same mark on either ledge',()=>{
   for(const kind of Object.keys(fighters))for(const dir of [-1,1]){
     const world=new Battle({...cfg,mode:'training',p1:kind});
     for(const light of [false,true]){

@@ -2,6 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 global.window={};
 require('../docs/engine.js');
+require('../docs/roster.js');
 require('../docs/online.js');
 const {Battle,idleInput,kits,seededRandom}=window.DogFight;
 const config={mode:'local',stage:'bandstand',p1:'pip',p2:'brisket',fetch:false};
@@ -47,7 +48,7 @@ test('holding movement Down keeps a grounded strike and old rules retain their g
     assert.equal(w.dogs[0].ground,1);assert.equal(w.dogs[0].attack?.moveId,kits.pip.smashes.down);
   }
 });
-test('early down aerials connect against the rival below for all four fighters',()=>{
+test('early down aerials connect against the rival below for all six fighters',()=>{
   for(const p1 of Object.keys(kits))for(const p2 of Object.keys(kits))for(const tiltMode of [false,true]){
     const w=new Battle({...config,p1,p2,mode:'training'});w.resetPlatformPractice('below');
     w.step(dt,input({y:1}));w.step(dt,input({aimStick:true,smashY:1,tiltMode}));
@@ -85,17 +86,17 @@ test('a moving ferry can be crossed and the solid gate below catches the dog',()
   for(let n=0;n<100 && f.ground<0;n++)w.step(dt,input({y:1}),idleInput);
   assert.deepEqual(passes,[1]);assert.equal(f.ground,0);
 });
-test('every matchup can fast-fall through both perches and score a real aerial in practice',()=>{
+test('every matchup can pass both perches and connect with its aerial or landing sweep',()=>{
   for(const p1 of Object.keys(kits))for(const p2 of Object.keys(kits)){
     const w=new Battle({...config,mode:'training',stage:'laundry',p1,p2});
     w.resetPlatformPractice('layers');const d=w.platformPractice;
     let diving=false,swung=false;
     for(let n=0;n<110 && !d.outcome;n++) {
       if(d.phase==='apex')diving=true;
-      const attack=!swung && d.phase==='fall';if(attack)swung=true;
-      w.step(dt,input({jump:n<8,y:diving && (!swung || p1==='brisket')?1:0,attack}));
+      const attack=!swung && d.phase===(p1==='otis'?'touchdown':'fall');if(attack)swung=true;
+      w.step(dt,input({jump:n<8,y:diving && (!swung || p1==='brisket' || p1==='otis')?1:0,attack}));
     }
-    assert.equal(d.outcome,'aerial',p1+' vs '+p2);assert(w.dogs[1].damage>0);
+    assert.equal(d.outcome,p1==='otis'?'sweep':'aerial',p1+' vs '+p2);assert(w.dogs[1].damage>0);
     w.resetTraining();assert.equal(w.stage,'laundry');
   }
 });
@@ -108,7 +109,7 @@ test('a descending Rival attacks through both perches in a three-stock fight',()
     },seededRandom(24));
     dropPosition(w,1);w.bot.timer=0;
     for(let n=0;n<80 && !hits.length;n++)w.step(dt,idleInput);
-    assert.deepEqual(passes,[3,1]);assert.deepEqual(hits,[kits[kind].air[kind==='noodle'?'neutral':'down']]);
+    assert.deepEqual(passes,[3,1]);assert.deepEqual(hits,[kind==='otis'?kits.otis.tilts.down:kits[kind].air[kind==='noodle'?'neutral':'down']]);
     assert.deepEqual(w.dogs.map(f=>f.stocks),[3,3]);
   }
 });

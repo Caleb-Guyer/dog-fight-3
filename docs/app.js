@@ -4239,18 +4239,9 @@
     if (!checkpoint && intro) playScene(intro);
     else beginRun(index, checkpoint, checkpoint ? progress.atCheckpoint : null);
   }
-  function liftScore(clear) {
-    return stockLabel(clear.stocks)+' left · '+cardTime(clear.frames)+'.'+String(Math.floor(clear.frames%60*100/60)).padStart(2,'0');
-  }
   function showLiftTicket(clear) {
-    const bonus=yardChapter.bonus, open=yardChapter.liftUnlocked(progress);
-    const bridge=yardChapter.rooms[bonus.stampRoom], checkpoint=progress.room>bonus.stampRoom?bridge.checkpoints.length:progress.checkpoint;
     liftBest=yardChapter.liftBest(storage,null,liftBest);
-    const label=open?(clear?'Ride again':'Ride the lift'):progress.room>=bonus.stampRoom?
-      'Search '+(checkpoint?bridge.checkpoints[checkpoint-1].name:bridge.name):progress.started?'Continue chapter':'Begin chapter';
-    window.DispatchCovers.liftTicket(bonus,open,label,clear && liftScore(clear),liftBest && liftScore(liftBest),showDialog);
-    $('lift-enter').onclick=()=>open?beginRun(bonus.id,0):progress.room>=bonus.stampRoom?enterStop(bonus.stampRoom,checkpoint):continueAdventure();
-    $('lift-enter').focus();
+    window.DispatchCovers.liftTicket(yardChapter,progress,clear,liftBest,{stockLabel,cardTime,showDialog,beginRun,enterStop,continueAdventure});
   }
   function beginRun(index, checkpoint, atCheckpoint = null, cupRound = null, suspended = null, doubles = false) {
     corner=spar=null;
