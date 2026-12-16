@@ -20,6 +20,35 @@ const {chromium}=require('playwright-core');
     await p.clock.pauseAt(new Date('2030-01-01T00:00:05Z'));
     await p.goto('http://127.0.0.1:8080/pack.html?local&check');
     await p.locator('#couch-start').waitFor();
+    for(const width of [320,390,640]){
+      await p.setViewportSize({width,height:800});
+      const results=[];
+      for(const id of ['pip','noodle','fern','otis','brisket','clover']){
+        await click('[data-dog='+id+']');await p.clock.runFor(70);
+        results.push(await p.evaluate(id=>{
+          const c=document.querySelector('#hero'),r=c.getBoundingClientRect(),frame=c.parentElement.getBoundingClientRect();
+          const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+          const scale=Math.min(r.width/c.width,r.height/c.height),x0=r.left+(r.width-c.width*scale)/2;
+          const y0=r.top+(r.height-c.height*scale)/2;
+          const text=['breed','dog-name','tip'].flatMap(key=>{
+            const range=new Range();range.selectNodeContents(document.getElementById(key));
+            return [...range.getClientRects()];
+          });
+          let pixelsCovered=0,clipped=0,visible=0;
+          for(let i=3;i<pixels.length;i+=4)if(pixels[i]>128){
+            const x=x0+((i>>2)%c.width)*scale,y=y0+Math.floor((i>>2)/c.width)*scale;
+            visible++;
+            if(text.some(t=>x>=t.left && x<t.right && y>=t.top && y<t.bottom))pixelsCovered++;
+            if(x<frame.left || x>frame.right || y<frame.top || y>frame.bottom)clipped++;
+          }
+          return {id,visible,pixelsCovered,clipped,textFits:text.every(t=>t.top>=frame.top && t.bottom<=frame.bottom)};
+        },id));
+      }
+      await p.locator('.hero').screenshot({path:'access-select-'+width+'.png'});
+      console.log('Fighter select',width,JSON.stringify(results));
+      assert(results.every(r=>r.visible && !r.pixelsCovered && !r.clipped && r.textFits),JSON.stringify(results));
+    }
+    await p.setViewportSize({width:1280,height:720});
     const layouts=await p.evaluate(()=>{
       const base=FightControls.load();
       return pads.map((_,i)=>{
