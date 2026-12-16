@@ -15,7 +15,8 @@ function run(kind,group,respawn,action,dir){
     assert.equal(f.stocks,2);
     assert(!f.stockLift&&!f.stockGuard&&!f.respawning&&!f.invuln);
   }
-  assert.equal(f.skin||f.kind,kind);
+  assert.equal(f.kind,kind);
+  if(group)assert.equal(f.skin,kind);
   assert.deepEqual(f.stats,fighters[kind]);
   assert.deepEqual(f.kit,kits[kind]);
   const air=action==='air',ground=w.terrain[0].y;
@@ -45,5 +46,61 @@ for(const kind of Object.keys(fighters))test(kind+' keeps the same kit, contact 
         assert.deepEqual(current,ref,[kind,action,dir,group,respawn].join(' '));
       }
     }
+  }
+});
+
+require('../docs/pack-review.js');
+require('../docs/pack-sound.js');
+const {PackBattle,StockReview,confirmedStamp}=DogPack;
+function edge(dog,mode,dist,pressure,roll,legacy,level,dir){
+ const w=mode==='group'?new PackBattle([{dog:'clover'},{dog,source:'cpu',cpuLevel:level}],'nightmail',1):new Battle({mode:'solo',stage:'nightmail',p1:'clover',p2:dog,cpuLevel:level,fetch:false},()=>{},seededRandom(1));
+ const [r,f]=w.dogs,deck=w.terrain[0];Object.assign(f,{ground:0,x:dir===1?deck.x2-dist:deck.x1+dist,y:deck.y,face:dir,invuln:0});Object.assign(r,{ground:0,x:f.x+dir*pressure,y:deck.y,face:-dir,invuln:0});
+ w.random=()=>roll;
+ const b=w.brains?.[1]||w.bot;if(legacy)delete b.checkRunway;
+ b.timer=0;
+ const a=w.brains?w.cpuSeat(1):w.cpu(1/60,f,r);return [a.special,Math.sign(a.x),Math.sign(a.y)]
+}
+for(const dog of ['fern','otis']){
+  test(dog+' only lunges when there is room to stop, including old input playback',()=>{
+    for(const dir of [-1,1])for(const mode of ['solo','group']){
+      const decide=(dist,legacy=false)=>edge(dog,mode,dist,105,.45,legacy,'arcade',dir);
+      assert.deepEqual(decide(400),[true,dir,0]);
+      assert.equal(decide(160)[0],false);
+      assert.deepEqual(decide(160,true),[true,dir,0]);
+    }
+  });
+}
+for(const dog of Object.keys(fighters))test(dog+' CPU returns with the selected identity, replays its inputs and keeps its sound',()=>{
+  const seats=[{dog:'noodle',source:'keys0'},{dog,source:'cpu',cpuLevel:'arcade'}];
+  const w=new PackBattle(seats,'nightmail',12),tape=new StockReview();
+  const f=w.dogs[1];w.knockouts([f]);
+  for(let n=0;n<280;n++)w.frame([idle,idle]);
+  const cpu=w.cpu;
+  let calls=0;
+  w.cpu=function(dt,self,foe){
+    assert.equal(self.kind,dog);assert.equal(self.kit.specials.side,kits[dog].specials.side);calls++;
+    return cpu.call(this,dt,self,foe);
+  };
+  const rows=[];
+  for(let n=0;n<130;n++){
+    tape.before(w);
+    const row=[{...idle,x:n<32?1:0,attack:n===30},w.cpuSeat(1)];rows.push(row);
+    w.frame(row);tape.after(w,row);
+  }
+  assert(calls>0);const play=tape.playback(false,{base:tape.blocks[0].world,skip:0,pilot:0,rows});
+  while(play.step()){}
+  assert.equal(play.world.random.state,w.random.state);
+  assert.equal(confirmedStamp(play.world,true),confirmedStamp(w,true));assert.equal(play.world.dogs[1].kind,dog);
+  const cue=(kind,skin)=>{
+    const tones=[],note=(...args)=>tones.push(args),owner={kind,skin,attack:{power:.33}};
+    FightAudio.cue(note,'hit',{owner,moveId:kits[dog].ground[0]});
+    FightAudio.cue(note,'smashRelease',{f:owner});
+    FightAudio.cue(note,'wallKick',{f:owner});
+    assert(tones.every(([a,b])=>isFinite(a)&&isFinite(b)));return tones;
+  };
+  assert.deepEqual(cue(dog),cue(f.kind,f.skin));
+  if(f.stats.base){
+    assert.deepEqual(cue(dog),cue(f.stats.base,dog));
+    assert.notDeepEqual(cue(dog),cue(f.stats.base));
   }
 });

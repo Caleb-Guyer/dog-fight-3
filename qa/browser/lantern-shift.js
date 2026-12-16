@@ -9,7 +9,7 @@ const {chromium}=require('playwright-core'),{execFileSync}=require('node:child_p
     const key='dog-fight-3.lantern-shift.v1',saved=()=>p.evaluate(k=>localStorage.getItem(k),key);
     await p.goto('http://127.0.0.1:8080/pack.html?story');await p.locator('#take-call').waitFor();
     assert.equal(await saved(),null);
-    const acts=[['Fern','viaduct',2],['Fern','foundry',1],['Noodle','signal',6],['Pip','wharf',8]];
+    const acts=[['Fern','viaduct',2],['Fern','foundry',2],['Noodle','signal',2],['Pip','wharf',8]];
     for(const [i,[dog,stage,seed]] of acts.entries()){
       assert.equal(await p.locator('#dog-name').textContent(),dog);
       assert.equal(await p.locator('#room-title').textContent(),'Call '+(i+1)+' of 4');
@@ -43,12 +43,12 @@ const {chromium}=require('playwright-core'),{execFileSync}=require('node:child_p
       }
       let run=await play(seed,'#roll');
       if(i===2){
-        // Keep the loss at seed 6 as a permanent check on the retry path.
+        // Keep the loss at seed 2 as a permanent check on the retry path.
         assert.equal(run.winner,2);assert.equal(run.stage,'signal');
         assert.deepEqual(run.initial,[3,3,3,3]);assert.equal(await saved(),'2');
         assert.equal(await p.locator('#rematch').textContent(),'Retry mission');
         console.log('Signal loss',JSON.stringify(run));
-        run=await play(3,'#rematch');
+        run=await play(11,'#rematch');
       }
       console.log('Lantern Shift',i+1,JSON.stringify(run));
       assert.equal(run.stage,stage);assert.deepEqual(run.initial,Array(i<2?2:4).fill(3));

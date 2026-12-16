@@ -39,7 +39,7 @@
         tone(note, 78, 0.061, 0, 'triangle', 0.09);
         tone(note * 2, note, 0.032, 0.018, 'square', 0.031);
       } else if (detail.timing === 'late' && !detail.emphatic) {
-        const pitch = { pip: 410, brisket: 155, noodle: 325, clover: 510 }[window.DogFight.bodyType(detail.owner.kind)];
+        const pitch = { pip: 410, brisket: 155, noodle: 325, clover: 510, fern: 665, otis: 112 }[detail.owner.skin || detail.owner.kind];
         tone(pitch, pitch * 0.63, 0.045, 0, 'triangle', 0.09);
       } else if (detail.moveId === 'pipSpeedBag') {
         const pitch = detail.owner.attack?.flurryBeat % 2 ? 215 : 270;
@@ -58,6 +58,12 @@
       } else if (detail.moveId && detail.owner.kind === 'clover') {
         tone(590, 805, 0.045, 0, 'triangle', 0.09);
         tone(350, 260, 0.075, 0.012, 'sine', 0.08);
+      } else if (detail.moveId && (detail.owner.skin || detail.owner.kind) === 'fern') {
+        tone(680, 260, .037, 0, 'triangle', .104);
+        tone(995, 740, .028, .009, 'square', .022);
+      } else if (detail.moveId && (detail.owner.skin || detail.owner.kind) === 'otis') {
+        tone(108, 49, .12, 0, 'triangle', .142);
+        tone(305, 190, .071, .012, 'sine', .055);
       } else if (detail.moveId && detail.owner.kind === 'brisket') {
         tone(145, 54, 0.095, 0, 'triangle', 0.15);
         tone(255, 95, 0.04, 0, 'square', 0.027);
@@ -93,7 +99,7 @@
       tone(540, 760, 0.055, 0, 'triangle', 0.055);
     } else if (name === 'wallKick') {
       tone(135, 64, .05, 0, 'triangle', .05);
-      tone(detail.f.kind === 'pip' ? 590 : 405, 790, .075, .029, 'square', .023);
+      tone(({pip:590,fern:925,otis:235})[detail.f.skin || detail.f.kind] || 405, 790, .075, .029, 'square', .023);
     } else if (name === 'wallTech' || name === 'wallTechJump' || name === 'ceilingTech') {
       tone(630, 920, 0.052, 0, 'triangle', 0.075);
       if (name === 'wallTechJump') tone(870, 1440, 0.082, 0.04, 'square', 0.024);
@@ -173,7 +179,7 @@
       tone(590, 740, 0.065, 0, 'triangle', 0.08);
       tone(880, 1100, 0.105, 0.048, 'triangle', 0.062);
     } else if (name === 'smashRelease') {
-      const pitch = { pip: 400, brisket: 135, noodle: 325, clover: 540 }[window.DogFight.bodyType(detail.f.kind)];
+      const pitch = { pip: 400, brisket: 135, noodle: 325, clover: 540, fern: 675, otis: 106 }[detail.f.skin || detail.f.kind];
       tone(pitch, pitch * 0.52, 0.075, 0, 'triangle', 0.05 + detail.f.attack.power * 0.04);
     } else if (name === 'shieldPoke') {
       tone(1060, 580, 0.055, 0.018, 'triangle', 0.11);

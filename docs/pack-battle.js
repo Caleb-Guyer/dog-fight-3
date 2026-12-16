@@ -83,7 +83,7 @@
     constructor(seats,stage,seed,stocks=3,partner=0,minutes=0,fighterTilts=true,combatRevision=2,fighterAerials=true,fighterSmashes=true,shoulderContact=true,fighterFootwork=true,rimSetup=true,edgeHops=true,fighterLedges=true,chargedOpeners=true,groundCombat=true,grappleKits=true,defenseKits=true){
       if(!stageIdsForPlayers(seats.length).includes(stage))throw new RangeError('Stage unavailable for this player count');
       const layout=movingTerrain[stage]?{...stages[stage],terrain:movingTerrain[stage](0)}:stages[stage];
-      super({p1:roster[seats[0].dog].base,p2:roster[seats[1].dog].base,mode:'local',stage:layout?'nightmail':stage,layout,
+      super({p1:seats[0].dog,p2:seats[1].dog,mode:'local',stage:layout?'nightmail':stage,layout,
         minutes:0,lesson:0,fetch:false,itemDrops:false,fighterTilts,combatRevision,fighterAerials,fighterSmashes,shoulderContact,fighterFootwork,rimSetup,edgeHops,fighterLedges,chargedOpeners,groundCombat,grappleKits,defenseKits},()=>{},seededRandom(seed));
       this.seats=seats.map(s=>({...s}));
       this.packCoats=this.seats.map((_,i)=>seatCoat(this.seats,i));
@@ -96,7 +96,9 @@
       this.minutes=validMinutes(minutes) && minutes?minutes:this.timePoints?3:0;
       this.clockFrames=this.minutes?this.minutes*3600:null;
       this.timePlaces=null;
-      this.dogs=seats.map((s,i)=>newFighter(roster[s.dog].base,i));
+      // AI, movement and drills read kind. Keep the selected dog's identity
+      // here and let the renderer choose the shared body when needed.
+      this.dogs=seats.map((s,i)=>newFighter(s.dog,i));
       this.dogs.forEach(f=>{f.stocks=this.timePoints?3:stocks;this.spawn(f,false);});
       if(this.teamPartner)this.lineUp(this.dogs);
       // Older stock recordings reconstruct their original CPU inputs.
@@ -107,7 +109,7 @@
         if(this.seats.some(s=>s.source==='cpu' && s.cpuLevel==='rival' && s.dog==='noodle'))this.bot.ropePunish=true;
         this.bot.perchTech=true;
       }
-      this.bot.discWatch=true;this.bot.deckRoutes=true;this.bot.castApproach=true;
+      this.bot.checkRunway=true;this.bot.discWatch=true;this.bot.deckRoutes=true;this.bot.castApproach=true;
       this.brains=this.seats.map(seat=>this.seatBrain(seat));
     }
     copyFightFrom(source){
@@ -124,6 +126,7 @@
       const brain=structuredClone(this.bot);
       if(seat.source!=='cpu' || seat.cpuLevel!=='rival' || !['fern','otis'].includes(seat.dog))delete brain.jabReads;
       if(seat.source!=='cpu' || seat.cpuLevel!=='rival' || seat.dog!=='noodle')delete brain.ropePunish;
+      if(brain.checkRunway && (seat.dog==='fern'||seat.dog==='otis'))brain.wideReturns=true;
       if(seat.source!=='cpu')return brain;
       if(seat.dog==='otis' || seat.dog==='noodle' && seat.cpuLevel!=='rookie')brain.readApproach=true;
       if(seat.cpuLevel==='rookie')brain.rookieWindup=true;
@@ -205,7 +208,8 @@
       if(ko && this.brains && seat.source==='cpu' && (seat.cpuLevel==='rival' || seat.cpuLevel==='rookie'))
         this.brains[f.index]=this.seatBrain(seat);
       f.skin=seat.dog;
-      if(fighters[f.skin].base){f.stats=fighters[f.skin];f.kit=this.kitForRules(f.skin);}
+      // Older stock snapshots may still carry a base kind and a separate skin.
+      if(f.skin!==f.kind && fighters[f.skin].base){f.stats=fighters[f.skin];f.kit=this.kitForRules(f.skin);}
       f.face=f.x < this.stageWidth/2 ? 1 : -1;
     }
     coatFor(i){return this.packCoats?.[i] || 0;}
