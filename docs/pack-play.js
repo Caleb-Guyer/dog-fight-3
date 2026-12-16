@@ -1386,7 +1386,7 @@
     if(net)updateRematch();
     const highlight=stockTape?.resultClip();
     $('review-result').hidden=!highlight;
-    $('review-result').textContent=highlight?.exchange?'Review smash exchange':highlight?.leadChange?'Watch lead change':net || finalBattle.timePoints?'Review finish':'Review last stock';
+    $('review-result').textContent=window.DogPack.reviewLabel(highlight,!!net);
     if(story && win && currentAct().ending){openStoryFilm(true);return;}
     presentResult(net?$('winner'):$('rematch').hidden?$('again'):$('rematch'));
   }

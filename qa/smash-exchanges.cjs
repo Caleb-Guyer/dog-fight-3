@@ -5,6 +5,18 @@ for(const file of ['engine','roster','online','pack-battle','pack-review'])requi
 const {PackBattle,PackRollback,StockReview}=DogPack,{idleInput}=DogFight;
 const seats=['pip','brisket'].map((dog,i)=>({dog,source:'keys'+i,name:['Pip test','Brisket test'][i]}));
 const chargeAt=103;
+test('result shortcut names only the recorded, recent strike and always respects a lead change',()=>{
+  const clip={base:{},loss:{frame:999,contact:{frame:909,move:'pipBoltKick',percent:127.9}}};
+  assert.equal(DogPack.reviewLabel(clip,false),'Review Bolt Kick at 128%');
+  assert.equal(DogPack.reviewLabel({...clip,leadChange:{}},true),'Watch lead change');
+  assert.equal(DogPack.reviewLabel({...clip,exchange:{}},true),'Review smash exchange');
+  clip.loss.contact.frame--;
+  assert.equal(DogPack.reviewLabel(clip,false),'Review last stock');
+  assert.equal(DogPack.reviewLabel(clip,true),'Review finish');
+  clip.loss.contact=null;
+  assert.equal(DogPack.reviewLabel(clip,true),'Review finish');
+  assert.equal(DogPack.reviewLabel(null,true),'Review finish');
+});
 function row(n,charge,jab,side,attacker=0,answer='jab'){
   const offset=n-chargeAt;
   const heavy={...idleInput,smash:offset>=0 && offset<charge,smashY:side==='up'?-1:0};

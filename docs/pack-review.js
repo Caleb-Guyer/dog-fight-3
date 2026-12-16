@@ -8,6 +8,16 @@
     return (moves[id] || specials[id] || smashes[id] || throws[id] || pummels[id])?.label ||
       ({footstool:'Footstool',trump:'Ledge trump',return:'Returning disc',drive:'Line Drive'})[id] || '';
   }
+  function reviewLabel(clip,online){
+    if(clip?.exchange)return 'Review smash exchange';
+    if(clip?.leadChange)return 'Watch lead change';
+    const loss=clip?.loss,hit=loss?.contact,label=contactName(hit);
+    // Credit can survive up to ten seconds. Naming a much earlier poke
+    // as the finishing blow would give misleading recovery advice.
+    if(label && loss.frame>=hit.frame && loss.frame-hit.frame<=90 && Number.isFinite(hit.percent))
+      return 'Review '+label+' at '+Math.round(hit.percent)+'%';
+    return online || clip?.base.timePoints?'Review finish':'Review last stock';
+  }
   function exchangeCall(e){
     const heavy=contactName({move:e.move}),light=contactName({move:e.reply});
     switch(e.result){
@@ -405,5 +415,5 @@
     $('review-switch').onclick=()=>{selected=choices[(choices.indexOf(selected)+1)%choices.length];start(false);};
     return {dialog,get keys(){return touchStation?.keys;},clearKeys:()=>stations.forEach(s=>s.keys.clear()),open,update,dismiss:()=>close(false)};
   }
-  Object.assign(window.DogPack,{StockReview,contactName,pointCall,mountStockReview});
+  Object.assign(window.DogPack,{StockReview,contactName,reviewLabel,pointCall,mountStockReview});
 })();
