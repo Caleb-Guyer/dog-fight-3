@@ -4,7 +4,7 @@ global.window=globalThis;
 for(const mod of ['engine','roster','online','pack-battle','pack-grab','pack-ledge'])require('../docs/'+mod+'.js');
 const {Battle,kits,idleInput:idle,seededRandom}=DogFight;
 const dogs=Object.keys(kits);
-// Real contacts only. Compare a passive target against six directional
+// Real contacts only. Compare a passive target against eleven defensive
 // choices, first on frame 1 and then on frame 6, repeated every four frames.
 // A dodge into a second jab is not an escape. Require twelve clear frames.
 function pressure(mode,p1,p2,guard,plan,delay=0){
@@ -38,6 +38,9 @@ function pressure(mode,p1,p2,guard,plan,delay=0){
       if(plan.startsWith('jump'))answer={...idle,x:plan==='jumpL'?-1:plan==='jumpR'?1:0,jump:tap,shield:guard&&b.ground>=0};
       if(plan.startsWith('roll'))answer={...idle,x:plan==='rollL'?-1:1,shield:tap};
       if(plan==='spot')answer={...idle,y:1,shield:tap};
+      if(plan.startsWith('flick'))answer={...idle,x:(n-delay)%4<2?(plan==='flickL'?-1:1):0,jump:tap};
+      if(plan.startsWith('diagonal'))answer={...idle,x:plan==='diagonalL'?-1:1,y:-1,shield:tap};
+      if(plan==='guardJump')answer={...idle,shield:(n-delay)%8<5,jump:tap};
     }
     if(group)w.frame([press(a,0),answer,...team?[press(w.dogs[2],8),idle]:[]]);
     else w.step(1/60,press(a,0),answer);
@@ -50,10 +53,11 @@ for(const mode of ['duel','group','pin','disc'])for(const guard of [true,false])
   for(const p1 of (mode==='disc'?['clover']:dogs))for(const p2 of dogs){
     const dummy=pressure(mode,p1,p2,guard,null);
     assert.equal(dummy.from,guard?'block':'hit');
-    const results=[0,5].flatMap(delay=>['jump','jumpL','jumpR','rollL','rollR','spot'].map(plan=>pressure(mode,p1,p2,guard,plan,delay))).filter(r=>r.action&&r.stocks===3);
+    const results=[0,5].flatMap(delay=>['jump','jumpL','jumpR','rollL','rollR','spot','flickL','flickR','diagonalL','diagonalR','guardJump'].map(plan=>pressure(mode,p1,p2,guard,plan,delay))).filter(r=>r.action&&r.stocks===3);
     const best=results.sort((a,b)=>a.action.at-b.action.at)[0];
     assert.ok(best,mode+' '+p1+' vs '+p2+' '+guard);
     cases.push({p1,p2,...best.action,contacts:dummy.contacts});
+    if(process.env.DF3_LOG_ESCAPES)console.log('escape',JSON.stringify({mode,from:dummy.from,percent:0,...cases.at(-1)}));
   }
   cases.sort((a,b)=>a.at-b.at);
   console.log(mode,guard,cases.length,cases[0].at,JSON.stringify(cases.at(-1)));

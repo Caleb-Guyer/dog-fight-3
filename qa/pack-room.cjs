@@ -1344,7 +1344,7 @@ test('staggered platform heights leave room for every tag beside the phone HUD',
   require('../docs/pack-art.js');
   const cast=seats.map(s=>({...s,name:'Railway Champion'})),w=new PackBattle(cast,'signal',91,3,2);
   const rng=DogFight.seededRandom(30),ctx={measureText:s=>({width:s.length*9})};
-  for(const [width,height,top,bottom] of [[320,700,49,480],[390,844,50,620],[844,390,55,249]]){
+  for(const [width,height,top,bottom] of [[320,700,49,480],[390,844,50,620],[844,390,55,249],[1280,720,55,630]]){
     for(let n=0;n<2000;n++){
       const z=.22+rng()*1.4,x=rng()*width,y=top+rng()*(bottom-top);
       w.matchFrames=n%120;
@@ -1354,6 +1354,13 @@ test('staggered platform heights leave room for every tag beside the phone HUD',
         f.x=(px-width/2)/z;f.y=(py-height/2)/z+f.stats.height/2;
       }
       const tags=DogPack.fighterTags(ctx,w,cast,{x:0,y:0,z},width,height,top,bottom,2);
+      // Include fighters partly outside the playable frame, even if they have no tag of their own.
+      for(const t of tags)for(const f of w.dogs){
+        const cx=width/2+f.x*z,cy=height/2+(f.y-f.stats.height/2)*z;
+        const hw=f.stats.width*z*.6,hh=f.stats.height*z*.36;
+        assert(t.x>=cx+hw || t.x+t.width<=cx-hw || t.y>=cy+hh || t.y+t.height<=cy-hh,
+          'P'+(t.seat+1)+' covered P'+(f.index+1)+' at '+width+' frame '+n);
+      }
       for(const [i,t] of tags.entries())for(const q of tags.slice(i+1))
         assert(t.x+t.width<=q.x+.01 || q.x+q.width<=t.x+.01 || t.y+t.height<=q.y+.01 || q.y+q.height<=t.y+.01);
     }

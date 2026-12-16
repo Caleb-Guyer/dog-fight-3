@@ -609,13 +609,16 @@
     const scale=clamp(c.z,.8,1.12),height=18*scale,gap=3;
     top=Math.max(2,top+2);bottom=Math.min(h-2,bottom-2);
     if(bottom-top<height+gap)return [];
-    const visible=[];
+    const visible=[],bodies=[];
     for(const f of world.dogs){
       if(f.absent || mask && !(mask&(1<<f.index)))continue;
       const x=w/2+(f.x-c.x)*c.z,feet=h/2+(f.y-c.y)*c.z,head=feet-f.stats.height*c.z;
       const middle=(head+feet)/2;
-      if(x<0 || x>w || middle<top || middle>bottom)continue;
-      visible.push({f,x,head,feet});
+      const shoulder=Math.max(6,f.stats.width*c.z);
+      if(x+shoulder<0 || x-shoulder>w || feet<top || head>bottom)continue;
+      const body={x:x-shoulder,y:head,width:2*shoulder,height:feet-head};
+      bodies.push(body);
+      if(x>=0 && x<=w && middle>=top && middle<=bottom)visible.push({f,x,head,feet,body});
     }
     // Reserve the closest tag position for the local player when several dogs cross.
     const me=visible.findIndex(d=>d.f.index===onlineSeat);
@@ -627,31 +630,47 @@
       const yours=f.index===onlineSeat,team=world.team(f);
       const identify=yours && (world.matchFrames<60 || f.stockLift || f.stockGuard>0);
       const custom=seat.name && seat.name!==numberTag;
-      const crowded=visible.some(o=>o!==dog && Math.abs(o.x-x)<124*scale && Math.abs(o.head-head)<38*scale);
+      const crowded=visible.some(o=>o!==dog && Math.abs(o.x-x)<134*scale && Math.abs(o.head-head)<Math.max(44*scale,feet-head+height+gap));
       const name=identify && custom && !crowded?seat.name:numberTag+(!crowded && custom?' · '+seat.name:'');
       const label=(identify?'YOU · ':'')+(team?team[0]+' · ':'')+name;
       const width=Math.min(w-4,tagWidth(ctx,label)*scale),half=width/2;
-      const below=head-9-height<top;
-      const anchor=below?feet+2:head-3-(f.grip?.target===f.index?18*c.z:0);
+      let below=head-9-height<top;
+      const aboveTip=head-3-(f.grip?.target===f.index?18*c.z:0);
+      let anchor=below?feet+2:aboveTip;
       const base=clamp(below?anchor+5:anchor-height-5,top,bottom-height);
       const left=pos=>clamp(Math.round(pos-half),2,w-width-2);
       const start=left(x);
       let pos=start,y=base;
       const clear=(p,left,row)=>left+width+gap<=p.x+.01 || left>=p.x+p.width+gap-.01 ||
         row+height+gap<=p.y+.01 || row>=p.y+p.height+gap-.01;
-      if(placed.some(p=>!clear(p,start,base))){
-        // Try the edges of the actual plates. Dogs on different platforms rarely share a grid row.
-        const rows=[base,...placed.flatMap(p=>[p.y-height-gap,p.y+p.height+gap])];
-        rows.sort((a,b)=>Math.abs(a-base)-Math.abs(b-base) || (below?b-a:a-b));
-        search:for(const row of rows){
+      // The next dog can be a platform lower than this one. Reserve space for
+      // all visible bodies before positioning the first plate, even in split view.
+      if(bodies.some(p=>!clear(p,start,base)) || placed.some(p=>!clear(p,start,base))){
+        const obstacles=bodies.concat(placed);
+        const rows=[base,clamp(aboveTip-height-5,top,bottom-height),clamp(feet+7,top,bottom-height)];
+        const columns=[start,2,w-2-width];
+        for(const p of obstacles){
+          rows.push(p.y-height-gap,p.y+p.height+gap);
+          columns.push(p.x-width-gap,p.x+p.width+gap);
+        }
+        let best=Infinity;
+        for(const row of rows){
           if(row<top || row+height>bottom)continue;
-          const candidates=[start,...placed.flatMap(p=>[p.x-width-gap,p.x+p.width+gap])];
-          candidates.sort((a,b)=>Math.abs(a-start)-Math.abs(b-start));
-          for(const candidate of candidates){
-            if(candidate<2 || candidate+width>w-2 || Math.abs(candidate-start)>Math.max(56,width))continue;
-            if(placed.every(p=>clear(p,candidate,row))){pos=candidate;y=row;break search;}
+          const lower=row+height/2>(head+feet)/2;
+          const dy=lower?row-feet:head-row-height;
+          const cost=dy*dy+(lower!==below?225:0);
+          if(cost>=best)continue;
+          for(const column of columns){
+            if(column<2 || column+width>w-2)continue;
+            const dx=column+half-x;
+            let score=cost+dx*dx*1.4;
+            if(score>=best || placed.some(p=>!clear(p,column,row)))continue;
+            for(const p of bodies)if(!clear(p,column,row))score+=p===dog.body?2e6:1e6;
+            if(score<best){best=score;pos=column;y=row;}
           }
         }
+        below=y+height/2>(head+feet)/2;
+        anchor=below?feet+2:aboveTip;
       }
       placed.push({seat:f.index,label,x:pos,y,width,height,scale,yours,below,anchor,tip:x,
         tint:team?window.DogPack.teamColors[team]:seatColors[number-1]});
