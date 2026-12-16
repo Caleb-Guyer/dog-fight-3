@@ -26,6 +26,7 @@ async function route(browser,to){
       if(location.pathname.endsWith('help.html'))return has('a');
       if(location.pathname.endsWith('pack.html'))return has('#select:not([inert]) #home');
       if(!to)return has('#welcome-play');
+      if(has('#dispatch-loading'))return false;
       return has('dialog[open]:not([data-view=loading])')||has('#pause')||has('#dispatch-route')||
         has('#dispatch-story')||has('#cup-select')||has('#online-lobby')||has('#lobby');
     },to,{timeout:3800}).catch(()=>{rec.timeout=true;});
@@ -33,7 +34,7 @@ async function route(browser,to){
     Object.assign(rec,await p.evaluate(()=>{
       const vis=e=>e&&e.getClientRects().length;
       const screen=[...document.querySelectorAll('dialog[open],#select,#home,#match,#online-lobby,#lobby,#dispatch-route,#dispatch-story,#cup-select')]
-        .filter(vis).sort((a,b)=>Number(b.open)-Number(a.open))[0];
+        .filter(vis).sort((a,b)=>Number(!!b.open)-Number(!!a.open))[0];
       const active=screen||document;
       const heading=[...active.querySelectorAll('h1,h2,h3,#match-stage,#heading,#dialog-title')].filter(vis).map(n=>n.textContent.trim().slice(0,80));
       const buttons=[...active.querySelectorAll('a,button:not(:disabled),summary')].filter(vis);
@@ -41,6 +42,7 @@ async function route(browser,to){
         focus:document.activeElement.id||document.activeElement.tagName,targets:buttons.length,
         back:buttons.filter(b=>/back|menu|pause|return|close|cancel|leave|home|resume|next|continue|skip/i.test([b.textContent,b.getAttribute('aria-label'),b.id].join(' '))).map(b=>b.id||b.textContent.trim()).slice(0,3)};
     }));
+    if(rec.view==='dispatch-load')rec.errors.push('unresolved load');
     if(rec.page==='match'){
       await p.keyboard.press('Escape');
       await p.locator('dialog[open]').first().waitFor({timeout:1300});
