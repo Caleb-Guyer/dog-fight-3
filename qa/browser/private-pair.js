@@ -1,0 +1,82 @@
+'use strict';
+const assert=require('node:assert/strict'),{execFileSync}=require('node:child_process');
+if(process.env.GITHUB_ACTIONS!=='true'||process.env.RUNNER_OS!=='Linux')throw Error('Hosted Linux only');
+const {chromium}=require('playwright-core');
+const url='https://caleb-guyer.github.io/dog-fight-3/pack.html';
+async function check(browser,relay){
+  const pages=[],row={policy:relay?'relay':'default'},errors=[];
+  const started=Date.now();
+  try{
+    for(let i=0;i<2;i++){
+      const p=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:'reduce'});
+      p.setDefaultTimeout(26000);p.on('pageerror',()=>errors.push(i));pages.push(p);
+      await p.addInitScript(onlyRelay=>{
+        // Keep the game's signaling server, ICE service list and transport.
+        // Record only timing, state, candidate types and numeric errors.
+        window.links=[];window.iceErrors=new Set();
+        const Native=window.RTCPeerConnection;
+        window.RTCPeerConnection=class extends Native{
+          constructor(options,...args){
+            super(onlyRelay?{...options,iceTransportPolicy:'relay'}:options,...args);
+            links.push(this);
+            this.addEventListener('icecandidateerror',e=>iceErrors.add(e.errorCode));
+          }
+        };
+      },relay);
+      await p.goto(url);await p.locator('#create').waitFor();
+      await p.evaluate(()=>{
+        const tick=DogPack.PackRollback.prototype.tick;
+        DogPack.PackRollback.prototype.tick=function(...args){
+          const res=tick.apply(this,args);window.confirmedFrame=this.confirmed;return res;
+        };
+      });
+    }
+    const [a,b]=pages;
+    row.build=await a.locator('html').getAttribute('data-build');
+    const create=Date.now();
+    await a.locator('#create').click();await a.locator('#address').waitFor();
+    row.openMs=Date.now()-create;
+    const code=await a.locator('#address').innerText();
+    assert(/^G[A-Z2-9]{5}$/.test(code));
+    await b.locator('#code').fill(code);const join=Date.now();
+    await b.locator('#join').click();
+    await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelectorAll('#seats li').length===2)));
+    row.joinMs=Date.now()-join;
+    row.pairs=await Promise.all(pages.map(p=>p.evaluate(async()=>{
+      const pc=links.find(link=>link.connectionState==='connected');
+      if(!pc)return null;
+      const report=await pc.getStats(),all=Array.from(report.values());
+      const selected=report.get(all.find(s=>s.type==='transport'&&s.selectedCandidatePairId)?.selectedCandidatePairId)
+        ||all.find(s=>s.type==='candidate-pair'&&s.nominated&&s.state==='succeeded');
+      const l=report.get(selected?.localCandidateId),r=report.get(selected?.remoteCandidateId);
+      return [l?.candidateType,r?.candidateType,l?.relayProtocol || l?.protocol];
+    })));
+    for(const pair of row.pairs)assert(pair && pair[0] && (!relay||pair[0]==='relay'));
+    assert(await a.locator('#arena').isHidden());
+    await b.locator('#ready').click();const go=Date.now();await a.locator('#ready').click();
+    await Promise.all(pages.map(p=>p.waitForFunction(()=>window.confirmedFrame>=240)));
+    row.startAnd240FramesMs=Date.now()-go;
+    assert.equal(errors.length,0);row.passed=true;
+  }catch(e){
+    row.failure=e.name;
+    row.passed=false;
+  }finally{
+    row.totalMs=Date.now()-started;
+    row.links=await Promise.all(pages.map(p=>p.evaluate(()=>({
+      states:links.map(l=>l.iceConnectionState),errors:[...iceErrors],confirmed:window.confirmedFrame??0,
+      canRetry:!!document.querySelector('#join:enabled')?.offsetWidth,
+      failed:/could not|timed out|can.t reach|unavailable/i.test(document.querySelector('#status')?.textContent||'')
+    })).catch(()=>null)));
+    console.log('::notice title=Room transport::'+JSON.stringify(row));
+    for(const p of pages.reverse())await p.close();
+  }
+  return row.passed;
+}
+(async()=>{
+  const browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
+  try{
+    const direct=await check(browser,false);
+    const relay=await check(browser,true);
+    assert(direct&&relay,'A transport did not reach confirmed play. See numeric transport summaries.');
+  }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
