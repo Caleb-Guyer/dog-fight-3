@@ -24,13 +24,20 @@ async function solo(page){
     for(const type of ['keydown','keyup','cancel','close'])document.addEventListener(type,e=>pauseTrace.push([type,e.code,e.target.id,document.querySelector('#dialog').open]),true);
     new MutationObserver(()=>pauseTrace.push(['dialog',document.querySelector('#dialog').open])).observe(document.querySelector('#dialog'),{attributes:true,attributeFilter:['open']});
   });
+  const fullscreen=()=>page.evaluate(()=>!!(document.fullscreenElement || document.webkitFullscreenElement));
+  const startedFull=await fullscreen();
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(250);
+  await page.waitForTimeout(450);
   const paused=await page.locator('[data-do=resume]').isVisible();
-  console.log('::notice::'+JSON.stringify({paused,trace:await page.evaluate(()=>pauseTrace)}));
-  if(!paused){errors.push('Escape did not pause');await page.keyboard.press('p');}
+  const stillFull=await fullscreen();
+  console.log('::notice::'+JSON.stringify({startedFull,stillFull,paused,trace:await page.evaluate(()=>pauseTrace)}));
+  if(!paused){
+    assert(startedFull && !stillFull,'Only a native fullscreen exit may consume Escape');
+    await page.keyboard.press('Escape');
+  }
   await page.locator('[data-do=resume]').waitFor();
   await page.locator('[data-do=resume]').click();
+  await page.keyboard.press('p');await page.locator('[data-do=resume]').click();
   await page.keyboard.down('a');
   await page.locator('#dialog[open]').waitFor({timeout:80000});
   await page.keyboard.up('a');
@@ -81,7 +88,9 @@ async function connected(host,guest){
     await all(p=>p.locator('#result[open] #rematch:enabled').waitFor({timeout:75000}));
     await guest.keyboard.up('d');
     const winners=await all(p=>p.locator('#winner').textContent());
-    assert.equal(winners[0],winners[1]);assert.match(winners[0],/clover/i);
+    assert.equal(winners[0],winners[1]);assert.equal(winners[0],'P1 wins');
+    const results=await all(p=>p.locator('#outcome').textContent());
+    assert.equal(results[0],results[1]);assert.match(results[0],/Clover/);
     const boards=await all(p=>p.locator('#standings').textContent());
     assert.equal(boards[0],boards[1]);
     console.log('::notice::'+JSON.stringify({engine,join,round,winner:winners[0]}));
