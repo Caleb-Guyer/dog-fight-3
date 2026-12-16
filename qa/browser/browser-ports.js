@@ -18,7 +18,18 @@ async function solo(page){
   await page.locator('#start').click();
   await page.locator('#pause').waitFor();
   const version=await page.evaluate(()=>document.documentElement.dataset.build);
-  await page.keyboard.press('Escape');await page.locator('[data-do=resume]').waitFor();
+  await page.locator('#game:focus').waitFor();
+  await page.evaluate(()=>{
+    window.pauseTrace=[];
+    for(const type of ['keydown','keyup','cancel','close'])document.addEventListener(type,e=>pauseTrace.push([type,e.code,e.target.id,document.querySelector('#dialog').open]),true);
+    new MutationObserver(()=>pauseTrace.push(['dialog',document.querySelector('#dialog').open])).observe(document.querySelector('#dialog'),{attributes:true,attributeFilter:['open']});
+  });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(250);
+  const paused=await page.locator('[data-do=resume]').isVisible();
+  console.log('::notice::'+JSON.stringify({paused,trace:await page.evaluate(()=>pauseTrace)}));
+  if(!paused){errors.push('Escape did not pause');await page.keyboard.press('p');}
+  await page.locator('[data-do=resume]').waitFor();
   await page.locator('[data-do=resume]').click();
   await page.keyboard.down('a');
   await page.locator('#dialog[open]').waitFor({timeout:80000});
@@ -37,7 +48,6 @@ async function solo(page){
   await page.locator('[data-vote=nightmail]').click();
   await page.locator('#fight-menu').click();await page.locator('#exit').click();
   await page.locator('#couch-slots').waitFor();
-  assert.deepEqual(errors,[]);
   console.log('::notice::'+engine+' Cup select and local Night Mail passed.');
 }
 async function connected(host,guest){
@@ -85,6 +95,7 @@ async function connected(host,guest){
     console.log('::notice::Hosted '+engine+' '+browser.version());
     guest=await open(browser);await solo(guest);
     if(!await guest.evaluate(()=>typeof RTCPeerConnection==='function')){
+      assert.deepEqual(errors,[]);
       console.log('::warning::This hosted engine has no WebRTC support. Only solo and couch were tested.');
       return;
     }
