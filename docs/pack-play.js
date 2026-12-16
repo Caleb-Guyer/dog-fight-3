@@ -51,6 +51,26 @@
   const currentAct=()=>calls[chapter];
   let dog=buzzer?(query.get('bell')==='guard'?'brisket':'pip'):lasso?'noodle':rim?(query.get('rim')==='attack'?'clover':'fern'):rush?(query.get('rush')==='otis'?'otis':'fern'):intercept?(query.get('intercept')==='defend'?'pip':'noodle'):story?currentAct().dog:read('dog-fight-3.pack-dog')||'pip';if(!Object.hasOwn(roster,dog))dog='pip';
   const ropeEntry=couch && query.get('duel')==='rope';
+  // Only use Back when this tab actually came from the practice directory.
+  // A pasted URL always gets a normal link, even with a missing referrer.
+  if(practice || bell || wharfDispatch || couch && (query.has('duel') || query.has('pairs') || query.has('review'))){
+    try{
+      const key='dog-fight-3.to-drill',trip=JSON.parse(sessionStorage.getItem(key));
+      sessionStorage.removeItem(key);
+      const via=trip?.target===location.href && Date.now()-trip.at<60000;
+      const parent=document.referrer && new URL(document.referrer);
+      const direct=parent && parent.origin===location.origin &&
+        ['.','index.html'].some(path=>new URL(path,location.href).pathname===parent.pathname);
+      if(via && direct && history.length>1){
+        if((ledge || grabs || crossfire || bench || bell&&!buzzer) && Object.hasOwn(roster,trip.fighter))dog=trip.fighter;
+        $('home').addEventListener('click',e=>{
+          if(e.button || e.ctrlKey || e.shiftKey || e.altKey || e.metaKey)return;
+          e.preventDefault();history.back();
+        });
+      }
+    }catch{}
+    $('home').href='./index.html#training/practice';$('home').textContent='‹ Find a drill';
+  }
   let edgeEntry=ropeEntry || couch && query.get('duel')==='edge';
   let edgeOpening,nextEdgeOpening;
   const finishOpening=couch && query.get('review')==='haymaker';

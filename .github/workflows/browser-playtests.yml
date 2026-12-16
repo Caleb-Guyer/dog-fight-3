@@ -21,6 +21,7 @@ jobs:
           export NODE_PATH="$RUNNER_TEMP/df3/node_modules"
           node qa/browser/graduate.js
           node qa/browser/clean-adventure.js
+          node qa/browser/drill-return.js
   couch-camera:
     runs-on: ubuntu-24.04
     timeout-minutes: 4

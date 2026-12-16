@@ -20,4 +20,5 @@ jobs:
           trap 'kill "$server"' EXIT
           export NODE_PATH="$RUNNER_TEMP/df3/node_modules"
           node qa/browser/graduate.js
+          node qa/browser/drill-return.js
           node qa/browser/clean-adventure.js

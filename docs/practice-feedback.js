@@ -2022,5 +2022,36 @@
         return $('game').focus({preventScroll:true});
     }
   }
+  function installTrainingTaps(){
+    // Chromium can omit click on a training button after two thumbs release the fight controls.
+    const trainingTools=window.document?.getElementById?.('training-tools');
+    if(!trainingTools)return;
+    let trainingPress = null, handledTrainingTap = false;
+    document.addEventListener('pointerdown', () => { handledTrainingTap = false; }, true);
+    trainingTools.addEventListener('pointerdown', e => {
+      const button = e.target.closest('button');
+      trainingPress = button && !button.disabled && e.pointerType === 'touch'
+        ? { button, id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+    });
+    trainingTools.addEventListener('pointercancel', () => { trainingPress = null; });
+    trainingTools.addEventListener('pointerup', e => {
+      const press = trainingPress;
+      trainingPress = null;
+      if (!press || press.id !== e.pointerId || press.button.disabled ||
+          Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8 ||
+          document.elementFromPoint(e.clientX, e.clientY)?.closest('button') !== press.button) return;
+      handledTrainingTap = true;
+      press.button.click();
+    });
+    // A toolbar reflow can send the native click from this tap to a different button.
+    document.addEventListener('click', e => {
+      if (e.detail > 0 && handledTrainingTap) {
+        handledTrainingTap = false;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }, true);
+  }
+  installTrainingTaps();
   window.PracticeFeedback={choosePattern,frameReadout,panel,resetDrill,frameState,launchControls,turnPanel,wavePanel,freshnessPanel,firstReach,launchPanel,armReach,setReachOpening,sampleReach,finishedMiss,drawMiss,movementReadout,updateFreshnessReadout,airPanel,trumpPanel,rollPanel,spacingPanel,wallPanel,platformPanel,climbPanel,footworkPanel,edgePanel,shieldPanel,escapePanel,event,techResponses,reversalTip,ledgeTrapCounterTip,crouchCounterPrompt,escapeFeedback,survivalFeedback,meteorFeedback,waveFeedback};
 })();

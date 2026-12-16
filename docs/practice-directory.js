@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $=id=>document.getElementById(id);
-  function show(footworkPatterns,showDialog,startExercise) {
+  function show(footworkPatterns,showDialog,startExercise,fighter) {
     const practiceGroups = [
       ['Movement','Footwork','footwork', footworkPatterns],
       ['Movement','Wavedash','wave',['back','platform']],
@@ -172,29 +172,40 @@
         else if (!e.repeat) first?.click();
       }
     };
+    function visit(url,id){
+      const target=new URL(url,location.href);
+      // Preserve the directory in its own history entry. Neither the query
+      // nor the player's other settings belong in a shareable practice URL.
+      const drill={id,topic,family,query:query.value,fighter};
+      try{
+        history.replaceState({...history.state,drill},'', '#training/practice');
+        sessionStorage.setItem('dog-fight-3.to-drill',JSON.stringify({target:target.href,at:Date.now(),fighter}));
+      }catch{}
+      location.href=target.href;
+    }
     results.onclick = e => {
       const button = e.target.closest('button');
       if (!button) return;
-      if(['poke-fern','poke-otis'].includes(button.dataset.exercise)){location.href='./pack.html?rush='+button.dataset.exercise.slice(5);return;}
-      if (button.dataset.exercise==='ledge-lasso') { location.href='./pack.html?lasso=guide';return; }
-      if (button.dataset.exercise==='spacing-bench') { location.href='./pack.html?bench=guide';return; }
-      if (button.dataset.exercise==='combo-rim') { location.href='./pack.html?rim=attack';return; }
-      if (button.dataset.exercise==='launch-review') { location.href='./pack.html?local&review=haymaker';return; }
-      if (button.dataset.exercise==='clock-points') { location.href='./pack.html?bell=steal';return; }
-      if (button.dataset.exercise==='clock-bell') { location.href='./pack.html?bell';return; }
-      if (['combo-reel','escape-reel'].includes(button.dataset.exercise)) { location.href='./pack.html?intercept='+(button.dataset.exercise==='combo-reel'?'guide':'defend');return; }
-      if (button.dataset.exercise==='poke-intercept') { location.href='./pack.html?intercept';return; }
-      if (button.dataset.exercise==='shield-crossfire') { location.href='./pack.html?crossfire';return; }
-      if (button.dataset.exercise==='combo-pairs') { location.href='./pack.html?grabs';return; }
-      if (button.dataset.exercise==='ledge-wharf') { location.href='./pack.html?story=wharf&opening=catch';return; }
-      if (button.dataset.exercise==='ledge-lantern') { location.href='./pack.html?ledge=lantern';return; }
-      if (button.dataset.exercise==='ledge-cageExit') { location.href='./pack.html?ledge=exit';return; }
-      if (button.dataset.exercise==='edge-pairs') { location.href='./pack.html?local&pairs=edges';return; }
-      if (button.dataset.exercise==='poke-rope') { location.href='./pack.html?local&duel=rope';return; }
-      if (button.dataset.exercise==='edge-duel') { location.href='./pack.html?local&duel=edge';return; }
-      if (button.dataset.exercise==='edge-cage') { location.href='./pack.html?ledge=cage';return; }
-      if (button.dataset.exercise==='edge-crossing') { location.href='./pack.html?ledge=crossing';return; }
-      if (button.dataset.exercise==='trump-foundry') { location.href='./pack.html?ledge';return; }
+      if(['poke-fern','poke-otis'].includes(button.dataset.exercise)){return visit('./pack.html?rush='+button.dataset.exercise.slice(5),button.dataset.exercise);}
+      if (button.dataset.exercise==='ledge-lasso') { return visit('./pack.html?lasso=guide',button.dataset.exercise); }
+      if (button.dataset.exercise==='spacing-bench') { return visit('./pack.html?bench=guide',button.dataset.exercise); }
+      if (button.dataset.exercise==='combo-rim') { return visit('./pack.html?rim=attack',button.dataset.exercise); }
+      if (button.dataset.exercise==='launch-review') { return visit('./pack.html?local&review=haymaker',button.dataset.exercise); }
+      if (button.dataset.exercise==='clock-points') { return visit('./pack.html?bell=steal',button.dataset.exercise); }
+      if (button.dataset.exercise==='clock-bell') { return visit('./pack.html?bell',button.dataset.exercise); }
+      if (['combo-reel','escape-reel'].includes(button.dataset.exercise)) { return visit('./pack.html?intercept='+(button.dataset.exercise==='combo-reel'?'guide':'defend'),button.dataset.exercise); }
+      if (button.dataset.exercise==='poke-intercept') { return visit('./pack.html?intercept',button.dataset.exercise); }
+      if (button.dataset.exercise==='shield-crossfire') { return visit('./pack.html?crossfire',button.dataset.exercise); }
+      if (button.dataset.exercise==='combo-pairs') { return visit('./pack.html?grabs',button.dataset.exercise); }
+      if (button.dataset.exercise==='ledge-wharf') { return visit('./pack.html?story=wharf&opening=catch',button.dataset.exercise); }
+      if (button.dataset.exercise==='ledge-lantern') { return visit('./pack.html?ledge=lantern',button.dataset.exercise); }
+      if (button.dataset.exercise==='ledge-cageExit') { return visit('./pack.html?ledge=exit',button.dataset.exercise); }
+      if (button.dataset.exercise==='edge-pairs') { return visit('./pack.html?local&pairs=edges',button.dataset.exercise); }
+      if (button.dataset.exercise==='poke-rope') { return visit('./pack.html?local&duel=rope',button.dataset.exercise); }
+      if (button.dataset.exercise==='edge-duel') { return visit('./pack.html?local&duel=edge',button.dataset.exercise); }
+      if (button.dataset.exercise==='edge-cage') { return visit('./pack.html?ledge=cage',button.dataset.exercise); }
+      if (button.dataset.exercise==='edge-crossing') { return visit('./pack.html?ledge=crossing',button.dataset.exercise); }
+      if (button.dataset.exercise==='trump-foundry') { return visit('./pack.html?ledge',button.dataset.exercise); }
       if (button.dataset.exercise) return startExercise(button.dataset.exercise);
       if ('clear' in button.dataset) return clearSearch();
       if (button.dataset.lane) topic = button.dataset.lane;
@@ -202,8 +213,16 @@
       refresh();
       results.querySelector('button')?.focus();
     };
+    const prior=history.state?.drill;
+    if(prior && location.hash==='#training/practice'){
+      history.replaceState({...history.state,drill:null},'');
+      topic=Object.hasOwn(topics,prior.topic)?prior.topic:'';
+      family=groups.some(g=>g.topic===topic && g.family===prior.family)?prior.family:'';
+      if(typeof prior.query==='string')query.value=prior.query;
+    }
     refresh();
-    results.querySelector('button').focus();
+    const previous=prior && [...results.querySelectorAll('[data-exercise]')].find(b=>b.dataset.exercise===prior.id);
+    (previous || results.querySelector('button') || query).focus();
   }
   function footworkFeedback(world,e) {
     const status = $('footwork-status');
