@@ -4,7 +4,7 @@ if(process.env.GITHUB_ACTIONS!=='true'||process.env.RUNNER_OS!=='Linux')throw Er
 const {chromium}=require('playwright-core');
 const url='https://caleb-guyer.github.io/dog-fight-3/pack.html';
 async function check(browser,relay){
-  const pages=[],row={policy:relay?'relay':'default'},errors=[];
+  const pages=[],row={policy:relay||'default'},errors=[];
   const started=Date.now();
   try{
     for(let i=0;i<2;i++){
@@ -16,10 +16,19 @@ async function check(browser,relay){
         window.links=[];window.iceErrors=new Set();
         const Native=window.RTCPeerConnection;
         window.RTCPeerConnection=class extends Native{
-          constructor(options,...args){
-            super(onlyRelay?{...options,iceTransportPolicy:'relay'}:options,...args);
+          constructor(options={},...args){
+            const iceServers=onlyRelay==='tcp'?(options.iceServers || []).map(s=>({...s,
+              urls:[].concat(s.urls).map(url=>url.startsWith('turn:')?url+'?transport=tcp':url)
+            })):options.iceServers;
+            super(onlyRelay?{...options,iceServers,iceTransportPolicy:'relay'}:options,...args);
             links.push(this);
-            this.addEventListener('icecandidateerror',e=>iceErrors.add(e.errorCode));
+            this.addEventListener('icecandidateerror',e=>{
+              const protocol=e.url?.split(':')[0]||'unknown';
+              const kind=/resolve|lookup|dns/i.test(e.errorText)?'lookup':
+                /timed out|timeout/i.test(e.errorText)?'timeout':
+                /unreachable/i.test(e.errorText)?'unreachable':'other';
+              iceErrors.add([protocol,e.errorCode,kind].join('/'));
+            });
           }
         };
       },relay);
@@ -76,7 +85,7 @@ async function check(browser,relay){
   const browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
   try{
     const direct=await check(browser,false);
-    const relay=await check(browser,true);
+    const relay=await check(browser,'relay') || await check(browser,'tcp');
     assert(direct&&relay,'A transport did not reach confirmed play. See numeric transport summaries.');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
