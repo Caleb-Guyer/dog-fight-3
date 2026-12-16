@@ -65,4 +65,4 @@ For GitHub Pages, publish the main branch’s **/docs** folder, including its hi
 
 ## Report a problem
 
-Use [Help](https://caleb-guyer.github.io/dog-fight-3/help.html) for connection advice, credits and a build number. Include your mode, stage and the inputs just before the problem. Leave out names, invite codes and saved games.
+Use the [feedback form](https://forms.gle/LtqQXucwcesByaVx6) without signing in. Copy the build number and steps from [Report a problem](https://caleb-guyer.github.io/dog-fight-3/help.html#report) into a written answer. Leave out names, invite codes and saved games.
