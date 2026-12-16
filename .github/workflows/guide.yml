@@ -23,6 +23,8 @@ jobs:
             node qa/browser/cup-full-run.js clover
           elif [[ "$GITHUB_REF_NAME" == qa/guide/access-* ]]; then
             node qa/browser/access.js
+          elif [[ "$GITHUB_REF_NAME" == qa/guide/back-* ]]; then
+            node qa/browser/guide-back.js
           else
             node qa/browser/guide-paths.js
           fi
@@ -33,4 +35,5 @@ jobs:
           path: |
             guide-paths.json
             access.json
+            back.json
           retention-days: 3
