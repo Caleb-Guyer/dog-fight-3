@@ -16,28 +16,40 @@ const {chromium}=require('playwright-core'),{execFileSync}=require('node:child_p
       await p.locator('#take-call').click();await p.locator('#film[open]').waitFor();
       // Fixed seed and a CPU pilot in seat one. Simulate all 60 Hz ticks in batches.
       // No stage skips, forced knockouts, save writes or changes to fighters or opponents.
-      await p.evaluate(seed=>{
-        const random=crypto.getRandomValues.bind(crypto);
-        crypto.getRandomValues=data=>{
-          if(data instanceof Uint32Array&&data.length===1){
-            crypto.getRandomValues=random;data[0]=seed;return data;
-          }
-          return random(data);
-        };
-        const frame=DogPack.PackBattle.prototype.frame;
-        DogPack.PackBattle.prototype.frame=function(row){
-          if(!window.run)window.run={stage:this.layout.id,initial:this.dogs.map(f=>f.stocks)};
-          for(let n=0;n<60 && this.end===null && (this.teamPartner||!this.dogs[0].absent);n++){
-            if(n)row=this.dogs.map((_,seat)=>seat?this.cpuSeat(seat):null);
-            row[0]=this.cpuSeat(0);frame.call(this,row);
-          }
-          Object.assign(run,{ticks:this.matchFrames,losses:this.stockLosses.length,winner:this.end});
-        };
-      },seed);
-      await p.locator('#roll').click();
-      await p.waitForFunction(()=>window.run?.ticks>0);
-      await p.waitForFunction(()=>document.querySelector('#result').open||document.querySelector('#film').open);
-      const run=await p.evaluate(()=>window.run);
+      async function play(seed,start){
+        await p.evaluate(seed=>{
+          const random=crypto.getRandomValues.bind(crypto);
+          crypto.getRandomValues=data=>{
+            if(data instanceof Uint32Array&&data.length===1){
+              crypto.getRandomValues=random;data[0]=seed;return data;
+            }
+            return random(data);
+          };
+          window.run=null;
+          const frame=window.stepOne??=DogPack.PackBattle.prototype.frame;
+          DogPack.PackBattle.prototype.frame=function(row){
+            if(!window.run)window.run={stage:this.layout.id,initial:this.dogs.map(f=>f.stocks)};
+            for(let n=0;n<60 && this.end===null && (this.teamPartner||!this.dogs[0].absent);n++){
+              if(n)row=this.dogs.map((_,seat)=>seat?this.cpuSeat(seat):null);
+              row[0]=this.cpuSeat(0);frame.call(this,row);
+            }
+            Object.assign(run,{ticks:this.matchFrames,losses:this.stockLosses.length,winner:this.end});
+          };
+        },seed);
+        await p.locator(start).click();
+        await p.waitForFunction(()=>window.run?.ticks>0);
+        await p.waitForFunction(()=>document.querySelector('#result').open||document.querySelector('#film').open);
+        return p.evaluate(()=>window.run);
+      }
+      let run=await play(seed,'#roll');
+      if(i===2){
+        // Keep the loss at seed 6 as a permanent check on the retry path.
+        assert.equal(run.winner,2);assert.equal(run.stage,'signal');
+        assert.deepEqual(run.initial,[3,3,3,3]);assert.equal(await saved(),'2');
+        assert.equal(await p.locator('#rematch').textContent(),'Retry mission');
+        console.log('Signal loss',JSON.stringify(run));
+        run=await play(3,'#rematch');
+      }
       console.log('Lantern Shift',i+1,JSON.stringify(run));
       assert.equal(run.stage,stage);assert.deepEqual(run.initial,Array(i<2?2:4).fill(3));
       assert(run.losses>=(i<2?3:i===2?9:6)&&run.ticks>500);
