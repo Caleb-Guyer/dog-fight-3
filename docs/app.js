@@ -256,6 +256,8 @@
     sound: true,
     volume: 75,
     musicVolume: 55,
+    effectsVolume:100,
+    flashes:true,
     shake: true,
     fixedCamera:false,
     cornerTips: true,
@@ -287,13 +289,14 @@
     settings.stockBreaks=s.stockBreaks===true;
     if(settings.timed && !settings.minutes)settings.minutes=3;
     for (const slot of ['p1', 'p2']) if (Object.hasOwn(fighters, s[slot])) settings[slot] = s[slot];
-    for (const key of ['fetch', 'sound', 'shake', 'tiltStick','flickJump1','flickJump2','quickAttack1','quickAttack2','bestOfThree','cornerTips']) if (typeof s[key] === 'boolean') settings[key] = s[key];
-    if (Number.isFinite(s.volume)) settings.volume = Math.max(0, Math.min(100, s.volume));
+    for (const key of ['fetch', 'sound', 'shake', 'flashes', 'tiltStick','flickJump1','flickJump2','quickAttack1','quickAttack2','bestOfThree','cornerTips']) if (typeof s[key] === 'boolean') settings[key] = s[key];
+    for(const key of ['volume','musicVolume','effectsVolume'])
+      if(Number.isFinite(s[key]))settings[key]=Math.max(0,Math.min(100,s[key]));
     settings.tiltStick2=typeof s.tiltStick2==='boolean'?s.tiltStick2:settings.tiltStick;
-    if (Number.isFinite(s.musicVolume)) settings.musicVolume = Math.max(0, Math.min(100, s.musicVolume));
   } catch {
     /* Settings are optional in private browsing. */
   }
+  FightView.flashes=settings.flashes;
   FightView.fixedCamera=settings.fixedCamera;
   function cameraButton(){
     const reduced=reducedReplays.matches;
@@ -392,8 +395,8 @@
     } catch {}
   }
   function tone(...notes) {
-    if (settings.sound && settings.volume && audioContext?.state==='running')
-      window.FightAudio.voice(audioContext,audioContext.destination,settings.volume/75,...notes);
+    if (settings.sound && settings.volume && settings.effectsVolume && audioContext?.state==='running')
+      window.FightAudio.voice(audioContext,audioContext.destination,settings.volume*settings.effectsVolume/7500,...notes);
   }
   function fightSound(name,e) {
     sound(name,e);
@@ -401,6 +404,7 @@
       window.PadFeedback?.contact(name,e,finishTrial?.player.battle || world,finishTrial,online.match?online.side:null,playPad,rumble);
   }
   function sound(name, detail = {}) {
+    if(!settings.effectsVolume)return;
     if(name==='ko' || name==='break') music?.duck(.33);
     else if(name==='parry' || name==='hit' && detail.emphatic) music?.duck(.16);
     window.FightAudio.cue(tone,name,detail);
@@ -3222,10 +3226,11 @@
     if (action === 'suspend-mission') return suspendMission();
     if (action === 'school-suspend') return suspendFirstFight();
     if (action === 'dispatch-rematch') beginRun(world.roomIndex, 0);
-    if (['option-sound', 'option-shake', 'option-tiltStick','option-tiltStick2','option-flickJump1','option-flickJump2','option-quickAttack1','option-quickAttack2'].includes(action)) {
+    if (['option-sound', 'option-shake','option-flashes', 'option-tiltStick','option-tiltStick2','option-flickJump1','option-flickJump2','option-quickAttack1','option-quickAttack2'].includes(action)) {
       const key = action.slice('option-'.length);
       settings[key] = !settings[key];
-      if(key!=='sound' && key!=='shake'){
+      if(key==='flashes')FightView.flashes=settings.flashes;
+      else if(key!=='sound' && key!=='shake'){
         profileTags[key.endsWith('2')?1:0]='';
         applyLayouts(true);
       }
@@ -4178,7 +4183,7 @@
     }
     $('film-pause').disabled = $('story-next').disabled = false;
     film = window.DispatchFilm.play(key,scene,fromLibrary,
-      () => ({ context: audioContext, volume: settings.sound ? settings.volume / 100 : 0 }), finishStory);
+      () => ({ context: audioContext, volume: settings.sound ? settings.volume / 100 : 0, music:settings.musicVolume/100, effects:settings.effectsVolume/100 }), finishStory);
     updateFilmButton();
     // A story film leads straight into its mission. Library screenings end on the reel shelf.
     if(!fromLibrary && !scene.completesChapter && !missionReady())loadMission().catch(()=>{});
@@ -4444,16 +4449,11 @@
   }
   $('dialog-body').addEventListener('click',e=>{if(e.target.closest('#open-sound-test'))showSoundTest();});
   $('dialog-body').addEventListener('input', (e) => {
-    if(e.target.id==='option-music'){
-      settings.musicVolume=Number(e.target.value);
-      $('option-music-value').textContent=settings.musicVolume+'%';
+    const id=e.target.id,key={'option-volume':'volume','option-music':'musicVolume','option-effects':'effectsVolume'}[id];
+    if(typeof key==='string'){
+      settings[key]=Number(e.target.value);
+      $(id+'-value').textContent=settings[key]+'%';
       save();audioReady();updateMusic();
-    }
-    if (e.target.id === 'option-volume') {
-      settings.volume = Number(e.target.value);
-      $('option-volume-value').textContent = settings.volume + '%';
-      save();
-      audioReady();
     }
   });
   $('dialog-body').addEventListener('click', (e) => {

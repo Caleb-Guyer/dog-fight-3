@@ -494,11 +494,14 @@
         settings.volume +
         '%</output></label><label for="option-music">Music level <input type="range" id="option-music" min="0" max="100" step="5" value="'+
         settings.musicVolume+'"><output id="option-music-value">'+settings.musicVolume+'%</output></label>'+
+        '<label for="option-effects">Sound effects <input type="range" id="option-effects" min="0" max="100" step="5" value="'+
+        settings.effectsVolume+'"><output id="option-effects-value">'+settings.effectsVolume+'%</output></label>'+
         '<button type="button" id="open-sound-test">Sound Test</button><button type="button" data-do="bindings">Customize controls</button><button type="button" data-do="option-shake" aria-pressed="' +
         settings.shake +
         '">Camera shake <b>' +
         (settings.shake ? 'On' : 'Off') +
-        '</b></button>'+cameraButton()+['tiltStick','tiltStick2'].map((key,i)=>'<button type="button" data-do="option-'+key+'" aria-pressed="'+settings[key]+'">P'+(i+1)+
+        '</b></button><button type="button" data-do="option-flashes" aria-pressed="'+settings.flashes+'">Impact flashes <b>'+
+        (settings.flashes?'On':'Off')+'</b></button>'+cameraButton()+['tiltStick','tiltStick2'].map((key,i)=>'<button type="button" data-do="option-'+key+'" aria-pressed="'+settings[key]+'">P'+(i+1)+
           ' grounded aim stick <b>'+(settings[key]?'Tilt':'Smash')+'</b></button>').join('')+'<p>Also applies to the aim keys and a swipe from Smash on touch.</p>' +
         [1,2].map(slot => {
           const quick = settings['quickAttack'+slot];

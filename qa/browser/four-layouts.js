@@ -1,0 +1,92 @@
+'use strict';
+if(process.env.GITHUB_ACTIONS!=='true'||process.env.RUNNER_OS!=='Linux')throw Error('Hosted Linux only');
+const assert=require('node:assert/strict'),{execFileSync}=require('node:child_process');
+const {chromium}=require('playwright-core');
+(async()=>{
+  const browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
+  const p=await browser.newPage({viewport:{width:1280,height:720}});
+  const errors=[];p.setDefaultTimeout(9500);
+  p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack);});
+  const click=s=>p.locator(s).click(),seat=i=>click('#couch-slots [data-slot="'+i+'"]');
+  const select=(s,v)=>p.locator(s).selectOption(String(v));
+  try{
+    await p.addInitScript(()=>{
+      window.pads=['Standard 0','Standard 1','Wireless Controller','Switch Pro Controller'].map((id,index)=>({
+        index,id,mapping:'standard',connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))
+      }));
+      Object.defineProperty(navigator,'getGamepads',{value:()=>pads});
+    });
+    await p.clock.install({time:new Date('2030-01-01T00:00:00Z')});
+    await p.clock.pauseAt(new Date('2030-01-01T00:00:05Z'));
+    await p.goto('http://127.0.0.1:8080/pack.html?local&check');
+    await p.locator('#couch-start').waitFor();
+    const layouts=await p.evaluate(()=>{
+      const base=FightControls.load();
+      return pads.map((_,i)=>{
+        const name='Layout '+(i+1);
+        const profile=PlayerProfiles.capture(base,0,[true,false,false,true],name);
+        const buttons=['attack','jump','special','shield'];
+        buttons.forEach((key,j)=>profile.pad[key]=base.pad[0][buttons[(i+j)%4]]);
+        if(!PlayerProfiles.valid(profile)||!PlayerProfiles.write(localStorage,name,profile))throw Error('invalid fixture');
+        return profile.pad;
+      });
+    });
+    for(let attempt=0;attempt<2;attempt++){
+      await p.reload();await p.clock.runFor(120);
+      for(let i=0;i<4;i++){
+        await seat(i);await select('#couch-source','pad'+i);
+        if(!attempt)await select('#couch-profile',i+2);
+        assert.equal(await p.locator('#couch-profile').inputValue(),String(i+2));
+        await click('[data-dog=otis]');await p.locator('#couch-tag').fill('ABCDEFGHIJKLMNOP');await p.locator('#couch-tag').blur();
+      }
+    }
+    await seat(0);await select('#couch-source','pad3');
+    const order=[3,1,2,0];
+    for(let i=0;i<4;i++){
+      await seat(i);
+      assert.equal(await p.locator('#couch-source').inputValue(),'pad'+order[i]);
+      assert.equal(await p.locator('#couch-profile').inputValue(),String(i+2));
+    }
+    await select('#couch-format',2);
+    await p.evaluate(()=>{
+      const frame=DogPack.PackBattle.prototype.frame;
+      DogPack.PackBattle.prototype.frame=function(inputs){
+        window.bout=this;window.buttons=inputs.map(v=>[v.jump,v.attack,v.shield,v.special].map(Boolean));
+        return frame.call(this,inputs);
+      };
+    });
+    await click('#couch-start');await click('[data-vote=viaduct]');await p.clock.runFor(150);
+    const set=async actions=>p.evaluate(({actions,order,layouts})=>{
+      for(const [i,j] of order.entries())for(const [n,b] of pads[j].buttons.entries()){
+        b.pressed=actions[i].some(key=>layouts[i][key]===n);b.value=+b.pressed;
+      }
+    },{actions,order,layouts});
+    const expected=await p.evaluate(({order,layouts})=>order.map((n,i)=>{
+      const labels=FightControls.padLegend(pads[n],'auto');
+      return 'Hold '+labels[layouts[i].shield]+' + '+labels[layouts[i].special];
+    }),{order,layouts});
+    const cards=p.locator('#hud .return-cue');
+    assert.deepEqual(await cards.allTextContents(),expected);
+    const tags=await p.locator('#hud [role=group]').evaluateAll(tiles=>tiles.map(t=>[t.title,t.querySelector('.fighter-mug span').textContent,t.querySelector('img').src]));
+    assert.equal(new Set(tags.map(t=>t[2])).size,4);
+    for(const [i,[label,id]] of tags.entries()){
+      assert.equal(id,'P'+(i+1));
+      assert(label.includes('ABCDEFGHIJKLMNOP')&&label.includes(i%2?'Blue team':'Red team'),label);
+    }
+    await p.setViewportSize({width:390,height:844});await p.clock.runFor(200);
+    await p.screenshot({path:'access-pads.png'});
+    await p.setViewportSize({width:1280,height:720});
+    const actions=['jump','attack','shield','special'];
+    await set(actions.map(x=>[x]));await p.clock.runFor(40);
+    assert.deepEqual(await p.evaluate(()=>buttons),actions.map(x=>actions.map(y=>x===y)));
+    await set(actions.map(()=>[]));await p.clock.runFor(500);
+    await set(actions.map(()=>['special','shield']));await p.clock.runFor(580);
+    assert.doesNotMatch(await p.locator('#stage-title').textContent(),/Button check/);
+    await set(actions.map(()=>[]));await p.clock.runFor(4600);
+    assert(await p.evaluate(()=>bout.dogs.length===4&&bout.dogs.every(f=>!f.damage&&f.stocks===3&&!f.attack&&!f.shield)));
+    assert.deepEqual(errors,[]);
+    console.log('::notice::Four emulated pads kept four distinct layouts across reload, device swap, team mirrors, button check and a fresh fight.');
+  }catch(error){
+    await p.screenshot({path:'access-failure.png'});throw error;
+  }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

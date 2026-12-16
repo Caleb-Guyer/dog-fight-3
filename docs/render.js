@@ -2157,6 +2157,10 @@
     ctx.restore();
   }
   function drawEffect(ctx, e) {
+    if(FightView.quietHits && (e.type==='impact'||e.type==='burst'||e.type==='hardImpact')){
+      glint(ctx,e.x,e.y,5,e.color||gold);
+      return;
+    }
     const p = 1 - clamp(e.life / e.max, 0, 1);
     if (e.type === 'hardImpact') {
       ctx.save();
@@ -2410,6 +2414,7 @@
     }
   }
   function finalHitBackdrop(ctx, left, top, width, height, f, steady, opacity) {
+    if(FightView.quietHits)return;
     ctx.save();
     ctx.globalAlpha = .38*opacity;
     ctx.fillStyle = '#302034';
@@ -2430,6 +2435,7 @@
   }
   const displaySizes=new WeakMap();
   class FightView {
+    static get quietHits(){return reduced.matches||FightView.flashes===false;}
     static observeDisplay(canvas,redraw){
       if(!window.ResizeObserver){window.addEventListener('resize',redraw);return;}
       new window.ResizeObserver(([entry])=>{
@@ -3047,7 +3053,7 @@
       if(confirmed.matchCard && confirmed.end===null && confirmed.clockFrames>0 && confirmed.clockFrames<=300)
         window.StockCall?.drawClock(ctx,confirmed.clockFrames);
       if(confirmed.stockCall && window.StockCall && finishPhase!=='results')
-        window.StockCall.draw(ctx,confirmed,confirmed.stockCall.age+this.outroFrames,left,top,this.zoom,steady,!finishPhase);
+        window.StockCall.draw(ctx,confirmed,confirmed.stockCall.age+this.outroFrames,left,top,this.zoom,steady||FightView.quietHits,!finishPhase);
       if(confirmed.end!==null)this.outroFrames+=dt*60;
       if (this.radar) this.drawRadar(world, left, top, halfW * 2, halfH * 2);
       if (this.launchTrace) launchKey(ctx, this.launchTrace, this.displayWidth);

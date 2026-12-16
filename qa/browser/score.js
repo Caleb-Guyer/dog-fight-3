@@ -75,6 +75,37 @@ async function playtest(browser,mobile){
     assert.match(await page.locator('#audition-status').textContent(),/Muted/);
     await press('audition-back');assert.equal(await page.locator('#option-music').inputValue(),'0');
     await page.locator('#option-music').press('End');
+    await page.locator('#option-effects').press('Home');
+    const flashes=page.locator('[data-do=option-flashes]');
+    const backdrop=()=>page.evaluate(()=>{
+      const ctx=document.createElement('canvas').getContext('2d');
+      DogFightView.finalHitBackdrop(ctx,0,0,20,20,null,false,1);
+      return ctx.getImageData(5,5,1,1).data[3];
+    });
+    assert((await backdrop())>0);
+    await page.evaluate(()=>{
+      const voice=FightAudio.voice;window.voiced=0;
+      FightAudio.voice=function(...args){window.voiced++;return voice(...args);};
+    });
+    if(mobile)await flashes.tap();else await flashes.click();
+    assert.equal(await backdrop(),0);
+    assert.equal(await page.evaluate(()=>voiced),0);
+    assert.equal(await page.locator('[data-do=option-shake]').getAttribute('aria-pressed'),'true');
+    assert.equal(await page.locator('#option-music').inputValue(),'100');
+    await page.goto(root+'pack.html?local');
+    await page.locator('#couch-start').waitFor();
+    assert.equal(await backdrop(),0);
+    await page.goto(root+'?return#sound-test');
+    await press('audition-play');await playing('picnic');
+    await press('audition-back');
+    assert.equal(await page.locator('#option-effects').inputValue(),'0');
+    assert.equal(await flashes.getAttribute('aria-pressed'),'false');
+    await page.locator('#option-effects').press('End');
+    await flashes.click();
+    assert((await backdrop())>0);
+    await page.emulateMedia({reducedMotion:'reduce'});
+    assert.equal(await backdrop(),0);
+    await page.emulateMedia({reducedMotion:'no-preference'});
     await page.goto(root+'?music#music/nightmail');
     const track=page.locator('#music-track'), weight=page.locator('#music-frequency');
     await track.selectOption('nightmail');await weight.selectOption('0');

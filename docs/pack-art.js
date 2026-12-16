@@ -784,7 +784,7 @@
       ctx.fillStyle='#a8e6dc';ctx.fillRect(x-3,y-5,6,15);
       ctx.fillRect(left?x:x-17,y-5,17,4);
     }
-    const {confirmedFinisher,finalHitArrow,finalHitBackdrop}=window.DogFightView;
+    const {confirmedFinisher,finalHitArrow,finalHitBackdrop,FightView}=window.DogFightView;
     const focus=alive.find(f=>confirmedFinisher(f,confirmed));
     if(focus)finalHitBackdrop(ctx,c.x-w/(2*z),c.y-h/(2*z),w/z,h/z,focus,fixed,1);
     const holders=world.grapple?alive.filter(f=>f.grip?.owner===f.index):[];
@@ -840,6 +840,9 @@
       const vertical=hit.zone==='top' || hit.zone==='bottom';
       const x=vertical?clamp(w/2+(hit.x-c.x)*z,inset,w-inset):hit.zone==='left'?inset:w-inset;
       const y=vertical?(hit.zone==='top'?topInset+inset:bottom-inset):clamp(h/2+(hit.y-c.y)*z,topInset+inset,bottom-inset);
+      if(FightView.quietHits){
+        ctx.fillStyle=seatColors[number];ctx.fillRect(x-unit*2,y-unit*2,unit*4,unit*4);continue;
+      }
       // A short, seat-colored burst stays inside the playable area even when the blast line is off camera.
       ctx.save();ctx.translate(Math.round(x),Math.round(y));
       ctx.rotate(({left:Math.PI,top:-Math.PI/2,bottom:Math.PI/2})[hit.zone] || 0);

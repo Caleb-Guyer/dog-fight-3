@@ -1,4 +1,4 @@
-name: Touch controls
+name: Touch, controller and accessibility checks
 on:
   push:
     tags: ['qa/touch/*']
@@ -18,10 +18,15 @@ jobs:
           python3 -m http.server 8080 --bind 127.0.0.1 --directory docs > "$RUNNER_TEMP/cup-http.log" 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid"' EXIT
-          NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/touch-layout.js
+          export NODE_PATH="$RUNNER_TEMP/df3/node_modules"
+          node qa/browser/four-layouts.js
+          node qa/browser/score.js
+          node qa/browser/touch-layout.js
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: thumb-layout
-          path: touch-*.png
+          path: |
+            touch-*.png
+            access-*.png
           retention-days: 3
