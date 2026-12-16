@@ -2236,12 +2236,15 @@
   function stockBreakToggle(){
     return '<button class="utility" data-do="stock-break-toggle" aria-pressed="'+settings.stockBreaks+'">Pause after my KOs · '+(settings.stockBreaks?'On':'Off')+'</button>';
   }
+  function lastMove(loss){
+    const hit=loss.lastHit && loss.frame-loss.lastHit.frame<=600 && loss.lastHit.id;
+    return (moves[hit] || specials[hit] || smashes[hit] || pummels[hit] || throws[hit])?.label;
+  }
   function showStockBreak(){
     const clip=knockoutClips(world).at(-1),loss=clip?.losses.find(l=>l.slot===0);
     if(!loss || !world.dogs[0].stockLift)return showPause();
     const review={clip,slot:0,from:'pause',stockBreak:true,result:world},fall=loss.zone==='bottom';
-    const hit=loss.lastHit && loss.frame-loss.lastHit.frame<=600 && loss.lastHit.id;
-    const move=(moves[hit] || specials[hit] || smashes[hit] || pummels[hit] || throws[hit])?.label;
+    const move=lastMove(loss);
     showDialog('stock-break',stockLabel(world.dogs[0].stocks)+' left',
       '<p id="stock-break-recap"></p><div class="dialog-actions"><button class="primary" data-do="resume">Play next stock</button>'+
       '<button class="utility" id="stock-break-watch">Watch my KO</button>'+
@@ -2250,7 +2253,7 @@
       '<button class="utility" id="stock-break-retry">Retry this stock</button>'+stockBreakToggle()+
       '<button class="utility" data-do="school-suspend">Save &amp; quit</button></div>');
     $('stock-break-recap').textContent='Pip went out at the '+loss.zone+' blast line at '+tenth(loss.damage)+'%. '+
-      (move?'Brisket’s last hit was '+move+'. ':'')+'Your next stock is waiting on the lift.';
+      (move?'Last hit · '+move:'');
     if($('stock-chance'))$('stock-chance').onclick=()=>secondChance(review);
     $('stock-break-watch').onclick=()=>showFinishReplay(null,review);
     if(fall)$('stock-break-practice').onclick=()=>recoverySheet(review);
@@ -2846,7 +2849,7 @@
         '<span><small>'+labelFor(i)+'</small><strong>'+ (result.relayTeams?result.relayTeams[i].map(id=>fighters[id].name).join(' / '):f.stats.name)+'</strong></span>'+
         '<b class="final-score">'+score+'</b>';
       return '<li data-result-seat="'+i+'">'+(loss?'<button class="standing" data-latest-fall="'+i+'" data-clip-first="'+clip.first+'">'+content+
-        '<span class="fall-link">Watch last fall · '+cardTime(loss.frame)+'</span></button>':'<div class="standing">'+content+'</div>')+'</li>';
+        '<span class="fall-link">Replay · '+(lastMove(loss) || loss.zone+' blast line')+' · '+cardTime(loss.frame)+'</span></button>':'<div class="standing">'+content+'</div>')+'</li>';
     }).join('');
     const type=timed?(result.suddenDeath?'Regulation points':'Points'):result.suddenDeath?'Sudden Death stocks':'Stocks left';
     const art='<div class="result-art"><img src="'+portrait(dog.kind,result.coatFor(winner))+'" alt="">'+
@@ -2976,7 +2979,7 @@
       extras:result.matchCard?.openingPoints?'<button class="utility" data-do="swap-clock">'+
         (matchConfig.finalCount==='chase'?'Start a point ahead':'Start a point behind')+'</button>':'',
       notes:spar?spar.goals():cpuReadReport()});
-    announce(f.stats.name + ' wins the Golden Tennis Ball');
+    announce(f.stats.name+' wins! '+finish);
     document.querySelector('#dialog-body .primary').focus();
   }
   $('start').onclick = () => settings.mode==='training'?

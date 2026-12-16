@@ -28,6 +28,8 @@ async function check(browser){
     };
     await start();await leave('ArrowRight',1,2);await leave('a',0,0);await page.clock.runFor(1500);
     assert.deepEqual(await page.locator('.final-score').allTextContents(),['2','0']);
+    assert.match(await page.locator('[data-latest-fall="0"] .fall-link').innerText(),/blast line/i);
+    assert.equal(await page.evaluate(()=>document.activeElement.dataset.do),'rematch');
     assert.deepEqual(await page.locator('[data-latest-fall]').evaluateAll(xs=>xs.map(x=>x.dataset.latestFall)),['1','0']);
     for(const [name,width,height] of [['wide',2560,1080],['desktop',1280,720],['landscape',844,390],['phone',390,844]]){
       await page.setViewportSize({width,height});
@@ -50,7 +52,27 @@ async function check(browser){
     assert(await page.locator('[data-do=practice-finish]').isVisible());
     await page.keyboard.press('Escape');
     assert(await page.locator('#result-review:not([open]) > summary').evaluate(el=>el===document.activeElement));
-    await page.locator('[data-do=rematch]').click();await page.clock.runFor(3100);
+    // Observe the first tick of a second fight, including the intentional countdown.
+    const oldFight=await page.evaluate(()=>{
+      const before=lastLocal,step=DogFight.Battle.prototype.step;
+      window.restartCalls=[];
+      DogFight.Battle.prototype.step=function(...args){
+        if(this!==before && !window.secondTick)window.secondTick=performance.now();
+        return step.apply(this,args);
+      };
+      return [before.stage,before.form,...before.dogs.map(d=>d.kind)];
+    });
+    await page.locator('[data-do=rematch]').press('Enter');
+    const restart=await page.evaluate(()=>performance.now());
+    assert(!await page.locator('#dialog').evaluate(d=>d.open));
+    for(let i=0;i<31;i++){
+      await page.clock.runFor(100);
+      await page.evaluate(()=>{const text=document.querySelector('#countdown').textContent;if(text)restartCalls.push(text);});
+    }
+    const next=await page.evaluate(()=>({at:secondTick,calls:[...new Set(restartCalls)],config:[lastLocal.stage,lastLocal.form,...lastLocal.dogs.map(d=>d.kind)]}));
+    assert.deepEqual(next.config,oldFight);
+    assert(next.at-restart<=2600 && next.at-restart>=2250,JSON.stringify(next));
+    console.log('::notice title=Rematch::First tick after '+Math.round(next.at-restart)+' ms, '+next.calls.join(' '));
     assert.deepEqual(await page.evaluate(()=>lastLocal.dogs.map(f=>f.stocks)),[3,3]);
     await leave('a',0,0);await page.clock.runFor(1500);
     assert(await page.locator('#result-review:not([open])').isVisible());

@@ -360,8 +360,8 @@
   }
   const ballotDialog=$('stage-ballot');
   const stageFeatures={
-    viaduct:'Long span · lantern baskets',foundry:'Furnace gap · lower catch platform',signal:'Signal tower · counterweight lifts',
-    garden:'Three terraces · climb the benches',wharf:'Open channel · two passing boats',picnic:'Twin platforms',laundry:'Rooftops · moving basket',bandstand:'Three stacked perches',
+    viaduct:'Long span · lantern baskets',foundry:'Furnace gap · low platform',signal:'Tower · moving lifts',
+    garden:'Three tiers · benches',wharf:'Channel · passing boats',picnic:'Twin platforms',laundry:'Rooftops · moving basket',bandstand:'Three stacked perches',
     nightmail:'Single flat roof',canal:'Traveling ferry'
   };
   const stageName=id=>id==='random'?'Random stage':id===duelDraw?'Random duel stage':stageCatalog[id]?.name;
