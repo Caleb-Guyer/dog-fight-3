@@ -73,7 +73,16 @@ const {chromium}=require('playwright-core');
       assert.equal(id,'P'+(i+1));
       assert(label.includes('ABCDEFGHIJKLMNOP')&&label.includes(i%2?'Blue team':'Red team'),label);
     }
-    await p.setViewportSize({width:390,height:844});await p.clock.runFor(200);
+    for(const [width,height] of [[1280,720],[844,390],[320,568],[390,844]]){
+      await p.setViewportSize({width,height});await p.clock.runFor(200);
+      const fitted=await p.locator('#hud [role=group]').evaluateAll(tiles=>tiles.every(tile=>{
+        const at=s=>tile.querySelector(s).getBoundingClientRect(),box=tile.getBoundingClientRect();
+        const portrait=at('.fighter-mug img'),number=at('.fighter-mug span'),name=at('b');
+        return portrait.width>0&&portrait.height>0&&(portrait.right<=number.left+1||portrait.bottom<=number.top+1)&&
+          name.left>=box.left&&name.right<=box.right+1&&number.right<=box.right&&box.bottom<=innerHeight+1;
+      }));
+      assert(fitted,'Portrait and seat label must fit separately at '+width);
+    }
     await p.screenshot({path:'access-pads.png'});
     await p.setViewportSize({width:1280,height:720});
     const actions=['jump','attack','shield','special'];

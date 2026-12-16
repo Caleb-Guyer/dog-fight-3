@@ -211,16 +211,17 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 #break button:focus{outline:3px solid #a44b35;outline-offset:2px}
 
 #hud>div{grid-template-columns:auto minmax(0,1fr);column-gap:6px;align-items:center;min-width:84px}
-#hud .fighter-mug{position:relative;grid-area:1/1/3/2;align-self:end;display:grid;align-items:end;justify-items:center;width:clamp(30px,4.5vw,54px);height:clamp(32px,4.8vw,58px)}
+#hud .fighter-mug{position:relative;grid-area:1/1/3/2;align-self:center;display:grid;grid-template-rows:minmax(0,1fr) auto;align-items:end;justify-items:center;width:clamp(30px,4.5vw,54px);height:clamp(32px,4.8vw,58px)}
 .fighter-mug img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
-.fighter-mug span{position:absolute;left:0;bottom:0;padding:1px 3px;background:var(--tint);color:#252434;font:bold 11px/1 monospace}
+.fighter-mug span{padding:1px 4px;background:var(--tint);color:#252434;font:bold 11px/1 monospace}
 #hud b,#hud strong{grid-column:2}
 #hud [data-yours=true]{box-shadow:inset 0 0 0 2px var(--tint)}
 @media(max-width:560px){
   #hud>div{min-width:0;column-gap:3px;padding:3px 4px}
-  #hud .fighter-mug{grid-area:1/1;width:26px;height:24px}
-  .fighter-mug span{font-size:9px;padding:0 2px;bottom:-1px;left:-1px}
-  #hud b{line-height:1.1}
+  #hud .fighter-mug{grid-area:1/1/2/-1;display:flex;align-items:center;gap:4px;width:100%;height:24px}
+  .fighter-mug img{width:26px;flex-shrink:0}
+  .fighter-mug span{font-size:11px;padding:1px 3px}
+  #hud b{grid-column:1/-1;line-height:1.18;font-size:11px;margin-top:1px}
   #hud strong{grid-column:1/-1;margin-top:2px}
 }
 
