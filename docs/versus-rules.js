@@ -460,7 +460,7 @@
       simple('Special','special'),row('Shield / air dodge / tech',i=>keyboard(i,'shield'),i=>padFor(i,'shield')+' / '+padFor(i,'shieldAlt')),
       row('Light shield',i=>keyboard(i,'walk')+' + '+keyboard(i,'shield'),i=>'Left stick click + '+padFor(i,'shield')+' or partial shield trigger'),
       row('Tilt shield',i=>keyboard(i,'shield')+' + '+keyboard(i,'walk')+' + direction',i=>'Gentle stick / '+padFor(i,'shield')+' + '+padFor(i,'shieldAlt')+' + stick'),
-      simple('Grab / throw','grab'),row(networkGame?'Match menu':'Pause',()=>'Esc',startName),
+      simple('Grab / throw','grab'),row(networkGame?'Match menu':'Pause',()=>'P or Esc',startName),
     ];
     if (nativeScreen) rows.push(['Fullscreen', 'F', 'F', '—']);
     return '<table class="control-table"><thead><tr><th>Action</th>' +

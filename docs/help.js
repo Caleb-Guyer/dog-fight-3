@@ -10,11 +10,20 @@
     $('back').href='./index.html#options';$('back').textContent='‹ Options';
   }
   $('version').textContent='Dog Fight 3 · Build '+build;
+  // Only include known options. The URL, nickname, room code, stored saves
+  // and controller IDs never belong in the report or in a public issue URL.
+  const steps=[];
   function report(){
     const agent=navigator.userAgent;
     const browser=/Edg\//.test(agent)?'Edge':/Firefox/.test(agent)?'Firefox':/Chrome/.test(agent)?'Chrome':/Safari/.test(agent)?'Safari':'Browser';
-    $('report-line').value=['Dog Fight 3 '+build,...['mode','arena','rules','input'].map(id=>$(id).value),browser,innerWidth+'×'+innerHeight].join(' · ');
+    $('report-line').value=['Dog Fight 3 '+build,...['mode','arena','rules','input'].map(id=>$(id).value),browser,innerWidth+'×'+innerHeight].join(' · ')+
+      (steps.length?'\n'+steps.join(' → '):'')+($('problem').value?'\n'+$('problem').value:'');
+    $('undo-step').disabled=!steps.length;
+    $('add-step').disabled=steps.length>=12;
+    $('copy-note').textContent='Only you can see this draft. GitHub requires sign-in and makes posted issues public.';
   }
+  $('add-step').onclick=()=>{steps.push($('step').value);report();};
+  $('undo-step').onclick=()=>{steps.pop();report();};
   $('report').addEventListener('change',report);
   addEventListener('resize',report);report();
   $('copy').onclick=async()=>{

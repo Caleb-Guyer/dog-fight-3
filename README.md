@@ -54,9 +54,22 @@ Your browser keeps progress on this site. Fight Records lists the last 12 comple
 
 Physical gamepads, mobile browsers and different home networks still need player checks. Use the web link or serve the folder over HTTP. Double-clicking individual files can leave features unavailable.
 
+## Tested setups
+
+These checks used isolated Ubuntu 24.04 runners. Use a desktop keyboard for the fullest tested path.
+
+| Browser | Viewport | Automated checks |
+| --- | --- | --- |
+| Chrome | 1366 × 768 and 1440 × 900 | Keyboard, tutorial, solo, Cup, Adventure, replays, online rooms and simulated standard controllers |
+| Firefox 142.0.1 | 1280 × 720 | Keyboard, solo results, Cup select, local fighter select, Night Mail, online match and rematch with Chrome |
+| WebKit 26.0 | 1280 × 720 | Same keyboard and match checks as Firefox. This is a Linux browser engine test. |
+| Chrome with touch emulation | 320 × 568, 390 × 844, 667 × 375 and 844 × 390 | Touch controls in both fight screens. The 390 × 844 profile also covered a first fight and a 30-minute session. |
+
+The mixed-browser matches ran through an isolated room server. Home networks, physical controllers, mobile Safari and mobile Chrome still need hands-on tests. Press **P** to pause without leaving fullscreen. The online menu leaves the fight running.
+
 ## Run your own copy
 
-The game is a static site. Unzip the package and serve the included docs folder. With Python installed, run `python -m http.server 8000 --directory docs --bind 127.0.0.1` and open [the local game](http://127.0.0.1:8000/). Online play still needs internet access. Use HTTPS or localhost for full browser features.
+The game is a static site. Unzip the package and serve the included docs folder. Opening HTML files directly from disk is unsupported. With Python installed, run `python -m http.server 8000 --directory docs --bind 127.0.0.1` and open [the local game](http://127.0.0.1:8000/). Online play still needs internet access. Use HTTPS or localhost for full browser features.
 
 For GitHub Pages, publish the main branch’s **/docs** folder, including its hidden .nojekyll file. Keep every path and filename intact. Edit the readable source in docs. After edits run `npm ci --prefix tools`, `npm run build --prefix tools` and `npm run check --prefix tools` to rebuild and verify the runtime files.
 

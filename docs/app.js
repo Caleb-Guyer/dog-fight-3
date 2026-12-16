@@ -3477,7 +3477,7 @@
     const pauseMenu=dialogType==='pause';
     const open=()=>{
       backToPause=pauseMenu;
-      window.PracticeDirectory.show(footworkPatterns,showDialog,startExercise);
+      window.PracticeDirectory.show(footworkPatterns,showDialog,startExercise,world?.dogs[0].kind);
     };
     if(window.PracticeDirectory && window.PracticeFeedback)return open();
     waitForDispatch('Find a drill', () => Promise.all([
@@ -3488,33 +3488,7 @@
   $('return-fight').onclick = returnToFight;
   $('reset-training').onclick = () => drill(world.trainingPartner ? 'partner' : false);
   $('partner-training').onclick = () => drill(world.trainingPartner ? false : 'partner');
-  // Chromium can omit click on a training button after two thumbs release the fight controls.
-  const trainingTools = $('training-tools');
-  let trainingPress = null, handledTrainingTap = false;
-  document.addEventListener('pointerdown', () => { handledTrainingTap = false; }, true);
-  trainingTools.addEventListener('pointerdown', e => {
-    const button = e.target.closest('button');
-    trainingPress = button && !button.disabled && e.pointerType === 'touch'
-      ? { button, id: e.pointerId, x: e.clientX, y: e.clientY } : null;
-  });
-  trainingTools.addEventListener('pointercancel', () => { trainingPress = null; });
-  trainingTools.addEventListener('pointerup', e => {
-    const press = trainingPress;
-    trainingPress = null;
-    if (!press || press.id !== e.pointerId || press.button.disabled ||
-        Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8 ||
-        document.elementFromPoint(e.clientX, e.clientY)?.closest('button') !== press.button) return;
-    handledTrainingTap = true;
-    press.button.click();
-  });
-  // A toolbar reflow can send the native click from this tap to a different button.
-  document.addEventListener('click', e => {
-    if (e.detail > 0 && handledTrainingTap) {
-      handledTrainingTap = false;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-    }
-  }, true);
+
   $('combo-training').onclick = () => drill('combo', false, 'example');
   function practiceTapes(hash=''){
     const active=!hash && world?.mode==='training';
@@ -6445,7 +6419,8 @@
     } else if (hash === '#training/practice') {
       leaveOnline();
       afterStory = null;
-      startMatch({...settings, mode:'training', fetch:false});
+      const dog=history.state?.drill?.fighter;
+      startMatch({...settings,mode:'training',fetch:false,p1:Object.hasOwn(fighters,dog)?dog:settings.p1});
       showPractice();
     } else if(hash==='#training/attack-reach'){
       leaveOnline();afterStory=null;
