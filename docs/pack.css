@@ -330,3 +330,78 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
   #room-prompt[open]{width:480px;gap:6px;padding:10px 14px}
   #room-prompt h2{font-size:22px}
 }
+
+/* Keep the active fighter and the whole roster beside the room. */
+#room-settings{display:grid;grid-template-columns:1.35fr 1fr .83fr;gap:6px}
+#room-settings .room-limits{display:contents}
+#room-settings label{margin:0;min-width:0}
+#room-settings select{display:block;min-width:0;padding:.4rem .25rem;margin:2px 0 0;height:38px}
+#guest-rules{margin:.4rem 0;color:var(--gold);font-size:.9rem}
+.in-room .opponents{gap:6px;padding:14px}
+.in-room #privacy{margin:0}
+.in-room .stage-line{margin:8px 0;gap:6px 12px}
+.in-room .roomline{margin:0 0 5px}
+.in-room #ready,.in-room #warmup{min-width:52%}
+.in-room #leave{font-size:.87rem}
+.in-room #vote-summary{flex:1 1 104px}
+@media(min-width:681px){
+  #select.in-room{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(368px,1fr);gap:0 12px}
+  .in-room header,.in-room .bill,.in-room footer{grid-column:1/-1}
+  .in-room .print{display:contents}
+  .in-room .hero{grid-area:3/1;border:3px solid #15151f;border-top:5px solid var(--accent)}
+  .in-room #hero{height:72%;right:0;width:100%}
+  .in-room .opponents{grid-area:3/2/5/3;border:3px solid #15151f;justify-content:flex-start}
+  .in-room #choose{grid-area:4/1;align-self:end}
+  .in-room #roster{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .in-room #roster .card-copy strong{font-size:clamp(14px,1.6vw,21px)}
+  .in-room .caption{padding:12px 16px;background:linear-gradient(0deg,#272533 20%,#272533e6 75%,transparent)}
+  .in-room .caption h2{font-size:clamp(1.75rem,3.25vw,3.2rem)}
+  .in-room .caption p{max-width:unset;font-size:.93rem}
+}
+@media(min-width:681px) and (max-height:920px){
+  #select.in-room{padding:9px 18px}
+  .in-room header{padding-bottom:4px}
+  .in-room .bill{margin:7px 0}
+  .in-room .bill h1{font-size:2.15rem}
+  .in-room .tag{display:flex;align-items:center;gap:10px}
+  .in-room .opponents{padding:10px 14px;gap:4px}
+  .in-room #seats li{padding:2px 0}
+  .in-room #roster{margin-top:6px}
+  .in-room footer{padding:6px 0}
+}
+@media(min-width:681px) and (max-width:960px){
+  #select.in-room{padding-inline:8px;gap:0 6px}
+  .in-room #roster .roster-card{grid-template-columns:34% minmax(0,1fr)}
+  .in-room #roster .mug img{height:39px}
+  .in-room #roster .card-copy{padding:2px}
+  .in-room #roster .card-copy strong{font-size:12px}
+  .in-room .caption p{font-size:.82rem}
+  .in-room .opponents{padding:10px}
+}
+@media(max-width:680px){
+  #select.in-room{padding:8px 10px}
+  .in-room header{padding-bottom:4px}
+  .in-room .bill{margin:6px 0;gap:6px;align-items:center}
+  .in-room .bill h1{font-size:clamp(16px,5.4vw,26px)}
+  .in-room .bill p,.in-room .tag{font-size:13px}
+  .in-room .tag input{height:36px}
+  .in-room .hero{min-height:134px}
+  .in-room .caption{right:40%;padding:6px 8px}
+  .in-room .caption p{font-size:12px;line-height:1.25}
+  .in-room .opponents{gap:4px;padding:9px;margin-top:6px}
+  .in-room .opponents h2{font-size:1.15rem}
+  .in-room #seats li{padding:2px 0;gap:4px;font-size:14px}
+  .in-room #seats li:has(.remove-seat){grid-template-columns:28px minmax(0,1fr) auto auto}
+  .in-room #seats li:has(.remove-seat) small,.in-room #seats .remove-seat{grid-area:auto}
+  .in-room #seats .remove-seat{padding-inline:3px}
+  .in-room #copy,.in-room #stage,.in-room #leave{font-size:14px;min-height:40px;padding:.4rem}
+  .in-room #guest-rules{font-size:14px;margin:.2rem 0}
+  .in-room #status{font-size:13px}
+  .in-room footer{gap:10px;padding:8px 0}
+  .in-room #roster .mug img{object-fit:contain;width:100%;height:auto}
+}
+@media(max-width:370px){
+  .in-room .hero{min-height:143px}
+  #room-settings{grid-template-columns:1fr 1fr}
+  #room-settings .team-format:first-child{grid-column:1/-1}
+}

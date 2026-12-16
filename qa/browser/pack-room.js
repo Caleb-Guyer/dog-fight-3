@@ -119,6 +119,25 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     assert.equal(await host.locator('.remove-seat').count(),3);
     assert.equal(await pages[1].locator('.remove-seat').count(),0);
     await host.locator('#hide-names').uncheck();
+    const roomFit=async (p,guest,fit)=>{
+      await p.evaluate(()=>document.fonts.ready);
+      const m=await p.evaluate(()=>{
+        const box=id=>document.querySelector(id).getBoundingClientRect();
+        const ids=['#ready','#stage','#roster','#address','#hero'];
+        return {width:innerWidth,height:innerHeight,side:document.documentElement.scrollWidth-innerWidth,
+          bottom:Math.ceil(Math.max(...ids.map(id=>box(id).bottom))+scrollY),heightAll:document.documentElement.scrollHeight,
+          overlaps:box('#roster').top<box('#dog-name').bottom,
+          cuts:[...document.querySelectorAll('#roster strong,#ready,#stage')].filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.id||el.textContent)};
+      });
+      console.log('Lobby fit',guest?'guest':'host',JSON.stringify(m));
+      assert(m.side<=1);assert(!m.overlaps);assert.deepEqual(m.cuts,[]);
+      if(fit)assert(m.bottom<=m.height,'Ready or roster landed below the fold '+m.bottom);
+      assert.equal(await p.locator('#room-settings').isHidden(),guest);
+      if(guest)assert.match(await p.locator('#guest-rules').innerText(),/3 stocks/);
+    };
+    if(!process.argv.includes('--layout')){
+      await roomFit(host,false,true);await roomFit(pages[3],true,true);
+    }
     await host.screenshot({path:'pack-select-desktop.png'});await pages[3].screenshot({path:'pack-select-phone.png',fullPage:true});
     await pages[3].locator('#leave').click();await host.waitForFunction(()=>document.querySelectorAll('#seats li').length===3);
     await pages[3].locator('#join').click();await host.waitForFunction(()=>document.querySelectorAll('#seats li').length===4);
@@ -133,6 +152,24 @@ const live=process.argv.includes('--public'),root=live?'https://caleb-guyer.gith
     await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelector('#room-format').value==='2' &&
       document.querySelectorAll('#seats li')[2].innerText.includes('Red'))));
     assert(await pages[1].locator('#room-format').isDisabled());
+    assert.match(await pages[3].locator('#guest-rules').innerText(),/2v2.*3 stocks.*3 min/);
+    if(process.argv.includes('--layout')){
+      const other=pages[3];
+      await host.locator('#tag').fill('CinnamonRoll8888');
+      await other.locator('#tag').fill('PassengerWWWWWWW');
+      await host.locator('#stage').click();await host.locator('[data-vote=garden]').click();
+      const failures=[];
+      for(const [width,height] of [[1100,700],[1366,768],[844,390],[681,580],[320,670],[390,844],[430,920]]){
+        for(const p of [host,other]){
+          await p.setViewportSize({width,height});await p.evaluate(()=>window.scrollTo(0,0));
+          const guest=p===other;
+          await p.screenshot({fullPage:true,path:'room-'+(guest?'guest':'host')+'-'+width+'.png'});
+          try{await roomFit(p,guest,width>=1100||guest&&width===390);}
+          catch(e){failures.push([width,guest,e.message]);}
+        }
+      }
+      assert.deepEqual(failures,[]);assert.deepEqual(errors,[]);return;
+    }
     await host.locator('#ready').click();await pages[1].waitForFunction(()=>document.querySelector('#status').textContent.includes('Fight starts'));
     await stocks.selectOption('5');await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelector('#room-stocks').value==='5' &&
       !document.querySelector('#seats [data-ready=true]'))));
