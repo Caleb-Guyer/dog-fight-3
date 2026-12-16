@@ -14,7 +14,8 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await require('./couch-keys.js').cabinetTouch(browser,root);
     await require('./couch-keys.js').counterpickPads(browser,root,true);
     for(const touch of [false,true])await require('./boat-boarding.js').boarding(browser,root,touch);
-    const p=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:'reduce'});
+    const context=await browser.newContext({viewport:{width:1280,height:720},reducedMotion:'reduce'});
+    const p=await context.newPage();
     const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack);});p.setDefaultTimeout(10000);
     await p.addInitScript(()=>{
       const raf=window.requestAnimationFrame.bind(window);
@@ -392,7 +393,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await eliminate([1]);await p.locator('#result[open]').waitFor();
     assert.equal(await p.evaluate(()=>localStorage.getItem('dog-fight-3.lantern-shift.v1')),'4');
     // Clear a partial run in a second tab while the final call is underway.
-    const second=await p.context().newPage();
+    const second=await context.newPage();
     try{
       await second.goto(root+'help.html#saves');
       await second.evaluate(()=>localStorage.setItem('dog-fight-3.lantern-shift.v1','3'));
