@@ -1991,7 +1991,7 @@
     if (config.lesson !== undefined) world.lesson = config.fighterCourse ?
       window.FighterSchool.makeTrial(config.lesson,world,storage,config.closeRope,config.smashStudy,config.ledgeStudy) : new window.FightSchool.Lesson(config.lesson,world,reviewCard && window.FightRecords.throwLosses(reviewCard,0)>=2);
     if(world.lesson && matchConfig.specialStudy?.side.startsWith('jab-'))world.lesson.guided=config.jabGuided!==false;
-    if(world.lesson && !world.lesson.course && (settings.guidedLessons || world.lesson.id==='platform'))prepareGuide(world.lesson,world.terrain);
+    if(world.lesson && !world.lesson.course && (settings.guidedLessons || world.lesson.id==='platform' || world.lesson.id==='jab'))prepareGuide(world.lesson,world.terrain);
     view.keyHelp=!online.match && (!!world.lesson || (world.mode==='solo' && !keyboardBasicsDone));
     updateKeyLegend();
     const openingFrames = leadInFrames || (config.mode === 'solo' && config.openingFrames);
@@ -4590,7 +4590,7 @@
       if(lesson.id==='platform'){
         lesson.bench=new window.LessonGuide.BenchJump(terrain);
         if(guided)lesson.guide=lesson.bench;
-      }else lesson.guide=new window.LessonGuide.Guide(lesson.id,terrain);
+      }else if(guided)lesson.guide=new window.LessonGuide.Guide(lesson.id,terrain);
     };
     if(window.LessonGuide)return attach();
     lesson.guideLoading=guided;
@@ -4657,6 +4657,8 @@
     $('school-bindings').textContent=lesson.done ? (device===1?names[0]+' to continue':device===0?'Enter to continue':'') :
       lesson.missed?'':lesson.course?window.FighterSchool.hint(info,device,keyFor,padFor):schoolHint(info.id,device);
     $('school-next').hidden=!lesson.done;
+    if(lesson.done && lesson.id==='jab' && !lesson.course && !lesson.counterGrab)
+      window.LessonGuide?.showLaunch($('school-bindings'));
     lesson.guide?.touchPrompts(touchButtons,state==='guided' && device===2);
     if(state==='guided')lesson.guide.render($('school-task'),$('school-bindings'),action=>device===0?keyboardHint(action):
       device===1 && !['right','up','down','left'].includes(action)?padFor(0,action):(device===1?'Stick ':'')+action[0].toUpperCase()+action.slice(1));
@@ -4798,16 +4800,7 @@
     if(!window.LessonGuide)return waitForDispatch('Fight School',()=>loadDispatch('LessonGuide'),schoolList,()=>page==='match'?showPause():$('home-school').focus());
     window.LessonGuide.syllabus({lessons:schoolLessons,save:schoolSave,active:!!world?.lesson,complete:unfinishedLesson()<0,
       guided:settings.guidedLessons && !world?.lesson?.guideError,stockToggle:stockBreakToggle(),showDialog,toggleGuide,startLesson,
-      resume:()=>world?.lesson?dismiss():resumeCourse(),clinics:[
-      ['Fight Brisket',()=>startFirstFight(null,true),'school-field'],
-      ['Read the Rival',()=>eventBoard('read-the-rival'),'school-read'],
-      ['Landing clinic',()=>replayClinic('floor')],
-      ['Recovery clinic',()=>recoveryClinic(false)],
-      ['Launch survival',()=>recoveryClinic(false,true)],
-      ['Ledge clinic',()=>replayClinic('ledge')],
-      ['Stage tech clinic',()=>replayClinic('wall')],
-      ['Second Chance',()=>recoveryClinic(true,true,null,'reply')]
-    ]});
+      resume:()=>world?.lesson?dismiss():resumeCourse(),startFirstFight,eventBoard,replayClinic,recoveryClinic});
   }
   function replayClinic(kind){
     const ledge=kind==='ledge',stage=['wall','heavy','ceiling'].includes(kind);

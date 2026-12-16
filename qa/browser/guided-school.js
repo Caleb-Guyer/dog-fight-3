@@ -36,7 +36,7 @@ async function lesson(browser,device){
       if(pad){
         await page.evaluate(([a,v])=>{
           if(a==='right')pad.axes[0]=Number(v);
-          else Object.assign(pad.buttons[a==='jump'?0:7],{pressed:v,value:Number(v)});
+          else Object.assign(pad.buttons[a==='jump'?0:a==='attack'?2:7],{pressed:v,value:Number(v)});
         },[action,on]);
       }else if(touch){
         if(on){
@@ -46,7 +46,7 @@ async function lesson(browser,device){
         }else fingers.delete(action);
         await cdp.send('Input.dispatchTouchEvent',{type:on?'touchStart':'touchEnd',touchPoints:[...fingers.values()]});
       }else{
-        const key=action==='right'?'d':action==='jump'?'Space':'v';
+        const key=action==='right'?'d':action==='jump'?'Space':action==='attack'?'j':'v';
         if(on)await page.keyboard.down(key);else await page.keyboard.up(key);
       }
     }
@@ -86,6 +86,17 @@ async function lesson(browser,device){
     assert.equal(await coach.getAttribute('data-state'),'passed');assert.match(await task.textContent(),/kept your air jump/);
     await click('school-next');await clock(60);
     assert.equal(await coach.getAttribute('data-lesson'),'jab');
+    if(pad)await page.emulateMedia({reducedMotion:'reduce'});
+    await hold('attack',true);await clock(64);await hold('attack',false);await clock(300);
+    assert.equal(await coach.getAttribute('data-state'),'passed');
+    const picture=bindings.locator('canvas');assert(await picture.isVisible());
+    assert.match(await picture.getAttribute('aria-label'),/120%/);
+    const first=await picture.evaluate(c=>c.toDataURL());
+    await clock(2800);
+    assert.equal(await picture.evaluate(c=>c.toDataURL())===first,pad);
+    await page.screenshot({path:'launch-lesson-'+device+'.png'});
+    await click('school-next');await clock(80);assert.equal(await picture.count(),0);
+    assert.equal(await coach.getAttribute('data-lesson'),'tilt');
     // An unavailable optional lesson asset leaves normal controls playable and offers a retry.
     if(device==='keyboard'){
       await page.route('**/lesson-guide.js*',route=>route.abort(),{times:1});

@@ -20,7 +20,18 @@ async function sharedStock(browser,site,touch=false){
     else{
       await page.goto(site+'#training/practice');
       await page.locator('#practice-query').fill('two-player edge duel');
-      await choose('[data-exercise=edge-duel]');
+      // A slow script leaves the inert HTML template in the page until fighter select finishes mounting.
+      let release;
+      const gate=new Promise(resolve=>{release=resolve;});
+      await page.route('**/pack-play.js*',async route=>{await gate;await route.continue();},{times:1});
+      const opening=choose('[data-exercise=edge-duel]');
+      try{
+        await page.locator('#opening-start').waitFor();
+        assert.equal(await page.locator('#opening-start').textContent(),'Start edge duel');
+        assert(await page.locator('#select').evaluate(el=>el.inert));
+      }finally{release();}
+      await opening;
+      await page.locator('#select:not([inert]) #couch-start').waitFor();
       assert.equal(await page.locator('#couch-start').innerText(),'Start edge duel');
     }
     if(touch){
