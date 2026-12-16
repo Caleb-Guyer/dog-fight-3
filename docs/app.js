@@ -973,12 +973,10 @@
   $('dialog').addEventListener('click', (e) => {
     if (e.target === $('dialog')) exitDialog();
   });
-  $('ball-info').onclick = () =>
-    showDialog(
-      'ball',
-      'Fetch Ball',
-      '<p>Tap Grab to catch a ball. Aim and tap Attack or Grab to throw. Three swats charge a gold shot.</p><p>In the air, release the direction and tap Grab to drop the ball. Let it fall onto a rival, or tap Attack while it’s within reach to catch it during your aerial. A catch keeps the charge.</p><div class="dialog-actions"><button class="primary" data-do="fetch-match">Play a three-stock Fetch match</button><button class="utility" data-do="drop-catch">Try the drop</button><button class="utility" data-do="defend-drop">Defend the landing</button><button class="utility" data-do="close">Got it</button></div>',
-    );
+  $('ball-info').onclick = function fetchGuide(){
+    if(!window.MoveGuide)return waitForDispatch('Fetch Ball',()=>loadDispatch('MoveGuide'),fetchGuide,()=>$('ball-info').focus());
+    window.MoveGuide.fetchGuide(showDialog,promptDevice(getPads()),keyFor,padFor);
+  };
   let arenaPreview=null;
   function chooseArena(picking=false,form=picking?world.form:lobbyForm(),stage=picking?world.stage:settings.stage,focusId) {
     const room=picking && roomDraft;
@@ -1055,7 +1053,8 @@
   $('lobby-moves').onclick = () => showMoves(settings[editing ? 'p2' : 'p1']);
   $('training-moves').onclick = () => showMoves(world.dogs[world.trainingPlayerSlot].kind);
   function backToMoveCard(source){
-    const section=source.side==='lead-snap' || source.side.startsWith('smash-')?'smashes':source.side==='ledge-attack' || source.side==='knot-poke' || source.side==='down-air' || (source.side.startsWith('land-') || source.side.startsWith('jab-') || source.side.startsWith('tilt-'))?'air':'specials';
+    const section=/^(?:lead-snap|smash-)/.test(source.side)?'smashes':
+      /^(?:ledge-attack|knot-poke|down-air|land-|jab-|tilt-)/.test(source.side)?'air':'specials';
     showMoves(source.kind,source.section || section,source.paused,source.side==='jab-follow'?'jab-chain':source.side);
   }
   function showSpecialPreview(source){

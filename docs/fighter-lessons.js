@@ -11,7 +11,7 @@
   };
   const courses={
     pip:{stage:'picnic',rival:'brisket',lessons:[
-      {title:'Bounce twice',task:'Hit Brisket with Right + Special. As Pip bounces, release Special and tap it again toward Brisket.',success:'Both pounces hit. The first hit earned the second leap.',keys:[['right','special'],['right','special']]},
+      {title:'Bounce twice',task:'Hit Brisket with Right + Special. When two gold marks appear above Pip, tap Side + Special again.',success:'Both pounces hit. The first hit earned the second leap.',keys:[['right','special'],['right','special']]},
       {title:'Aim the second hop',task:'Use Up + Special below the edge. Release Special, then aim up-right and tap it again to get back.',success:'Pip steered the second Fence Hopper back to the picnic table.',keys:[['up','special'],['up','right','special']]},
     ]},
     brisket:{stage:'nightmail',rival:'pip',lessons:[

@@ -609,9 +609,9 @@
     return tagWidths.get(label);
   }
   function fighterTags(ctx,world,seats,c,w,h,top,bottom,onlineSeat,mask=0){
-    const scale=clamp(c.z,.8,1.12),height=18*scale,gap=3;
+    const scale=clamp(c.z,.8,1.12),plate=18*scale,gap=3;
     top=Math.max(2,top+2);bottom=Math.min(h-2,bottom-2);
-    if(bottom-top<height+gap)return [];
+    if(bottom-top<plate+gap)return [];
     const visible=[],bodies=[];
     for(const f of world.dogs){
       if(f.absent || mask && !(mask&(1<<f.index)))continue;
@@ -630,6 +630,8 @@
     ctx.font='bold 15px monospace';
     for(const dog of visible){
       const {f,x,head,feet}=dog,seat=seats[f.index],number=(seat.slot??f.index)+1,numberTag='P'+number;
+      const badge=f.followPounce>0?6:0,height=plate+badge;
+      if(bottom-top<height+gap)continue;
       const yours=f.index===onlineSeat,team=world.team(f);
       const identify=yours && (world.matchFrames<60 || f.stockLift || f.stockGuard>0);
       const custom=seat.name && seat.name!==numberTag;
@@ -675,7 +677,7 @@
         below=y+height/2>(head+feet)/2;
         anchor=below?feet+2:aboveTip;
       }
-      placed.push({seat:f.index,label,x:pos,y,width,height,scale,yours,below,anchor,tip:x,
+      placed.push({seat:f.index,label,x:pos,y,width,height,scale,badge,yours,below,anchor,tip:x,
         tint:team?window.DogPack.teamColors[team]:seatColors[number-1]});
     }
     return placed;
@@ -690,12 +692,20 @@
       }
     }
     for(const t of tags){
-      ctx.fillStyle=t.yours?t.tint:ink;ctx.fillRect(t.x,t.y,t.width,t.height);
+      const mid=t.x+t.width/2;
+      ctx.fillStyle=t.yours?t.tint:ink;ctx.fillRect(t.x,t.y+t.badge,t.width,t.height-t.badge);
+      if(t.badge){
+        ctx.fillStyle=ink;ctx.fillRect(mid-12,t.y,24,6);
+        ctx.fillStyle='#f4c76a';
+        ctx.fillRect(mid-10,t.y+1,8,4);
+        ctx.fillRect(mid+2,t.y+1,8,4);
+        ctx.fillStyle=t.yours?t.tint:ink;
+      }
       if(t.yours){
         const tip=clamp(t.tip,t.x+4,t.x+t.width-4),edge=t.below?t.y:t.y+t.height,dir=t.below?-1:1;
         ctx.fillRect(tip-4,edge,8,dir*2);ctx.fillRect(tip-2,edge+dir*2,4,dir*2);
       }
-      ctx.save();ctx.translate(t.x+t.width/2,t.y+t.height/2);ctx.scale(t.scale,t.scale);
+      ctx.save();ctx.translate(mid,t.y+(t.height+t.badge)/2);ctx.scale(t.scale,t.scale);
       ctx.fillStyle=t.yours?ink:t.tint;ctx.fillText(t.label,0,0,(t.width-4)/t.scale);ctx.restore();
     }
   }

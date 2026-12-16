@@ -25,6 +25,8 @@ jobs:
             node qa/browser/access.js
           elif [[ "$GITHUB_REF_NAME" == qa/guide/back-* ]]; then
             node qa/browser/guide-back.js
+          elif [[ "$GITHUB_REF_NAME" == qa/guide/pounce-* ]]; then
+            node qa/browser/pounce.js
           else
             node qa/browser/guide-paths.js
           fi
@@ -36,4 +38,5 @@ jobs:
             guide-paths.json
             access.json
             back.json
+            pounce-*.png
           retention-days: 3

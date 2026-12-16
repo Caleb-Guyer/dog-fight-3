@@ -77,7 +77,7 @@
     cloverVolley: 'An upward disc swipe. Use it immediately after jumping out of Set Point.',
     cloverSkip: 'Slice downward and forward with the disc to spike an airborne rival.',
     pipBark: 'Two quick barks in front of Pip. The louder second bark can send an incoming disc back at its thrower.',
-    pipPounce: 'Spring sideways. After a clean hit, tap Side + Special again for one more pounce.',
+    pipPounce: 'Spring sideways. Two gold marks above your name mean you can pounce again. Tap Side + Special before you land.',
     pipHopper: 'Leap up, then tap Up + Special again for a second leap. Aim either hop left or right.',
     pipSlide: 'Slide under a rival and pop up at their feet. From the air, dive to the floor to start the slide.',
     brisketClinch: 'Scoop up a nearby rival and toss them overhead. Catches shielding or braced rivals.',
@@ -919,7 +919,17 @@
     return drawMoveThumbnail;
   }
   let renderer;
-  window.MoveGuide={sheet:moveGuide,drawThumbnail(...args){
+  function fetchGuide(showDialog,device,keyFor,padFor){
+    const buttons=action=>device===2?'':(' ('+(device===1?padFor:keyFor)(0,action)+')');
+    showDialog('ball','Fetch Ball',
+      '<p id="fetch-keys"></p><p>Swat the ball three times for a gold shot. Catching it keeps the charge.</p>'+
+      '<p>To drop it on a rival, jump, let go of the direction and tap Grab. Tap Attack near the falling ball to catch it mid-swing.</p>'+
+      '<div class="dialog-actions"><button class="primary" data-do="fetch-match">Play Fetch · 3 stocks</button>'+
+      '<button class="utility" data-do="drop-catch">Try the drop</button><button class="utility" data-do="defend-drop">Defend the landing</button>'+
+      '<button class="utility" data-do="close">Got it</button></div>');
+    document.getElementById('fetch-keys').textContent='Catch with Grab'+buttons('grab')+'. Aim and tap Attack'+buttons('attack')+' or Grab to throw.';
+  }
+  window.MoveGuide={sheet:moveGuide,fetchGuide,drawThumbnail(...args){
     renderer??=makeThumbnailRenderer(window.DogFightView.thumbnailTools);
     return renderer(...args);
   }};

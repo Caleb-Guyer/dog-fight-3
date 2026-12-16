@@ -135,6 +135,13 @@
       ctx.fillRect(left, top, w, 16);
       ctx.fillStyle = ink;
       ctx.fillText(labels[i], left + w / 2, top + 8);
+      if(f.followPounce>0){
+        const mid=left+w/2;
+        ctx.fillRect(mid-13,top-8,26,8);
+        ctx.fillStyle=gold;
+        ctx.fillRect(mid-11,top-6,9,4);
+        ctx.fillRect(mid+2,top-6,9,4);
+      }
       if(i===captive){
         ctx.fillStyle=!reduced.matches && grip.struggleFlash>0?cream:grip.remaining<.35?'#ff9076':gold;
         ctx.fillRect(left,top+18,Math.round(w*clamp(grip.remaining/grip.capacity,0,1)),4);
