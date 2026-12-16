@@ -22,19 +22,19 @@
   const historyBook=new window.FightRecords.Book(disk);
   const write=(k,v)=>{try{disk.setItem(k,v);return true;}catch{$('save-warning').hidden=false;return false;}};
   const calls=[
-    {title:'The missing lantern',dog:'fern',rivals:['clover'],stage:'viaduct',speaker:'Clover',
+    {title:'The missing lantern',dog:'fern',rivals:['clover'],stage:'viaduct',level:'rookie',speaker:'Clover',
       quote:'“Last train. One lantern. Let’s see those legs, Fern.”',
-      line:'The last mail train is coming through dark. Clover has the signal lantern and a broken whistle. Win the race for the right to carry it across the viaduct.',
+      line:'The mail train needs a light. Beat Clover in a three-stock fight to carry the lantern. Hold Shield until her disc comes back.',
       clear:'Clover hands you the lantern. Down at Lowbell, a hammer taps twice. Otis is still inside.'},
-    {title:'The last shift',dog:'fern',rivals:['otis'],stage:'foundry',speaker:'Otis',
+    {title:'The last shift',dog:'fern',rivals:['otis'],stage:'foundry',level:'arcade',speaker:'Otis',
       quote:'“That fire’s been mine for thirty winters. Show me I can leave it.”',
-      line:'Otis has kept the furnace burning all night. Win his three-stock shift change so he can catch the last train home.',
+      line:'Otis won’t hand over the furnace key until Fern proves she can handle the job. Take his three stocks and get him on that train.',
       clear:'Otis banks the furnace. Fern hangs the lantern on the last carriage. Both dogs ride home.'},
-    {title:'The dawn bell',dog:'noodle',rivals:['fern','clover','otis'],stage:'signal',speaker:'Noodle',
+    {title:'The dawn bell',dog:'noodle',rivals:['fern','clover','otis'],stage:'signal',level:'rookie',speaker:'Noodle',
       quote:'“I fixed the whistle. First one to ring it buys breakfast!”',
-      line:'Morning at Signal Crossing. Four dogs play the yard’s first-bell tournament. Take the whistle as Noodle in a three-stock free-for-all.',
+      line:'Noodle fixed the whistle while the others slept. Win the four-way fight to sound the morning call. Three stocks each.',
       clear:'Noodle rings the dawn bell. The homebound train rolls past open gates, and four bowls line the counter at the depot.'},
-    {title:'First Boat Home',dog:'pip',partner:'fern',rivals:['brisket','clover'],stage:'wharf',speaker:'Brisket',
+    {title:'First Boat Home',dog:'pip',partner:'fern',rivals:['brisket','clover'],stage:'wharf',level:'rookie',speaker:'Brisket',
       quote:'“First boat takes the bell. You two think you can beat our crew?”',
       line:'Pip and Fern have Otis’s retirement bell aboard the mail boat. Beat Brisket and Clover in three-stock doubles. When the scow passes underneath, tap Down + Jump to drop onto their deck.',
       opening:[[2,.65,1],[2,.28,1],[3,.32,-1],[3,.72,-1]],
@@ -42,11 +42,14 @@
       ending:{speaker:'Otis',quote:'“Thirty winters waiting for that bell to stop. Give it here, Pip. One more.”'}}
   ];
   const save='dog-fight-3.lantern-shift.v1',wharfDispatch=query.get('story')==='wharf';
-  const readProgress=()=>{
-    const value=Number(read(save));
-    return Number.isInteger(value)?Math.max(0,Math.min(calls.length,value)):0;
-  };
-  let cleared=readProgress(),chapter=Math.min(cleared,calls.length-1),nextChapter=null;
+  const progressCount=text=>/^[0-4]$/.test(text)?Number(text):0;
+  let shiftSlot=read(save),cleared=progressCount(shiftSlot),chapter=Math.min(cleared,calls.length-1),nextChapter=null;
+  function refreshShift(){
+    const current=read(save);
+    if(current===shiftSlot)return;
+    shiftSlot=current;cleared=progressCount(current);
+    if(!wharfDispatch)chapter=Math.min(cleared,calls.length-1);
+  }
   if(wharfDispatch)chapter=calls.length-1;
   const currentAct=()=>calls[chapter];
   let dog=buzzer?(query.get('bell')==='guard'?'brisket':'pip'):lasso?'noodle':rim?(query.get('rim')==='attack'?'clover':'fern'):rush?(query.get('rush')==='otis'?'otis':'fern'):intercept?(query.get('intercept')==='defend'?'pip':'noodle'):story?currentAct().dog:read('dog-fight-3.pack-dog')||'pip';if(!Object.hasOwn(roster,dog))dog='pip';
@@ -124,20 +127,40 @@
     else musicLevel=previousLevel;
     soundButton();writeSoundSettings();unlock();
   };
+  const rootScreen=document.documentElement;
+  const canFill=!!((document.fullscreenEnabled && rootScreen.requestFullscreen) ||
+    (document.webkitFullscreenEnabled && rootScreen.webkitRequestFullscreen));
+  const isFull=()=>!!(document.fullscreenElement || document.webkitFullscreenElement);
+  let screenBusy=false;
+  async function changeScreen(){
+    if(!canFill || screenBusy)return;
+    screenBusy=true;
+    try{
+      if(isFull())await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else if(rootScreen.requestFullscreen)await rootScreen.requestFullscreen({navigationUI:'hide'});
+      else await rootScreen.webkitRequestFullscreen();
+      updateFullscreen();
+    }catch{
+      for(const id of ['select-full','fight-full'])$(id).textContent='Retry fullscreen';
+    }finally{screenBusy=false;}
+  }
   function updateFullscreen(){
     for(const id of ['select-full','fight-full']){
-      const b=$(id);b.hidden=!document.fullscreenEnabled || !document.documentElement.requestFullscreen;
-      b.textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen';
-      b.onclick=async()=>{
-        try{
-          if(document.fullscreenElement)await document.exitFullscreen();
-          else await document.documentElement.requestFullscreen();
-        }catch{b.textContent='Try fullscreen again';}
-      };
+      const b=$(id);b.hidden=!canFill;
+      b.textContent=isFull()?'Exit fullscreen':'Fullscreen';
+      b.title=b.textContent+' (F)';b.setAttribute('aria-keyshortcuts','F');
+      b.onclick=changeScreen;
     }
   }
   updateFullscreen();
   document.addEventListener('fullscreenchange',updateFullscreen);
+  document.addEventListener('webkitfullscreenchange',updateFullscreen);
+  document.addEventListener('keydown',e=>{
+    if(e.code!=='KeyF'||!canFill||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||
+      e.target.closest?.('input,textarea,select,[contenteditable=true]'))return;
+    e.preventDefault();
+    if(!e.repeat)changeScreen();
+  });
   function unlock(){
     if(!soundOn || !volume)return;
     if(!audio){
@@ -712,7 +735,7 @@
     stagePreview();
     if(couch)couchPanel?.refresh();else refreshCoats();
     if(story){
-      cleared=Math.max(cleared,readProgress());
+      refreshShift();
       const act=currentAct(),picker=$('story-act');
       if(dog!==act.dog)choose(act.dog);
       picker.replaceChildren();
@@ -1137,7 +1160,7 @@
   $('join-form').onsubmit=e=>{e.preventDefault();
     const invite=window.DogOnline.invitation($('code').value,'group'),code=invite?.code || '';
     if(invite?.kind==='duel'){location.href='./index.html#room/'+code;return;}
-    $('duel').textContent='Duel rules & sets';$('duel').href='./index.html#online/duel';room.open('join',code);};
+    $('duel').textContent='1v1 rules & sets';$('duel').href='./index.html#online/duel';room.open('join',code);};
   $('cancel').onclick=$('leave').onclick=()=>{
     room.leave();$('status').textContent='';showSelect();$('quick').focus();
     const back=new URL(location.href);
@@ -1183,9 +1206,13 @@
   $('take-call').onclick=()=>openStoryFilm(false);
   function storyRound(){
     const act=currentAct(),crew=act.partner?[act.partner,...act.rivals]:act.rivals;
-    const cast=[{...person(),dog:act.dog},...crew.map(id=>({dog:id,name:roster[id].name}))];
+    const cast=[{...person(),dog:act.dog},...crew.map(id=>({dog:id,name:roster[id].name,
+      source:'cpu',cpuLevel:id===act.partner?'arcade':act.level}))];
     start(cast,act.stage,fightSeed(act.stage),0,false,act.partner?1:0);
-    if(!boatPractice() && chapter===readProgress() && (read(save)!==null || write(save,0)))write(save+'.time',Date.now());
+    if(!boatPractice() && chapter===progressCount(shiftSlot) && read(save)===shiftSlot){
+      if(shiftSlot===null && write(save,0))shiftSlot='0';
+      if(shiftSlot!==null)write(save+'.time',Date.now());
+    }
     if(applyBoatOpening())return;
     act.opening?.forEach(([ground,across,face],i)=>{
       const deck=world.terrain[ground];
@@ -1353,15 +1380,17 @@
     $('stock-report').hidden=true;reportUntil=0;
     if(story && win){
       $('outcome').textContent=boatPractice()?'Practice complete. Story progress unchanged.':currentAct().clear;
-      cleared=Math.max(cleared,readProgress());
       nextChapter=null;
-      if(!boatPractice() && chapter===cleared){
+      if(!boatPractice() && read(save)!==shiftSlot){
+        $('record-warning').textContent='Lantern Shift changed in another tab. That save was kept.';
+        $('record-warning').hidden=false;
+      }else if(!boatPractice() && chapter===cleared){
         cleared++;
         if(!write(save,cleared)){
           $('record-warning').textContent='Mission cleared for this tab only. Progress couldn’t be saved.';
           $('record-warning').hidden=false;
         }
-        else write(save+'.time',Date.now());
+        else{shiftSlot=String(cleared);write(save+'.time',Date.now());}
         nextChapter=Math.min(cleared,calls.length-1);
       }
     }
@@ -1665,6 +1694,7 @@
     if(s.source==='cpu')return intro?window.DogFight.idleInput:world.cpuSeat(i);
     const keyboard=s.source.startsWith('keys'),index=window.DogPack.seatBindings(s);
     const pad=keyboard?null:pads.find(p=>'pad'+p.index===s.source);
+    if(buttonCheck && pad)buttonCheck.sampleSticks(i,pad);
     return input(pad,index,keyboard,i);
   }
   let padMask=0,stick=0;
@@ -1881,7 +1911,7 @@
       }
       const cue=el.previousElementSibling;
       const station=buttonCheck?.stations[i];
-      const status=station?(station.ready?'✓ Ready':station.held>0?'Hold to ready':station.outcome && displayed.matchFrames<station.until?station.outcome:displayed.matchFrames-station.lastInput<90?station.label:cue.dataset.readyHint):f.absent?(displayed.donor(f) && (localSeats&(1<<i))?'Attack + Special':''):(localSeats&(1<<i)) && window.DogFightView.confirmedFinisher(f,confirmed)?'Steer launch':f.stockLift?f.stockLift.ready?(localSeats&(1<<i)?'Move / jump':'On lift'):'Returning':f.stockGuard>0?'Protected':'';
+      const status=station?buttonCheck.stationCue(i,cue.dataset.readyHint):f.absent?(displayed.donor(f) && (localSeats&(1<<i))?'Attack + Special':''):(localSeats&(1<<i)) && window.DogFightView.confirmedFinisher(f,confirmed)?'Steer launch':f.stockLift?f.stockLift.ready?(localSeats&(1<<i)?'Move / jump':'On lift'):'Returning':f.stockGuard>0?'Protected':'';
       if(cue.textContent!==status){cue.textContent=status;cue.hidden=!status;cue.classList.toggle('borrow-cue',f.absent && !!status);}
       if(status){
         const frames=f.stockLift?window.DogFight.liftReserve(f.stockLift.time):f.stockGuard*60;
