@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 global.window = {};
 require('../docs/engine.js');
+require('../docs/roster.js');
 require('../docs/online.js');
 const {Battle,arenas,kits,platforms,seededRandom,idleInput} = window.DogFight;
 const dt = 1/60;

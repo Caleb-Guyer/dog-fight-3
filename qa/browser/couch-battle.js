@@ -244,7 +244,7 @@ const root=process.argv.includes('--public')?'https://caleb-guyer.github.io/dog-
     await p.waitForFunction(()=>fight.dogs[0].shareArmed && document.querySelector('#hud .return-cue').textContent==='Attack + Special');
     await p.keyboard.down(layout[0].attack);await p.keyboard.down(layout[0].special);
     try{await p.waitForFunction(()=>fight.dogs[0].stockLift && fight.dogs[2].stocks===2 &&
-      document.querySelector('#stock-report').textContent.includes('borrowed a stock'));}finally{
+      document.querySelector('#stock-report').textContent==='P3 gave P1 a stock');}finally{
       await p.keyboard.up(layout[0].special);await p.keyboard.up(layout[0].attack);
     }
     await p.evaluate(()=>{const rivals=[fight.dogs[1],fight.dogs[3]];rivals.forEach(f=>f.stocks=1);fight.knockouts(rivals);});

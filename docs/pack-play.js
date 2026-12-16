@@ -170,7 +170,8 @@
       $('stock-report').hidden=true;reportUntil=0;flashes.length=0;return;
     }
     if(type==='shareStock'){
-      const report=$('stock-report');report.textContent=tagFor(seats[e.f.index],e.f.index)+' borrowed a stock from '+tagFor(seats[e.donor.index],e.donor.index);
+      const report=$('stock-report'),number=f=>'P'+((seats[f.index].slot??f.index)+1);
+      report.textContent=number(e.donor)+' gave '+number(e.f)+' a stock';
       report.hidden=false;reportUntil=performance.now()+2300;return;
     }
     if(type==='stockReport' && !practice && !story && !buttonCheck){
@@ -282,9 +283,13 @@
     openingBySeat=[];stallInput=null;
   }
   const tints=['#ffd580','#9ce5ed','#c8eaa2','#f3aebb'];
-  const tagFor=(s,i)=>!solo && $('hide-names').checked && s.id!==room.id?'P'+(i+1):s.name||'P'+(i+1);
+  function tagFor(s,i,distinguish=true){
+    const number='P'+((s.slot??i)+1);
+    if(!solo && $('hide-names').checked && s.id!==room.id)return number;
+    return distinguish && s===seats[i]?window.DogPack.seatTag(seats,i):s.name||number;
+  }
   function fighterLabel(seat,index){
-    const tag=tagFor(seat,index),name=roster[seat.dog].name;
+    const tag=tagFor(seat,index,false),name=roster[seat.dog].name;
     return tag===name?name:tag+' · '+name;
   }
   let heroCoat=0;

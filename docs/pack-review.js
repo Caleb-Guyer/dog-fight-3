@@ -34,7 +34,7 @@
     }
   }
   function pointCall(world,standing,changed=false){
-    const labels=world.teamPartner?['Red','Blue']:world.seats.map((s,i)=>s.name || 'P'+((s.slot??i)+1));
+    const labels=world.teamPartner?['Red','Blue']:world.seats.map((s,i)=>window.DogPack.seatTag(world.seats,i));
     const names=labels.filter((_,i)=>standing.leaders & (1<<i));
     if(names.length>1)return (names.length===labels.length?'All tied':names.join(' / ')+' tied')+' at '+standing.high;
     const runnerUp=Math.max(...standing.scores.filter((_,i)=>!(standing.leaders & (1<<i))));
@@ -218,7 +218,7 @@
     const touch=$('touch'),home=touch.parentElement,nextToTouch=touch.nextElementSibling,buttons=[$('review-try'),$('review-together'),$('review-launch'),$('review-watch'),$('review-switch'),$('review-close')];
     const padsBefore=new Map(),flashes=[];
     let tape,selected,choices=[],play,pilot,stations=[],touchStation,menuActions,localMask,remaining=0,last=0,debt=0,done=true,wasHidden,touchControl=false;
-    const tag=(w,i)=>w.seats[i].name || 'P'+((w.seats[i].slot??i)+1);
+    const tag=(w,i)=>window.DogPack.seatTag(w.seats,i);
     const firstButton=()=>buttons.find(b=>!b.hidden);
     const padFor=(station,pads)=>station.shared?pads[0]:pads.find(p=>station.source==='pad'+p.index);
     function stationFor(i,pads){

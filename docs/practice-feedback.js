@@ -500,7 +500,11 @@
       return;
     }
     if (world.platformPractice.pattern === 'shield-drop') {
-      if (name === 'platformBlock') {
+      if (name === 'platformBlock' && e.follow) {
+        status.dataset.result='guarded';
+        status.textContent='First kick blocked';
+        tip.textContent='Hold Shield for the second kick.';
+      } else if (name === 'platformBlock') {
         status.dataset.result = 'guarded';
         status.textContent = 'Blocked ' + label;
         tip.textContent = 'Keep Shield held. Flick a lower diagonal and tap Attack.';
@@ -1647,6 +1651,7 @@
     return layers && player.kind==='otis' ? 'Jump straight up. Hold Down from the top of your jump through both perches. Tap Attack as Otis lands for Cinder Sweep.'
       : layers ? 'Jump straight up. At the apex, tap Down and release to land on top, or hold it to pass through. Watch for the second perch below.'
       : ferry ? 'Tap Attack to send the ferry left. Watch the challenger jump from the gate. Block the rising aerial or drop through and strike first.'
+      : drop && world.dogs[1].kind==='fern' ? 'Hold Shield through both kicks. On the second spark, flick down-right and tap Attack for ' + moves[player.kit.air.down].label + '.'
       : drop ? 'Hold Shield. When the rising aerial hits your shield, keep holding it, flick down-right and tap Attack for ' + moves[player.kit.air.down].label + '.'
       : hold ? 'Tap Attack to start. Watch the right wing. Shield the rising aerial or intercept the second jump.'
       : below

@@ -5824,7 +5824,7 @@
         return { ...idleInput, y:-1, tapped:{ attack:true } };
       }
       if (read.chase) return { ...idleInput, x:travel };
-      const stepBack = clamp(read.origin - dir * 20, floor.x1 + 6, floor.x2 - 6);
+      const stepBack = clamp(read.origin - dir * (foe.kind==='fern'?10:20), floor.x1 + 6, floor.x2 - 6);
       return !guard.attack && (guard.x - stepBack) * dir > 0 ? { ...idleInput, x:-dir*.7 } : idleInput;
     }
     finishJuggle(outcome) {
@@ -9870,8 +9870,9 @@
       if (this.platformPractice?.pattern === 'shield-drop' && !broken) {
         const drill = this.platformPractice;
         if (target.index === 0 && drill.phase === 'approach' && moveId === owner.kit.air.up) {
-          drill.phase = 'blocked';
-          this.emit('platformBlock', { f: target, moveId });
+          const follow=owner.attack?.second?.start > owner.attack?.time + 1e-8;
+          if(!follow)drill.phase = 'blocked';
+          this.emit('platformBlock', { f: target, moveId, follow });
         } else if (target.index === 1 && drill.phase === 'fall') this.finishPlatformPractice('guardedReply', moveId);
       }
       const spacing = this.spacingPractice;
