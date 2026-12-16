@@ -176,7 +176,7 @@ function attachPad(policy, signature) {
   };
   Object.defineProperty(navigator,'getGamepads',{value:() => {
     const playing = world && world.end === null && !world.finished && !document.querySelector('#dialog').open;
-    const input = playing ? policy(world,ticks) : {};
+    const input = playing ? window.walkOff?{x:-1,y:1}:policy(world,ticks) : {};
     pad.axes[0] = input.x || 0;
     pad.axes[1] = input.y || 0;
     for (const [name,index] of Object.entries({jump:0,special:1,attack:2,grab:3,shield:4,smash:7})) {
@@ -277,6 +277,30 @@ async function play(browser, kind, url='http://127.0.0.1:8080/') {
   }
   await page.keyboard.press('Enter');await roster.waitFor();
   assert.equal(await selected.getAttribute('data-cup-dog'),kind);
+  const clear=await save();
+  // After the clean run, lose with real input on a second ticket. Retry
+  // should keep the new run ID, not overwrite the champion's best result.
+  await page.evaluate(()=>window.walkOff=true);
+  await roster.locator('[data-do=cup-start]').click();
+  await page.locator('#pause').waitFor();
+  for(let n=0;n<42 && !(await result.isVisible());n++)await page.clock.runFor(2200);
+  const loss=await page.evaluate(()=>cupFight());
+  assert.equal(loss.end,1,JSON.stringify(loss));
+  assert.equal(loss.stocks[0],0);
+  assert.equal(await page.locator('#dialog-title').textContent(),'Round 1 lost');
+  const second=await save();
+  assert.notEqual(second.active.id,runId);
+  assert.equal(second.active.retries,0);
+  assert.deepEqual(second.best,clear.best);
+  assert.deepEqual(second.last,clear.last);
+  await page.evaluate(()=>window.walkOff=false);
+  await result.locator('[data-do=cup-next]').click();
+  await page.locator('#pause').waitFor();await page.clock.runFor(650);
+  const retry=await save();
+  assert.equal(retry.active.id,second.active.id);
+  assert.equal(retry.active.retries,1);assert.equal(retry.active.wins.length,0);
+  assert.deepEqual(retry.best,clear.best);assert.equal(retry.clears,1);
+  assert.equal(await page.locator('#hud .lives[aria-label="3 stocks"]').count(),2);
   const others = Object.keys(routes).filter(id=>id!==kind);
   assert(await page.evaluate(ids=>ids.every(id=>localStorage.getItem('dog-fight-3.cup.'+id)===null),others));
   assert.deepEqual(errors,[]);

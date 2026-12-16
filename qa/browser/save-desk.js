@@ -43,7 +43,15 @@ const root='http://127.0.0.1:8080/',slot='dog-fight-3.lantern-shift.v1';
       await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('Could not read'));
       assert.equal(await saved(),'3');
       await page.goto(root+'help.html?from=online&room=GS3333#report');
+      await page.locator('#report-path summary').click();
+      for(const label of ['Join by code','Ready up','Vote']){
+        await page.locator('#step').selectOption({label});await page.locator('#add-step').click();
+      }
+      await page.locator('#undo-step').click();
+      await page.locator('#problem').selectOption({label:'Connection dropped'});
       const report=await page.locator('#report-line').inputValue();
+      assert(report.endsWith('Join by code → Ready up\nConnection dropped'));
+      assert.equal(await page.locator('#report a').getAttribute('href'),'https://github.com/Caleb-Guyer/dog-fight-3/issues/new');
       assert(report.includes(build)&&report.includes('Online group')&&!report.includes('GS3333')&&!report.includes('Private Player'));
       await page.locator('#back').click();await page.locator('#quick').waitFor();
       assert.equal(await page.locator('#network-note [data-version]').innerText(),build);

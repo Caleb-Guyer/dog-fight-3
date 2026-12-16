@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="14c7aee3">
+<html lang="en" data-build="b8b5c73b">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -11,7 +11,7 @@
   <script defer src="./runtime/dispatch-script.js?v=db13ecbd0b6bbe8c"></script>
   <script defer src="./runtime/fight-school.js?v=9bb7b3c402c184f2"></script>
   <script defer src="./save-desk.js?v=a6618da83716d71a"></script>
-  <script defer src="./help.js?v=15eba40d28cf1a66"></script>
+  <script defer src="./help.js?v=5972ba7549369728"></script>
 </head>
 <body>
 <header><a href="./index.html" aria-label="Play Dog Fight 3"><img src="./assets/wordmark.png" alt="Dog Fight 3"></a>
@@ -53,6 +53,7 @@
 </details>
 <section id="online">
 <h2>Online play</h2>
+<p>To change layouts in the lobby, open <strong>Controls</strong>. Your saved profile name stays on your device. The host’s countdown keeps running.</p>
 <p>Waiting alone in a room? Choose <strong>Warm up</strong> to spar with a CPU. When someone joins, you’ll both go to fighter select. Warm-ups don’t count toward your record.</p>
 <p>Share a full invite with people you trust. Anyone with the link or code can try to enter. Group room links contain a room code. A shared setup link can also include game rules. Group codes start with G and duel codes with D. Older invites work best as full links.</p>
 <h3>What other players see</h3>
@@ -66,14 +67,20 @@
 <section id="report">
 <h2>Report a problem</h2>
 <p id="version"></p>
-<p>Copy the game details, then add the steps you took, what you expected and what actually happened. Leave out names, room codes, invitations and save files.</p>
+<p>Pick the closest match. Add the steps in order, then copy the report. Add what went wrong before you share it. Leave out names, codes, invites and save files.</p>
 <label>Mode <select id="mode"><option>Main menu</option><option>Fight School</option><option>Solo Fight</option><option>Local versus</option><option>Online group</option><option>Online duel</option><option>Arcade Cup</option><option>Adventure</option><option>Training</option><option>Stadium</option></select></label>
 <label>Stage <select id="arena"><option>None</option><option>Picnic Table</option><option>Laundry Line</option><option>Moonbell Bandstand</option><option>Night Mail</option><option>Canal Lock</option><option>Lantern Viaduct</option><option>Lowbell Foundry</option><option>Signal Crossing</option><option>Saltwind Wharf</option><option>Thistle Steps</option></select></label>
 <label>Rules <select id="rules"><option>Standard</option><option>Stock</option><option>Time</option><option>Teams</option><option>Custom</option></select></label>
 <label>Input <select id="input"><option>Keyboard</option><option>Controller</option><option>Touch</option><option>Mixed</option></select></label>
-<textarea id="report-line" readonly rows="3" aria-label="Game details"></textarea>
-<div class="row"><button id="copy">Copy details</button><a href="https://github.com/Caleb-Guyer/dog-fight-3/issues/new" rel="noreferrer">Open a public GitHub issue</a></div>
-<p id="copy-note" role="status">GitHub requires sign-in to post. Nothing is sent automatically.</p>
+<details id="report-path">
+<summary>How to reproduce it</summary>
+<label>Next step <select id="step"><option>Open game</option><option>Resume save</option><option>Choose fighter</option><option>Choose stage</option><option>Change rules</option><option>Choose controls</option><option>Make room</option><option>Join by link</option><option>Join by code</option><option>Search Quickplay</option><option>Vote</option><option>Ready up</option><option>Start fight</option><option>Lose stock</option><option>Pause</option><option>Reconnect</option><option>Resume</option><option>Finish match</option><option>Rematch</option><option>Leave room</option><option>Watch replay</option><option>Retry</option><option>Reload</option></select></label>
+<button id="add-step">Add step</button> <button id="undo-step" disabled>Undo</button>
+</details>
+<label>What happened? <select id="problem"><option value="">Choose a problem</option><option>Game would not load</option><option>Could not connect</option><option>Connection dropped</option><option>Controls stopped working</option><option>Fight paused or slowed</option><option>View was cut off</option><option>Wrong score or winner</option><option>Progress was lost</option><option>Sound failed</option><option>Stuck in a menu</option><option>Other</option></select></label>
+<textarea id="report-line" readonly rows="4" aria-label="Game details"></textarea>
+<div class="row"><button id="copy">Copy details</button><a href="https://github.com/Caleb-Guyer/dog-fight-3/issues/new" rel="noreferrer">Report publicly on GitHub</a></div>
+<p id="copy-note" role="status">Only you can see this draft. GitHub requires sign-in and makes posted issues public.</p>
 </section>
 <section id="edge-duel">
 <h2>At the edge</h2>

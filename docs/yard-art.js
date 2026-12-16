@@ -2817,6 +2817,13 @@
         for(let n=0;n<10;n++)p.r(x-6+(n*11)%9,42+n%6,3+n%5,1,'#847989');
       }
     });
+    // Repeat the intact approach on wide displays. Leave the river
+    // visible through the sole gap under the incoming train.
+    const span=216*cell;
+    for(let x=-93-cameraX-span;x+span>0;x-=span)
+      ctx.drawImage(rail,0,0,216,49,x,293,span,49*cell);
+    for(let x=-93-cameraX+rail.width*cell;x<view.width;x+=span)
+      ctx.drawImage(rail,0,0,216,49,x,293,span,49*cell);
     draw(rail,-93,293);
     const mail=piece('last mail east',151,24,p=>{
       train(p,108,2);
@@ -2880,7 +2887,7 @@
       }
       p.r(0,121,416,139,river);
       for(let i=0;i<120;i++)p.r(i*103%416,124+i*i*7%135,3+i%11,1,roof?'#40556b':'#747887');
-      for(let x=0;x<416;x+=52){
+      if(roof)for(let x=0;x<416;x+=52){
         p.line(x,121,x+26,99,'#353d50',2);p.line(x+26,99,x+51,121,'#353d50',2);
         p.r(x,121,52,3,'#30384b');p.r(x+24,124,5,10,'#394456');
       }
