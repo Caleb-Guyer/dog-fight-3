@@ -58,6 +58,13 @@
   const validPartner=n=>Number.isInteger(n) && n>=0 && n<=3;
   const teamFor=(partner,index)=>partner?(index===0 || index===partner?'Red':'Blue'):null;
   const cleanName = value => typeof value==='string' ? value.normalize('NFKC').replace(/[^\p{L}\p{N} ._-]/gu,'').trim().replace(/\s+/g,' ').slice(0,16) : '';
+  function seatTag(seats,i){
+    const s=seats[i],number='P'+((s.slot??i)+1),name=s.name;
+    if(!name || name===number)return number;
+    // Keep the seat visible when several people share a nickname or a name looks like another seat.
+    return /^p[1-4]$/i.test(name) || seats.some((other,j)=>j!==i && other.name?.toLowerCase()===name.toLowerCase())
+      ? number+' · '+name : name;
+  }
   function seatCoat(seats,index,dog=seats[index]?.dog){
     let coat=0;
     for(let i=0;i<index;i++)if(seats[i].source!=='off' && seats[i].dog===dog)coat++;
@@ -893,5 +900,5 @@
       this.predicted.set(n,row);this.run(this.world,row,n);this.head++;this.confirm();return true;
     }
   }
-  window.DogPack={roster,seatCoat,stockCounts,stockMinutes,validMinutes,teamFor,teamColors,validPartner,stages,stageCatalog,signalTerrain,wharfTerrain,stageIdsForPlayers,onlineStageIds:stageIdsForPlayers,cleanName,smashExchange,PackBattle,PackRollback,groupResult,confirmedStamp,idleInput};
+  window.DogPack={roster,seatTag,seatCoat,stockCounts,stockMinutes,validMinutes,teamFor,teamColors,validPartner,stages,stageCatalog,signalTerrain,wharfTerrain,stageIdsForPlayers,onlineStageIds:stageIdsForPlayers,cleanName,smashExchange,PackBattle,PackRollback,groupResult,confirmedStamp,idleInput};
 })();

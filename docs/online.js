@@ -889,5 +889,36 @@
       }
     }
   }
-  window.DogOnline = { paintPreview, paintLobby, warmupMenu, fillRoster, OnlineSession, validCode, roomAlphabet, roomCode, invitation, pack, unpack, validInput, heldInput };
+  function updateVotes($,online) {
+    const {arenas,fighters}=window.DogFight,{coatNames}=window.DogArt;
+    const ready=$('net-pick-ready');
+    if(ready)ready.textContent=online.theirVote?'Your opponent is ready.':'';
+    const button = document.querySelector('[data-do=online-rematch], [data-set-next]');
+    if (!button) return;
+    button.disabled = online.myVote;
+    const change=document.querySelector('[data-do=rematch-fighters]');
+    if(change)change.disabled=online.myVote;
+    const arena = online.nextStage && arenas[online.nextStage].name;
+    const pick=online.canRepick ? online.readyPicks[online.side] : online.nextPick;
+    const fighter=pick ? coatNames[pick.kind][pick.coat]+' '+fighters[pick.kind].name+' · ' : '';
+    $('net-rematch-status').textContent = fighter + (arena ? arena + ' selected. ' : '') + (online.myVote ? 'Waiting for your opponent…' :
+      online.theirVote ? (online.series ? 'Your opponent is ready.' : 'Your opponent wants a rematch.') : '');
+  }
+  async function copyInvite($,online) {
+    const code = online.code;
+    const url = location.protocol === 'file:' ? new URL('https://caleb-guyer.github.io/dog-fight-3/') : new URL(location.href);
+    url.search = "";
+    url.hash = 'room/' + code;
+    try {
+      await navigator.clipboard.writeText(url.href);
+      if (online.phase === 'room' && online.code === code) $('online-copy').textContent = 'Link copied';
+    } catch {
+      if (online.phase !== 'room' || online.code !== code) return;
+      const field = $('online-invite-url');
+      field.value = url.href;
+      field.hidden = false;
+      field.select();
+    }
+  }
+  window.DogOnline = { updateVotes, copyInvite, paintPreview, paintLobby, warmupMenu, fillRoster, OnlineSession, validCode, roomAlphabet, roomCode, invitation, pack, unpack, validInput, heldInput };
 })();

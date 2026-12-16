@@ -170,8 +170,18 @@
       ctx.fillStyle='#f6cc73';ctx.fillRect(x,y,24,2);ctx.restore();
     }
   }
-  function syllabus({lessons,save,active,complete,guided,stockToggle,clinics,showDialog,toggleGuide,startLesson,resume}) {
+  function syllabus({lessons,save,active,complete,guided,stockToggle,startFirstFight,eventBoard,replayClinic,recoveryClinic,showDialog,toggleGuide,startLesson,resume}) {
     const $=id=>document.getElementById(id);
+    const clinics=[
+      ['Fight Brisket',()=>startFirstFight(null,true),'school-field'],
+      ['Read the Rival',()=>eventBoard('read-the-rival'),'school-read'],
+      ['Landing clinic',()=>replayClinic('floor')],
+      ['Recovery clinic',()=>recoveryClinic(false)],
+      ['Launch survival',()=>recoveryClinic(false,true)],
+      ['Ledge clinic',()=>replayClinic('ledge')],
+      ['Stage tech clinic',()=>replayClinic('wall')],
+      ['Second Chance',()=>recoveryClinic(true,true,null,'reply')]
+    ];
     showDialog('school','Fight School',
       '<p>'+save.passed.length+' of '+lessons.length+' lessons cleared. Choose a lesson to play as Pip.</p><div id="school-syllabus">'+
       lessons.map((l,i)=>'<button type="button" class="utility" data-lesson="'+i+'">'+(i+1)+'. '+l.title+
@@ -190,5 +200,71 @@
     $('school-resume').onclick=resume;
     $('school-resume').focus({preventScroll:true});
   }
-  window.LessonGuide={Guide,BenchJump,syllabus};
+  // Reproduce the same smash twice on a separate stage. Only starting damage changes.
+  let comparisons;
+  function launchPair(){
+    if(comparisons)return comparisons;
+    const {Battle,idleInput,seededRandom}=window.DogFight;
+    const pose=window.DogFightView.thumbnailTools.pose;
+    comparisons=[0,120].map(damage=>{
+      const sim=new Battle({p1:'pip',p2:'brisket',mode:'local',stage:'nightmail',stockCount:3,fetch:false},()=>{},seededRandom(71));
+      const [pip,brisket]=sim.dogs,floor=sim.terrain[0],mark=floor.x2-260;
+      Object.assign(pip,{x:mark-60,y:floor.y,ground:0,face:1});
+      Object.assign(brisket,{x:mark,y:floor.y,ground:0,face:-1,damage});
+      const frames=[];
+      for(let tick=0;tick<124 && brisket.stocks===3;tick++){
+        sim.step(1/60,{...idleInput,smash:tick<40},idleInput);
+        if(tick<31)continue;
+        frames.push({stocks:brisket.stocks,dogs:[pip,brisket].map(f=>{
+          const [id,phase]=pose(f,null);
+          return {kind:f.kind,pose:id,phase,face:f.face,x:Math.round(56+(f.x-mark)*.259),y:Math.round(75+(f.y-floor.y)*.259)};
+        })});
+      }
+      return {damage,frames};
+    });
+    return comparisons;
+  }
+  function showLaunch(parent){
+    const canvas=document.createElement('canvas');
+    canvas.width=448;canvas.height=88;
+    canvas.setAttribute('role','img');
+    canvas.setAttribute('aria-label','The same smash nudges Brisket at 0%. At 120% he flies offstage and loses a stock.');
+    canvas.style.cssText='display:block;width:100%;max-height:16vh;object-fit:contain;margin:4px auto;image-rendering:pixelated';
+    parent.prepend(canvas);
+    const ctx=canvas.getContext('2d'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    const pair=launchPair(),last=Math.max(...pair.map(side=>side.frames.length))-1;
+    let elapsed=0,previous;
+    function draw(now){
+      if(!canvas.isConnected || !canvas.closest('#school-coach')?.getClientRects().length)return;
+      if(!document.hidden && !document.querySelector('dialog[open]'))elapsed+=Math.min(60,now-(previous??now));
+      previous=now;
+      const n=reduced.matches?last:Math.min(last,Math.floor(elapsed*.04));
+      ctx.font='bold 16px monospace';
+      for(const [index,{frames,damage}] of pair.entries()){
+        ctx.save();ctx.translate(index*226,0);
+        ctx.beginPath();ctx.rect(0,0,222,88);ctx.clip();
+        ctx.fillStyle='#373651';ctx.fillRect(0,0,222,88);
+        ctx.fillStyle='#89624b';ctx.fillRect(0,75,124,13);
+        ctx.fillStyle='#f6cd79';ctx.fillRect(0,75,124,3);
+        ctx.fillStyle='#221e34';for(let i=6;i<118;i+=16)ctx.fillRect(i,81,6,3);
+        const t=Math.min(frames.length-1,n),{stocks,dogs}=frames[t];
+        const color=index?'#ffb487':'#9de2d0';
+        ctx.fillStyle=color;ctx.fillText(damage+'%',8,19);
+        for(let j=2;j<=t && frames[j].stocks===3;j+=3){
+          const f=frames[j].dogs[1];ctx.fillRect(f.x-1,f.y-13,3,3);
+        }
+        for(const [i,dog] of dogs.entries()){
+          if(i===1 && stocks<3)continue;
+          window.DogArt.draw(ctx,dog.kind,dog.x,dog.y,{...dog,time:t/60,scale:.44});
+        }
+        ctx.fillStyle=stocks===3?'#fff2d0':color;
+        ctx.fillText(stocks+' stocks',134,19);
+        if(stocks<3)ctx.fillText('KO',180,56);
+        ctx.restore();
+      }
+      if(n<last)requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+  }
+  window.LessonGuide={Guide,BenchJump,syllabus,showLaunch};
 })();

@@ -1991,7 +1991,7 @@
     if (config.lesson !== undefined) world.lesson = config.fighterCourse ?
       window.FighterSchool.makeTrial(config.lesson,world,storage,config.closeRope,config.smashStudy,config.ledgeStudy) : new window.FightSchool.Lesson(config.lesson,world,reviewCard && window.FightRecords.throwLosses(reviewCard,0)>=2);
     if(world.lesson && matchConfig.specialStudy?.side.startsWith('jab-'))world.lesson.guided=config.jabGuided!==false;
-    if(world.lesson && !world.lesson.course && (settings.guidedLessons || world.lesson.id==='platform'))prepareGuide(world.lesson,world.terrain);
+    if(world.lesson && !world.lesson.course && (settings.guidedLessons || world.lesson.id==='platform' || world.lesson.id==='jab'))prepareGuide(world.lesson,world.terrain);
     view.keyHelp=!online.match && (!!world.lesson || (world.mode==='solo' && !keyboardBasicsDone));
     updateKeyLegend();
     const openingFrames = leadInFrames || (config.mode === 'solo' && config.openingFrames);
@@ -2770,7 +2770,7 @@
     const ticket=records.add(entry);
     if(corner)corner.ticket=ticket;
     spar?.save(storage,result.end);
-    if(entry.replay){
+    if(entry.replay && !records.transient.has(ticket)){
       const task=loadDispatch('MatchReview').then(()=>window.MatchReview.save(ticket,tape));
       replayWrites.set(ticket,task);
       task.catch(()=>{}).finally(()=>replayWrites.delete(ticket));
@@ -4590,7 +4590,7 @@
       if(lesson.id==='platform'){
         lesson.bench=new window.LessonGuide.BenchJump(terrain);
         if(guided)lesson.guide=lesson.bench;
-      }else lesson.guide=new window.LessonGuide.Guide(lesson.id,terrain);
+      }else if(guided)lesson.guide=new window.LessonGuide.Guide(lesson.id,terrain);
     };
     if(window.LessonGuide)return attach();
     lesson.guideLoading=guided;
@@ -4636,10 +4636,11 @@
     personal.hidden=!lesson.hasRecording || !!example;
     if(!personal.hidden)personal.textContent=(device===1?names[11]+' · ':'')+'Try my knockout';
     const guideButton=$('school-guide');
-    guideButton.hidden=!!example || !!lesson.course && !jab;
+    const passed=lesson.done && !lesson.course && !example;
+    guideButton.hidden=passed || !!example || !!lesson.course && !jab;
     guideButton.textContent=jab?(lesson.guided?'Restart at match speed':'Pause at follow-ups'):lesson.guide || lesson.guideLoading?'Restart at match speed':lesson.guideError?'Retry guided practice':'Guide my inputs';
     $('school-retry').hidden=!!example;
-    watch.hidden=!!example && !lesson.done && !lesson.missed;
+    watch.hidden=passed || !!example && !lesson.done && !lesson.missed;
     watch.textContent=(device===1?names[8]+' · ':'')+(example?'Watch again':'Watch example');
     watch.title=device===0 && !lesson.done && !example?'Press Enter to watch this lesson':watch.textContent;
     if(example){
@@ -4657,6 +4658,8 @@
     $('school-bindings').textContent=lesson.done ? (device===1?names[0]+' to continue':device===0?'Enter to continue':'') :
       lesson.missed?'':lesson.course?window.FighterSchool.hint(info,device,keyFor,padFor):schoolHint(info.id,device);
     $('school-next').hidden=!lesson.done;
+    if(lesson.done && lesson.id==='jab' && !lesson.course && !lesson.counterGrab)
+      window.LessonGuide?.showLaunch($('school-bindings'));
     lesson.guide?.touchPrompts(touchButtons,state==='guided' && device===2);
     if(state==='guided')lesson.guide.render($('school-task'),$('school-bindings'),action=>device===0?keyboardHint(action):
       device===1 && !['right','up','down','left'].includes(action)?padFor(0,action):(device===1?'Stick ':'')+action[0].toUpperCase()+action.slice(1));
@@ -4798,16 +4801,7 @@
     if(!window.LessonGuide)return waitForDispatch('Fight School',()=>loadDispatch('LessonGuide'),schoolList,()=>page==='match'?showPause():$('home-school').focus());
     window.LessonGuide.syllabus({lessons:schoolLessons,save:schoolSave,active:!!world?.lesson,complete:unfinishedLesson()<0,
       guided:settings.guidedLessons && !world?.lesson?.guideError,stockToggle:stockBreakToggle(),showDialog,toggleGuide,startLesson,
-      resume:()=>world?.lesson?dismiss():resumeCourse(),clinics:[
-      ['Fight Brisket',()=>startFirstFight(null,true),'school-field'],
-      ['Read the Rival',()=>eventBoard('read-the-rival'),'school-read'],
-      ['Landing clinic',()=>replayClinic('floor')],
-      ['Recovery clinic',()=>recoveryClinic(false)],
-      ['Launch survival',()=>recoveryClinic(false,true)],
-      ['Ledge clinic',()=>replayClinic('ledge')],
-      ['Stage tech clinic',()=>replayClinic('wall')],
-      ['Second Chance',()=>recoveryClinic(true,true,null,'reply')]
-    ]});
+      resume:()=>world?.lesson?dismiss():resumeCourse(),startFirstFight,eventBoard,replayClinic,recoveryClinic});
   }
   function replayClinic(kind){
     const ledge=kind==='ledge',stage=['wall','heavy','ceiling'].includes(kind);
@@ -5133,20 +5127,7 @@
     updateVotes();
     document.querySelector(focus==='dog'?'[data-room-dog][aria-pressed=true]':focus==='coat'?'[data-room-coat][aria-pressed=true]':'[data-do='+action+']').focus({preventScroll:true});
   }
-  function updateVotes() {
-    const ready=$('net-pick-ready');
-    if(ready)ready.textContent=online.theirVote?'Your opponent is ready.':'';
-    const button = document.querySelector('[data-do=online-rematch], [data-set-next]');
-    if (!button) return;
-    button.disabled = online.myVote;
-    const change=document.querySelector('[data-do=rematch-fighters]');
-    if(change)change.disabled=online.myVote;
-    const arena = online.nextStage && arenas[online.nextStage].name;
-    const pick=online.canRepick ? online.readyPicks[online.side] : online.nextPick;
-    const fighter=pick ? coatNames[pick.kind][pick.coat]+' '+fighters[pick.kind].name+' · ' : '';
-    $('net-rematch-status').textContent = fighter + (arena ? arena + ' selected. ' : '') + (online.myVote ? 'Waiting for your opponent…' :
-      online.theirVote ? (online.series ? 'Your opponent is ready.' : 'Your opponent wants a rematch.') : '');
-  }
+  function updateVotes(){window.DogOnline?.updateVotes($,online);}
   function setRoomFormat(on){
     const button=$('online-format');
     button.setAttribute('aria-pressed', String(on));
@@ -5184,21 +5165,7 @@
     sound('menu');
     onlineStatus('idle', '', '');
   };
-  $('online-copy').onclick = async () => {
-    const code = online.code;
-    const url = location.protocol === 'file:' ? new URL('https://caleb-guyer.github.io/dog-fight-3/') : new URL(location.href);
-    url.hash = 'room/' + code;
-    try {
-      await navigator.clipboard.writeText(url.href);
-      if (online.phase === 'room' && online.code === code) $('online-copy').textContent = 'Link copied';
-    } catch {
-      if (online.phase !== 'room' || online.code !== code) return;
-      const field = $('online-invite-url');
-      field.value = url.href;
-      field.hidden = false;
-      field.select();
-    }
-  };
+  $('online-copy').onclick=()=>window.DogOnline.copyInvite($,online);
   let returnToOnline = false;
   window.addEventListener('pagehide', () => {
     window.PadFeedback?.stop();

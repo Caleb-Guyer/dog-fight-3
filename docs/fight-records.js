@@ -80,9 +80,13 @@
       const id=String(entry.time).padStart(16,'0')+'-'+Array.from(random,n=>n.toString(16).padStart(8,'0')).join('');
       // One key per finish lets two tabs add games independently.
       try { this.storage.setItem(prefix+id,JSON.stringify(entry)); }
-      catch { this.transient.set(id,entry); }
-      for(const old of this.keys().slice(limit)) {
-        this.transient.delete(old);
+      catch {
+        // Tab-only scores must never displace records or clips on disk.
+        this.transient.set(id,entry.replay?{...entry,replay:false}:entry);
+        if(this.transient.size>limit)this.transient.delete(this.transient.keys().next().value);
+        return id;
+      }
+      for(const old of this.keys().filter(key=>!this.transient.has(key) && this.get(key)).slice(limit)) {
         try { this.storage.removeItem(prefix+old); } catch {}
       }
       return id;

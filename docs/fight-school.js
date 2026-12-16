@@ -5,7 +5,7 @@
   const lessons = [
     ['move','Reach the middle','Hold Right until Pip reaches the middle.','From here, Pip has room on either side.'],
     ['platform','Jump onto the bench','Tap Jump for a short hop. Hold Jump to land on the left bench.','A tap stays low. A longer press clears the bench.'],
-    ['jab','Jab Brisket','Get close to Brisket. Let go of the directions and tap Attack.','The higher his damage, the farther the next hit sends him.'],
+    ['jab','Jab Brisket','Get close to Brisket. Let go of the directions and tap Attack.','Same smash, different damage. At 120% Brisket flies farther. Each KO costs one stock.'],
     ['tilt','Sweep his feet','On the ground, hold Down and tap Attack.','Try aiming up next time. Pip goes for the chin.'],
     ['air','Hit him in the air','Stand close. Press Jump and Attack together.','You can also jump first and swing on the way down.'],
     ['guard','Block a punch','Hold Shield until Brisket punches it.','Watch the shield shrink. Let go between hits so it can grow back.'],

@@ -123,7 +123,7 @@ body .topbar .wordmark {
 }
 #school-coach {
   position:absolute; z-index:4; top:50px; left:50%; transform:translateX(-50%);
-  width:min(520px,94%); box-sizing:border-box; padding:8px 13px;
+  width:min(520px,94%); max-height:calc(100% - var(--top-edge) - 55px); overflow:auto; box-sizing:border-box; padding:8px 13px;
   background:#26233a; color:#fff2d0; border:2px solid #f2cc73; box-shadow:3px 3px 0 #161629;
 }
 #school-coach h2 { margin:2px 0; font-size:clamp(15px,2vh,22px); }
@@ -183,14 +183,14 @@ body .topbar .wordmark {
 #profile-status:empty { display:none; }
 .hud-name small { display:inline-block; max-width:15vw; overflow:hidden; text-overflow:ellipsis; vertical-align:baseline; }
 @media (max-height:520px) and (orientation:landscape) {
-  #school-coach { top:4px; left:4px; transform:none; width:34%; font-size:11px; padding:4px 7px; }
+  #school-coach { top:calc(var(--top-edge) + 41px); left:4px; transform:none; width:34%; font-size:11px; padding:4px 7px; }
   #school-coach h2 { font-size:13px; }
   #school-coach button { font-size:11px; padding:2px 5px; }
 }
 @media (max-width:600px) {
   #school-welcome { flex-wrap:wrap; font-size:13px; }
   #school-welcome div { min-width:116px; }
-  #school-coach { top:7px; font-size:13px; }
+  #school-coach { top:calc(var(--top-edge) + 41px); font-size:13px; }
 }
 .board-heading,
 .board-foot,
