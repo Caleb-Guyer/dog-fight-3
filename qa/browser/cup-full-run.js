@@ -136,7 +136,7 @@ function cupInput(world, tick) {
   // When Brisket starts Shoulder Charge, block the active rush. Starting
   // Line Drive here leaves Clover exposed before the disc comes out.
   if(fighter.kind==='clover' && fighter.ground>=0 && rival.attack?.moveId==='brisketCharge' &&
-      distance<170 && rival.attack.time<rival.attack.start+rival.attack.active)
+      distance<245 && rival.attack.time<rival.attack.start+rival.attack.active)
     return {shield:true};
   const reach = fighter.kind === 'noodle' ? (rival.kind === 'clover' ? 205 : 185) : 480;
   const approach = distance > reach - 30 || direction !== fighter.face ? direction : 0;
