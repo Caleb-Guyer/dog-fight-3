@@ -1585,7 +1585,7 @@
   },true);
   addEventListener('keydown',e=>{
     if(stockReview?.dialog.open||e.defaultPrevented||!world||ended)return;
-    if(e.code==='Escape' || couch && e.code==='KeyP'){
+    if(e.code==='Escape' || e.code==='KeyP'){
       e.preventDefault();if(!e.repeat){if(fightMenu.open)resume();else openFightMenu(table?.missing(seats,readPads()));}return;
     }
     if(fightMenu.open){

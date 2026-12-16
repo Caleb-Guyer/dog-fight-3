@@ -53,7 +53,8 @@ async function solo(page){
   await page.locator('#couch-source').selectOption('cpu');
   await page.locator('#couch-start').click();
   await page.locator('[data-vote=nightmail]').click();
-  await page.locator('#fight-menu').click();await page.locator('#exit').click();
+  await page.locator('#fight-menu').waitFor();
+  await page.keyboard.press('p');await page.locator('#exit').click();
   await page.locator('#couch-slots').waitFor();
   console.log('::notice::'+engine+' Cup select and local Night Mail passed.');
 }
@@ -92,7 +93,9 @@ async function connected(host,guest){
     const results=await all(p=>p.locator('#outcome').textContent());
     assert.equal(results[0],results[1]);assert.match(results[0],/Clover/);
     const boards=await all(p=>p.locator('#standings').textContent());
-    assert.equal(boards[0],boards[1]);
+    assert.match(boards[0],/P1You · Clover/);assert.match(boards[1],/P2You · Otis/);
+    assert.equal(boards[0].replace('You · ',''),boards[1].replace('You · ',''));
+    assert.match(boards[0],/1P1You · Clover002P2Otis01$/);
     console.log('::notice::'+JSON.stringify({engine,join,round,winner:winners[0]}));
   }
   assert.deepEqual(errors,[]);
