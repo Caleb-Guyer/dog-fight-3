@@ -1453,7 +1453,7 @@
     if(page!=='cup-select')menuScreen('cup-select');else dismiss();
     $('dialog-body').replaceChildren();
     window.VersusRulebook.cupSelect($('cup-select'),{
-      kind,practice:!!cupPractice,back:returnToHome,start:startCupRound,
+      kind,practice:!!cupPractice,back:returnToHome,start:startCupRound,cleared:id=>!cupPractice && cupEntry(id).clears,
       progress:id=>{if(!cupPractice)cupChoice=id;cupShown=cupEntry(id,cupPractice);return cupShown;},
       temporary:id=>!cupPractice && unsavedCup.has(id),coatFor:id=>cupEntry(id,cupPractice).active?.coat ?? savedCoat(0,id)
     });
@@ -4361,31 +4361,12 @@
       noticeUntil = 0;
       $('dispatch-notice').hidden = true;
     }
-    const hero = world.dogs[0], foes = world.foes;
-    const recovery = world.bridge || hero.absent ? null : offstageOptions(hero, world.terrain);
-    const grip = world.grapple;
-    const order = !grip || grip.phase === 'throw' || world.team ? world.objective : grapplePrompt(world,grip,0);
-    const offer=world.stockOffer, jump=offer && (seatPad(offer.seat)?padFor(offer.seat,'jump'):
-      !offer.seat && matchMedia('(pointer:coarse)').matches?'Jump':keyFor(offer.seat,'jump'));
-    const key = [world.roomIndex, world.wave, hero.stocks, tenth(hero.damage), world.stamps, order, recovery,jump,offer?.held,offer?.release,
-      world.team?.[1].stocks,world.team && tenth(world.team[1].damage),...foes.flatMap((e) => [e.f.stocks, tenth(e.f.damage), e.hp])].join('|');
-    if (key === adventureKey) return;
-    adventureKey = key;
-    const marks=world.bossLesson?'Practice · Avoid the hit, then counter':world.sideRoute?'Noodle / Brisket / Clover':cupAttempt ? '' :
-      'Postmarks ' + countMarks(world.stamps) + ' / ' + campaign.rooms.length;
-    window.DispatchView.updateScoreboard(world,recovery,order,marks,{$,tenth,showPercent,showStocks,recoveryStrip,jump});
+    adventureKey=window.DispatchView.refreshScore(world,adventureKey,cupAttempt,campaign.rooms.length,scoreHelpers);
   }
   function showPercent(element, damage) {
     const css='percentage' + (damage >= 110 ? ' danger' : damage >= 65 ? ' high' : '');
     if(element.className!==css)element.className=css;
     if (element.textContent !== tenth(damage) + '%') element.innerHTML = percentDigits(damage) + '%';
-  }
-  function showStocks(element, count, name) {
-    const label = name + ' · ' + stockLabel(count);
-    if (element.getAttribute('aria-label') === label) return;
-    element.innerHTML = stockPaws(count);
-    element.setAttribute('aria-label', label);
-    element.title = label;
   }
   function runAdventure(dt, pads) {
     if(view.cupOpening){
@@ -5272,6 +5253,7 @@
     return pads[i] || (pads.length===1?pads[0]:null);
   }
   const padFor=(i,action)=>padNames(i,seatPad(i))[layout.pad[i][action]];
+  const scoreHelpers={$,tenth,showPercent,recoveryStrip,stockLabel,stockPaws,offstageOptions,grapplePrompt,seatPad,padFor,keyFor,countMarks};
   const strikeKeys=i=>['aimLeft','aimRight','aimUp','aimDown'].map(a=>keyFor(i,a)).join(' / ');
   const edit={slot:0,device:'keyboard',mode:'idle',source:'home',action:'',value:null,down:new Set(),last:''};
   function applyLayouts(persist) {

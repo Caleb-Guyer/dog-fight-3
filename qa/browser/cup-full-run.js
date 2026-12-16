@@ -254,6 +254,12 @@ async function play(browser, kind, url='http://127.0.0.1:8080/') {
       assert.equal(fight.finished,'exit');assert(fight.bossHP<=0);
       assert.equal(entry.clears,1);assert.equal(entry.active,null);
       assert.deepEqual(entry.best,entry.last);
+      await result.locator('[data-do=cup-sheet]').click();
+      assert.match(await page.locator('#dialog-body').textContent(),/Personal best .*retr(y|ies).*stocks kept/);
+      await page.keyboard.press('Escape');await result.waitFor();
+      await result.locator('[data-do=cup-sheet]:focus').waitFor();
+      await page.keyboard.press('Shift+Tab');
+      await result.locator('[data-do=cup-roster]:focus').waitFor();
     }
     rounds.push({opponent:round===4?'Copper Hound':fight.opponent,...won});
     if(round===1){
@@ -277,6 +283,9 @@ async function play(browser, kind, url='http://127.0.0.1:8080/') {
   }
   await page.keyboard.press('Enter');await roster.waitFor();
   assert.equal(await selected.getAttribute('data-cup-dog'),kind);
+  await selected.locator('.cup-stamp').waitFor();
+  assert.equal(await roster.locator('.cup-stamp').count(),1);
+  assert.equal(await selected.getAttribute('aria-description'),'Arcade Cup champion');
   const clear=await save();
   // After the clean run, lose with real input on a second ticket. Retry
   // should keep the new run ID, not overwrite the champion's best result.

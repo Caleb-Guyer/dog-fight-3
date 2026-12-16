@@ -53,6 +53,11 @@ module.exports=async function library(page){
       assert.equal(await page.locator('#story-text').textContent(),line);
       for(const [width,height] of screens){
         await page.setViewportSize({width,height});await page.clock.runFor(85);
+        // Playwright's virtual clock does not flush Chromium's native ResizeObserver.
+        await page.evaluate(()=>new Promise(resolve=>{
+          const observer=new ResizeObserver(()=>{observer.disconnect();resolve();});
+          observer.observe(document.querySelector('#story-cover'));
+        }));
         const check=await page.evaluate(()=>{
           const r=s=>document.querySelector(s).getBoundingClientRect();
           const c=r('#story-cover'),t=r('#story-text'),tools=r('.film-controls');
