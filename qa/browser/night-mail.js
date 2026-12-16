@@ -105,6 +105,13 @@ async function story(browser,mobile){
     const step=DispatchRun.prototype.step;
     DispatchRun.prototype.step=function(dt,input){
       window.activeRun=this;
+      if(window.rail){
+        const f=this.dogs[0];
+        window.restoreRail??={x:f.x,y:f.y,ground:f.ground,jumps:f.jumps};
+        Object.assign(f,{x:this.terrain[0].x1-148,y:this.terrain[0].y+17,ground:-1,jumps:0});
+        return;
+      }
+      if(window.restoreRail){Object.assign(this.dogs[0],window.restoreRail);window.restoreRail=null;}
       if(input.x)window.steered=true;
       if(window.trimWave && this.wave===0){this.knockouts(this.foes.filter(e=>!e.f.absent).map(e=>e.f));window.trimWave=false;}
       if(window.clear && !this.finished && !this.clearDelay){
@@ -113,8 +120,11 @@ async function story(browser,mobile){
       }
       return step.call(this,dt,input);
     };
-    window.trimWave=true;
+    window.rail=true;
   });
+  await page.waitForFunction(()=>document.querySelector('#dispatch-objective').textContent.includes('Disc Sail'));
+  assert.match(await get('#dispatch-objective'),mobile?/Up \+ Special/:/W \+ K/i);
+  await page.evaluate(()=>{window.rail=false;window.trimWave=true;});
   await page.waitForFunction(()=>window.activeRun?.wave===1);
   if(!mobile){await page.keyboard.down('d');await page.waitForFunction(()=>window.steered);await page.keyboard.up('d');}
   await act('#pause');await act('[data-do=home]');await page.goto(root+'?resume');

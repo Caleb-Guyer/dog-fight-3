@@ -5211,7 +5211,7 @@
     return pads[i] || (pads.length===1?pads[0]:null);
   }
   const padFor=(i,action)=>padNames(i,seatPad(i))[layout.pad[i][action]];
-  const scoreHelpers={$,tenth,showPercent,recoveryStrip,stockLabel,stockPaws,offstageOptions,grapplePrompt,seatPad,padFor,keyFor,countMarks};
+  const scoreHelpers={$,tenth,showPercent,recoveryStrip,stockLabel,stockPaws,offstageOptions,grapplePrompt,seatPad,padFor,keyFor,countMarks,device:()=>promptDevice(currentPads)};
   const strikeKeys=i=>['aimLeft','aimRight','aimUp','aimDown'].map(a=>keyFor(i,a)).join(' / ');
   const edit={slot:0,device:'keyboard',mode:'idle',source:'home',action:'',value:null,down:new Set(),last:''};
   function applyLayouts(persist) {
@@ -5382,7 +5382,7 @@
     if(e.repeat && !held.has(e.code))return;
     if(!e.repeat && Object.values(keys[0]).includes(e.code)){
       if(soloSeat?.index!=null)soloSeat.useOtherInput(currentPads);
-      if(world?.lesson || corner || view?.keyHelp)schoolDevice=0;
+      if(world?.lesson || corner || view?.keyHelp || world?.chapter===2)schoolDevice=0;
       if(view?.keyHelp && e.code===keys[0].up && !settings.flickJump1 &&
           (world.lesson?world.lesson.id==='platform':!usedJump))$('use-up-jump').hidden=false;
     }
@@ -5439,7 +5439,7 @@
   touchButtons.forEach((el) => {
     el.addEventListener('pointerdown', (e) => {
       if(soloSeat?.index!=null)soloSeat.useOtherInput(currentPads);
-      if(world?.lesson || corner || view?.keyHelp)schoolDevice=2;
+      if(world?.lesson || corner || view?.keyHelp || world?.chapter===2)schoolDevice=2;
       e.preventDefault();
       el.setPointerCapture(e.pointerId);
       if (el.dataset.touch === 'neutral') walkPointer = e.pointerId;

@@ -22,9 +22,9 @@
   const historyBook=new window.FightRecords.Book(disk);
   const write=(k,v)=>{try{disk.setItem(k,v);return true;}catch{$('save-warning').hidden=false;return false;}};
   const calls=[
-    {title:'The missing lantern',dog:'fern',rivals:['clover'],stage:'viaduct',level:'rookie',speaker:'Clover',
-      quote:'“Last train. One lantern. Let’s see those legs, Fern.”',
-      line:'The mail train needs a light. Beat Clover in a three-stock fight to carry the lantern. Hold Shield until her disc comes back.',
+    {title:'The missing lantern',dog:'fern',rivals:['clover'],stage:'viaduct',level:'rookie',speaker:'Fern',
+      quote:'“Clover, give me that lantern. I promised Otis he’d be on the last train.”',
+      line:'Take Clover’s three stocks to win the lantern. Hold Shield until her disc comes back.',
       clear:'Clover hands you the lantern. Down at Lowbell, a hammer taps twice. Otis is still inside.'},
     {title:'The last shift',dog:'fern',rivals:['otis'],stage:'foundry',level:'arcade',speaker:'Otis',
       quote:'“That fire’s been mine for thirty winters. Show me I can leave it.”',
