@@ -176,6 +176,30 @@
     up: 'After catch · Up',
     down: 'After catch · Down',
   };
+  const airTips={
+    pip:'Pip finishes his burst fastest. Save it for a late cut toward the ledge.',
+    brisket:'Brisket travels the shortest distance and stays untouchable longest. Drift close before you commit.',
+    noodle:'Noodle travels farthest. Start farther out when you want to catch the lip.',
+    clover:'Clover has the quickest landing recovery. Aim down toward a platform to set up your next attack.',
+    fern:'Drift back, then dodge past the guard. Fern travels almost as far as Noodle.',
+    otis:'Use the dodge close to the edge. Leave room for Otis to drop before he can act again.',
+  };
+  const rollTips={
+    pip:'Pip rolls just past a close guard. Tap Attack as he turns to jab first.',
+    brisket:'Brisket takes longer to tuck his shoulder, then stays untouchable the longest.',
+    noodle:'Noodle rolls farthest. A guard who waits at the end can grab him while he unwinds.',
+    clover:'Clover pivots over her disc and lands farther in than Brisket, ready to turn sooner.',
+    fern:'Fern rolls deep onto the stage. Look for a rival waiting at the end of the roll.',
+    otis:'Otis stops near the edge. Face the drop and catch a guard who stepped past you.',
+  };
+  const strings={
+    pip:'Tap Attack three times for Heel Kick. Tap once and hold the second Attack through Cross to start Speed Bag. Release for Bell Kick. For an aerial finish, press Jump, Forward and Attack together as Cross connects.',
+    brisket:'Tap Attack for Body Check. As the shoulder connects, tap Attack for Bell Ringer or press Grab for Bear Hug. Once you catch the rival, tap a direction to throw.',
+    noodle:'Tap Attack for Ankle Tap, then again for Reel In. After the pull connects, tap Attack for Whiplash or press Special for Tug Rope.',
+    clover:'Tap Attack twice. When Set Point connects, press Jump, Up and Attack together for Sky Volley. Jump with Attack alone for both beats of Orbit.',
+    fern:'Toe Flick pops the rival up. Tap Attack again for Stride Kick, or jump on contact and aim forward for Slipstream.',
+    otis:'Paw Pat starts a three-hit string. Collar Tug draws the rival close. Tap Attack for Yard Gate on both sides, or tap Grab to choose a throw.',
+  };
   const defenseGuide = {
     tumble: {
       label: 'Directional influence',
@@ -308,7 +332,7 @@
           'directionalAirDodge',
           'Aim + tap Shield in midair',
           'Directional air dodge',
-          kit.airDodge.tip +
+          airTips[kind] +
             ' Landing during the dodge gives you ' +
             directional[3] +
             ' frames of landing lag.',
@@ -375,7 +399,7 @@
           'While hanging · press toward the stage', 'ledgeClimb', 'defense') +
         '</ul><p>Release Shield after an air dodge, then tap it again once you catch the lip. Try <strong>Training → Ledge roll practice</strong>.</p><ul class="move-rows guide-ledge-roll">' +
         guideMoveRow(
-          { label: kit.ledgeRoll.label, hint: kit.ledgeRoll.tip },
+          { label: kit.ledgeRoll.label, hint: rollTips[kind] },
           'While hanging · tap Shield',
           'ledgeRoll',
           'defense',
@@ -386,7 +410,7 @@
         '<h3 class="guide-section">After a knockout</h3><p>Watch the lamps on the airmail lift. When they turn mint, tap Down, a side, Jump, or an aerial move to leave. Leaving early gives you more protection on landing. The last gold mail tag goes dark when you can be hit again. Try both sides in <strong>Training → Launch practice → Take the lift</strong> and <strong>Catch the return</strong>.</p>' +
         '<h3 class="guide-section">After a launch</h3><p>Choose <strong>Training → Launch practice</strong> to take an up throw and try the landing again.</p><p>On a strong meteor, tap Shield just before the platform to stop the bounce. Over open air, tap a fresh Jump or Up + Special when the gold streaks turn mint, then steer home. Try <strong>Spike landing</strong> and <strong>Offstage spike</strong>.</p><ul class="move-rows guide-defense">' +
         rows +
-        '</ul><h3 class="guide-section">Stage walls and undersides</h3><p>Jump around a solid deck to reach the lip. If a hit sends you tumbling up into its underside, tap Shield just before contact to stop the bounce. Try <strong>Tech the underside</strong> in Wall tech practice.</p><p>Pip and Noodle can flick away from a solid wall once per airtime. Pip kicks higher, and Noodle travels farther sideways. The kick keeps your remaining air jump and Up Special. In <strong>Training → Wall tech practice</strong>, choose a dog’s wall jump to try both roofs, or take Pip’s Back Heel to practice a wall tech.</p><ul class="move-rows guide-wall">' +
+        '</ul><h3 class="guide-section">Stage walls and undersides</h3><p>Jump around a solid deck to reach the lip. If a hit sends you tumbling up into its underside, tap Shield just before contact to stop the bounce. Try <strong>Tech the underside</strong> in Wall tech practice.</p><p>Pip, Fern and Noodle can kick off a solid wall once per airtime. Flick away from it. Pip climbs highest, Noodle goes farthest sideways and Fern lands between them. The kick keeps your remaining air jump and Up Special. In <strong>Training → Wall tech practice</strong>, choose a dog’s wall jump to try both roofs, or take Pip’s Back Heel to practice a wall tech.</p><ul class="move-rows guide-wall">' +
         guideMoveRow(
           {
             label: 'Wall tech',
@@ -439,7 +463,7 @@
         '<h3 class="guide-section">Ground combo</h3><div class="guide-chain">' +
         kit.ground.map((id) => moves[id].label).join(' / ') +
         '</div><p>' +
-        kit.combo + '</p>' +
+        strings[kind] + '</p>' +
         (kind==='fern' || kind==='otis'?'<button type="button" class="utility" data-watch-move="jab-chain">Practice jab follow-ups</button>':'')+
         '<details class="move-notes"><summary>Edges, clashes and jab locks</summary><p>Walk to a ledge to balance there. Dash to run off. Land an aerial at the tip of a platform with sideways speed to slide off and attack again. Try Training → Edge practice.' +
         '</p><p>When ground swings clash, a hit worth 9 more damage carries through. A finishing smash hit needs just 2 more damage to beat a first or second jab. Charging a two-hit smash steadily strengthens its opening clash against jabs. The second hit launches farther as the rival’s damage climbs. A jab can still interrupt the windup. You can also bat Clover’s flying discs. Try Training → Footwork practice → Clash jabs.' +

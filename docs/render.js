@@ -1252,9 +1252,10 @@
     const phase = attackPhase(a);
     const early = phase < 0.54;
     let forward, rear;
-    if (f.kind === 'brisket') {
-      forward = window.DogArt.pawPoint(f.kind, 'floorAttack', phase, 'front');
-      rear = window.DogArt.pawPoint(f.kind, 'floorAttack', phase, 'rear');
+    const kind=f.skin || f.kind;
+    if (kind==='otis' || kind==='brisket') {
+      forward = window.DogArt.pawPoint(kind, 'floorAttack', phase, 'front');
+      rear = window.DogArt.pawPoint(kind, 'floorAttack', phase, 'rear');
     } else if (f.kind === 'noodle') {
       forward = window.DogArt.itemPoint(f.kind, 'floorAttack', phase);
       rear = early ? [-54, -20] : [-58, -20];
@@ -1263,8 +1264,8 @@
       forward = early ? disc : [50, -18];
       rear = early ? [-56, -20] : disc;
     } else {
-      forward = early ? [52, -18] : [46, -14];
-      rear = early ? [-50, -20] : [-52, -22];
+      forward = kind==='fern' ? [62,-18] : early ? [52, -18] : [46, -14];
+      rear = kind==='fern' ? [-74,-22] : early ? [-50,-20] : [-52,-22];
     }
     ctx.save();
     ctx.translate(snap(f.x, 2), snap(f.y, 2));
@@ -1278,7 +1279,7 @@
       const near = x + sign * (rx - 25),
         outer = x + sign * (rx - 3);
       const low = y + ry * 0.65;
-      pixelLine(ctx, near, low, outer - sign * 6, low - 2, leading ? chargeColors[f.kind] : '#c3a98a', 3, 2);
+      pixelLine(ctx, near, low, outer - sign * 6, low - 2, leading ? chargeColors[kind] : '#c3a98a', 3, 2);
       const color = leading ? cream : '#bda084';
       pixelLine(ctx, outer - sign * 6, low - 2, outer, low - 7, color, 2, 2);
       if (point) pixelLine(ctx, outer, low - 7, point[0], point[1] + 1, color, 2, 2);
@@ -1759,7 +1760,7 @@
       time: spriteTime,
       pose: state,
       phase,
-      backRoll: state === 'shieldRoll' && f.floorAction.backRoll,
+      kit:f.kit,backRoll: state === 'shieldRoll' && f.floorAction.backRoll,
       dodgeX: f.airDodge ? f.airDodge.x * f.face : 0,
       dodgeY: f.airDodge?.y || 0,
     });
