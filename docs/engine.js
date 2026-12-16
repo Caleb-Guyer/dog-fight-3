@@ -3039,7 +3039,7 @@
       }
       // Solo replays reconstruct the CPU. Older checkpoints retain the footwork they recorded.
       if(this.cpuLevel==='rookie')this.bot.rookieWindup=true;
-      if(this.mode==='solo'){this.bot.readLasso=true;this.bot.castApproach=true;this.bot.wideReturns=true;
+      if(this.mode==='solo'){this.bot.discWatch=true;this.bot.readLasso=true;this.bot.castApproach=true;this.bot.wideReturns=true;
         if(this.dogs[1].kind==='otis' || this.dogs[1].kind==='noodle' && this.cpuLevel!=='rookie')this.bot.readApproach=true;}
       if(this.mode==='solo' && this.cpuLevel==='rival' && this.groundCombat && ['fern','otis'].includes(this.dogs[1].kind))
         this.bot.jabReads=true;
@@ -3124,7 +3124,7 @@
     resetCpu() {
       const memory = this.bot;
       this.bot = {timer:0, pulse:{}, hold:0, guard:0, landingGuardUntil:0, jumpHold:0, hop:null, hopDelay:0, smashHold:0};
-      if (memory) for (const key of ['readApproach','rookieWindup','jabReads','ropePunish','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','castApproach','wideReturns','liftReadEnabled','lipRoutes','returnPerches','readPlatforms','perchTech','platformCounters','multiGuard','cornerRolls','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
+      if (memory) for (const key of ['discWatch','readApproach','rookieWindup','jabReads','ropePunish','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','castApproach','wideReturns','liftReadEnabled','lipRoutes','returnPerches','readPlatforms','perchTech','platformCounters','multiGuard','cornerRolls','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
         if (memory[key] !== undefined) this.bot[key] = memory[key];
       if(memory?.hopHabit)this.bot.hopHabit={...memory.hopHabit,seen:false};
       if(memory?.landingHabit)this.bot.landingHabit=memory.landingHabit;
@@ -12026,6 +12026,7 @@
           f.charge >= 0 || f.smashCharge || f.jumpSquat || f.respawning) return null;
       for (const d of this.projectiles) {
         if (d.owner === f.index || d.type === 'snare' || d.caught || !d.vx) continue;
+        if(this.bot.discWatch && this.teamPartner && this.team(f)===this.team(this.dogs[d.owner]))continue;
         const dx = d.x-f.x, approach = -Math.sign(dx)*d.vx;
         if (f.kit.crawl && !f.dodge && !f.jumpBuffer && !f.dropPrep && (d.type === 'return' || d.type === 'drive')) {
           const gap = Math.abs(dx) - f.stats.width - 16;
@@ -12040,6 +12041,13 @@
         }
         if (approach <= 0 || Math.abs(d.y-f.y+40)>52) continue;
         const arrival = (Math.abs(dx)-f.stats.width-16)/approach;
+        // Round Trip can hit once on the way out, then again on its return.
+        // React to the visible flight after a delay, including a pass from behind.
+        if(this.bot.discWatch && this.cpuLevel!=='rookie' && d.type==='return' &&
+            !d.hit?.[2*f.index+Number(!!d.back)] && f.shieldHP>.25 && !f.shieldDrop &&
+            d.age>=(this.cpuLevel==='rival'?.12:.2) && arrival>-.07 && arrival<.16 &&
+            Math.abs(d.y+d.vy*Math.max(0,arrival)-f.y+39)<38)
+          return {...idleInput,shield:true};
         if (d.reflected && arrival >= -.09 && arrival <= .24)
           return {...idleInput,shield:true};
         if (f.kind !== 'pip' || f.shield || f.shieldDrop || f.face*dx <= 0) continue;
@@ -12631,6 +12639,11 @@
     }
     cpu(dt, f = this.dogs[1], foe = this.dogs[0]) {
       const brain = this.bot;
+      if(brain.discWatch && this.projectiles.length && this.cpuLevel!=='rookie' &&
+        !f.stockGuard && !f.shieldBreak && !f.shieldDrop && f.shieldHP>.25){
+        const guard=this.cpuDiscResponse(f);
+        if(guard)return guard;
+      }
       // Rival keeps the usual opening and clock strategy. After taking damage, adjust the next approach.
       const adapt=this.cpuLevel!=='rival' || (f.damage>0 && (!this.clockFrames || this.clockFrames>600) &&
         !foe.smashCharge && !foe.attack?.smashSide && !brain.missedSmash);

@@ -22,19 +22,19 @@
   const historyBook=new window.FightRecords.Book(disk);
   const write=(k,v)=>{try{disk.setItem(k,v);return true;}catch{$('save-warning').hidden=false;return false;}};
   const calls=[
-    {title:'The missing lantern',dog:'fern',rivals:['clover'],stage:'viaduct',speaker:'Clover',
+    {title:'The missing lantern',dog:'fern',rivals:['clover'],stage:'viaduct',level:'rookie',speaker:'Clover',
       quote:'“Last train. One lantern. Let’s see those legs, Fern.”',
-      line:'The last mail train is coming through dark. Clover has the signal lantern and a broken whistle. Win the race for the right to carry it across the viaduct.',
+      line:'The mail train needs a light. Beat Clover in a three-stock fight to carry the lantern. Hold Shield until her disc comes back.',
       clear:'Clover hands you the lantern. Down at Lowbell, a hammer taps twice. Otis is still inside.'},
-    {title:'The last shift',dog:'fern',rivals:['otis'],stage:'foundry',speaker:'Otis',
+    {title:'The last shift',dog:'fern',rivals:['otis'],stage:'foundry',level:'arcade',speaker:'Otis',
       quote:'“That fire’s been mine for thirty winters. Show me I can leave it.”',
-      line:'Otis has kept the furnace burning all night. Win his three-stock shift change so he can catch the last train home.',
+      line:'Otis won’t hand over the furnace key until Fern proves she can handle the job. Take his three stocks and get him on that train.',
       clear:'Otis banks the furnace. Fern hangs the lantern on the last carriage. Both dogs ride home.'},
-    {title:'The dawn bell',dog:'noodle',rivals:['fern','clover','otis'],stage:'signal',speaker:'Noodle',
+    {title:'The dawn bell',dog:'noodle',rivals:['fern','clover','otis'],stage:'signal',level:'rookie',speaker:'Noodle',
       quote:'“I fixed the whistle. First one to ring it buys breakfast!”',
-      line:'Morning at Signal Crossing. Four dogs play the yard’s first-bell tournament. Take the whistle as Noodle in a three-stock free-for-all.',
+      line:'Noodle fixed the whistle while the others slept. Win the four-way fight to sound the morning call. Three stocks each.',
       clear:'Noodle rings the dawn bell. The homebound train rolls past open gates, and four bowls line the counter at the depot.'},
-    {title:'First Boat Home',dog:'pip',partner:'fern',rivals:['brisket','clover'],stage:'wharf',speaker:'Brisket',
+    {title:'First Boat Home',dog:'pip',partner:'fern',rivals:['brisket','clover'],stage:'wharf',level:'rookie',speaker:'Brisket',
       quote:'“First boat takes the bell. You two think you can beat our crew?”',
       line:'Pip and Fern have Otis’s retirement bell aboard the mail boat. Beat Brisket and Clover in three-stock doubles. When the scow passes underneath, tap Down + Jump to drop onto their deck.',
       opening:[[2,.65,1],[2,.28,1],[3,.32,-1],[3,.72,-1]],
@@ -1203,7 +1203,8 @@
   $('take-call').onclick=()=>openStoryFilm(false);
   function storyRound(){
     const act=currentAct(),crew=act.partner?[act.partner,...act.rivals]:act.rivals;
-    const cast=[{...person(),dog:act.dog},...crew.map(id=>({dog:id,name:roster[id].name}))];
+    const cast=[{...person(),dog:act.dog},...crew.map(id=>({dog:id,name:roster[id].name,
+      source:'cpu',cpuLevel:id===act.partner?'arcade':act.level}))];
     start(cast,act.stage,fightSeed(act.stage),0,false,act.partner?1:0);
     if(!boatPractice() && chapter===readProgress() && (read(save)!==null || write(save,0)))write(save+'.time',Date.now());
     if(applyBoatOpening())return;

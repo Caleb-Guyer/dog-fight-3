@@ -107,7 +107,7 @@
         if(this.seats.some(s=>s.source==='cpu' && s.cpuLevel==='rival' && s.dog==='noodle'))this.bot.ropePunish=true;
         this.bot.perchTech=true;
       }
-      this.bot.castApproach=true;
+      this.bot.discWatch=true;this.bot.deckRoutes=true;this.bot.castApproach=true;
       this.brains=this.seats.map(seat=>this.seatBrain(seat));
     }
     copyFightFrom(source){
@@ -585,7 +585,14 @@
       // A boat can leave jump range before a heavy fighter comes down on it.
       const arrival=source<2 && to>=2?wharfTerrain(this.time+.65)[to]:landing;
       const gap=Math.max(0,landing.x1-from.x2,from.x1-landing.x2,arrival.x1-from.x2,from.x1-arrival.x2);
-      const takeoff=source<2?(source===0?from.x2-28:from.x1+28):to<2?(to===0?from.x1+30:from.x2-30):middle(from);
+      // Two riders can't occupy the same takeoff point. Approach on
+      // separate halves of the deck so both can cross as the boats meet.
+      let takeoff=source<2?(source===0?from.x2-28:from.x1+28):to<2?(to===0?from.x1+30:from.x2-30):middle(from);
+      if(brain.deckRoutes && this.dogs.some(o=>o!==f && !o.absent && o.ground===source)){
+        // The front rider may already be closer to a pier lip than the usual mark.
+        if(source>=2 && to>=2)takeoff+=clamp(f.x-takeoff,-36,36);
+        else if((f.x-takeoff)*dir>0)takeoff=f.x;
+      }
       // A boat rider jumps first. Guard the pier for a beat instead of trading places.
       if(source<2 && target>=2 && gap<=65 && Math.abs(f.x-takeoff)<=35){
         if(brain.pierWatch?.boat!==target)brain.pierWatch={boat:target,until:this.time+.55};
@@ -619,6 +626,27 @@
       const ready=toBridge?lift.y-bridge.y<36:track.y-lift.y<82;
       const jump=air?f.vy<0:Math.abs(delta)<16 && ready && !f.prev.jump;
       return {...idleInput,x:steer,jump,tapped:jump && !air?{jump:true}:{}};
+    }
+    crossGrate(f,foe){
+      const brain=this.bot,side=f.ground;
+      if(f.grip || f.ledge || f.tumble || f.stun || f.attack || f.wallAction || f.floorAction ||
+          f.stockLift || f.shieldBreak || f.airDodge || f.dodge || f.smashCharge || f.shield || f.command){
+        brain.grate=null;return null;
+      }
+      const [left,right,grate]=this.terrain;
+      if(brain.grate && (this.time>brain.grate.until || side>=0 && side!==brain.grate.from))brain.grate=null;
+      if(!brain.grate){
+        if((side!==0 && side!==1) || f.jumpSquat || f.landingLag || foe.stockLift ||
+          foe.ground===4 || Math.abs(f.x-foe.x)<106 || f.prev.jump)return null;
+        const dir=side===0?1:-1,lip=side===0?left.x2:right.x1;
+        // Keep a clear runway to a distant target for a direct roof crossing.
+        if(brain.roofLanding || (foe.x-(side===0?right.x1:left.x2))*dir>94)return null;
+        if((foe.x-lip)*dir<24 || Math.abs(f.x-lip)>84 || foe.y>left.y+10)return null;
+        brain.grate={from:side,until:this.time+1};
+      }
+      const goal=clamp(foe.x,grate.x1+42,grate.x2-42);
+      return {...idleInput,x:clamp((goal-f.x-f.vx*.1)/44,-1,1),jump:side>=0 || f.vy<0,
+        tapped:side>=0&&!f.jumpSquat?{jump:true}:{}};
     }
     cageExitInput(f,foe,rivals){
       const brain=this.brains[f.index];
@@ -764,6 +792,9 @@
         }
         if(this.layout?.id==='foundry' && (f.ground===4 || this.bot.cageExit)){
           const exit=this.cageExitInput(f,pick,active);if(exit)return exit;
+        }
+        if(brain.deckRoutes && this.layout?.id==='foundry'){
+          const crossing=this.crossGrate(f,pick);if(crossing)return crossing;
         }
         if(this.layout?.id==='garden'){
           const crossing=this.gardenCrossing(f,pick);if(crossing)return crossing;
