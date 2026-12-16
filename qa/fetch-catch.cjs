@@ -169,3 +169,56 @@ test('late remote drop and aerial inputs correct both peers to the recorded offl
     p.net.confirm(p.world);assert.deepEqual(sample(p.world),sample(ref));assert.deepEqual(p.events,events);
   }
 });
+
+test('a ball stops scoring for a lost stock, with old recorded flights preserved',()=>{
+  for(const legacy of [false,true])for(const dropped of [false,true]){
+    const {w}=match({stage:'nightmail',form:'original',fetchStart:false,fetchReset:!legacy});
+    const [a,b]=w.dogs;
+    a.x=-800;
+    w.ball={x:b.x-(dropped?0:95),y:b.y-(dropped?120:37),hits:3,age:0,vx:dropped?0:880,vy:dropped?540:-30,owner:0,dropped};
+    const tape=new window.DogFight.FinishTape(true);
+    for(let n=0;n<13;n++){
+      tape.record(w,idleInput,idleInput);
+      ticks(w,1);
+    }
+    assert.equal(a.stocks,2);
+    assert.equal(b.damage,legacy?(dropped?5:19):0);
+    if(!legacy)assert.equal(w.ball,null);
+    const replay=tape.playback(13).battle;
+    assert.equal(replay.dogs[1].damage,b.damage);
+    assert.equal(tape.fullMatch().parts[0].state.fetchReset,legacy?undefined:true);
+    const {w:latest}=match();latest.copyFightFrom(w);
+    assert.equal(latest.fetchReset,legacy?undefined:true);
+  }
+  const {w}=match();w.takeBall(w.dogs[1]);w.loseStock(w.dogs[0]);
+  assert.equal(w.ball.holder,1);
+});
+test('late input across an owner KO cannot bring back an outgoing shot on either peer',()=>{
+  for(const modern of [true,false]){
+    const peers=[0,1].map(side=>{
+      const packets=[];let world;
+      const session=new window.DogOnline.OnlineSession({start(opts,random){world=new Battle(opts,()=>{},random);}});
+      session.side=side;session.send=p=>packets.push(p);
+      session.fetchReset=modern;
+      session.beginRound(['start',1,'pip','brisket','nightmail',77]);
+      for(const w of [world,session.match.confirmedWorld]){
+        const [a,b]=w.dogs;
+        a.x=-800;
+        w.ball={x:b.x-95,y:b.y-37,hits:3,age:0,vx:880,vy:-30,owner:0};
+      }
+      return {world,packets,net:session.match};
+    });
+    for(let n=0;n<38;n++)for(const [i,p] of peers.entries()){
+      if(n>=6){const m=peers[1-i].packets[n-6];assert(p.net.receive(m[2],m[3]));}
+      p.net.tick(()=>({...idleInput,x:n===0?1:0}),p.world);
+    }
+    for(const [i,p] of peers.entries()){
+      for(const m of peers[1-i].packets.slice(-6))assert(p.net.receive(m[2],m[3]));
+      p.net.confirm(p.world);
+      for(const w of [p.world,p.net.confirmedWorld]){
+        assert.equal(w.dogs[0].stocks,2);assert.equal(w.dogs[1].damage,modern?0:19);
+        assert.equal(w.ball,null);assert.equal(w.matchCard.losses.length,1);
+      }
+    }
+  }
+});

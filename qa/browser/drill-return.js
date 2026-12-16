@@ -16,6 +16,8 @@ async function run(browser,mobile){
     assert.match(await page.locator('#train-loss').innerText(),/sample KO/);
     assert(await page.locator('.training-pick').evaluateAll(rows=>rows.every(el=>el.scrollWidth<=el.clientWidth+1)));
     await page.screenshot({path:'training-'+(mobile?'phone':'desk')+'.png'});
+    await press('#train-loss');await page.locator('#dialog[data-view=finish-recovery]').waitFor();
+    await page.goto(root+'?return=training');await press(training);
     await press('#train-dog');await press('[data-class-dog=otis]');
     assert.equal(await page.locator('[data-class-back]').innerText(),'Training');
     await press('[data-class-back]');await press('#train-free');await press('#lobby-home');
@@ -37,7 +39,7 @@ async function run(browser,mobile){
     await press('#train-loss');await page.locator('#recovery-tip:visible').waitFor();
     await press('#return-fight');await page.locator('#dialog[data-view=record-card]').waitFor();
     assert.equal(await page.evaluate(()=>new FightRecords.Book(localStorage).list().length),3);
-    await page.goto(root+'#training/free/fern');await press('#practice-menu');
+    await page.goto(root+'?test=directory#training/free/fern');await press('#practice-menu');
     const search=page.locator('#practice-query');
     for(const [term,id,dog] of [['Saltwind Wharf','ledge-wharf','Pip'],['double grab','combo-pairs','Fern'],
         ['Lantern return','ledge-lantern','Fern'],['edge smash','edge-duel',null]]){

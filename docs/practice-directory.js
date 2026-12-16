@@ -438,18 +438,19 @@
       window.FightRecords.coaching(e.card,e.side));
     const game=loss?.entry,slot=game?.side;
     const tip=game&&window.FightRecords.coaching(game.card,slot);
-    const dog=game?.card.players[slot].kind||'pip';
+    const dog=game?.card.players[slot].kind||(kind==='pip'?'clover':'pip');
+    const teacher=['noodle','brisket','otis'].find(id=>id!==dog&&id!==kind);
     const row=(id,who,title,line)=>'<button type="button" class="training-pick" id="train-'+id+'">'+
       '<img alt="" src="'+window.DogArt.portrait(who,0)+'"><span><strong>'+title+'</strong><small>'+line+'</small></span></button>';
     showDialog('training-menu','Training',
-      row('free',kind,'Free practice','Pick a stage and a partner. Try moves or find a drill.')+
-      row('dog',kind==='noodle'?'clover':'noodle','Learn a fighter','Choose a dog and work through their moves.')+
-      row('loss',dog,tip?'Fix my last mistake':'Practice a recovery',tip?
+      row('free',kind,'Free practice','Pick a partner, try moves or find a drill.')+
+      row('dog',teacher,'Learn a fighter','Try a signature move and a recovery.')+
+      row('loss',dog,tip?'Fix my last mistake':'Get back onstage',tip?
         fighters[dog].name+' vs '+fighters[game.card.players[1-slot].kind].name+' · '+tip.label:
-        'Try a sample KO. After a solo loss, get a drill from your fight.'));
+        'Try a sample KO as '+fighters[dog].name+'. Your last solo loss goes here.'));
     $('train-free').onclick=toLobby;
     $('train-dog').onclick=()=>fighterSheet(kind,true);
-    $('train-loss').onclick=()=>game?practiceFromCard(slot,{id:loss.id,archived:game,game,index:0}):recoveryClinic(false);
+    $('train-loss').onclick=()=>game?practiceFromCard(slot,{id:loss.id,archived:game,game,index:0}):recoveryClinic(false,false,dog);
     $('train-free').focus({preventScroll:true});
   }
   window.PracticeDirectory={show,footworkFeedback,menu};
