@@ -271,6 +271,10 @@ if(require.main===module)(async()=>{
     assert(saved.every(p=>p.complete&&!p.pending));assert.deepEqual(saved.map(p=>p.stamps),[31,3]);
     await page.reload();await page.locator('#route-stops button').first().waitFor();
     assert.deepEqual(await progress(),saved);
+    if(process.argv.includes('--cinema')){
+      await require('./film-library.js')(page);
+      assert.deepEqual(await progress(),saved);
+    }
     console.log('::notice::Seven missions and six films from empty storage',films);
     assert.deepEqual(errors,[]);
   }catch(e){
