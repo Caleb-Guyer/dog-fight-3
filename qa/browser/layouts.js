@@ -123,10 +123,11 @@ async function run(browser){
   assert(!sample[0].attack && sample[1].attack);
   await pad(0,[]);await page.keyboard.press('p');await page.locator('[data-do="controls"]').click();
   const table=page.locator('.control-table');
-  const row=name=>table.locator('tr').filter({hasText:name}).first().locator('td').allTextContents();
+  await table.waitFor();
+  const row=name=>table.locator('tr').filter({has:page.getByRole('cell',{name,exact:true})}).locator('td').allTextContents();
   assert.equal((await row('Dash'))[2],'Double-tap a side');
   assert.equal((await row('Hold Attack'))[2],'Charge smash');
-  assert.equal((await row('Aim ←'))[3],seats.prefs[0][2]?'Right stick · Tilt':'P1 Right stick · Smash · P2 Right stick · Tilt');
+  assert.equal((await row('Aim ← / → / ↑ / ↓'))[3],seats.prefs[0][2]?'Right stick · Tilt':'P1 Right stick · Smash · P2 Right stick · Tilt');
   for(const [width,height] of [[1080,720],[320,620],[844,390]]){
     await page.setViewportSize({width,height});
     assert(await page.locator('#dialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1),'Controls overflow at '+width);

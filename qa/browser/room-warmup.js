@@ -48,6 +48,7 @@ async function practice(browser,trial){
       monitor.observe(document,{subtree:true,childList:true,attributeFilter:['inert']});
       document.addEventListener('click',e=>{if(e.target.id==='ready')t.ready=now();},true);
     });
+    if(trial===1)await guest.addInitScript(()=>{sessionStorage.df3Meter='1';});
     await guest.goto(root+'?room='+encodeURIComponent(code));
     await guest.waitForFunction(()=>window.at.joined);
     await host.locator('#ready').waitFor();
@@ -147,6 +148,14 @@ async function practice(browser,trial){
     await guest.locator('#fight-menu').click();await guest.locator('#exit').click();
     await host.locator('#warmup').waitFor();
     assert.equal(await host.locator('#address').innerText(),code);
+    if(trial===1){
+      await guest.goto(new URL('help.html#timing',root).href);
+      const readings=await guest.locator('#readings').innerText();
+      assert.match(readings,/Group invite · lobby in [0-9.]+ s/);
+      assert.match(readings,/Group fight .*p95 .*p99/);
+      assert(!readings.includes(code));
+      assert(!(await guest.evaluate(()=>sessionStorage['df3Times.'+document.documentElement.dataset.build])).includes(code));
+    }
     if(trial===2){
       await press('#switch-mode');await press('#room-confirm');
       await host.waitForURL(new URL('index.html#solo',root).href);

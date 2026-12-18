@@ -18,6 +18,8 @@
     const browser=/Edg\//.test(agent)?'Edge':/Firefox/.test(agent)?'Firefox':/Chrome/.test(agent)?'Chrome':/Safari/.test(agent)?'Safari':'Browser';
     $('report-line').value=['Dog Fight 3 '+build,...['mode','arena','rules','input'].map(id=>$(id).value),browser,innerWidth+'×'+innerHeight].join(' · ')+
       (steps.length?'\n'+steps.join(' → '):'')+($('problem').value?'\n'+$('problem').value:'');
+    if($('share-reading').checked && !$('include-reading').hidden)
+      $('report-line').value+='\n'+[...$('readings').children].map(p=>p.textContent).join('\n');
     $('undo-step').disabled=!steps.length;
     $('add-step').disabled=steps.length>=12;
     $('copy-note').textContent='Nothing is sent automatically. Google Forms accepts feedback without sign-in. GitHub issues are public.';
