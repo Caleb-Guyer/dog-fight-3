@@ -3,7 +3,7 @@ if(process.env.GITHUB_ACTIONS!=='true'||process.env.RUNNER_OS!=='Linux')throw Er
 const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
-const {resolve,sep}=require('node:path');
+const {resolve}=require('node:path');
 const {readFile}=require('node:fs/promises');
 const site='http://127.0.0.1:8080/';
 async function trial(browser,duel,oldHost){
@@ -16,13 +16,8 @@ async function trial(browser,duel,oldHost){
     pages.push(page);
     page.setDefaultTimeout(12000);
     page.on('pageerror',e=>errors.push(e.message));
-    // A cached copy of a previously shipped site on the same origin.
-    // Only substitute local signaling, exactly as in the standard room tests.
-    if(stale)await page.route(site+'**',async r=>{
-      const path=resolve(folder,new URL(r.request().url()).pathname.slice(1)||'index.html');
-      if(!path.startsWith(folder+sep))return r.abort();
-      return r.fulfill({path}).catch(()=>r.abort());
-    });
+    // Both builds use the loopback HTTP server. Intercepting the top-level
+    // document would give Chromium no local network address for signaling.
     await page.route('**/vendor/peerjs-1.5.5.min.js',async r=>{
       const peer=await readFile(resolve(stale?folder:'docs','vendor/peerjs-1.5.5.min.js'),'utf8');
       await r.fulfill({contentType:'application/javascript',body:peer+
@@ -30,7 +25,7 @@ async function trial(browser,duel,oldHost){
     });
     page.on('console',msg=>{if(msg.text().startsWith('signal '))console.log(stale?'old':'current',msg.text());});
     page.on('websocket',ws=>console.log('local signaling',stale,new URL(ws.url()).port==='9001'));
-    await page.goto(site+(stale?old:view));
+    await page.goto(site+(stale?(duel?'old-duel/':'old-group/')+old:view));
     return page;
   };
   const text=async page=>page.locator(duel?'#online-status':'#status').textContent({timeout:1200}).catch(()=>null);
@@ -55,10 +50,7 @@ async function trial(browser,duel,oldHost){
     }
     if(!oldHost){
       // Reload the stale guest in place. The host keeps the original invite.
-      await guest.unroute(site+'**');
-      // Vendor version is the same in both historical builds.
       await guest.goto(site+view);
-      if(duel)await guest.reload();
       assert.equal(await address.textContent(),code);
       await join();
       for(const p of [host,guest]){

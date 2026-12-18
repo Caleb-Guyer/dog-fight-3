@@ -27,6 +27,8 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/df3" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1 peer@1.0.2
           export NODE_PATH="$RUNNER_TEMP/df3/node_modules"
+          ln -s "$PWD/old-group/docs" docs/old-group
+          ln -s "$PWD/old-duel/docs" docs/old-duel
           python3 -m http.server 8080 --bind 127.0.0.1 --directory docs > "$RUNNER_TEMP/current.log" 2>&1 &
           server=$!
           node -e "require('peer').PeerServer({host:'127.0.0.1',port:9001,path:'/df3'})" > "$RUNNER_TEMP/signal.log" 2>&1 &
