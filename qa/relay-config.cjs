@@ -30,6 +30,26 @@ function fixture(endpoint=url){
   const duel=new env.DogOnline.OnlineSession(events),group=new env.DogPack.PackRoom(events);
   return {env,duel,group,calls,opens,timers,advance:ms=>now+=ms};
 }
+test('pasting or autofilling a full invite keeps its original entrance until edited',()=>{
+  const {env:{DogOnline:{readCode,codeField}}}=fixture('');
+  const field={dataset:{}};
+  codeField(field,'GAAAAA');
+  assert.equal(readCode(field).kind,'duel');
+  for(const [code,kind,link] of [['DAAAAA','group','pack.html?room=daaaaa'],['GAAAAA','duel','#room/gaaaaa']]){
+    const invite='https://example.invalid/game/'+link;
+    for(const paste of [true,false]){
+      if(paste){
+        let handled=false;
+        field.onpaste({clipboardData:{getData:()=>invite},preventDefault(){handled=true;}});
+        assert(handled);
+      }else{field.value=invite;field.oninput();}
+      assert.equal(field.value,code);assert.equal(readCode(field).kind,kind);
+      field.value=code.toLowerCase();field.oninput();
+      assert.notEqual(readCode(field).kind,kind);
+    }
+  }
+  field.value='bad';field.oninput();assert.equal(readCode(field),null);
+});
 test('empty or unsafe issuer leaves normal signaling synchronous and makes no request',()=>{
   for(const endpoint of ['', 'http://issuer.invalid','/rooms','https://user:x@issuer.invalid','https://issuer.invalid/?token=a','https://issuer.invalid/#override']){
     const {duel,group,opens,calls}=fixture(endpoint);

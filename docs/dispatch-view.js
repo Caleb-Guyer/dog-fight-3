@@ -198,7 +198,7 @@
           dispatchNotice(stored() ? 'Checkpoint saved' : 'Checkpoint reached');
         } else if (name === 'dispatchStamp') {
           if (cupRound) return;
-          tone(760, 1150, 0.09);
+          sound('postmark',e);
           dispatchNotice(unlockLift?'Postmark collected · Dead Letter Lift unlocked':'Postmark collected');
         } else if (name === 'dispatchSignal') {
           tone(330, 660, 0.19);

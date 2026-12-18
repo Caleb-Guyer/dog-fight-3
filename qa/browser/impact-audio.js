@@ -7,6 +7,7 @@ async function impactAudio(browser,site){
     return p.evaluate(async()=>{
       const samples={};
       for(const [id,event,detail] of [
+        ['go','go',{}],['postmark','postmark',{}],['target','ringBell',{count:5}],
         ['jab','hit',{name:'jab',owner:{kind:'pip'}}],['smash','hit',{emphatic:true,owner:{kind:'pip'}}],
         ['cut','hit',{chargingSmash:true,owner:{kind:'brisket'}}],
         ['clash','attackClash',{winner:null}],['breakthrough','attackClash',{winner:0}],
@@ -31,6 +32,8 @@ async function impactAudio(browser,site){
     assert(duel.cut[0]>duel.jab[0]+35 && duel.cut[2]!==duel.clash[2]);
     assert(duel.breakthrough[2]>duel.clash[2] && duel.clash[2]>0);
     assert.notDeepEqual(duel.sideKO,duel.topKO);
+    assert(duel.go[0]>duel.postmark[0] && duel.postmark[0]>duel.target[0] && duel.target[0]>100);
+    assert(duel.go[1]<3000 && duel.postmark[1]<3000);
     await p.evaluate(()=>localStorage.setItem('dog-fight-3.config',JSON.stringify({sound:false,volume:30})));
     await p.clock.install({time:new Date('2031-02-01T00:00:00Z')});
     await p.clock.pauseAt(new Date('2031-02-01T00:00:04Z'));

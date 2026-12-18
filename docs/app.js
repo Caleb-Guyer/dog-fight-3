@@ -3783,7 +3783,7 @@
   const dispatchSources={
     TouchPanel:'pack-touch.js?v=1',
     SoloEvents:'solo-events.js?v=underfoot-1',
-    PracticeFeedback:'practice-feedback.js?v=hop-read-1', DogOnline:'online.js?v=ice-3',
+    PracticeFeedback:'practice-feedback.js?v=hop-read-1', DogOnline:'online.js?v=ice-5',
     LessonGuide:'lesson-guide.js?v=coach-copy-2',
     YardScore:'score.js?v=shared-roster-1',
     StageMusic:'stage-music.js?v=2',
@@ -3801,7 +3801,7 @@
     MoveGuide:'move-guide.js?v=grip-1', FighterSchool:'fighter-lessons.js?v=grip-1',
     DispatchCovers:'dispatch-covers.js?v=dawn-2', DispatchFilm:'dispatch-film.js?v=dawn-2',
     DispatchActors:'dispatch-actors.js?v=missions-1', YardArt:'yard-art.js?v=letter-lift-1',
-    DispatchBridge:'dispatch-bridge.js?v=missions-1', DispatchRun:'dispatch-run.js?v=stock-share-1', DispatchView:'dispatch-view.js?v=cup-intro-1',
+    DispatchBridge:'dispatch-bridge.js?v=missions-1', DispatchRun:'dispatch-run.js?v=stock-share-1', DispatchView:'dispatch-view.js?v=cup-intro-2',
     ParcelPunt:'parcel-punt.js?v=shared-roster-1', DispatchSuspend:'dispatch-suspend.js?v=cup-save-1', PracticeDirectory:'practice-directory.js?v=rope-spacing-1',
   };
   const dispatchLoads=new Map();
@@ -4993,7 +4993,7 @@
     enterStop(progress.room, progress.checkpoint);
   }
   $('dispatch-start').onclick = continueAdventure;
-  let onlineDog = settings.p1, peerLibrary = null, onlineRequest = 0, roomDraft=null;
+  let onlineDog = settings.p1, onlineRequest = 0, roomDraft=null;
   let customSetup=null;
   const clockLabel=minutes=>minutes?minutes+' min':'No clock';
   function roomRuleLabel(rules){
@@ -5051,8 +5051,7 @@
     roomDraft=null;
     menuScreen('online-lobby');
     afterStory = null;
-    $('online-code').value = invite;
-    $('online-code').dataset.duelInvite=invite;
+    window.DogOnline.codeField($('online-code'),invite);
     window.DogOnline.fillRoster($);
     onlineStatus('idle', message, '');
     $(invite ? 'online-join' : 'online-quick').focus({ preventScroll: true });
@@ -5095,21 +5094,10 @@
     $('warmup-cancel').onclick=()=>{if(world?.warmupPartner)cancelMatchmaking();};
     $('dialog-body').querySelector('[data-do=resume]').focus();
   }
-  function loadPeer() {
-    if (window.Peer) return Promise.resolve();
-    if (!peerLibrary) peerLibrary = new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = './vendor/peerjs-1.5.5.min.js';
-      script.onload = resolve;
-      script.onerror = () => { peerLibrary = null; script.remove(); reject(); };
-      document.head.append(script);
-    });
-    return peerLibrary;
-  }
   async function seekOpponent(action) {
-    const field=$('online-code'),invite=window.DogOnline.invitation(field.value,'duel');
+    const field=$('online-code'),invite=window.DogOnline.readCode(field);
     const code=invite?.code || '';
-    if(action==='join' && invite?.kind==='group' && field.dataset.duelInvite!==code){
+    if(action==='join' && invite?.kind==='group'){
       location.href='./pack.html?room='+code;return;
     }
     if (action === 'join' && !window.DogOnline.validCode(code)) {
@@ -5121,7 +5109,7 @@
     sound('menu');
     const request = ++onlineRequest;
     onlineStatus('connecting', 'Connecting…', '');
-    try { await loadPeer(); }
+    try { await window.DogOnline.loadPeer(); }
     catch {
       if (request === onlineRequest) showOnline('Could not load online play. Please try again.', code);
       return;
@@ -5169,14 +5157,6 @@
   $('open-code-pad').onclick=showCodePad;
   $('online-create').onclick = () => seekOpponent('create');
   $('online-join-form').onsubmit = (e) => { e.preventDefault(); seekOpponent('join'); };
-  $('online-code').oninput = (e) => { e.target.dataset.duelInvite='';e.target.value = e.target.value.toUpperCase(); };
-  $('online-code').onpaste = e=>{
-    const value=e.clipboardData?.getData('text') || '';
-    const invite=window.DogOnline.invitation(value,'duel');
-    if(!invite)return;
-    e.preventDefault();e.target.value=invite.code;
-    e.target.dataset.duelInvite=invite.kind==='duel'?invite.code:'';
-  };
   $('online-roster').onclick = (e) => {
     const dog = e.target.closest('[data-dog]');
     if (!dog || dog.disabled) return;

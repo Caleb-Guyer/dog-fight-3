@@ -54,6 +54,36 @@
     return {code,kind:kind || (code.startsWith('D')?'duel':code.startsWith('G') || code.startsWith('QUCKA')?'group':fallback)};
   }
 
+  // Mobile keyboards can insert an entire URL without firing a paste event.
+  // Preserve the route of old invites even if their code starts with D or G.
+  function codeField(field,initial){
+    function set(code,kind){
+      field.value=code;
+      field.dataset.routeCode=code;
+      field.dataset.routeKind=kind;
+    }
+    set(initial,'duel');
+    field.oninput=()=>{
+      const v=field.value;
+      const parsed=v.length>6 && invitation(v,'duel');
+      if(parsed)set(parsed.code,parsed.kind);
+      else{
+        field.dataset.routeCode='';
+        if(v.length<=6)field.value=v.toUpperCase();
+      }
+    };
+    field.onpaste=e=>{
+      const parsed=invitation(e.clipboardData?.getData('text'),'duel');
+      if(!parsed)return;
+      e.preventDefault();
+      set(parsed.code,parsed.kind);
+    };
+  }
+  function readCode(field){
+    const parsed=invitation(field.value,'duel');
+    if(parsed && field.dataset.routeCode===parsed.code)parsed.kind=field.dataset.routeKind;
+    return parsed;
+  }
   function pack(input,lightGuard) {
     const values = axes.map((key) => Math.round(Math.max(-1, Math.min(1, input[key] || 0)) * 127) || 0);
     for (const state of [input, input.tapped || {}])
@@ -227,6 +257,18 @@
   // Optional deployment setting. This is a public HTTPS endpoint, never a key or a room parameter.
   // Leave it empty to use the normal PeerJS transport without another request.
   const relayIssuer = '';
+  let peerLibrary=null;
+  function loadPeer() {
+    if (window.Peer) return Promise.resolve();
+    if (!peerLibrary) peerLibrary = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = './vendor/peerjs-1.5.5.min.js';
+      script.onload = resolve;
+      script.onerror = () => { peerLibrary = null; script.remove(); reject(); };
+      document.head.append(script);
+    });
+    return peerLibrary;
+  }
   const preparing=new WeakMap();
   let cachedIce=null,refreshIceAt=0;
   function cancelPeerSetup(room){
@@ -1012,5 +1054,5 @@
       field.select();
     }
   }
-  window.DogOnline = { preparePeer, cancelPeerSetup, watchAnswer, pathFailed, updateVotes, copyInvite, paintPreview, paintLobby, warmupMenu, fillRoster, OnlineSession, validCode, roomAlphabet, roomCode, invitation, pack, unpack, validInput, heldInput };
+  window.DogOnline = { codeField, readCode, loadPeer, preparePeer, cancelPeerSetup, watchAnswer, pathFailed, updateVotes, copyInvite, paintPreview, paintLobby, warmupMenu, fillRoster, OnlineSession, validCode, roomAlphabet, roomCode, invitation, pack, unpack, validInput, heldInput };
 })();
