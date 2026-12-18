@@ -1,0 +1,98 @@
+'use strict';
+if(process.env.GITHUB_ACTIONS!=='true'||process.env.RUNNER_OS!=='Linux')throw Error('Hosted Linux only');
+const assert=require('node:assert/strict'),{execFileSync}=require('node:child_process'),{createHash}=require('node:crypto');
+const {chromium}=require('playwright-core');
+const site='https://caleb-guyer.github.io/dog-fight-3/pack.html';
+const seat=Number(process.env.STATION),size=Number(process.env.SIZE),start=Number(process.env.START);
+const scope=createHash('sha256').update('hosted-'+process.env.GITHUB_RUN_ID+'-'+process.env.GITHUB_RUN_ATTEMPT).digest('hex');
+assert([2,4].includes(size)&&seat>=0&&seat<size&&Number.isSafeInteger(start)&&Math.abs(start-Date.now())<120000);
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function monitor(){
+  const Native=window.RTCPeerConnection;
+  window.links=[];window.iceErrors=new Set();
+  window.RTCPeerConnection=class extends Native{
+    constructor(...args){
+      super(...args);links.push(this);
+      this.addEventListener('icecandidateerror',e=>iceErrors.add(e.url?.split(':')[0]+'/'+e.errorCode));
+    }
+  };
+  // Record no addresses, credentials, room identifiers, or player tags.
+  window.summary=async()=>Promise.all(links.map(async c=>{
+    const rows=await c.getStats();
+    const transport=[...rows.values()].find(x=>x.type==='transport'&&x.selectedCandidatePairId);
+    const pair=rows.get(transport?.selectedCandidatePairId);
+    return [c.iceConnectionState,rows.get(pair?.localCandidateId)?.candidateType,rows.get(pair?.remoteCandidateId)?.candidateType,Math.round(pair?.currentRoundTripTime*1000)];
+  }));
+}
+(async()=>{
+  const browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
+  const p=await browser.newPage({viewport:{width:1120,height:680},reducedMotion:'reduce'});
+  let step='load',errors=0;
+  try{
+    p.setDefaultTimeout(18000);p.on('pageerror',()=>errors++);
+    await p.addInitScript(monitor);
+    // Keep hosted tests away from people's rooms. Only change the peer ID namespace.
+    await p.route('**/pack-room.js*',async route=>{
+      const response=await route.fetch(),source=await response.text();
+      assert(source.includes('dogfight3-pack-1-'));
+      await route.fulfill({response,body:source.replace('dogfight3-pack-1-','df3-test-'+scope.slice(0,18)+'-')});
+    });
+    await p.goto(site);await p.locator('#select:not([inert]) #create').waitFor();
+    const code=await p.evaluate(seed=>{
+      const open=DogPack.PackRoom.prototype.open,tick=DogPack.PackRollback.prototype.tick;
+      const code='G'+Array.from(seed,c=>DogOnline.roomAlphabet[parseInt(c,16)]).join('');
+      DogPack.PackRoom.prototype.open=function(mode,id,...args){
+        return open.call(this,mode,mode==='create'?code:id,...args);
+      };
+      window.rounds=0;
+      DogPack.PackRollback.prototype.tick=function(input){
+        if(this!==window.activeMatch){window.activeMatch=this;rounds++;}
+        const t=this.head-this.openingFrames,f=this.world.dogs[this.mine];
+        // Use only legal inputs. After a brief exchange, guests run off the closest edge.
+        if(t>=0){
+          const center=this.world.layout.length/2,delta=center-f.x,run=this.mine>0 && t>300;
+          input={...DogFight.idleInput,x:run?(f.x<center?-1:1):Math.abs(delta)>32?Math.sign(delta):0,
+            jump:!run&&t%103<10,attack:!run&&t%25<2};
+        }
+        return tick.call(this,input);
+      };
+      return code;
+    },scope.slice(-5));
+    console.log('Seat',seat,'build',await p.locator('html').getAttribute('data-build'));
+    await p.locator('[data-dog='+['pip','brisket','fern','clover'][seat]+']').click();
+    await sleep(Math.max(0,start+seat*2100-Date.now()));
+    const joined=Date.now();
+    step=seat?'join':'create';
+    if(seat){await p.locator('#code').fill(code);await p.locator('#join').click();}
+    else await p.locator('#create').click();
+    await p.locator('#address').waitFor({timeout:27000});
+    await p.waitForFunction(()=>document.querySelectorAll('#seats li').length>=1);
+    console.log('Lobby ms',Date.now()-joined);
+    step='seat count';await p.waitForFunction(n=>document.querySelectorAll('#seats li').length===n,size,{timeout:40000});
+    assert(await p.locator('#arena').isHidden());
+    console.log('ICE',JSON.stringify(await p.evaluate(()=>summary())));
+    if(!seat){
+      await p.locator('#stage').click();await p.locator('[data-vote=viaduct]').click();
+      await p.locator('#room-stocks').selectOption('1');
+    }
+    await p.waitForFunction(()=>document.querySelector('#room-stocks').value==='1');
+    step='ready';await p.locator('#ready').click();
+    for(let round=1;round<=2;round++){
+      step='match '+round;await p.waitForFunction(n=>window.rounds===n,round,{timeout:32000});
+      await p.locator('#result[open] #rematch:enabled').waitFor({timeout:46000});
+      const score=await p.evaluate(()=>{
+        const w=activeMatch.known;
+        return [w.end,w.matchFrames,w.dogs.map(f=>f.stocks),DogPack.confirmedStamp(w,true)];
+      });
+      console.log('Result',round,JSON.stringify(score));
+      assert.equal(score[0],0);
+      if(round===1)await p.locator('#rematch').click();
+    }
+    assert.equal(errors,0);
+    await sleep(2000);
+  }catch(e){
+    console.log('Stopped at',step,e.name,'page errors',errors);
+    console.log('ICE',JSON.stringify(await p.evaluate(async()=>[await summary(),Array.from(iceErrors)]).catch(()=>[])));
+    process.exitCode=1;
+  }finally{await browser.close();}
+})();

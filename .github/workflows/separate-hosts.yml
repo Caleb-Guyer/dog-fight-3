@@ -1,0 +1,42 @@
+name: Private match on separate hosted machines
+on:
+  push:
+    tags: ['qa/machines/*']
+permissions:
+  contents: read
+jobs:
+  meeting:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      start: ${{ steps.meeting.outputs.start }}
+      seats: ${{ steps.meeting.outputs.seats }}
+    steps:
+      - id: meeting
+        run: |
+          echo "start=$(( $(date +%s%3N) + 48000 ))" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF_NAME" == qa/machines/four-* ]]; then
+            echo 'seats=[0,1,2,3]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'seats=[0,1]' >> "$GITHUB_OUTPUT"
+          fi
+  play:
+    needs: meeting
+    strategy:
+      fail-fast: false
+      matrix:
+        seat: ${{ fromJSON(needs.meeting.outputs.seats) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Join via the default public transport
+        env:
+          STATION: ${{ matrix.seat }}
+          SIZE: ${{ strategy.job-total }}
+          START: ${{ needs.meeting.outputs.start }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/df3" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
+          NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/separate-hosts.js
