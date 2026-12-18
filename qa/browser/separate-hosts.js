@@ -9,10 +9,11 @@ assert([2,4].includes(size)&&seat>=0&&seat<size&&Number.isSafeInteger(start)&&Ma
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function monitor(){
   const Native=window.RTCPeerConnection;
-  window.links=[];window.iceErrors=new Set();
+  window.links=[];window.iceErrors=new Set();window.candidates=new Set();
   window.RTCPeerConnection=class extends Native{
     constructor(...args){
       super(...args);links.push(this);
+      this.addEventListener('icecandidate',e=>{if(e.candidate)candidates.add([e.candidate.type,e.candidate.protocol].join('/'));});
       this.addEventListener('icecandidateerror',e=>iceErrors.add(e.url?.split(':')[0]+'/'+e.errorCode));
     }
   };
@@ -60,12 +61,21 @@ function monitor(){
     },scope.slice(-5));
     console.log('Seat',seat,'build',await p.locator('html').getAttribute('data-build'));
     await p.locator('[data-dog='+['pip','brisket','fern','clover'][seat]+']').click();
-    await sleep(Math.max(0,start+seat*2100-Date.now()));
+    await sleep(Math.max(0,start+(seat?seat*2700:-12000)-Date.now()));
+    console.log('Test start offset',Date.now()-start);
     const joined=Date.now();
     step=seat?'join':'create';
     if(seat){await p.locator('#code').fill(code);await p.locator('#join').click();}
     else await p.locator('#create').click();
-    await p.locator('#address').waitFor({timeout:27000});
+    await p.waitForFunction(()=>{
+      const status=document.querySelector('#status').textContent;
+      return document.querySelector('#address').getClientRects().length>0 ||
+        /could not|can't reach|blocked|closed|failed|didn’t|couldn’t/i.test(status);
+    },null,{timeout:26000});
+    if(!await p.locator('#address').isVisible()){
+      console.log('No seat',await p.locator('#status').evaluate(e=>e.textContent.replace(/[A-Z2-9]{6}/g,'(code)')));
+      throw Error('No seat');
+    }
     await p.waitForFunction(()=>document.querySelectorAll('#seats li').length>=1);
     console.log('Lobby ms',Date.now()-joined);
     step='seat count';await p.waitForFunction(n=>document.querySelectorAll('#seats li').length===n,size,{timeout:40000});
@@ -92,7 +102,7 @@ function monitor(){
     await sleep(2000);
   }catch(e){
     console.log('Stopped at',step,e.name,'page errors',errors);
-    console.log('ICE',JSON.stringify(await p.evaluate(async()=>[await summary(),Array.from(iceErrors)]).catch(()=>[])));
+    console.log('ICE',JSON.stringify(await p.evaluate(async()=>[await summary(),Array.from(iceErrors),Array.from(candidates)]).catch(()=>[])));
     process.exitCode=1;
   }finally{await browser.close();}
 })();

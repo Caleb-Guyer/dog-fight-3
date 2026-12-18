@@ -14,7 +14,7 @@ jobs:
     steps:
       - id: meeting
         run: |
-          echo "start=$(( $(date +%s%3N) + 48000 ))" >> "$GITHUB_OUTPUT"
+          echo "start=$(( $(date +%s%3N) + 74000 ))" >> "$GITHUB_OUTPUT"
           if [[ "$GITHUB_REF_NAME" == qa/machines/four-* ]]; then
             echo 'seats=[0,1,2,3]' >> "$GITHUB_OUTPUT"
           else
