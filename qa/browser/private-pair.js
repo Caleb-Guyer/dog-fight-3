@@ -5,8 +5,10 @@ const {chromium}=require('playwright-core');
 const lab=process.argv.includes('--lab');
 const url=lab?'http://127.0.0.1:8080/pack.html':'https://caleb-guyer.github.io/dog-fight-3/pack.html';
 const password=lab?require('node:crypto').randomBytes(18).toString('hex'):null;
-async function check(browser,relay){
-  const pages=[],row={policy:relay||'default'},errors=[];
+async function check(browser,relay,duel=false){
+  const controls=duel?['#online-create','#online-room-code','#online-code','#online-join','#room-ready']:['#create','#address','#code','#join','#ready'];
+  const [createButton,address,input,joinButton,ready]=controls;
+  const pages=[],row={policy:relay||'default',mode:duel?'duel':'group'},errors=[];
   const started=Date.now();
   try{
     for(let i=0;i<2;i++){
@@ -55,8 +57,17 @@ async function check(browser,relay){
         const opts={host:'127.0.0.1',port:9001,path:'/df3',secure:false};
         await route.fulfill({response,body:await response.text()+'\nwindow.Peer=class extends Peer {constructor(id,o){super(id,{...o,...'+JSON.stringify(opts)+'});}};'});
       });
-      await p.goto(url);await p.locator('#create').waitFor();
-      await p.evaluate(()=>{
+      await p.goto(duel?new URL('./#online/duel',url).href:url);
+      await p.locator(createButton).waitFor();
+      if(duel)await p.evaluate(()=>{
+        const proto=DogOnline.OnlineSession.prototype,start=proto.beginRound;
+        proto.beginRound=function(...args){
+          const result=start.apply(this,args);
+          window.duelSession=this;return result;
+        };
+        Object.defineProperty(window,'confirmedFrame',{get:()=>window.duelSession?.match?.confirmed});
+      });
+      else await p.evaluate(()=>{
         const tick=DogPack.PackRollback.prototype.tick;
         DogPack.PackRollback.prototype.tick=function(...args){
           const res=tick.apply(this,args);window.confirmedFrame=this.confirmed;return res;
@@ -66,12 +77,12 @@ async function check(browser,relay){
     const [a,b]=pages;
     row.build=await a.locator('html').getAttribute('data-build');
     const create=Date.now();
-    await a.locator('#create').click();await a.locator('#address').waitFor();
+    await a.locator(createButton).click();await a.locator(address).waitFor();
     row.openMs=Date.now()-create;
-    const code=await a.locator('#address').innerText();
-    assert(/^G[A-Z2-9]{5}$/.test(code));
-    await b.locator('#code').fill(code);const join=Date.now();
-    await b.locator('#join').click();
+    const code=await a.locator(address).innerText();
+    assert((duel?/^D[A-Z2-9]{5}$/:/^G[A-Z2-9]{5}$/).test(code));
+    await b.locator(input).fill(code);const join=Date.now();
+    await b.locator(joinButton).click();
     if(relay==='blocked'){
       await b.waitForFunction(()=>document.querySelector('#status').textContent.includes('Room found'));
       await b.waitForFunction(()=>document.querySelector('#status').textContent.includes('host answered'));
@@ -82,7 +93,8 @@ async function check(browser,relay){
       assert.equal(errors.length,0);
       row.passed=true;return true;
     }
-    await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelectorAll('#seats li').length===2)));
+    if(duel)await Promise.all(pages.map(p=>p.locator(ready).waitFor()));
+    else await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelectorAll('#seats li').length===2)));
     row.joinMs=Date.now()-join;
     row.pairs=await Promise.all(pages.map(p=>p.evaluate(async()=>{
       const pc=links.find(link=>link.connectionState==='connected');
@@ -94,8 +106,8 @@ async function check(browser,relay){
       return [l?.candidateType,r?.candidateType,l?.relayProtocol || l?.protocol];
     })));
     for(const pair of row.pairs)assert(pair && pair[0] && (!relay||pair[0]==='relay'));
-    assert(await a.locator('#arena').isHidden());
-    await b.locator('#ready').click();const go=Date.now();await a.locator('#ready').click();
+    assert(await a.locator(duel?'#match':'#arena').isHidden());
+    await b.locator(ready).click();const go=Date.now();await a.locator(ready).click();
     await Promise.all(pages.map(p=>p.waitForFunction(()=>window.confirmedFrame>=240)));
     row.startAnd240FramesMs=Date.now()-go;
     if(lab){
@@ -126,7 +138,10 @@ async function check(browser,relay){
       const Turn=require('node-turn');
       const local=new Turn({listeningIps:['127.0.0.1'],relayIps:['127.0.0.1'],authMech:'long-term',credentials:{pair:password}});
       local.start();
-      try{assert(await check(browser,'relay'),'Isolated relay did not reach play');}
+      try{
+        assert(await check(browser,'relay'),'Isolated group relay did not reach play');
+        assert(await check(browser,'relay',true),'Isolated duel relay did not reach play');
+      }
       finally{local.stop();}
       assert(await check(browser,'blocked'),'Missing or misleading connection failure message');
       return;
