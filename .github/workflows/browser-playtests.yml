@@ -5,6 +5,8 @@ on:
 permissions:
   contents: read
 jobs:
+  old-client:
+    uses: ./.github/workflows/old-client.yml
   solo-journeys:
     runs-on: ubuntu-24.04
     timeout-minutes: 12

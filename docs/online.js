@@ -474,7 +474,10 @@
         if (host && data[0] === 'join' && fighter(data[1])) {
           if (this.link || this.recovery) return reject('full');
           this.dualReady=!!this.events.playerTag && data.includes(readyFeature);
-          if(this.events.playerTag && !this.dualReady)return reject('rules-version');
+          if(this.events.playerTag && !this.dualReady){
+            if(this.action==='create')this.status('room','Ask your opponent to reload the game, then join again.');
+            return reject('rules-version');
+          }
           if(this.dualReady)this.remoteName=tagOf(data[data.indexOf(readyFeature)+1]?.tag);
           const rules=this.roomRules;
           this.customRound=!!rules && data[5]===roomFeature;

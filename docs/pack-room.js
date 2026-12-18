@@ -319,7 +319,10 @@
             if(restoring){this.fail('This fight is no longer open. Join '+this.code+' again.');break;}
             if(this.quick && this.pool<quickCodes.length-1)this.open('quick','',this.pool+1);
             else if(this.quick)this.fail('All '+quickCodes.length+' Quickplay rooms are busy. Create a room to play by invite.');
-            else this.fail(m[1]+'. Try another room.');
+            else if(typeof m[1]==='string' && m[1].startsWith('Game versions differ'))
+              this.fail('Game versions differ. Reload the game on both devices, then rejoin.');
+            else if(['Room full','Match in progress','Players are choosing a rematch'].includes(m[1]))this.fail(m[1]+'. Try another room.');
+            else this.fail('Room unavailable. Try another room.');
             break;
           case 'welcome':
             if(m[2]!==rulesVersion){
