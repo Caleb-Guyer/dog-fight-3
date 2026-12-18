@@ -109,7 +109,7 @@
         if(this.seats.some(s=>s.source==='cpu' && s.cpuLevel==='rival' && s.dog==='noodle'))this.bot.ropePunish=true;
         this.bot.perchTech=true;
       }
-      this.bot.checkRunway=true;this.bot.discWatch=true;this.bot.deckRoutes=true;this.bot.castApproach=true;
+      this.bot.checkFooting=true;this.bot.checkRunway=true;this.bot.discWatch=true;this.bot.deckRoutes=true;this.bot.castApproach=true;
       this.brains=this.seats.map(seat=>this.seatBrain(seat));
     }
     copyFightFrom(source){
@@ -816,6 +816,16 @@
           if(lower)return lower;
         }
         const input=this.cpu(1/60,f,pick);
+        // Finish a spent recovery on the pier before chasing a rival back over the channel.
+        if(brain.checkFooting && this.layout?.id==='wharf' && f.usedUp && f.ground<0 && !f.jumps &&
+            input.attack && input.y>0 && moves[f.kit.air.down].plunge &&
+            !f.tumble && !f.stun && !f.ledge && !f.dodge && !f.wallAction && !f.attack && !f.grip && f.vy>=0){
+          const [west,east]=this.terrain;
+          const dir=f.x<(west.x2+east.x1)/2?1:-1;
+          const lip=dir>0?west.x2:east.x1;
+          if(f.y<west.y && Math.abs(f.x-lip)<35 && input.x*dir>0 && pick.x>west.x2 && pick.x<east.x1 &&
+              (f.vx*dir>0 || f.y>west.y-100))return {...idleInput,x:-dir};
+        }
         return f.kind==='noodle' && level!=='rookie'?this.ropeApproach(f,pick,input):input;
       }finally{this.bot=previous;this.cpuLevel=previousLevel;}
     }

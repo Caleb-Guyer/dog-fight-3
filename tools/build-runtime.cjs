@@ -5,7 +5,7 @@ const { minify } = require('terser');
 const CleanCSS = require('clean-css');
 
 // These joint offsets are private to the pixel artist. Pose IDs and the public drawing API stay readable.
-const spriteJoints = /^(?:(?:body|head|left|right|rear|fist)[XY]|(?:torso|head|fist|rear|leftFoot|rightFoot|charm)Turn|(?:front|rear)(?:Knee|Elbow)[XY]|shoulderY|kneeOut|tailLift|ear|tail|scarf)$/;
+const spriteJoints = /^(?:(?:body|head|left|right|rear|fist)[XY]|(?:torso|head|fist|rear|leftFoot|rightFoot|charm)Turn|(?:front|rear)(?:Knee|Elbow)[XY]|shoulderY|kneeOut|tailLift|ear|tail|scarf|wind|follow|primed|itemAngles|openHands|openRange|claspRange|bothHands|behindHead|wholeY|tailAt|trackPaws)$/;
 // Keep the standalone mode files available to cached pages; the current menu loads them with app.js.
 const modes = ['fight-records.js', 'fight-school.js', 'arcade.js', 'dispatch-script.js'];
 const scripts = ['controls.js', ...modes, 'fighters-art.js', 'arena-art.js', 'engine.js', 'render.js', 'app.js'];
