@@ -21,6 +21,7 @@ jobs:
           export NODE_PATH="$RUNNER_TEMP/df3/node_modules"
           node qa/browser/save-race.js
           node qa/browser/mode-entry.js
+          node qa/browser/menu-memory.js
           node qa/browser/lantern-shift.js
           node qa/browser/graduate.js
           node qa/browser/frame-costs.js
@@ -311,7 +312,7 @@ jobs:
           persist-credentials: false
       - name: Play the second chapter on ultrawide and phone
         run: |
-          node --test qa/cup-storage.cjs qa/save-desk.cjs qa/night-mail.cjs
+          node --test qa/cup-storage.cjs qa/save-desk.cjs qa/night-mail.cjs qa/sprite-parity.cjs
           npm install --prefix "$RUNNER_TEMP/df3" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
           python3 -m http.server 8080 --bind 127.0.0.1 --directory docs > "$RUNNER_TEMP/story-http.log" 2>&1 &
           server_pid=$!
