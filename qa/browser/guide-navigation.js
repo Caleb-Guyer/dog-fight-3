@@ -44,6 +44,7 @@ async function probe(browser,to,controller){
     for(let i=0;i<8;i++){
       const s=await state(),prev=row.steps.at(-1);
       row.steps.push(s);
+      if(s.screen==='controls' && !s.focus)row.errors.push('Controls lost focus');
       if(s.screen==='home'){
         if(!s.focus)row.errors.push('Home lost focus');
         break;

@@ -134,11 +134,10 @@
       const previous=bellBest(kind);
       run.record=!previous || run.matchFrames<previous;
       if (!run.record) return;
-      sessionBests.set(kind,run.matchFrames);
-      try { localStorage.setItem(key,String(run.matchFrames)); }
-      catch { run.tabOnly=true; }
+      try { localStorage.setItem(key,String(run.matchFrames)); sessionBests.delete(kind); }
+      catch { sessionBests.set(kind,run.matchFrames);run.tabOnly=true; }
     };
-    return navigator.locks ? navigator.locks.request(key,commit).catch(commit) : Promise.resolve(commit());
+    return globalThis.navigator?.locks ? navigator.locks.request(key,commit).catch(commit) : Promise.resolve(commit());
   }
   function courseSheet(kind,portraitFor) {
     const {fighters,arenas}=window.DogFight, course=courses[kind], best=bellBest(kind);
@@ -163,8 +162,11 @@
     const won=run.endReason==='clear';
     dialog('bell-result',won?'Course cleared!':'Missed the landing',courseResult(run),false);
     if(won)run.saved.then(()=>{
-      if(current())document.getElementById('bell-record').textContent=(run.record?'New personal best':'Personal best')+
-        ' · '+formatTime(bellBest(run.dogs[0].kind))+(run.tabOnly?' · Saved for this tab':'');
+      if(!current())return;
+      const kind=run.dogs[0].kind,best=bellBest(kind);
+      const label=run.matchFrames===best?(run.record?'New personal best':'Matched personal best'):'Personal best';
+      document.getElementById('bell-record').textContent=best?label+' · '+formatTime(best)+
+        (sessionBests.get(kind)===best?' · Saved for this tab':''):'No clear yet';
     });
     document.querySelector('[data-do=bells-start]').focus({preventScroll:true});
   }

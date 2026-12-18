@@ -57,3 +57,23 @@ test('time displays one or two decimal places and rejects a corrupt record',()=>
   assert.equal(readBest('233'),233);
   for (const value of [null,'',0,-3,3.2,'Infinity','[]','oops']) assert.equal(readBest(value),null);
 });
+
+test('Stadium honors a time reset in a different tab and distinguishes ties from records', async()=>{
+  const data=new Map(),{saveBellTime,bellBest}=window.BellBreak;
+  const run=matchFrames=>({dogs:[{kind:'pip'}],matchFrames});
+  let writes=0;
+  global.localStorage={getItem:k=>data.get(k)??null,setItem(k,v){writes++;data.set(k,v);}};
+  try{
+    const pb=run(540),tie=run(540),slower=run(552);
+    await saveBellTime(pb);await saveBellTime(tie);await saveBellTime(slower);
+    assert.equal(writes,1);assert(pb.record && !tie.record && !slower.record);
+    assert.equal(bellBest('pip'),540);
+    data.clear();assert.equal(bellBest('pip'),null);
+    localStorage.setItem=()=>{throw Error('full');};
+    const failed=run(600);
+    await saveBellTime(failed);assert.equal(failed.tabOnly,true);assert.equal(bellBest('pip'),600);
+    localStorage.setItem=(k,v)=>data.set(k,v);
+    await saveBellTime(run(550));assert.equal(bellBest('pip'),550);
+    data.clear();assert.equal(bellBest('pip'),null);
+  }finally{delete global.localStorage;}
+});

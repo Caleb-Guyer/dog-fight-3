@@ -88,5 +88,10 @@ test('record updates preserve ties and higher scores independently for each dog'
   assert.equal(best('pip'), a.distance);
   await save(new Run({ p1: 'brisket' }));
   assert.equal(best('brisket'), 0);
+  assert.equal(tie.record, false);
+  assert.equal(weaker.record, false);
+  data.clear();
+  assert.equal(best('pip'), 0, 'a reset in another tab clears the saved score');
+  assert.equal(best('clover'), c.distance, 'an unsaved score stays in this tab');
   delete global.localStorage;
 });

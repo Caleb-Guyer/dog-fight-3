@@ -67,6 +67,9 @@ async function run(browser){
   assert.match(await page.locator('.control-table').textContent(),/P1 A · P2 X/);
   await page.locator('[data-do="bindings"]').click();await click('layout-reset');await click('layout-confirm');
   await click('layout-back');assert(await page.locator('.control-table').isVisible());
+  assert(await page.locator('[data-do="bindings"]:focus').isVisible());
+  await page.locator('.control-note summary').first().focus();await page.keyboard.press('Enter');
+  assert.match(await page.locator('.control-note[open]').innerText(),/offstage/i);
   await page.locator('[data-do="close"]').click();assert(await page.locator('[data-do="resume"]').isVisible());
   await page.goto(root+'?restore#controls');
   assert.equal(await page.locator('[data-key="attack"]').textContent(),'J');
@@ -118,6 +121,16 @@ async function run(browser){
   await page.keyboard.up('q');await pad(0,[0]);
   sample=await page.evaluate(()=>samples.at(-1));
   assert(!sample[0].attack && sample[1].attack);
+  await pad(0,[]);await page.keyboard.press('p');await page.locator('[data-do="controls"]').click();
+  const table=page.locator('.control-table');
+  const row=name=>table.locator('tr').filter({hasText:name}).first().locator('td').allTextContents();
+  assert.equal((await row('Dash'))[2],'Double-tap a side');
+  assert.equal((await row('Hold Attack'))[2],'Charge smash');
+  assert.equal((await row('Aim ←'))[3],seats.prefs[0][2]?'Right stick · Tilt':'P1 Right stick · Smash · P2 Right stick · Tilt');
+  for(const [width,height] of [[1080,720],[320,620],[844,390]]){
+    await page.setViewportSize({width,height});
+    assert(await page.locator('#dialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1),'Controls overflow at '+width);
+  }
   assert.deepEqual(errors,[]);await page.close();
 }
 async function controllerCheck(browser){

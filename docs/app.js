@@ -5278,7 +5278,7 @@
     }
     if(edit.source==='fighter-select')history.back();
     else if(edit.source==='school')schoolList();
-    else if(edit.source==='controls') showControls();
+    else if(edit.source==='controls'){showControls();$('dialog-body').querySelector('[data-do=bindings]').focus();}
     else if(edit.source==='options') showOptions();
     else if(edit.source==='lobby')openProfiles('lobby',edit.slot);
     else{
