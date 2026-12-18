@@ -3019,7 +3019,7 @@
       }
       // Solo replays reconstruct the CPU. Older checkpoints retain the footwork they recorded.
       if(this.cpuLevel==='rookie')this.bot.rookieWindup=true;
-      if(this.mode==='solo'){this.bot.checkRunway=true;this.bot.discWatch=true;this.bot.readLasso=true;this.bot.castApproach=true;this.bot.wideReturns=true;
+      if(this.mode==='solo'){this.bot.checkFooting=true;this.bot.checkRunway=true;this.bot.discWatch=true;this.bot.readLasso=true;this.bot.castApproach=true;this.bot.wideReturns=true;
         if(this.dogs[1].kind==='otis' || ['noodle','brisket'].includes(this.dogs[1].kind) && this.cpuLevel!=='rookie')this.bot.readApproach=true;}
       if(this.mode==='solo' && this.cpuLevel==='rival' && this.groundCombat && ['fern','otis'].includes(this.dogs[1].kind))
         this.bot.jabReads=true;
@@ -3104,7 +3104,7 @@
     resetCpu() {
       const memory = this.bot;
       this.bot = {timer:0, pulse:{}, hold:0, guard:0, landingGuardUntil:0, jumpHold:0, hop:null, hopDelay:0, smashHold:0};
-      if (memory) for (const key of ['discWatch','checkRunway','readApproach','rookieWindup','jabReads','ropePunish','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','castApproach','wideReturns','liftReadEnabled','lipRoutes','returnPerches','readPlatforms','perchTech','platformCounters','multiGuard','cornerRolls','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
+      if (memory) for (const key of ['discWatch','checkFooting','checkRunway','readApproach','rookieWindup','jabReads','ropePunish','shieldHabit','spotReads','spotBaits','spotPunishes','rollReads','rollPunishes','rollHabit','ledgeRollReads','ledgeRollCatches','dashBackEnabled','readDashAttacks','readLasso','castApproach','wideReturns','liftReadEnabled','lipRoutes','returnPerches','readPlatforms','perchTech','platformCounters','multiGuard','cornerRolls','gavePerch','challengedReturn','clockAware','heldCenter','chasedLead'])
         if (memory[key] !== undefined) this.bot[key] = memory[key];
       if(memory?.hopHabit)this.bot.hopHabit={...memory.hopHabit,seen:false};
       if(memory?.landingHabit)this.bot.landingHabit=memory.landingHabit;
@@ -13254,7 +13254,8 @@
         const platform = this.terrain[f.ground];
         const room = face > 0 ? platform.x2 - f.x : f.x - platform.x1;
         const ready = wantsGrab
-          ? !foe.regrabLock
+          // A standing grab can replace the pivot in a fresh turn. Allow for its first step.
+          ? !foe.regrabLock && !(brain.checkFooting && opponentOffstage && room<(grabs[f.kit.grab].step||0)*.1)
           : brain.timer <= 0 &&
             result.x === face &&
             !opponentOffstage &&
@@ -13380,6 +13381,13 @@
       }
       if (f.ground < 0 && foe.y > f.y + 90 && !unsafe) result.y = 1;
       result.attack = brain.hold > 0;
+      if(brain.checkFooting){
+        // A sideways rope follows the target all the way out, even after a successful catch.
+        if(result.special && !result.y && result.x && f.kind==='noodle' &&
+            (foe.x<outerLeft-60 || foe.x>outerRight+60))result.special=false;
+        // Down and Jump together drop through a boat. Commit to the special on deck.
+        if(result.special && result.y>0 && this.terrain[f.ground]?.thin)result.jump=false;
+      }
       result.shield = brain.guard > 0;
       if (result.shield) result.x = result.y = 0;
       if (brain.hop) {

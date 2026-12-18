@@ -789,7 +789,7 @@
   function loadSheet(sheet){
     if($(sheet+'-sheet'))return;
     const link=document.createElement('link');
-    link.id=sheet+'-sheet';link.rel='stylesheet';link.href='./'+sheet+'.css?v='+(sheet==='replays'?'group-results-1':'move-guide-1');
+    link.id=sheet+'-sheet';link.rel='stylesheet';link.href='./'+sheet+'.css?v='+(sheet==='replays'?'scorecard-2':'move-guide-1');
     link.onerror=()=>link.remove();document.head.append(link);
   }
   function showDialog(kind, title, html, close = true) {

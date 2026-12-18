@@ -87,3 +87,23 @@ test('four clients replay late recovery inputs on the same moving decks',()=>{
   assert(landed);
   for(const p of peers){p.confirm();assert.equal(p.confirmed,105);assert.deepEqual(p.known.dogs,base.dogs);}
 });
+
+test('New CPU footing decisions avoid five unassisted falls and keep pre-change checkpoints reproducible',()=>{
+  for(const [stage,level,names,tick,seat] of [
+    ['picnic','rival',['clover','brisket'],547,0],
+    ['nightmail','rival',['clover','brisket'],547,0],
+    ['wharf','arcade',['noodle','clover'],4211,0],
+    ['wharf','arcade',['clover','brisket'],396,1],
+    ['wharf','arcade',['otis','fern'],2351,0],
+  ]){
+    const run=legacy=>{
+      const w=new PackBattle(names.map(dog=>({dog,cpuLevel:level,source:'cpu'})),stage,144534,3);
+      if(legacy)for(const b of [w.bot,...w.brains])delete b.checkFooting;
+      for(let i=0;i<=tick+20 && w.end===null;i++)w.frame([w.cpuSeat(0),w.cpuSeat(1)]);
+      return w.stockLosses.filter(k=>k.by===null && k.seat===seat).length;
+    };
+    const detail=names[seat]+' on '+stage;
+    assert.equal(run(true),1,'original fall by '+detail);
+    assert.equal(run(false),0,'new fall by '+detail);
+  }
+});

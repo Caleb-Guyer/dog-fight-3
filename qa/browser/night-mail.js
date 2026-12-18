@@ -22,11 +22,14 @@ async function delayedSelect(browser,mobile){
   await page.route('**/pack-play.js*',async route=>{await gate;await route.continue();},{times:1});
   await page.goto(root+'pack.html?local',{waitUntil:'commit'});
   await page.locator('#opening-start').waitFor();
+  await page.locator('#switch-mode').waitFor({state:'attached'});
+  assert(await page.locator('#switch-mode').isHidden());
   if(mobile)await press('#opening-start');else await page.keyboard.press('Enter');
   assert(await page.locator('#opening-start').isDisabled());
   release();
   await page.locator('#stage-ballot[open]').waitFor();
   assert.equal(await page.evaluate(()=>window.ballots),1);
+  assert.equal(await page.locator('#select:not([inert]) #switch-mode').getAttribute('href'),'./index.html#local');
   await page.keyboard.press('Escape');
   await press('#couch-slots [data-slot="2"]');
   await page.locator('#couch-source').selectOption('cpu');
