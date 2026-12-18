@@ -26,6 +26,7 @@ const rounds=[['light','hit'],['charge','hit'],['clash','attackClash'],['parry',
         DogPack.PackBattle.prototype.frame=function(row){
           if(!sim){
             this.openEdgeDuel(0,label==='ko'?150:0,label==='tip');
+            if(label==='tip')for(const f of this.dogs)f.x-=385;
             if(label==='break')this.dogs[1].shieldHP=.09;
             if(label==='ko')this.dogs[1].stocks=1;
             const emit=this.emit;
@@ -56,7 +57,7 @@ const rounds=[['light','hit'],['charge','hit'],['clash','attackClash'],['parry',
         await p.clock.runFor(n%3===2?34:33);
         const png=await p.screenshot();
         fs.writeFileSync('footage/'+String(count++).padStart(4,'0')+'.png',png);
-        if(!snap && await p.evaluate(name=>sequence.some(([t,k])=>k===name&&sim>=t+3),required)){
+        if(!snap && await p.evaluate(name=>sequence.some(([t,k])=>k===name&&sim>=t+(name==='ko'?1:3)),required)){
           fs.writeFileSync('moment-'+(i+1)+'-'+label+'.png',png);snap=true;
         }
       }
@@ -65,6 +66,7 @@ const rounds=[['light','hit'],['charge','hit'],['clash','attackClash'],['parry',
       assert.deepEqual(errors,[]);assert(snap,label);
       if(label==='charge')assert(info.sequence.some(e=>e[3]==='pipScissors'));
       if(label==='ko')assert(info.sequence.some(e=>e[1]==='win'));
+      else assert(!info.sequence.some(e=>e[1]==='ko'));
       if(label==='clash')assert(!info.sequence.some(e=>e[1]==='hit'));
       meta.push({label,...info});
       const pcm=await p.evaluate(async()=>{
