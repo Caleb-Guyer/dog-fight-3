@@ -829,7 +829,7 @@
     for(const hit of flashes){
       if(hit.type==='ko')continue;
       const p=Math.max(0,(now-hit.at)/145),r=5+20*p;
-      if(hit.type==='attackClash'){
+      if(hit.type==='attackClash'||hit.type==='hardImpact'){
         window.DogFightView.drawEffect(ctx,{...hit,life:1-p,max:1});continue;
       }
       if(hit.ledge){

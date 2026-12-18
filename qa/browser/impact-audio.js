@@ -8,6 +8,7 @@ async function impactAudio(browser,site){
       const samples={};
       for(const [id,event,detail] of [
         ['jab','hit',{name:'jab',owner:{kind:'pip'}}],['smash','hit',{emphatic:true,owner:{kind:'pip'}}],
+        ['cut','hit',{chargingSmash:true,owner:{kind:'brisket'}}],
         ['clash','attackClash',{winner:null}],['breakthrough','attackClash',{winner:0}],
         ['sideKO','ko',{zone:'right'}],['topKO','ko',{zone:'top'}]]){
         const ctx=new OfflineAudioContext(1,24000,48000);
@@ -27,6 +28,7 @@ async function impactAudio(browser,site){
     await p.goto(site);await p.waitForFunction(()=>window.FightAudio);
     const duel=await render();
     assert(duel.jab[0]<75 && duel.smash[0]>duel.jab[0]+55 && duel.sideKO[0]>duel.smash[0]+160);
+    assert(duel.cut[0]>duel.jab[0]+35 && duel.cut[2]!==duel.clash[2]);
     assert(duel.breakthrough[2]>duel.clash[2] && duel.clash[2]>0);
     assert.notDeepEqual(duel.sideKO,duel.topKO);
     await p.evaluate(()=>localStorage.setItem('dog-fight-3.config',JSON.stringify({sound:false,volume:30})));

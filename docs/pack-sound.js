@@ -34,6 +34,9 @@
       if (detail.armored) {
         tone(155, 92, .055, 0, 'triangle', .12);
         tone(750, 460, .04, .008, 'square', .033);
+      } else if(detail.chargingSmash || detail.interruptedSmash){
+        tone(670,110,.115,0,'triangle',.13);
+        tone(175,82,.064,.034,'square',.03);
       } else if (detail.lock) {
         const note = detail.lock === 2 ? 285 : 206;
         tone(note, 78, 0.061, 0, 'triangle', 0.09);
