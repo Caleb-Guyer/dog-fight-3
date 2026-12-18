@@ -5,7 +5,7 @@ const {chromium}=require('playwright-core');
 async function check(browser,pad){
   const page=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:'reduce'});
   page.setDefaultTimeout(9000);
-  const errors=[],path=[];
+  const errors=[],path=[];let describe;
   try{
     page.on('pageerror',e=>errors.push(e.message));
     if(pad)await page.addInitScript(()=>{
@@ -16,7 +16,7 @@ async function check(browser,pad){
     await page.clock.install({time:new Date('2031-01-01T00:00:00Z')});
     await page.clock.pauseAt(new Date('2031-01-01T00:00:05Z'));
     const advance=t=>page.clock.runFor(t);
-    const describe=()=>page.evaluate(()=>{const a=document.activeElement;
+    describe=()=>page.evaluate(()=>{const a=document.activeElement;
       return [document.querySelector('dialog[open]')?.dataset.view||'outside',a.id||a.dataset.do||a.tagName,a.dataset.latestFall,a.getBoundingClientRect().top];});
     const press=async(n,down)=>{await page.evaluate(([n,down])=>{virtual.buttons[n]={pressed:down,value:+down};},[n,down]);await advance(48);};
     const tap=async(n,key)=>{if(pad){await press(n,true);await press(n,false);}else{await page.keyboard.press(key);await advance(48);}path.push(await describe());};
@@ -56,5 +56,10 @@ async function check(browser,pad){
 }
 (async()=>{
   const b=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
-  try{await Promise.all([check(b,false),check(b,true)]);}finally{await b.close();}
+  try{
+    const done=await Promise.allSettled([check(b,false),check(b,true)]);
+    for(const r of done)if(r.status==='rejected')console.error(r.reason);
+    assert(done.every(r=>r.status==='fulfilled'));
+    for(const device of ['keyboard','pad'])await require('./stock-review.js').stockReview(b,'http://127.0.0.1:8080/',device,true);
+  }finally{await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

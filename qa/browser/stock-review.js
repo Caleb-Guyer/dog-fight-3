@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-async function stockReview(browser,site,device){
+async function stockReview(browser,site,device,alternate=false){
   if(process.env.GITHUB_ACTIONS!=='true' || process.env.RUNNER_OS!=='Linux')throw Error('Use hosted Linux.');
   const touch=device==='touch',pad=device==='pad';
   const page=await browser.newPage({viewport:touch?{width:360,height:740}:{width:1100,height:700},hasTouch:touch,isMobile:touch,reducedMotion:'reduce'});
@@ -15,6 +15,9 @@ async function stockReview(browser,site,device){
       window.pad={index:0,id:'Xbox Wireless Controller',mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
       Object.defineProperty(navigator,'getGamepads',{value:()=>[pad]});
     });
+    if(alternate)await page.addInitScript(()=>localStorage.setItem('dog-fight-3.controls',JSON.stringify({
+      keyboard:[{shield:'KeyB'}],pad:[{shield:3,grab:4},{shield:3,grab:4}]
+    })));
     await page.goto(site+'pack.html?local&review=haymaker');
     await page.evaluate(()=>{
       const before=DogPack.StockReview.prototype.before;
@@ -36,10 +39,10 @@ async function stockReview(browser,site,device){
     if(touch){
       const box=await page.locator('#stock-review [data-key=shield]').boundingBox();assert(box);
       await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+box.width/2,y:box.y+box.height/2,id:1}]});
-    }else if(pad)await padButton(4,true);else await page.keyboard.down('l');
+    }else if(pad)await padButton(alternate?3:4,true);else await page.keyboard.down(alternate?'b':'l');
     await step(3200);
     if(touch)await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-    else if(pad)await padButton(4,false);else await page.keyboard.up('l');
+    else if(pad)await padButton(alternate?3:4,false);else await page.keyboard.up(alternate?'b':'l');
     assert.match(await page.locator('#review-state').innerText(),/kept the stock through this exchange/);
     assert.deepEqual(await page.evaluate(()=>fightState()),saved);
     if(pad)await pulse(1);else if(touch)await select('#review-close');else await page.keyboard.press('Escape');
