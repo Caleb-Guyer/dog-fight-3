@@ -34,4 +34,5 @@ jobs:
             room-*.png
             pack-select-*.png
             shared-roster-*.png
+            shared-vote-*.png
           retention-days: 3

@@ -23,6 +23,14 @@ async function play(browser,profile,viewport){
     assert.deepEqual(await page.locator('[data-choice=noodle] [data-chip]').allTextContents(),['P1','P2']);
     await press('[data-seat="1"] [data-action=coat]');await ready(0);
     assert(await page.locator('[data-target="0"]').isDisabled());
+    const change=page.locator('[data-seat="0"] [data-action=lock]');
+    assert.match(await change.getAttribute('aria-label'),/Change P1/);
+    assert.equal(await page.locator('#couch-call').innerText(),'Waiting for P2');
+    assert(await change.evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.offsetHeight<=48));
+    assert(await page.locator('#dialog-close').evaluate(el=>{
+      const {x,y,width,height}=el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(x+width/2,y+height/2));
+    }));
     await choose('clover');
     assert.deepEqual(await page.locator('.couch-choice strong').allTextContents(),['Noodle','Clover']);
     assert.equal(await page.locator('[data-choice=noodle] [data-chip]').textContent(),'P1 ✓');

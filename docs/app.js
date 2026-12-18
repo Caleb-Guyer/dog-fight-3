@@ -3796,7 +3796,7 @@
     PlayerProfiles:'player-profiles.js?v=tap-dash-1',
     VersusRulebook:'versus-rules.js?v=progress-2',
     PackRelay:'pack-relay.js?v=versus-2',
-    WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-1',StageStrike:'stage-strike.js?v=shared-roster-1',
+    WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-2',StageStrike:'stage-strike.js?v=shared-roster-1',
     ComboLab:'combo-lab.js?v=grip-1', FinishTools:'finish-tools.js?v=replay-panel-1',
     MoveGuide:'move-guide.js?v=grip-1', FighterSchool:'fighter-lessons.js?v=grip-1',
     DispatchCovers:'dispatch-covers.js?v=dawn-2', DispatchFilm:'dispatch-film.js?v=dawn-2',
@@ -3811,7 +3811,7 @@
       versusStylesheet=new Promise((resolve,reject)=>{
         const link=document.createElement('link');
         link.rel='stylesheet';
-        link.href='./versus-select.css?v=cup-results-1';
+        link.href='./versus-select.css?v=cup-results-2';
         link.onload=()=>{versusStyled=true;resolve();};
         link.onerror=()=>{
           link.remove();versusStylesheet=null;
