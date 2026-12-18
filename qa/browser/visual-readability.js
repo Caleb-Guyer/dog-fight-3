@@ -108,6 +108,15 @@ const {chromium}=require('playwright-core');
         duels.drawImage(ctx.canvas,i%2*512,Math.floor(i/2)*288,512,288);
       }
       await saveFrame('duels',duels.canvas.toDataURL());
+      const roles=sheet(10*144,cast.length*120);
+      for(const [i,dog] of cast.entries()){
+        roles.fillStyle=i%2?'#30354e':'#f1e5c9';roles.fillRect(0,i*120,1440,120);
+        const beats=[['idle',0],['idle',.4],['hurt',0],['hurt',.26],['hurt',.55],['hurt',.9],
+          ['win',0],['win',.18],['win',.35],['win',.53]];
+        for(const [j,[pose,t]] of beats.entries())
+          DogArt.draw(roles,dog,j*144+72,i*120+103,{pose,time:t,phase:t,face:1});
+      }
+      await saveFrame('cast',roles.canvas.toDataURL());
       const poses=['idle','run','skid','launch','tumble','ledge','win','downed'];
       for(const dog of cast){
         const art=sheet(8*148,poses.length*130);
