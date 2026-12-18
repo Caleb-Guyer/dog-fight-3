@@ -360,8 +360,8 @@
   }
   const ballotDialog=$('stage-ballot');
   const stageFeatures={
-    viaduct:'Long span · lantern baskets',foundry:'Furnace gap · lower catch platform',signal:'Signal tower · counterweight lifts',
-    garden:'Three terraces · climb the benches',wharf:'Open channel · two passing boats',picnic:'Twin platforms',laundry:'Rooftops · moving basket',bandstand:'Three stacked perches',
+    viaduct:'Long span · lantern baskets',foundry:'Furnace gap · low platform',signal:'Tower · moving lifts',
+    garden:'Three tiers · benches',wharf:'Channel · passing boats',picnic:'Twin platforms',laundry:'Rooftops · moving basket',bandstand:'Three stacked perches',
     nightmail:'Single flat roof',canal:'Traveling ferry'
   };
   const stageName=id=>id==='random'?'Random stage':id===duelDraw?'Random duel stage':stageCatalog[id]?.name;
@@ -370,7 +370,7 @@
     b.type='button';b.dataset.vote=id;
     if(id==='random' || id===duelDraw){
       const icon=document.createElement('span');icon.className='shuffle-mark';icon.textContent='?';icon.setAttribute('aria-hidden','true');b.append(icon);
-      name.textContent=stageName(id);
+      name.textContent=id===duelDraw?'Random duel':pool.every(key=>stages[key])?'Random large':'Random all';
     }else{
       const art=document.createElement('canvas');art.width=256;art.height=112;art.setAttribute('aria-hidden','true');
       if(id==='wharf' || id==='signal' || stageCatalog[id].movingPlatform!=null)art.dataset.motionPreview=id;
@@ -394,11 +394,21 @@
     };
     return b;
   }
+  let lastChoice=null,clearedChoice=null;
+  const voteLead=leaders=>leaders.length>1?'Tied · '+leaders.map(stageName).join(' / '):
+    leaders.length?'Leading · '+stageName(leaders[0]):'';
   function updateBallot(){
     const me=room.seats.find(s=>s.id===room.id),{pool,counts,leaders}=ballot(room.seats,room.stagePool());
     const voted=[...counts.values()].reduce((sum,n)=>sum+n,0);
     $('stage').textContent=me?.ready?'View stage votes':me?.vote?'Your vote · '+stageName(me.vote):'Vote for a stage';
-    $('vote-summary').textContent=voted+'/'+room.seats.length+' voted · '+(leaders.length>1?'Tied · '+leaders.map(stageName).join(' / '):leaders.length?'Leading · '+stageName(leaders[0]):'Random draw');
+    const choice=me?.vote || null;
+    if(choice)clearedChoice=null;
+    else if(lastChoice && lastChoice!=='random')clearedChoice=lastChoice;
+    lastChoice=choice;
+    if(clearedChoice && (clearedChoice===duelDraw?pool.some(key=>!stages[key]):pool.includes(clearedChoice)))clearedChoice=null;
+    $('vote-summary').textContent=clearedChoice?
+      'Vote cleared · '+(room.seats.length>2?'3–4 players need a large stage.':stageName(clearedChoice)+' is unavailable.'):
+      voted+'/'+room.seats.length+' voted · '+(voteLead(leaders)||'Random draw');
     if(ballotDialog.open)renderStageCards(pool,me?.vote,counts,me?.ready);
   }
   let stageFamily='duel';
@@ -411,7 +421,12 @@
   function renderStageCards(pool,selection,counts=new Map(),locked=false,voters=room.seats){
     const grid=$('stage-cards'),key=pool.join('/');
     const grouped=!couch && pool.some(id=>!stages[id]) && pool.some(id=>stages[id]);
-    $('stage-families').hidden=!grouped;
+    const filters=$('stage-families'),lostFilter=!grouped && filters.contains(document.activeElement);
+    filters.hidden=!grouped;
+    const status=$('stage-update');
+    const note=couch?'':!ended && clearedChoice?$('vote-summary').textContent:voteLead(ballot(voters,pool).leaders);
+    if(status.textContent!==note)status.textContent=note;
+    status.hidden=!note;
     if(grid.dataset.pool!==key){
       const previous=document.activeElement?.dataset.vote;
       grid.replaceChildren();grid.dataset.pool=key;grid.dataset.largeOnly=String(pool.every(id=>stages[id]));
@@ -427,7 +442,8 @@
         grid.append(row);
       }
       if(grouped)showStageFamily(stageFamily);
-      if(previous){
+      if(lostFilter)grid.querySelector('[data-vote]')?.focus();
+      else if(previous){
         const old=grid.querySelector('[data-vote="'+previous+'"]');
         (old?.getClientRects().length?old:$('close-ballot')).focus();
       }
@@ -701,6 +717,7 @@
     $('choose').hidden=story||intercept||rush||rim||lasso||buzzer;$('duel').hidden=solo||lobby||busy;
     $('room-title').textContent=story?'After the Night Mail':couch?'Choose a seat':buzzer?'Last three seconds':bell?'Beat the bell':lasso?'Last-rope return':bench?'Cross the benches':rim?'Rim Rattle':crossfire?'Cover both sides':rush?'Running attacks':reel?'Slip Lead into Loop Lift':intercept?'Meet the rush':lantern?'Lantern return':ledge?'Foundry ledge scramble':grabs?'Viaduct grab practice':solo?'Exhibition':lobby?'Fight room':'Matchmaking';
     $('seats').replaceChildren();
+    if(!lobby)lastChoice=clearedChoice=null;
     if(!lobby && ballotDialog.open)ballotDialog.close();
     if(lobby){
       const local=room.seats.findIndex(s=>s.id===room.id);
@@ -1548,7 +1565,13 @@
     else exhibition();
   };
   fightMenu.oncancel=e=>{e.preventDefault();resume();};
-  $('result').oncancel=e=>e.preventDefault();
+  function backFromResults(){
+    // Changing setup online affects the other players. Require confirmation
+    // there and on drills whose second button starts a new challenge.
+    if(net || rim || reel)$('again').focus();
+    else $('again').click();
+  }
+  $('result').oncancel=e=>{e.preventDefault();backFromResults();};
   $('again').onclick=()=>{if(net){if(room.holding){room.leave();showSelect();}else room.fighterSelect();return;}
     if(rim && exercise?.mode==='speed'){location.href='./index.html#solo/slip-the-rim';return;}
     if(reel && exercise?.defend && exercise.outcome==='defended'){
@@ -1557,6 +1580,7 @@
     if(story && nextChapter!==null){chapter=nextChapter;nextChapter=null;}
     showSelect();if(story)$('take-call').focus();
     else if(couch)$('couch-slots').children[table.edit].focus();
+    else selectStart().focus();
   };
   $('exit').onclick=()=>{
     if(net){room.leave();$('status').textContent='You left the room.';}
@@ -1656,8 +1680,28 @@
       if(ended){table.edit=seat.slot;$('again').click();}else resume();
     }else moveMenuFocus(action==='ArrowUp' || action==='ArrowLeft'?-1:1,ended?$('result'):fightMenu);
   },true);
+  function selectStart(){
+    if(couch)return $('couch-slots').children[table.edit];
+    if(solo)return $(story?'take-call':practice||bell?'ledge-start':'spar');
+    return $('roster').querySelector('[aria-pressed=true]') || $('quick');
+  }
+  function backFromSelect(){
+    if(room.phase==='idle')$('home').click();
+    else roomQuestion('exit');
+  }
   addEventListener('keydown',e=>{
-    if(stockReview?.dialog.open||e.defaultPrevented||!world||ended)return;
+    if(e.defaultPrevented || stockReview?.dialog.open)return;
+    if(!world){
+      if(e.code==='Escape' && !isFull() && !document.querySelector('dialog[open]') && !$('select').inert){
+        e.preventDefault();
+        if(!e.repeat){
+          if(e.target.closest?.('input,textarea,select'))selectStart().focus();
+          else backFromSelect();
+        }
+      }
+      return;
+    }
+    if(ended || $('film').open)return;
     if(e.code==='Escape' || e.code==='KeyP'){
       e.preventDefault();if(!e.repeat){if(fightMenu.open)resume();else openFightMenu(table?.missing(seats,readPads()));}return;
     }
@@ -1772,8 +1816,8 @@
     if((bits&1)&&!(previous.bits&1))document.activeElement?.click();
     if((bits&2)&&!(previous.bits&2)){
       if(ballotDialog.open)ballotDialog.close();
-      else if(couch && ended)$('again').click();
-      else if(!world){if(room.phase==='lobby')roomQuestion('exit');else if(room.phase!=='idle')$('leave').click();else $('home').click();}
+      else if(ended)backFromResults();
+      else if(!world)backFromSelect();
     }
   }
   let nextReturnUpdate=0;
@@ -1982,6 +2026,8 @@
   if(matchMedia('(pointer:coarse)').matches)import('./pack-touch.js?v=1').catch(()=>{});
   window.packOpening?.finish($(couch?'couch-start':story?'take-call':practice||bell?'ledge-start':solo?'spar':'quick'),couch);
   if(setup&&!link.hidden)link.focus();
+  else if(document.activeElement===document.body && !query.has('room') && !matchMedia('(pointer:coarse)').matches)
+    selectStart().focus({preventScroll:true});
   if(!solo&&query.has('room')){
     const code=String(query.get('room')).trim().toUpperCase();$('code').value=code;
     if(window.DogOnline.validCode(code))room.open('join',code);

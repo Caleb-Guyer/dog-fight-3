@@ -973,12 +973,12 @@
   $('dialog').addEventListener('click', (e) => {
     if (e.target === $('dialog')) exitDialog();
   });
-  $('ball-info').onclick = () =>
-    showDialog(
-      'ball',
-      'Fetch Ball',
-      '<p>Tap Grab to catch a ball. Aim and tap Attack or Grab to throw. Three swats charge a gold shot.</p><p>In the air, release the direction and tap Grab to drop the ball. Let it fall onto a rival, or tap Attack while it’s within reach to catch it during your aerial. A catch keeps the charge.</p><div class="dialog-actions"><button class="primary" data-do="fetch-match">Play a three-stock Fetch match</button><button class="utility" data-do="drop-catch">Try the drop</button><button class="utility" data-do="defend-drop">Defend the landing</button><button class="utility" data-do="close">Got it</button></div>',
-    );
+  $('ball-info').onclick=()=>{
+    const device=promptDevice(getPads()),key=a=>device===2?'':' ('+(device?padFor:keyFor)(0,a)+')';
+    showDialog('ball','Fetch Ball','<p id="fetch-keys"></p><p>Three swats turn the ball gold. In midair, release the direction and tap Grab to drop it. Attack to catch it again.</p>'+
+      '<div class="dialog-actions"><button class="primary" data-do="fetch-match">Play Fetch · 3 stocks</button><button class="utility" data-do="drop-catch">Try the drop</button><button class="utility" data-do="defend-drop">Defend the landing</button></div>');
+    $('fetch-keys').textContent='Catch with Grab'+key('grab')+'. Aim and tap Attack'+key('attack')+' or Grab to throw.';
+  };
   let arenaPreview=null;
   function chooseArena(picking=false,form=picking?world.form:lobbyForm(),stage=picking?world.stage:settings.stage,focusId) {
     const room=picking && roomDraft;
@@ -1055,7 +1055,8 @@
   $('lobby-moves').onclick = () => showMoves(settings[editing ? 'p2' : 'p1']);
   $('training-moves').onclick = () => showMoves(world.dogs[world.trainingPlayerSlot].kind);
   function backToMoveCard(source){
-    const section=source.side==='lead-snap' || source.side.startsWith('smash-')?'smashes':source.side==='ledge-attack' || source.side==='knot-poke' || source.side==='down-air' || (source.side.startsWith('land-') || source.side.startsWith('jab-') || source.side.startsWith('tilt-'))?'air':'specials';
+    const section=/^(?:lead-snap|smash-)/.test(source.side)?'smashes':
+      /^(?:ledge-attack|knot-poke|down-air|land-|jab-|tilt-)/.test(source.side)?'air':'specials';
     showMoves(source.kind,source.section || section,source.paused,source.side==='jab-follow'?'jab-chain':source.side);
   }
   function showSpecialPreview(source){
@@ -1198,7 +1199,7 @@
       const root=document.createElement('div');
       root.className='hud-card'+(slot?' two':'');
       root.innerHTML='<span class="hud-portrait"><img alt=""></span><div><span class="hud-name"><small></small></span>'+
-        '<strong class="percentage"></strong><span class="lives">'+(team?team.map((kind,i)=>'<img alt="" title="'+fighters[kind].name+
+        '<strong class="percentage"></strong><span class="lives" role="img">'+(team?team.map((kind,i)=>'<img alt="" title="'+fighters[kind].name+
           '" src="'+portrait(kind,battle.relayCoats[slot][i])+'">').join(''):scored?'':training?'∞':stockPaws(total,total))+'</span></div>';
       const picture=root.querySelector('.hud-portrait'), name=root.querySelector('.hud-name');
       picture.firstChild.src=portrait(f.kind,coat);
@@ -2235,12 +2236,15 @@
   function stockBreakToggle(){
     return '<button class="utility" data-do="stock-break-toggle" aria-pressed="'+settings.stockBreaks+'">Pause after my KOs · '+(settings.stockBreaks?'On':'Off')+'</button>';
   }
+  function lastMove(loss){
+    const hit=loss.lastHit && loss.frame-loss.lastHit.frame<=600 && loss.lastHit.id;
+    return (moves[hit] || specials[hit] || smashes[hit] || pummels[hit] || throws[hit])?.label;
+  }
   function showStockBreak(){
     const clip=knockoutClips(world).at(-1),loss=clip?.losses.find(l=>l.slot===0);
     if(!loss || !world.dogs[0].stockLift)return showPause();
     const review={clip,slot:0,from:'pause',stockBreak:true,result:world},fall=loss.zone==='bottom';
-    const hit=loss.lastHit && loss.frame-loss.lastHit.frame<=600 && loss.lastHit.id;
-    const move=(moves[hit] || specials[hit] || smashes[hit] || pummels[hit] || throws[hit])?.label;
+    const move=lastMove(loss);
     showDialog('stock-break',stockLabel(world.dogs[0].stocks)+' left',
       '<p id="stock-break-recap"></p><div class="dialog-actions"><button class="primary" data-do="resume">Play next stock</button>'+
       '<button class="utility" id="stock-break-watch">Watch my KO</button>'+
@@ -2249,7 +2253,7 @@
       '<button class="utility" id="stock-break-retry">Retry this stock</button>'+stockBreakToggle()+
       '<button class="utility" data-do="school-suspend">Save &amp; quit</button></div>');
     $('stock-break-recap').textContent='Pip went out at the '+loss.zone+' blast line at '+tenth(loss.damage)+'%. '+
-      (move?'Brisket’s last hit was '+move+'. ':'')+'Your next stock is waiting on the lift.';
+      (move?'Last hit · '+move:'');
     if($('stock-chance'))$('stock-chance').onclick=()=>secondChance(review);
     $('stock-break-watch').onclick=()=>showFinishReplay(null,review);
     if(fall)$('stock-break-practice').onclick=()=>recoverySheet(review);
@@ -2845,7 +2849,7 @@
         '<span><small>'+labelFor(i)+'</small><strong>'+ (result.relayTeams?result.relayTeams[i].map(id=>fighters[id].name).join(' / '):f.stats.name)+'</strong></span>'+
         '<b class="final-score">'+score+'</b>';
       return '<li data-result-seat="'+i+'">'+(loss?'<button class="standing" data-latest-fall="'+i+'" data-clip-first="'+clip.first+'">'+content+
-        '<span class="fall-link">Watch last fall · '+cardTime(loss.frame)+'</span></button>':'<div class="standing">'+content+'</div>')+'</li>';
+        '<span class="fall-link">Replay · '+(lastMove(loss) || loss.zone+' blast line')+' · '+cardTime(loss.frame)+'</span></button>':'<div class="standing">'+content+'</div>')+'</li>';
     }).join('');
     const type=timed?(result.suddenDeath?'Regulation points':'Points'):result.suddenDeath?'Sudden Death stocks':'Stocks left';
     const art='<div class="result-art"><img src="'+portrait(dog.kind,result.coatFor(winner))+'" alt="">'+
@@ -2975,7 +2979,7 @@
       extras:result.matchCard?.openingPoints?'<button class="utility" data-do="swap-clock">'+
         (matchConfig.finalCount==='chase'?'Start a point ahead':'Start a point behind')+'</button>':'',
       notes:spar?spar.goals():cpuReadReport()});
-    announce(f.stats.name + ' wins the Golden Tennis Ball');
+    announce(f.stats.name+' wins! '+finish);
     document.querySelector('#dialog-body .primary').focus();
   }
   $('start').onclick = () => settings.mode==='training'?

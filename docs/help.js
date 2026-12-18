@@ -20,7 +20,7 @@
       (steps.length?'\n'+steps.join(' → '):'')+($('problem').value?'\n'+$('problem').value:'');
     $('undo-step').disabled=!steps.length;
     $('add-step').disabled=steps.length>=12;
-    $('copy-note').textContent='Only you can see this draft. GitHub requires sign-in and makes posted issues public.';
+    $('copy-note').textContent='Nothing is sent automatically. Google Forms accepts feedback without sign-in. GitHub issues are public.';
   }
   $('add-step').onclick=()=>{steps.push($('step').value);report();};
   $('undo-step').onclick=()=>{steps.pop();report();};

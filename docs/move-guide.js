@@ -77,7 +77,7 @@
     cloverVolley: 'An upward disc swipe. Use it immediately after jumping out of Set Point.',
     cloverSkip: 'Slice downward and forward with the disc to spike an airborne rival.',
     pipBark: 'Two quick barks in front of Pip. The louder second bark can send an incoming disc back at its thrower.',
-    pipPounce: 'Spring sideways. After a clean hit, tap Side + Special again for one more pounce.',
+    pipPounce: 'Spring sideways. Two gold marks above your name mean you can pounce again. Tap Side + Special before you land.',
     pipHopper: 'Leap up, then tap Up + Special again for a second leap. Aim either hop left or right.',
     pipSlide: 'Slide under a rival and pop up at their feet. From the air, dive to the floor to start the slide.',
     brisketClinch: 'Scoop up a nearby rival and toss them overhead. Catches shielding or braced rivals.',

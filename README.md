@@ -46,16 +46,6 @@ Your browser keeps progress on this site. Fight Records lists the last 12 comple
 
 ## Tested setups
 
-| Setup | Coverage |
-| --- | --- |
-| Hosted Chrome on Ubuntu, keyboard | Fight School, Cup, local and online modes |
-| Simulated standard gamepads | Controller prompts, seat assignment, disconnect and return |
-| Emulated touch at phone sizes | Tutorial, fighter select, fights, results and saves |
-
-Physical gamepads, mobile browsers and different home networks still need player checks. Use the web link or serve the folder over HTTP. Double-clicking individual files can leave features unavailable.
-
-## Tested setups
-
 These checks used isolated Ubuntu 24.04 runners. Use a desktop keyboard for the fullest tested path.
 
 | Browser | Viewport | Automated checks |
@@ -75,4 +65,4 @@ For GitHub Pages, publish the main branch’s **/docs** folder, including its hi
 
 ## Report a problem
 
-Use [Help](https://caleb-guyer.github.io/dog-fight-3/help.html) for connection advice, credits and a build number. Include your mode, stage and the inputs just before the problem. Leave out names, invite codes and saved games.
+Use the [feedback form](https://forms.gle/LtqQXucwcesByaVx6) without signing in. Copy the build number and steps from [Report a problem](https://caleb-guyer.github.io/dog-fight-3/help.html#report) into a written answer. Leave out names, invite codes and saved games.

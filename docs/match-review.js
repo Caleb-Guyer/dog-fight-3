@@ -358,28 +358,76 @@
       return restore(span,blocks);
     }finally{db.close();}
   }
+  // A seek uses the closest checkpoint. A linear replay must agree with
+  // those checkpoints too, even for a fight saved before a balance change.
+  function sameLoss(a,b){
+    return a && b && a.frame===b.frame && a.slot===b.slot && a.zone===b.zone &&
+      a.damage===b.damage && a.remaining===b.remaining && a.suddenRound===b.suddenRound &&
+      a.credited===b.credited && a.lastHit?.id===b.lastHit?.id && a.lastHit?.frame===b.lastHit?.frame &&
+      a.kind===b.kind && a.coat===b.coat && a.points?.[0]===b.points?.[0] && a.points?.[1]===b.points?.[1];
+  }
+  function sameCard(a,b){
+    return a && b && a.frames===b.frames && a.reason===b.reason && a.losses.length===b.losses.length &&
+      a.losses.every((loss,i)=>sameLoss(loss,b.losses[i])) &&
+      a.players.length===b.players.length && a.players.every((p,i)=>a.points?.[i]===b.points?.[i] &&
+        ['kind','coat','damage','hits','blocks','parries','techs','knockdowns','shieldBreaks'].every(k=>p[k]===b.players[i][k])) &&
+      JSON.stringify(a.relayDamage)===JSON.stringify(b.relayDamage);
+  }
+  function matchesFinish(battle,entry){
+    return battle.stage===entry.stage && battle.form===entry.form && battle.end===entry.winner &&
+      sameCard(battle.matchCard,entry.card);
+  }
+  class ChangedReplay extends Error {}
+  const replayNotice=error=>error instanceof ChangedReplay?
+    'The replay no longer matches this scorecard. Your stats are safe.':
+    'This replay could not be opened. Your match stats are still available.';
+  async function verifyFilm(film,entry,active=()=>true){
+    const player=film.playback(0),battle=player.battle,{parts,falls}=film.data;
+    let next=0,seen=battle.matchCard.losses.length,deadline=performance.now()+5;
+    const mismatch=()=>{throw new ChangedReplay('Replay differs from its scorecard');};
+    while(player.frame<film.length){
+      player.step();
+      const n=battle.matchCard.losses.length;
+      if(n>seen){
+        const mark=falls[next++];
+        if(mark?.at!==player.frame || mark.first!==seen || mark.slots.length!==n-seen ||
+          mark.slots.some((slot,i)=>battle.matchCard.losses[seen+i].slot!==slot))mismatch();
+        seen=n;
+      }
+      if(player.frame%360===0 && player.frame<film.length){
+        const checkpoint=parts[player.frame/120].state;
+        if(!sameCard(battle.matchCard,checkpoint.matchCard) ||
+          battle.dogs.some((f,i)=>['kind','stocks','damage','x','y','vx','vy'].some(k=>f[k]!==checkpoint.dogs[i][k])))mismatch();
+      }
+      if(player.frame%16===0 && performance.now()>=deadline){
+        if(globalThis.scheduler?.yield)await globalThis.scheduler.yield();
+        else await new Promise(resolve=>setTimeout(resolve,0));
+        if(!active())throw Error('Closed scorecard');
+        deadline=performance.now()+5;
+      }
+    }
+    if(next!==falls.length || !matchesFinish(battle,entry))mismatch();
+    return film;
+  }
   async function readClip(id,entry,span,finish,withReturn=true){
     const tape=await read(id,span),result=tape.playback(tape.length).battle;
     const losses=finish?[]:entry.card.losses.slice(span.first,span.first+span.losses);
     if(result.stage!==entry.stage || result.form!==entry.form ||
-      (finish ? result.end!==entry.winner || result.matchCard.frames!==entry.card.frames :
+      (finish ? !matchesFinish(result,entry) :
         !losses.length || !losses.every((l,i)=>{
           const actual=result.matchCard.losses[span.first+i];
-          return actual?.frame===l.frame && actual.slot===l.slot && actual.zone===l.zone;
-        })))throw Error('Replay differs from its scorecard');
+          return sameLoss(actual,l);
+        })))throw new ChangedReplay('Replay differs from its scorecard');
     const clip={tape,first:span.first,losses};
     if(withReturn && span.follow && span.follow.from===span.count){
       try{clip.returnTape=await read(id,span.follow);}catch{/* The knockout is still playable. */}
     }
     return {clip,result};
   }
-  async function wholeFilm(id,entry){
+  async function wholeFilm(id,entry,active){
     const db=await database();let data;
     try{data=await request(db.transaction('blocks').objectStore('blocks').get([id,-1]));}finally{db.close();}
-    const film=new MatchFilm(data),last=film.playback(film.length).battle;
-    if(last.stage!==entry.stage || last.form!==entry.form || last.end!==entry.winner || last.matchCard.frames!==entry.card.frames)
-      throw Error('Replay differs from its scorecard');
-    return film;
+    return verifyFilm(new MatchFilm(data),entry,active);
   }
   const schoolPair=e=>e?.mode==='school' && e.stage==='picnic' && e.form==='original' &&
     e.card.players[0].kind==='pip' && e.card.players[1].kind==='brisket';
@@ -1069,7 +1117,7 @@
           try{
             const review=await readClip(id,entry,span,finish);
             if(b.isConnected)open({...review,slot,finish,from:'archive',id,entry});
-          }catch{if(b.isConnected){status.hidden=false;status.textContent='This replay could not be opened. Your match stats are still available.';}}
+          }catch(error){if(b.isConnected){status.hidden=false;status.textContent=replayNotice(error);}}
         };
         parent.append(b);
         if(focus?.first===b.dataset.savedClip && (finish || focus.slot===slot))b.focus({preventScroll:true});
@@ -1081,13 +1129,14 @@
         b.dataset.savedClip='full';actions.append(b);
         if(focus?.first==='full')b.focus({preventScroll:true});
         const load=async(selection)=>{
-          if(b.disabled)return;
-          b.disabled=true;
+          if(b.hasAttribute('aria-busy'))return;
+          b.setAttribute('aria-busy','true');
           try{
-            const film=await wholeFilm(id,entry);
-            if(b.isConnected)openFilm(film,selection);
-          }catch{if(b.isConnected){status.hidden=false;status.textContent='The full replay could not be opened.';}}
-          finally{b.disabled=false;}
+            status.hidden=false;status.textContent='Checking replay…';
+            const film=await wholeFilm(id,entry,()=>b.isConnected);
+            if(b.isConnected){status.hidden=true;openFilm(film,selection);}
+          }catch(error){if(b.isConnected){status.hidden=false;status.textContent=replayNotice(error);}}
+          finally{b.removeAttribute('aria-busy');}
         };
         b.onclick=()=>load();enableStudy(load);
         if(schoolPair(entry) && smashLine(entry.smash) && entry.smash.frame<=c.finish.count){
@@ -1195,5 +1244,5 @@
     }
     return report;
   }
-  window.MatchReview={prepareReplayTools,smashSample,schoolSmashResult,smashLine,SmashFilm,cpuReadReport,replayPanel,stockPreview,pairedFilm,decidingExchange,resultHighlight,sampleFight,schoolKnockout,rematchStudy,openFilm,enableStudy,defenseReport,defenseCue,defenseActions,recordList,groupCard,cardHTML,save,attach,pack,restore,resumeTape,MatchFilm,watchFilm,StockRetry,koList};
+  window.MatchReview={verifyFilm,prepareReplayTools,smashSample,schoolSmashResult,smashLine,SmashFilm,cpuReadReport,replayPanel,stockPreview,pairedFilm,decidingExchange,resultHighlight,sampleFight,schoolKnockout,rematchStudy,openFilm,enableStudy,defenseReport,defenseCue,defenseActions,recordList,groupCard,cardHTML,save,attach,pack,restore,resumeTape,MatchFilm,watchFilm,StockRetry,koList};
 })();
