@@ -23,6 +23,7 @@ jobs:
           trap 'kill "$server" "$signal"' EXIT
           node qa/browser/pack-room.js --layout
           node qa/browser/shared-roster.js
+          node qa/browser/room-warmup.js
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

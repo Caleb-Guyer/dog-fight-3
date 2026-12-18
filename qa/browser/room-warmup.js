@@ -68,16 +68,37 @@ async function practice(browser,trial){
       assert.equal(await guest.locator('#room-prompt-title').innerText(),'Leave room?');
       await guest.keyboard.press('Escape');
       await guest.evaluate(()=>{
-        const saved=PlayerProfiles.capture(FightControls.load(),0,[true,false,false,true],'Arcade keys');
+        const pad={mapping:'standard',connected:true,index:0,id:'Standard test controller',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+        Object.defineProperty(navigator,'getGamepads',{value:()=>[pad]});
+        window.pressPad=async n=>{
+          for(const pressed of [true,false]){
+            pad.buttons[n]={pressed,value:Number(pressed)};
+            await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+          }
+        };
+        const saved=PlayerProfiles.capture(FightControls.load(),0,[false,true,true,true],'Arcade keys');
+        saved.keyboard.smash='KeyV';saved.keyboard.jump='KeyB';
         saved.keyboard.right='KeyH';saved.pad.jump=2;saved.pad.attack=0;
         if(!PlayerProfiles.write(localStorage,saved.name,saved))throw Error('Profile save failed');
       });
       await guest.locator('#seat-controls').click();
       const chooser=guest.locator('#room-profile');
       await chooser.selectOption({label:'Arcade keys'});
-      assert.deepEqual(await guest.locator('#room-buttons tr').nth(0).locator('td').allTextContents(),['Jump','Space','X']);
+      assert.deepEqual(await guest.locator('#room-buttons tr').nth(0).locator('td').allTextContents(),['Jump','B','X']);
       assert.deepEqual(await guest.locator('#room-buttons tr').nth(8).locator('td').allTextContents(),['Move right','H','Stick right']);
-      await guest.locator('#room-confirm').click();
+      const style=guest.locator('#room-style');
+      assert.equal(await style.innerText(),'Double-tap to dash · Up also jumps · Right stick tilts · Hold Attack to charge');
+      assert.deepEqual(await guest.locator('#room-buttons tr').nth(4).locator('td').allTextContents(),['Smash','V','RT']);
+      const moves=guest.locator('#room-moves');
+      await chooser.focus();
+      await guest.evaluate(()=>pressPad(13));
+      await guest.locator('#room-moves:focus').waitFor();
+      for(let i=0;i<10&&await moves.evaluate(e=>e.scrollTop+e.clientHeight<e.scrollHeight-1);i++)
+        await guest.evaluate(()=>pressPad(13));
+      assert(await moves.evaluate(e=>e.scrollTop>0 && e.clientHeight+e.scrollTop>=e.scrollHeight-1 && e.scrollWidth<=e.clientWidth));
+      await guest.evaluate(()=>pressPad(0));
+      await guest.locator('#room-confirm:focus').waitFor();
+      await guest.evaluate(()=>pressPad(0));
       assert.equal(await guest.evaluate(()=>localStorage.getItem('dog-fight-3.controls')),null);
       assert.equal(await guest.locator('#address').innerText(),code);
       assert.deepEqual(await rules(),picks);
@@ -89,6 +110,14 @@ async function practice(browser,trial){
       proto.tick=function(input){
         at.fight??=Math.round(performance.now());
         const f=this.world.dogs[this.mine],x=f.x;
+        if(this.head>this.openingFrames){
+          if(input.x>0 && !at.firstStep)at.firstStep=input.x;
+          if(input.jump && input.y<0)at.flick=true;
+          if(input.jump && !input.y)at.jump=true;
+          if(input.smash)at.smash=true;
+          if(input.aimStick && input.tiltMode && input.smashY<0)at.tilt=true;
+          if(input.attack && !input.quickAttack)at.heldAttack=true;
+        }
         const ok=tick.call(this,input);
         if(this.head>this.openingFrames && ok && input.x>0 && f.x>x)at.moved??=Math.round(performance.now());
         return ok;
@@ -105,6 +134,12 @@ async function practice(browser,trial){
     assert(await guest.locator('#room-prompt').isHidden());
     const right=trial?'h':'d';
     await guest.keyboard.down(right);await guest.waitForFunction(()=>window.at.moved);await guest.keyboard.up(right);
+    if(trial){
+      for(const [key,action] of [['w','flick'],['b','jump'],['v','smash'],['t','tilt'],['j','heldAttack']]){
+        await guest.keyboard.down(key);await guest.waitForFunction(a=>window.at[a],action);await guest.keyboard.up(key);
+      }
+      assert(await guest.evaluate(()=>at.firstStep>0 && at.firstStep<.6));
+    }
     const at=await guest.evaluate(()=>at);
     assert(at.joined>0 && at.menu<=at.joined && at.ready>=at.joined && at.fight>at.ready && at.moved>at.fight);
     console.log('::notice::'+JSON.stringify({trial,at,countdownAndMove:at.moved-at.fight}));

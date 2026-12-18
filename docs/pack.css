@@ -323,7 +323,11 @@ button,select,input{font:inherit}button,a{touch-action:manipulation}button,selec
 #room-prompt p{font-size:.94rem;line-height:1.35}
 #room-timer{font-weight:bold}
 #room-timer:empty{display:none}
-#room-pad{overflow:auto;min-height:74px}
+#room-pad:not([hidden]){display:flex;flex-direction:column;min-height:132px}
+#room-moves{overflow:auto;margin-top:8px;overscroll-behavior:contain;padding:5px}
+#room-moves thead{position:sticky;top:-5px;background:var(--ink);color:var(--paper)}
+#room-prompt #room-style{font-size:.82rem;line-height:1.45}
+#room-profile{flex:none}
 #room-profile{width:100%;min-height:44px;margin-top:4px;color:var(--paper);background:var(--ink)}
 #room-pad table{width:100%;border-collapse:collapse;line-height:1.3;font-size:.84rem;margin-top:8px}
 #room-pad :is(td,th){padding:5px 3px;text-align:left}
