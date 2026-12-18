@@ -34,10 +34,25 @@ async function check(browser,relay){
           }
         };
       },relay);
+      if(lab){
+        await p.route('**/online.js*',async route=>{
+          const response=await route.fetch(),body=await response.text();
+          assert(body.includes("const relayIssuer = '';"));
+          await route.fulfill({response,body:body.replace("const relayIssuer = '';","const relayIssuer = 'https://issuer.invalid/rooms';")});
+        });
+        await p.route('https://issuer.invalid/rooms',async route=>{
+          const r=route.request();
+          assert.equal(r.method(),'GET');
+          assert.equal(r.headers().referer,undefined);
+          assert.equal(r.headers().cookie,undefined);
+          row.lookups=(row.lookups||0)+1;
+          await route.fulfill({status:200,headers:{'Access-Control-Allow-Origin':'http://127.0.0.1:8080','Cache-Control':'no-store'},
+            json:{ttl:3600,iceServers:[{urls:['turn:127.0.0.1:3478'],username:'pair',credential:password}]}});
+        });
+      }
       if(lab)await p.route('**/vendor/peerjs-1.5.5.min.js',async route=>{
         const response=await route.fetch();
-        const opts={host:'127.0.0.1',port:9001,path:'/df3',secure:false,
-          config:{iceServers:[{urls:'turn:127.0.0.1:3478',username:'pair',credential:password}]}};
+        const opts={host:'127.0.0.1',port:9001,path:'/df3',secure:false};
         await route.fulfill({response,body:await response.text()+'\nwindow.Peer=class extends Peer {constructor(id,o){super(id,{...o,...'+JSON.stringify(opts)+'});}};'});
       });
       await p.goto(url);await p.locator('#create').waitFor();
@@ -83,6 +98,11 @@ async function check(browser,relay){
     await b.locator('#ready').click();const go=Date.now();await a.locator('#ready').click();
     await Promise.all(pages.map(p=>p.waitForFunction(()=>window.confirmedFrame>=240)));
     row.startAnd240FramesMs=Date.now()-go;
+    if(lab){
+      assert.equal(row.lookups,2);
+      for(const page of pages)assert(!await page.evaluate(s=>[location.href,document.body.textContent,JSON.stringify(localStorage),JSON.stringify(sessionStorage)]
+        .some(text=>text.includes(s)),password));
+    }
     assert.equal(errors.length,0);row.passed=true;
   }catch(e){
     row.failure=e.name;

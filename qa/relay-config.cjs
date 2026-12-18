@@ -1,0 +1,86 @@
+'use strict';
+// No sockets or browser. Exercise the real duel and group room lifecycles.
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const vm=require('node:vm'),{readFileSync}=require('node:fs'),{resolve}=require('node:path');
+const load=file=>readFileSync(resolve(__dirname,'../docs',file),'utf8');
+const url='https://issuer.invalid/rooms';
+const good={ttl:3600,iceServers:[{urls:'stun:stun.invalid:3478'},{urls:['turn:turn.invalid:3478','turns:turn.invalid:443?transport=tcp'],username:'expires',credential:'temporary',ignore:true}]};
+const tick=()=>new Promise(resolve=>setImmediate(resolve));
+function fixture(endpoint=url){
+  const calls=[],opens=[],timers=new Map();
+  let now=10000,seq=0;
+  class Peer{
+    constructor(id,options){opens.push(JSON.parse(JSON.stringify(options)));}
+    on(){} destroy(){}
+  }
+  const env={
+    Peer,crypto:require('node:crypto').webcrypto,navigator:{onLine:true},URL,AbortController,
+    DogFight:{fighters:{pip:{}},stageForms:{},arenas:{},validCoat:()=>true},DogPack:{},
+    Date:{now:()=>now},clearInterval:()=>{},clearTimeout:id=>timers.delete(id),
+    setTimeout(fn,duration){timers.set(++seq,{fn,duration});return seq;},
+    fetch(uri,options){return new Promise((resolve,reject)=>calls.push({uri,options,reject,reply:(body=good,ok=true)=>resolve({ok,json:async()=>body})}));},
+    RTCPeerConnection:class{close(){}}
+  };
+  env.window=env;
+  const source=load('online.js');
+  assert(source.includes("const relayIssuer = '';"));
+  vm.runInNewContext(source.replace("const relayIssuer = '';",'const relayIssuer = '+JSON.stringify(endpoint)+';'),env);
+  vm.runInNewContext(load('pack-room.js'),env);
+  const events={status(){},closed:assert.fail};
+  const duel=new env.DogOnline.OnlineSession(events),group=new env.DogPack.PackRoom(events);
+  return {env,duel,group,calls,opens,timers,advance:ms=>now+=ms};
+}
+test('empty or unsafe issuer leaves normal signaling synchronous and makes no request',()=>{
+  for(const endpoint of ['', 'http://issuer.invalid','/rooms','https://user:x@issuer.invalid','https://issuer.invalid/?token=a','https://issuer.invalid/#override']){
+    const {duel,group,opens,calls}=fixture(endpoint);
+    duel.start('create','pip');group.open('join','GAAAAA');
+    assert.deepEqual(opens,[{secure:true},{secure:true}]);
+    assert.equal(calls.length,0);
+  }
+});
+test('only ICE fields reach both transports, a retry reuses the result, later rooms refresh',async()=>{
+  const {duel,group,calls,opens,advance}=fixture();
+  duel.start('join','pip','DAAAAA');
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].uri,url);
+  const {signal,...policy}=calls[0].options;
+  assert.equal(signal.aborted,false);
+  assert.deepEqual(policy,{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',redirect:'error'});
+  calls[0].reply();await tick();
+  group.open('quick');
+  assert.equal(calls.length,1);
+  assert.equal(opens.length,2);
+  const expected={secure:true,config:{iceServers:[{urls:['stun:stun.invalid:3478']},{urls:good.iceServers[1].urls,username:'expires',credential:'temporary'}]}};
+  assert.deepEqual(opens,[expected,expected]);
+  advance(60001);group.open('create');
+  assert.equal(calls.length,2);
+  calls[1].reply();await tick();
+  assert.deepEqual(opens[2],expected);
+});
+test('unavailable or unusable relay never prevents normal room opening',async()=>{
+  for(const invalid of [null,{}, {...good,ttl:90},{...good,ttl:999999}, {iceServers:[good.iceServers[0]],ttl:300}, ...['https://a','turn:x@y','turn:bad/path',[], 'turn:one.invalid'].map(urls=>({ttl:300,iceServers:[{urls,username:'joe',credential:urls==='turn:one.invalid'?'':'abc'}]})), 'unsupported','offline','http']){
+    const {env,group,calls,opens,advance}=fixture();
+    group.open('create');
+    if(invalid==='unsupported')env.RTCPeerConnection=class{constructor(){throw Error('rejected ICE');}};
+    if(invalid==='offline')calls[0].reject(Error('offline'));
+    else calls[0].reply(typeof invalid==='string'?good:invalid,invalid!=='http');
+    await tick();
+    group.open('create');
+    assert.deepEqual(opens,[{secure:true},{secure:true}]);assert.equal(calls.length,1);
+    advance(15001);group.open('create');assert.equal(calls.length,2);group.close();
+  }
+});
+test('timeout, Back and starting another room dispose of late promises',async()=>{
+  const {timers,group,duel,calls,opens}=fixture();
+  duel.start('create','pip');duel.close();
+  group.open('quick');group.close();
+  duel.start('quick','pip');duel.start('create','pip');
+  assert.equal(timers.size,1);
+  const pending=Array.from(timers.values())[0];
+  assert.equal(pending.duration,1600);
+  assert.deepEqual(calls.map(c=>c.options.signal.aborted),[true,true,true,false]);
+  pending.fn();
+  assert(calls[3].options.signal.aborted);
+  for(const c of calls)c.reply();
+  await tick();assert.deepEqual(opens,[{secure:true}]);
+});

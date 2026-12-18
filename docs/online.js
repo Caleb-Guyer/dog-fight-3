@@ -224,6 +224,69 @@
     rtc.addEventListener?.('signalingstatechange',changed);
     changed();
   }
+  // Optional deployment setting. This is a public HTTPS endpoint, never a key or a room parameter.
+  // Leave it empty to use the normal PeerJS transport without another request.
+  const relayIssuer = '';
+  const preparing=new WeakMap();
+  let cachedIce=null,refreshIceAt=0;
+  function cancelPeerSetup(room){
+    const pending=preparing.get(room);
+    if(!pending)return;
+    preparing.delete(room);
+    clearTimeout(pending.timer);
+    pending.abort.abort();
+  }
+  function parseIce(data){
+    if(!Number.isInteger(data?.ttl) || data.ttl<120 || data.ttl>86400 || !Array.isArray(data.iceServers) ||
+       !data.iceServers.length || data.iceServers.length>6)return;
+    const iceServers=[];
+    let relay=false;
+    for(const item of data.iceServers){
+      const urls=[].concat(item?.urls);
+      if(!urls.length || urls.length>8 || urls.some(url=>typeof url!=='string' || url.length>300 ||
+        !/^(?:stun|turn|turns):(?:[a-z0-9.-]+|\[[a-f0-9:]+\])(?::\d{1,5})?(?:\?transport=(?:tcp|udp))?$/i.test(url)))return;
+      const server={urls};
+      if(urls.some(url=>/^turns?:/i.test(url))){
+        for(const key of ['username','credential']){
+          if(typeof item[key]!=='string' || !item[key].trim() || item[key].length>1024)return;
+          server[key]=item[key];
+        }
+        relay=true;
+      }
+      iceServers.push(server);
+    }
+    if(!relay)return;
+    // Reject unsupported ICE lists before they can break direct play.
+    const check=new RTCPeerConnection({iceServers});
+    check.close();
+    return {iceServers};
+  }
+  function preparePeer(room,open){
+    cancelPeerSetup(room);
+    const defaults={secure:true};
+    if(!relayIssuer)return open(defaults);
+    if(refreshIceAt>Date.now())return open(cachedIce||defaults);
+    try{
+      const url=new URL(relayIssuer);
+      if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)return open(defaults);
+    }catch{return open(defaults);}
+    const pending={abort:new AbortController()};
+    preparing.set(room,pending);
+    function finish(config){
+      if(preparing.get(room)!==pending)return;
+      cancelPeerSetup(room);
+      // Keep retries immediate, including when the issuer is down.
+      cachedIce=config?{...defaults,config}:null;
+      refreshIceAt=Date.now()+(config?60000:15000);
+      open(cachedIce||defaults);
+    }
+    pending.timer=setTimeout(()=>finish(),1600);
+    fetch(relayIssuer,{signal:pending.abort.signal,cache:'no-store',credentials:'omit',
+      referrerPolicy:'no-referrer',redirect:'error'})
+      .then(response=>response.ok?response.json():null)
+      .then(data=>preparing.get(room)===pending?parseIce(data):null)
+      .then(finish,()=>finish());
+  }
   class OnlineSession {
     constructor(events) {
       this.events = events;
@@ -241,6 +304,7 @@
       this.timer = setTimeout(fn, ms);
     }
     disposePeer(notify = false) {
+      cancelPeerSetup(this);
       const peer = this.peer;
       this.peer = null;
       if (notify && this.link?.open) {
@@ -306,9 +370,12 @@
       const address = quick ? quickId : prefix + 'room-' + this.code;
       this.status(quick ? 'search' : 'connecting', quick ? 'Looking for another player…' :
         host ? 'Opening your room…' : 'Joining room ' + this.code + '…');
+      preparePeer(this,options=>this.registerPeer(host,quick,address,options));
+    }
+    registerPeer(host,quick,address,options){
       let peer;
       try {
-        peer = new window.Peer(host ? address : prefix + 'guest-' + crypto.randomUUID(), { secure: true });
+        peer = new window.Peer(host ? address : prefix + 'guest-' + crypto.randomUUID(), options);
       } catch {
         return this.close('Your browser could not open an online connection.');
       }
@@ -942,5 +1009,5 @@
       field.select();
     }
   }
-  window.DogOnline = { watchAnswer, pathFailed, updateVotes, copyInvite, paintPreview, paintLobby, warmupMenu, fillRoster, OnlineSession, validCode, roomAlphabet, roomCode, invitation, pack, unpack, validInput, heldInput };
+  window.DogOnline = { preparePeer, cancelPeerSetup, watchAnswer, pathFailed, updateVotes, copyInvite, paintPreview, paintLobby, warmupMenu, fillRoster, OnlineSession, validCode, roomAlphabet, roomCode, invitation, pack, unpack, validInput, heldInput };
 })();

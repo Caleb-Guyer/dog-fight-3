@@ -3783,7 +3783,7 @@
   const dispatchSources={
     TouchPanel:'pack-touch.js?v=1',
     SoloEvents:'solo-events.js?v=underfoot-1',
-    PracticeFeedback:'practice-feedback.js?v=hop-read-1', DogOnline:'online.js?v=grip-1',
+    PracticeFeedback:'practice-feedback.js?v=hop-read-1', DogOnline:'online.js?v=ice-2',
     LessonGuide:'lesson-guide.js?v=coach-copy-2',
     YardScore:'score.js?v=shared-roster-1',
     StageMusic:'stage-music.js?v=2',
