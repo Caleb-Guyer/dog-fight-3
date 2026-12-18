@@ -15,12 +15,16 @@ jobs:
       - name: Play the paired stock opening and measure frame delivery
         run: |
           npm install --prefix "$RUNNER_TEMP/df3" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
-          NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/couch-camera.js --public
+          export NODE_PATH="$RUNNER_TEMP/df3/node_modules"
+          node qa/browser/couch-camera.js --public
+          node qa/browser/share-check.js --public
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: couch-camera
-          path: pack-paired-couch.png
+          path: |
+            pack-paired-couch.png
+            preview-390.png
           retention-days: 3
   public-rooms:
     runs-on: ubuntu-24.04

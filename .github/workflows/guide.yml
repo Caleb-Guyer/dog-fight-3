@@ -31,6 +31,7 @@ jobs:
             node qa/browser/mix-check.js
           elif [[ "$GITHUB_REF_NAME" == qa/guide/share-* ]]; then
             node qa/browser/share-card.js
+            node qa/browser/share-check.js
           elif [[ "$GITHUB_REF_NAME" == qa/guide/memory-* ]]; then
             node qa/browser/menu-memory.js
           elif [[ "$GITHUB_REF_NAME" == qa/guide/seat-* ]]; then
@@ -50,6 +51,7 @@ jobs:
           name: guide-paths
           path: |
             share-*.png
+            preview-390.png
             guide-paths.json
             access.json
             back.json
