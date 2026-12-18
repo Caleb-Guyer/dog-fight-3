@@ -1,0 +1,53 @@
+'use strict';
+if(process.env.GITHUB_ACTIONS!=='true'||process.env.RUNNER_OS!=='Linux')throw Error('Hosted Linux only');
+const assert=require('node:assert/strict'),{execFileSync}=require('node:child_process');
+const {chromium}=require('playwright-core');
+const root='http://127.0.0.1:8080/';
+(async()=>{
+  const browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim(),
+    ignoreDefaultArgs:['--disable-back-forward-cache']});
+  try{
+    const ctx=await browser.newContext({viewport:{width:1280,height:720}});
+    const errors=[];
+    ctx.on('page',p=>p.on('pageerror',e=>errors.push(e.message)));
+    ctx.setDefaultTimeout(12000);
+    await ctx.addInitScript(()=>addEventListener('pageshow',e=>window.cached=e.persisted));
+    const p=await ctx.newPage();
+    const wait=s=>p.locator(s).waitFor();
+    const click=s=>p.locator(s).click();
+    const config=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('dog-fight-3.config')));
+    const label=()=>p.locator('#sound').getAttribute('aria-label');
+    const focus=()=>p.evaluate(()=>[document.activeElement.id,document.activeElement.dataset.enterMode]);
+    await p.goto(root);
+    await click('#welcome-dismiss');
+    await click('[data-enter-mode=solo]');
+    await click('#roster [data-kind=fern]');
+    await click('#choose-stage');await click('[data-stage=canal]');await click('#arena-confirm');
+    await click('#sound');assert.equal(await label(),'Enable sound');
+    await p.keyboard.press('Escape');await wait('#home:not([inert]) [data-enter-mode=local]');
+    await click('[data-enter-mode=local]');await wait('#select:not([inert]) #couch-start');
+    await click('#couch-start');await click('[data-vote=garden]');await wait('#fight-menu');
+    await p.keyboard.press('p');await wait('#break[open]');
+    assert.equal(await p.locator('#sound').textContent(),'Sound off');
+    await click('#sound');await click('#fight-music');await click('#exit');await wait('#couch-start');
+    assert.equal((await config()).sound,true);assert.equal((await config()).musicVolume,0);
+    await p.goBack({waitUntil:'commit'});await wait('#home:not([inert]) [data-enter-mode=solo]');
+    console.log('Back from couch',await p.evaluate(()=>window.cached),await label(),await focus());
+    assert.equal(await label(),'Mute sound');
+    await click('[data-enter-mode=solo]');await wait('#roster [data-kind=fern]');
+    assert.equal(await p.locator('#stage-title').textContent(),'Canal Lock');
+    assert.equal((await p.locator('#slots .slot-name').allTextContents())[0],'Fern');
+    assert.equal((await config()).musicVolume,0);
+    const other=await ctx.newPage();await other.goto(root+'#solo');await other.locator('#roster [data-kind=fern]').waitFor();
+    await other.locator('#sound').click();
+    await other.close();
+    await p.waitForFunction(()=>document.querySelector('#sound').getAttribute('aria-label')==='Enable sound');
+    await click('#roster [data-kind=otis]');
+    assert.equal((await config()).sound,false);
+    await p.reload();await wait('#home:not([inert])');
+    assert.equal(await label(),'Enable sound');
+    assert.equal((await config()).musicVolume,0);
+    assert.deepEqual(errors,[]);
+    console.log('Sound, stage and roster survive Back, another tab and reload');
+  }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
