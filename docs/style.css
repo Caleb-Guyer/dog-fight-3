@@ -946,7 +946,11 @@ dialog::backdrop {
 .dialog-actions > button {
   flex: 1;
 }
+.control-note {border-bottom:1px solid #bbae94}
+.control-note summary {padding:12px 3px;font-weight:bold;cursor:pointer}
+.control-note summary:focus-visible {outline:3px solid var(--ink);outline-offset:-3px}
 .control-table {
+  overflow-wrap:anywhere;
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;

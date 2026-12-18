@@ -1155,5 +1155,24 @@
       const exit=document.getElementById('field-back');exit.onclick=back;exit.focus({preventScroll:true});
     }
   }
-  window.FighterSchool={courses,Trial,Sparring,Example,hint,sheet,tryoutSheet,mark,cleared,study,makeTrial,Demonstration,preview,FieldCard};
+  function bindPreview(source,move,movePreview,{coat,canPractice,settings,storage,back,swap,guard,rival,practice,coatFor}){
+    const {kind,side}=source,$=id=>document.getElementById(id);
+    $('move-back').onclick=back;
+    if($('move-branch'))$('move-branch').onclick=()=>{
+      swap({...source,side:side==='jab-chain'?'jab-follow':'jab-chain'});
+      $('move-branch').focus({preventScroll:true});
+    };
+    if($('move-guard-fight'))$('move-guard-fight').onclick=()=>guard({
+      mode:'solo',p1:move.rival,p2:kind,stage:move.stage,cpuLevel:'rival',minutes:7,stockCount:3,
+      coats:[coatFor(0,move.rival),coat],fetch:false,ledgeStrike:movePreview.ledgeStudy.right?'right':'left'
+    });
+    if($('move-rival'))$('move-rival').onclick=()=>rival(kind);
+    if(canPractice){
+      if(cleared(storage,kind+'-'+move.index))$('move-try').textContent='Practice again · ✓';
+      $('move-try').onclick=()=>practice({...settings,mode:'local',stage:move.stage,form:'original',p1:kind,p2:move.rival,coats:[coat,0],fetch:false,
+        minutes:0,lesson:move.index,fighterCourse:kind,specialStudy:source,closeRope:movePreview.closeRope,smashStudy:movePreview.smashStudy,ledgeStudy:movePreview.ledgeStudy});
+    }
+    $('move-play').focus({preventScroll:true});
+  }
+  window.FighterSchool={bindPreview,courses,Trial,Sparring,Example,hint,sheet,tryoutSheet,mark,cleared,study,makeTrial,Demonstration,preview,FieldCard};
 })();

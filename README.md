@@ -19,7 +19,7 @@ Six dogs, ten stages and three stocks. Hit your rival to build damage. The highe
 | Grab | U | M | Y |
 | Shield or air dodge | L | Slash | LB or RB |
 
-Aim and tap Attack for a tilt or an aerial. After a grab, tap Attack to pummel or pick a direction to throw. **Controls** shows your current bindings. Online, each device uses Player 1.
+Aim and tap Attack for a tilt or an aerial. After a grab, tap Attack to pummel or pick a direction to throw. **Controls** shows your current bindings. Online, each device starts with Player 1’s layout. In a group room, open **Controls** to switch layouts for that room.
 
 ## Play together
 
@@ -66,3 +66,5 @@ For GitHub Pages, publish the main branch’s **/docs** folder, including its hi
 ## Report a problem
 
 Use the [feedback form](https://forms.gle/LtqQXucwcesByaVx6) without signing in. Copy the build number and steps from [Report a problem](https://caleb-guyer.github.io/dog-fight-3/help.html#report) into a written answer. Leave out names, invite codes and saved games.
+
+For a slowdown or failed join, open **Check frame pacing and room joins** in that same section. Start measuring, play in the same tab, then return through **Options**. Check **Include these readings** only if you want the numbers in your report. Closing the tab discards them.

@@ -1,17 +1,18 @@
 <!doctype html>
-<html lang="en" data-build="0e140a78">
+<html lang="en" data-build="21f543c1">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Saves and help · Dog Fight 3</title>
   <link rel="icon" href="./assets/favicon.png">
-  <link rel="stylesheet" href="./help.css?v=fea372665144db96">
+  <link rel="stylesheet" href="./help.css?v=6b9940a50678b6bd">
   <script defer src="./runtime/engine.js?v=8ca1c3ae7265cfca"></script>
   <script defer src="./runtime/arcade.js?v=33223c10e7f8c425"></script>
   <script defer src="./runtime/dispatch-script.js?v=c76bd4000270fb1a"></script>
   <script defer src="./runtime/fight-school.js?v=24d9ab2454d7d240"></script>
   <script defer src="./save-desk.js?v=6497fc16ffe5c7a6"></script>
-  <script defer src="./help.js?v=f9cbeb59b12a3f0f"></script>
+  <script defer src="./help.timing.js?v=46d6a7bc4782498a"></script>
+  <script defer src="./help.js?v=a56190e3cce528c0"></script>
 </head>
 <body>
 <header><a href="./index.html" aria-label="Play Dog Fight 3"><img src="./assets/wordmark.png" alt="Dog Fight 3"></a>
@@ -84,6 +85,15 @@
 <button id="add-step">Add step</button> <button id="undo-step" disabled>Undo</button>
 </details>
 <label>What happened? <select id="problem"><option value="">Choose a problem</option><option>Game would not load</option><option>Could not connect</option><option>Connection dropped</option><option>Controls stopped working</option><option>Fight paused or slowed</option><option>View was cut off</option><option>Wrong score or winner</option><option>Progress was lost</option><option>Sound failed</option><option>Stuck in a menu</option><option>Other</option></select></label>
+<details id="timing">
+<summary>Check frame pacing and room joins</summary>
+<p>Turn this on, then play in this tab. Return here through Options to see the numbers. No names, room codes or button presses are saved. Close this tab to discard the readings.</p>
+<div class="row"><button type="button" id="meter">Start measuring</button><button type="button" id="meter-clear">Clear</button><a href="./index.html">Play</a></div>
+<p id="meter-status" role="status"></p>
+<div id="readings"></div>
+<p>Frame times include countdowns and hit pauses. Longer gaps mean less even motion. At 60 Hz, a frame takes about 16.7 ms. The 99th percentile shows the cutoff for the slowest 1%.</p>
+<label id="include-reading" hidden><input type="checkbox" id="share-reading"> Include these readings in the report</label>
+</details>
 <textarea id="report-line" readonly rows="4" aria-label="Game details"></textarea>
 <div class="row"><button id="copy">Copy details</button><a id="feedback" href="https://forms.gle/LtqQXucwcesByaVx6" target="_blank" rel="noopener noreferrer">Feedback form</a><a id="issue" href="https://github.com/Caleb-Guyer/dog-fight-3/issues/new" rel="noreferrer">Report publicly on GitHub</a></div>
 <p id="copy-note" role="status">Nothing is sent automatically. Google Forms accepts feedback without sign-in. GitHub issues are public.</p>

@@ -1618,7 +1618,14 @@
       row.insertCell().textContent=legend[pick.pad[action]]||({left:'Stick left',right:'Stick right',up:'Stick up',down:'Stick down',walk:'Tilt stick',
         aimLeft:'Right stick ←',aimRight:'Right stick →',aimUp:'Right stick ↑',aimDown:'Right stick ↓'})[action];
     }
-    $('room-pad').scrollTop=0;
+    const {quickAttack,flickJump,tiltStick,tapDash}=pick.prefs;
+    $('room-style').textContent=[
+      tapDash?'Double-tap to dash':'Tap to dash',
+      flickJump?'Up also jumps':'Up aims',
+      tiltStick?'Right stick tilts':'Right stick smashes',
+      quickAttack?'Quick Attack':'Hold Attack to charge'
+    ].join(' · ');
+    $('room-moves').scrollTop=0;
   }
   profile.onchange=previewRoomLayout;
   $('room-stay').onclick=()=>roomPrompt.close();
@@ -1797,7 +1804,13 @@
       else if((bits&1)&&!(previous.bits&1))document.activeElement?.click();
       return;
     }
-    const buttons=[...(roomPrompt.open?roomPrompt:ballotDialog.open?ballotDialog:ended?$('result'):$('select')).querySelectorAll('a,button,input,select')].filter(b=>!b.disabled&&b.getClientRects().length);
+    const moves=$('room-moves');
+    if(roomPrompt.open && document.activeElement===moves && !horizontal && dir && dir!==previous.dir){
+      const top=moves.scrollTop;
+      moves.scrollTop+=dir*Math.max(32,moves.clientHeight-62);
+      if(top!==moves.scrollTop)return;
+    }
+    const buttons=[...(roomPrompt.open?roomPrompt:ballotDialog.open?ballotDialog:ended?$('result'):$('select')).querySelectorAll('a,button,input,select,#room-moves')].filter(b=>!b.disabled&&b.getClientRects().length);
     if(ballotDialog.open && dir && dir!==previous.dir){
       moveStageFocus(horizontal?(dir>0?'ArrowRight':'ArrowLeft'):(dir>0?'ArrowDown':'ArrowUp'));
     }else if(dir && dir!==previous.dir && horizontal && document.activeElement?.tagName==='SELECT'){
@@ -1808,7 +1821,7 @@
     if(roomPrompt.open){
       if((bits&2)&&!(previous.bits&2))roomPrompt.close();
       else if((bits&1)&&!(previous.bits&1)){
-        if(document.activeElement===profile)$('room-confirm').focus();
+        if(document.activeElement===profile || document.activeElement===moves)$('room-confirm').focus();
         else document.activeElement?.click();
       }
       return;

@@ -1,5 +1,9 @@
 (() => {
   'use strict';
+  // Optional and tab-local. The frame sampler never loads in normal play.
+  try{
+    if(sessionStorage.df3Meter==='1')import('../help.timing.js?v='+document.documentElement.dataset.build).catch(()=>{});
+  }catch{}
   const keyboardDefaults = [
     {left:'KeyA',right:'KeyD',up:'KeyW',down:'KeyS',jump:'Space',hop:'KeyE',walk:'ShiftLeft',attack:'KeyJ',smash:'KeyI',special:'KeyK',shield:'KeyL',grab:'KeyU',
       aimLeft:'KeyR',aimRight:'KeyY',aimUp:'KeyT',aimDown:'KeyG'},

@@ -23,9 +23,10 @@
     const kind=run.dogs[0].kind;
     const commit=()=>{
       const previous=best(kind);run.previous=previous;
-      if(run.distance<=previous)return;
-      memory.set(kind,run.distance);
-      try{localStorage.setItem(key(kind),String(run.distance));}catch{run.tabOnly=true;}
+      run.record=run.distance>previous;
+      if(!run.record)return;
+      try{localStorage.setItem(key(kind),String(run.distance));memory.delete(kind);}
+      catch{memory.set(kind,run.distance);run.tabOnly=true;}
     };
     return globalThis.navigator?.locks?navigator.locks.request(key(kind),commit).catch(commit):Promise.resolve(commit());
   }
@@ -218,12 +219,13 @@
     showDialog('parcel-result',run.endReason==='distance'?'Parcel delivered':'Attempt over',result(run),false);
     const update=()=>{
       if(!active())return;
-      const record=best(run.dogs[0].kind);
-      $('parcel-record').textContent=record?((run.endReason==='distance' && run.distance>run.previous?'New personal best':'Personal best')+
-        ' · '+meters(record)+(run.tabOnly?' · This tab':'')):'No distance recorded';
+      const kind=run.dogs[0].kind,record=best(kind);
+      const matched=run.endReason==='distance' && run.distance===record;
+      const label=matched?(run.record?'New personal best':'Matched personal best'):'Personal best';
+      $('parcel-record').textContent=record?(label+' · '+meters(record)+(memory.get(kind)===record?' · This tab':'')):'No distance recorded';
     };
     announce(run.endReason==='distance'?'Parcel delivered. '+meters(run.distance):'Attempt over. '+(run.endReason==='fall'?'Fell off the dock.':'Time expired.'));
-    update();run.saved?.then(update);
+    if(run.saved)run.saved.then(update);else update();
     document.querySelector('[data-do=parcel-start]').focus();
   }
   function pause(world,showDialog){
