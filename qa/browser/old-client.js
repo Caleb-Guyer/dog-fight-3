@@ -23,11 +23,13 @@ async function trial(browser,duel,oldHost){
       if(!path.startsWith(folder+sep))return r.abort();
       return r.fulfill({path}).catch(()=>r.abort());
     });
-    await page.route('**/vendor/peerjs-1.5.5.min.js*',async r=>{
+    await page.route('**/vendor/peerjs-1.5.5.min.js',async r=>{
       const peer=await readFile(resolve(stale?folder:'docs','vendor/peerjs-1.5.5.min.js'),'utf8');
       await r.fulfill({contentType:'application/javascript',body:peer+
-        "\nwindow.Peer=class extends Peer {constructor(id,o){super(id,{...o,host:'127.0.0.1',port:9001,path:'/df3',secure:false,config:{iceServers:[]}})}};"});
+        "\nwindow.Peer=class extends Peer {constructor(id,o){super(id,{...o,host:'127.0.0.1',port:9001,path:'/df3',secure:false,config:{iceServers:[]}});this.on('error',e=>console.log('signal',e.type));this.on('open',()=>console.log('signal','open'));this.on('connection',c=>console.log('signal','incoming'));}};"});
     });
+    page.on('console',msg=>{if(msg.text().startsWith('signal '))console.log(stale?'old':'current',msg.text());});
+    page.on('websocket',ws=>console.log('local signaling',stale,new URL(ws.url()).port==='9001'));
     await page.goto(site+(stale?old:view));
     return page;
   };
@@ -76,6 +78,13 @@ async function trial(browser,duel,oldHost){
 }
 (async()=>{
   const browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
-  try{for(const duel of [false,true])for(const oldHost of [false,true])await trial(browser,duel,oldHost);}
+  try{
+    let failed=false;
+    for(const duel of [false,true])for(const oldHost of [false,true]){
+      try{await trial(browser,duel,oldHost);}
+      catch(e){failed=true;console.error(e);}
+    }
+    assert.equal(failed,false);
+  }
   finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
