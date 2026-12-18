@@ -29,6 +29,8 @@ jobs:
             node qa/browser/pounce.js
           elif [[ "$GITHUB_REF_NAME" == qa/guide/mix-* ]]; then
             node qa/browser/mix-check.js
+          elif [[ "$GITHUB_REF_NAME" == qa/guide/share-* ]]; then
+            node qa/browser/share-card.js
           elif [[ "$GITHUB_REF_NAME" == qa/guide/memory-* ]]; then
             node qa/browser/menu-memory.js
           elif [[ "$GITHUB_REF_NAME" == qa/guide/seat-* ]]; then
@@ -47,6 +49,7 @@ jobs:
         with:
           name: guide-paths
           path: |
+            share-*.png
             guide-paths.json
             access.json
             back.json
