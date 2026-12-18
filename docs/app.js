@@ -315,7 +315,11 @@
     return '<button class="utility" data-do="camera-mode" aria-pressed="'+(reduced || settings.fixedCamera)+'"'+
       (reduced?' disabled':'')+'>Fight camera · '+label+'</button>';
   }
-  function storageWarning(){$('storage-warning').hidden=false;}
+  function storageWarning(){
+    const warning=$('storage-warning');
+    warning.hidden=false;
+    if($('dialog').open)$('dialog-body').before(warning);
+  }
   function save() {
     try {
       localStorage.setItem('dog-fight-3.config', JSON.stringify(settings));
@@ -832,6 +836,7 @@
     $('dialog-body').innerHTML = html;
     if(['pause','options','controls'].includes(kind))touchPanel();
     $('dialog-close').hidden = !close;
+    if (!$('storage-warning').hidden)$('dialog-body').before($('storage-warning'));
     if (!$('dialog').open) $('dialog').showModal();
     if (page === 'match') {
       paused = !online.match || online.finished;
@@ -850,6 +855,7 @@
     victoryShot = null;
     if ($('dialog').open) {
       $('dialog').close();
+      if(!$('storage-warning').hidden)document.body.append($('storage-warning'));
       if(page==='home' && document.activeElement===document.body){
         const from={school:'home-school',moves:'home-guide',options:'home-options',controls:'controls',bindings:'controls','sound-test':'home-options'}[dialogType];
         if(from)$(from).focus();
@@ -2786,6 +2792,7 @@
     if(corner?.smash)entry.smash=corner.smash;
     if(corner?.previous && corner.target)entry.rematch={previous:corner.previous,skill:corner.target.id,frame:corner.target.tapeFrame ?? null};
     const ticket=records.add(entry);
+    if(records.transient.has(ticket))storageWarning();
     if(corner)corner.ticket=ticket;
     spar?.save(storage,result.end);
     if(entry.replay && !records.transient.has(ticket)){
@@ -3783,7 +3790,7 @@
   const dispatchSources={
     TouchPanel:'pack-touch.js?v=1',
     SoloEvents:'solo-events.js?v=underfoot-1',
-    PracticeFeedback:'practice-feedback.js?v=hop-read-1', DogOnline:'online.js?v=ice-5',
+    PracticeFeedback:'practice-feedback.js?v=hop-read-1', DogOnline:'online.js?v=ice-6',
     LessonGuide:'lesson-guide.js?v=coach-copy-2',
     YardScore:'score.js?v=shared-roster-1',
     StageMusic:'stage-music.js?v=2',
@@ -3870,8 +3877,8 @@
   const chapterSaves = new Map(window.DispatchScript.chapters.map(book=>[book, book.readSave(storage)]));
   const nightUnlocked = () => chapterSaves.get(yardChapter).complete && !chapterSaves.get(yardChapter).pending;
   if (nightUnlocked()) campaign = nightChapter;
-  let progress = chapterSaves.get(campaign),
-    stored = !!storage;
+  let progress=chapterSaves.get(campaign);
+  const unsavedChapters=new Set(),stored=()=>!!storage && !unsavedChapters.has(campaign);
   let liftBest=null;
   function selectChapter(book) {
     campaign = book;
@@ -3897,9 +3904,9 @@
     chapterSaves.set(campaign, progress);
     try {
       storage.setItem(campaign.saveKey, JSON.stringify(progress));
-      stored = true;
+      unsavedChapters.delete(campaign);
     } catch {
-      stored = false;storageWarning();
+      unsavedChapters.add(campaign);storageWarning();
     }
   }
   const countMarks = (bits) => campaign.rooms.filter((_, i) => bits & (1 << i)).length;
@@ -4155,7 +4162,7 @@
     menuScreen('dispatch-route');
     afterStory = null;
     if(!window.DispatchCovers)return waitForDispatch('Route map',()=>loadDispatch('DispatchCovers'),()=>showRoute(then),()=>showHome());
-    window.DispatchCovers.routeBoard(campaign,progress,{stored,portrait,canSwitch:nightUnlocked(),marks:countMarks(progress.stamps)});
+    window.DispatchCovers.routeBoard(campaign,progress,{stored:stored(),portrait,canSwitch:nightUnlocked(),marks:countMarks(progress.stamps)});
     if(then)then();
   }
   function showReels(selected = campaign.rooms[0].intro) {
@@ -4305,7 +4312,7 @@
     noticeUntil = 0;
     $('dispatch-notice').hidden = true;
     const cues=view.missionCues({tone,sound:fightSound,dispatchNotice,stockLabel,mission,sideRoute,cupRound,
-      unlockLift:book.bonus?.stampRoom===index,stored:()=>stored,rivalName:()=>world.foes[0].f.stats.name});
+      unlockLift:book.bonus?.stampRoom===index,stored,rivalName:()=>world.foes[0].f.stats.name});
     world = new window.DispatchRun({ chapter:book.number, room: index, checkpoint, atCheckpoint, stamps: cupRound ? 0 : progress.stamps,
       cupFighter:cupRound?.kind,coat:cupRound?.coat,duo:doubles?matchConfig:null }, (name, e) => {
       if(story && name==='dispatchCheckpoint')saveProgress({room:index,checkpoint:e.checkpoint,atCheckpoint:e.atCheckpoint});
@@ -4929,8 +4936,9 @@
       const disk=readSchool();
       if (page!=='match' || (!world?.lesson && !matchConfig?.schoolFinal)) Object.assign(schoolSave,disk);
     }
-    if ((e.key===null || changedBook) && stored) {
-      for (const book of changedBook ? [changedBook] : window.DispatchScript.chapters) chapterSaves.set(book,book.readSave(storage));
+    if (e.key===null || changedBook) {
+      for (const book of changedBook ? [changedBook] : window.DispatchScript.chapters)
+        if(!unsavedChapters.has(book))chapterSaves.set(book,book.readSave(storage));
       progress=chapterSaves.get(campaign);
       if(page==='dispatch-route' && !$('dialog').open) showRoute();
     }
@@ -5043,7 +5051,10 @@
   }
   function showOnline(message = '', invite = '', ready) {
     if(!window.DogOnline)return waitForDispatch('Online lobby',()=>loadDispatch('DogOnline'),()=>showOnline(message,invite,ready),showHome);
-    if(online===offline)online=new window.DogOnline.OnlineSession(roomEvents);
+    if(online===offline){
+      online=new window.DogOnline.OnlineSession(roomEvents);
+      window.DogOnline.bindLobby($,{setRoomFormat,updateRoomSetup,openRulebook,online,seekOpponent,startWarmup,showCodePad});
+    }
     if(invite && !window.DogOnline.validCode(invite)){
       message='This invite has an invalid room code.';
       invite='';
@@ -5095,16 +5106,8 @@
     $('dialog-body').querySelector('[data-do=resume]').focus();
   }
   async function seekOpponent(action) {
-    const field=$('online-code'),invite=window.DogOnline.readCode(field);
-    const code=invite?.code || '';
-    if(action==='join' && invite?.kind==='group'){
-      location.href='./pack.html?room='+code;return;
-    }
-    if (action === 'join' && !window.DogOnline.validCode(code)) {
-      $('online-status').textContent = 'Enter a six-character room code. Use letters or the digits 2–9.';
-      $('online-code').focus();
-      return;
-    }
+    const code=window.DogOnline.joinCode($,action);
+    if(code===undefined)return;
     audioReady();
     sound('menu');
     const request = ++onlineRequest;
@@ -5140,23 +5143,14 @@
     button.setAttribute('aria-pressed', String(on));
     button.textContent = 'Best of three · ' + (on ? 'On' : 'Off');
   }
-  $('online-format').onclick=()=>{setRoomFormat($('online-format').getAttribute('aria-pressed')!=='true');updateRoomSetup();};
-  $('online-rules').onchange=updateRoomSetup;
-  $('online-rulebook').onclick=()=>openRulebook();
-  $('room-ready').onclick=()=>online.acceptRules();
   $('home-online').onclick = () => { location.href='./pack.html'; };
   $('online-home').onclick = returnToHome;
   function cancelMatchmaking(){showOnline(online.phase==='room'?'Room closed.':'Matchmaking canceled.');}
   $('online-cancel').onclick = cancelMatchmaking;
-  $('online-quick').onclick = () => seekOpponent('quick');
-  $('online-warmup').onclick=()=>startWarmup();
   function showCodePad(){
     if(!window.VersusRulebook)return waitForDispatch('Enter room code',()=>loadDispatch('VersusRulebook'),showCodePad,()=>$('open-code-pad').focus());
     window.VersusRulebook.codePad({showDialog,dismiss,exitDialog,legend:padNames(0,currentPads[0])});
   }
-  $('open-code-pad').onclick=showCodePad;
-  $('online-create').onclick = () => seekOpponent('create');
-  $('online-join-form').onsubmit = (e) => { e.preventDefault(); seekOpponent('join'); };
   $('online-roster').onclick = (e) => {
     const dog = e.target.closest('[data-dog]');
     if (!dog || dog.disabled) return;

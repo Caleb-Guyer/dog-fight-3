@@ -757,7 +757,7 @@ async function versusRules(browser){
   assert.match(await p.locator('#rules-label').textContent(),/2 stocks · 3 min/);
   assert.match(await p.locator('#slots [data-index="1"]').getAttribute('aria-label'),/80%/);
   await press('#pick-together');assert.match(await p.locator('#couch-rules').textContent(),/P1 30% \/ P2 80%/);
-  for(const phase of ['Choose your fighters','Vote for the opening arena']){
+  for(const phase of ['Choose your fighters','Vote for an arena']){
     assert.equal(await p.locator('#couch-phase').textContent(),phase);
     for(const seat of [0,1])await press('[data-seat="'+seat+'"] [data-action=lock]');
   }

@@ -56,6 +56,30 @@
 
   // Mobile keyboards can insert an entire URL without firing a paste event.
   // Preserve the route of old invites even if their code starts with D or G.
+  function joinCode($,action){
+    const field=$('online-code'),invite=readCode(field);
+    const code=invite?.code || '';
+    if(action==='join' && invite?.kind==='group'){
+      location.href='./pack.html?room='+code;return;
+    }
+    if (action === 'join' && !window.DogOnline.validCode(code)) {
+      $('online-status').textContent = 'Enter a six-character room code. Use letters or the digits 2–9.';
+      $('online-code').focus();
+      return;
+    }
+    return code;
+  }
+  function bindLobby($,{setRoomFormat,updateRoomSetup,openRulebook,online,seekOpponent,startWarmup,showCodePad}){
+    $('online-format').onclick=()=>{setRoomFormat($('online-format').getAttribute('aria-pressed')!=='true');updateRoomSetup();};
+    $('online-rules').onchange=updateRoomSetup;
+    $('online-rulebook').onclick=()=>openRulebook();
+    $('room-ready').onclick=()=>online.acceptRules();
+    $('online-quick').onclick = () => seekOpponent('quick');
+    $('online-warmup').onclick=()=>startWarmup();
+    $('open-code-pad').onclick=showCodePad;
+    $('online-create').onclick = () => seekOpponent('create');
+    $('online-join-form').onsubmit = (e) => { e.preventDefault(); seekOpponent('join'); };
+  }
   function codeField(field,initial){
     function set(code,kind){
       field.value=code;
@@ -1054,5 +1078,5 @@
       field.select();
     }
   }
-  window.DogOnline = { codeField, readCode, loadPeer, preparePeer, cancelPeerSetup, watchAnswer, pathFailed, updateVotes, copyInvite, paintPreview, paintLobby, warmupMenu, fillRoster, OnlineSession, validCode, roomAlphabet, roomCode, invitation, pack, unpack, validInput, heldInput };
+  window.DogOnline = { bindLobby, joinCode, codeField, readCode, loadPeer, preparePeer, cancelPeerSetup, watchAnswer, pathFailed, updateVotes, copyInvite, paintPreview, paintLobby, warmupMenu, fillRoster, OnlineSession, validCode, roomAlphabet, roomCode, invitation, pack, unpack, validInput, heldInput };
 })();

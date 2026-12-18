@@ -21,6 +21,7 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           export NODE_PATH="$RUNNER_TEMP/df3/node_modules"
+          node qa/browser/tab-only.js
           node qa/browser/save-race.js
           node qa/browser/mode-entry.js
           node qa/browser/menu-memory.js
