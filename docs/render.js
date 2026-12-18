@@ -2604,7 +2604,9 @@
           const frames = e.impactFrames || 2;
           this.add('block', point.x - face * 7, point.y, teamColor(f), (7 + frames) / 60, (e.secondBeat?49:34) + frames * 5, face);
         }
-        else if (e.armored) {
+        else if(e.chargingSmash || e.interruptedSmash){
+          this.add('hardImpact',f.x,f.y-f.stats.height,'#f17d65',.18,6,face);
+        }else if (e.armored) {
           this.add('armorHit', point.x, point.y, gold, .16, 10, face);
         } else if (e.lock) {
           this.add('jabLock', f.x, f.y, cream, 0.16, f.stats.width * 0.8, face, { count: e.lock });

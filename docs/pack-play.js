@@ -225,7 +225,9 @@
     if(type==='attackClash')flashes.push({type,x:e.point.x,y:e.point.y,face:e.face,breakthrough:e.winner!==null,projectile:e.projectile,at:performance.now()});
     if(!audible.has(type))return;
     if(type==='ko' && e.zone)flashes.push({type,x:e.x,y:e.y,zone:e.zone,seat:e.f.index,at:performance.now()});
-    if(type==='hit' && e.emphatic)flashes.push({...e.point,at:performance.now(),heavy:true,face:e.face,power:e.power});
+    if(type==='hit' && (e.chargingSmash || e.interruptedSmash))
+      flashes.push({type:'hardImpact',x:e.f.x,y:e.f.y-e.f.stats.height,face:e.face,color:'#f17d65',at:performance.now()});
+    else if(type==='hit' && e.emphatic)flashes.push({...e.point,at:performance.now(),heavy:true,face:e.face,power:e.power});
     else if(e.point && ['hit','block','parry','ledgeTrump','pummelHit','grabClash'].includes(type))flashes.push({x:e.point.x,y:e.point.y,at:performance.now(),parry:type==='parry',block:type==='block'?e.face:0,ledge:type==='ledgeTrump'?e.dir:0});
     if(!unfocused && !document.hidden && soundOn && volume && effects && mix && audio.state==='running'){
       if(type==='ko' || type==='break')music?.duck(.4);
