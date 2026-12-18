@@ -161,6 +161,17 @@
     e.preventDefault();
     if(!e.repeat)changeScreen();
   });
+  // The compressor can still boost short transients. Leave room for the
+  // independent music bus when four fighters hit on one confirmed tick.
+  function effectsBus(context){
+    const compressor=context.createDynamicsCompressor(),trim=context.createGain();
+    compressor.threshold.value=-9;compressor.knee.value=4;compressor.ratio.value=10;
+    compressor.attack.value=.002;compressor.release.value=.08;
+    trim.gain.value=.8;
+    compressor.connect(trim);trim.connect(context.destination);
+    return compressor;
+  }
+  window.DogPack.effectsBus=effectsBus;
   function unlock(){
     if(!soundOn || !volume)return;
     if(!audio){
@@ -168,9 +179,7 @@
       if(!Context)return;
       try{
         audio=new Context();
-        // Four simultaneous contacts can reach the output on the same confirmed frame.
-        mix=audio.createDynamicsCompressor();mix.threshold.value=-9;mix.knee.value=4;
-        mix.ratio.value=10;mix.attack.value=.002;mix.release.value=.08;mix.connect(audio.destination);
+        mix=effectsBus(audio);
       }catch{return;}
     }
     if(audio.state==='suspended')audio.resume().catch(()=>{});
