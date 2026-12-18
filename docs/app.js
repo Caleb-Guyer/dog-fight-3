@@ -270,6 +270,18 @@
     flickJump2: false,
     tapDash1:false, tapDash2:false,
   };
+  const volumeOptions={'option-volume':'volume','option-music':'musicVolume','option-effects':'effectsVolume'};
+  function readMix(s){
+    if(typeof s?.sound==='boolean')settings.sound=s.sound;
+    for(const [id,key] of Object.entries(volumeOptions)){
+      if(!Number.isFinite(s?.[key]))continue;
+      settings[key]=Math.max(0,Math.min(100,s[key]));
+      if($(id)){
+        $(id).value=settings[key];
+        $(id+'-value').textContent=settings[key]+'%';
+      }
+    }
+  }
   try {
     const s = JSON.parse(localStorage.getItem('dog-fight-3.config') || '{}');
     if (Object.hasOwn(arenas, s.stage)) settings.stage = s.stage;
@@ -289,9 +301,8 @@
     settings.stockBreaks=s.stockBreaks===true;
     if(settings.timed && !settings.minutes)settings.minutes=3;
     for (const slot of ['p1', 'p2']) if (Object.hasOwn(fighters, s[slot])) settings[slot] = s[slot];
-    for (const key of ['fetch', 'sound', 'shake', 'flashes', 'tiltStick','flickJump1','flickJump2','quickAttack1','quickAttack2','bestOfThree','cornerTips']) if (typeof s[key] === 'boolean') settings[key] = s[key];
-    for(const key of ['volume','musicVolume','effectsVolume'])
-      if(Number.isFinite(s[key]))settings[key]=Math.max(0,Math.min(100,s[key]));
+    for (const key of ['fetch', 'shake', 'flashes', 'tiltStick','flickJump1','flickJump2','quickAttack1','quickAttack2','bestOfThree','cornerTips']) if (typeof s[key] === 'boolean') settings[key] = s[key];
+    readMix(s);
     settings.tiltStick2=typeof s.tiltStick2==='boolean'?s.tiltStick2:settings.tiltStick;
   } catch {
     /* Settings are optional in private browsing. */
@@ -414,6 +425,16 @@
     $('sound').innerHTML = icon(settings.sound ? 'sound' : 'muted');
     $('sound').setAttribute('aria-label', label);
     $('sound').title = label;
+    const option=document.querySelector('[data-do=option-sound]');
+    if(option){
+      option.setAttribute('aria-pressed',settings.sound);
+      option.querySelector('b').textContent=settings.sound?'On':'Off';
+    }
+  }
+  // A restored menu can predate the last changes made from a couch match.
+  function refreshMix(){
+    try{readMix(JSON.parse(localStorage.getItem('dog-fight-3.config')));}catch{return;}
+    updateAudio();film?.score.mix();updateMusic();
   }
   let editing = 0,
     page = 'home',
@@ -4437,7 +4458,7 @@
   }
   $('dialog-body').addEventListener('click',e=>{if(e.target.closest('#open-sound-test'))showSoundTest();});
   $('dialog-body').addEventListener('input', (e) => {
-    const id=e.target.id,key={'option-volume':'volume','option-music':'musicVolume','option-effects':'effectsVolume'}[id];
+    const id=e.target.id,key=volumeOptions[id];
     if(typeof key==='string'){
       settings[key]=Number(e.target.value);
       $(id+'-value').textContent=settings[key]+'%';
@@ -4891,6 +4912,7 @@
     }
   });
   window.addEventListener('storage',e=>{
+    if(e.key==='dog-fight-3.config')refreshMix();
     if(e.key===pinKey || e.key===null){
       visitPin=undefined;
       if(page==='home')syncHomePin();
@@ -5170,6 +5192,7 @@
     leaveOnline();
   });
   window.addEventListener('pageshow', (e) => {
+    if(e.persisted)refreshMix();
     if (e.persisted && returnToOnline) showOnline();
   });
   const controls=window.FightControls;

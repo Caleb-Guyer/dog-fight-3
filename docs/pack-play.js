@@ -97,8 +97,8 @@
   });
   for(const id of ['arena','hud','touch','fight-top'])watchOverlay.observe($(id));
   let config;try{config=JSON.parse(read('dog-fight-3.config'));}catch{}
-  const volume=Number.isFinite(config?.volume)?Math.max(0,Math.min(100,config.volume)):75;
-  const effects=Number.isFinite(config?.effectsVolume)?Math.max(0,Math.min(100,config.effectsVolume)):100;
+  let volume=Number.isFinite(config?.volume)?Math.max(0,Math.min(100,config.volume)):75;
+  let effects=Number.isFinite(config?.effectsVolume)?Math.max(0,Math.min(100,config.effectsVolume)):100;
   window.DogFightView.FightView.flashes=config?.flashes!==false;
   let soundOn=typeof config?.sound==='boolean'?config.sound:read('dog-fight-3.pack-sound')!=='off';
   let audio=null,mix=null;
@@ -239,6 +239,16 @@
     $('sound').textContent=soundOn?'Sound on':'Sound off';
   }
   soundButton();
+  function refreshMix(){
+    let s;try{s=JSON.parse(read('dog-fight-3.config'));}catch{return;}
+    const level=(value,current)=>Number.isFinite(value)?Math.min(100,Math.max(0,value)):current;
+    if(typeof s?.sound==='boolean')soundOn=s.sound;
+    volume=level(s?.volume,volume);effects=level(s?.effectsVolume,effects);
+    if(musicLevel)previousLevel=musicLevel;
+    musicLevel=level(s?.musicVolume,musicLevel);
+    soundButton();updateScore();
+  }
+  addEventListener('storage',e=>{if(e.key==='dog-fight-3.config')refreshMix();});
   $('sound').onclick=()=>{
     soundOn=!soundOn;soundButton();
     if(soundOn)unlock();
@@ -2022,6 +2032,7 @@
   addEventListener('pageshow',e=>{
     // A page-cache restore still has the old key map and controller bindings.
     if(e.persisted && (history.state?.setup || $('select').inert))location.reload();
+    else if(e.persisted)refreshMix();
   });
   const setup=history.state?.setup;
   if(setup){
