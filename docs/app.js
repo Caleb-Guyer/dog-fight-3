@@ -827,7 +827,14 @@
     clipScreen?.lifetime.abort();
     clipScreen = null;
     victoryShot = null;
-    if ($('dialog').open) $('dialog').close();
+    if ($('dialog').open) {
+      $('dialog').close();
+      if(page==='home' && document.activeElement===document.body){
+        const from={school:'home-school',moves:'home-guide',options:'home-options',controls:'controls',bindings:'controls','sound-test':'home-options'}[dialogType];
+        if(from)$(from).focus();
+        else focusHome();
+      }
+    }
     dialogType = '';
     backToPause = false;
     paused = false;
@@ -1069,25 +1076,11 @@
       page==='match' && world.dogs.some(d=>d.kind===kind)?world.coatFor(world.dogs.findIndex(d=>d.kind===kind)):savedCoat(0,kind);
     movePreview=school.preview({kind,side,coat,root:$('dialog-body'),shake:settings.shake,reduced:reducedReplays.matches,
       device:()=>promptDevice(getPads()),keyFor,padFor,showDialog,title:move.title,input:specialInputs[side],canPractice});
-    $('move-back').onclick=()=>backToMoveCard(source);
-    if($('move-branch'))$('move-branch').onclick=()=>{
-      showSpecialPreview({...source,side:side==='jab-chain'?'jab-follow':'jab-chain'});
-      $('move-branch').focus({preventScroll:true});
-    };
-    if($('move-guard-fight'))$('move-guard-fight').onclick=()=>{
-      const right=movePreview.ledgeStudy.right;
-      leaveOnline();afterStory=null;
-      startMatch({mode:'solo',p1:move.rival,p2:kind,stage:move.stage,cpuLevel:'rival',minutes:7,stockCount:3,
-        coats:[savedCoat(0,move.rival),coat],fetch:false,ledgeStrike:right?'right':'left'},undefined,42);
-    };
-    if($('move-rival'))$('move-rival').onclick=()=>fightSmashRival(kind);
-    if(canPractice && school.cleared(storage,kind+'-'+move.index))$('move-try').textContent='Practice again · ✓';
-    if(canPractice)$('move-try').onclick=()=>{
-      startMatch({...settings,mode:'local',stage:move.stage,form:'original',p1:kind,p2:move.rival,coats:[coat,0],fetch:false,
-        minutes:0,lesson:move.index,fighterCourse:kind,specialStudy:source,closeRope:movePreview.closeRope,smashStudy:movePreview.smashStudy,ledgeStudy:movePreview.ledgeStudy});
-      delete $('school-coach').dataset.key;renderSchool(getPads());
-    };
-    $('move-play').focus({preventScroll:true});
+    school.bindPreview(source,move,movePreview,{coat,canPractice,settings,storage,coatFor:savedCoat,
+      back:()=>backToMoveCard(source),swap:showSpecialPreview,rival:fightSmashRival,
+      guard:config=>{leaveOnline();afterStory=null;startMatch(config,undefined,42);},
+      practice:config=>{startMatch(config);delete $('school-coach').dataset.key;renderSchool(getPads());}
+    });
   }
   function fightJabRival(kind,edge){
     leaveOnline();afterStory=null;

@@ -200,9 +200,11 @@
         const mask=(pressed(14)||pressed(12)||axis(0,-1,1)||axis(1,-1,1)?1:0) |
           (pressed(15)||pressed(13)||axis(0,1,2)||axis(1,1,2)?2:0) | (pressed(0)?4:0) | (pressed(1)?8:0) | (pressed(9)?16:0);
         old[slot]={index:pad.index,mask};
-        if(last?.index!==pad.index || !ready && turn!==slot)continue;
+        if(last?.index!==pad.index)continue;
         const fresh=mask & ~last.mask;
-        if(fresh&8){el('back').click();return;}
+        // In solo, Back stays available during the CPU's turn too.
+        if(fresh&8 && (solo || ready || turn===slot)){el('back').click();return;}
+        if(!ready && turn!==slot)continue;
         if(fresh&1)choose(slot,-1);else if(fresh&2)choose(slot,1);
         if(fresh&4 || ready && fresh&16)commit(slot);
         if(closed)return;

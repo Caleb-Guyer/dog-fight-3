@@ -44,13 +44,21 @@ async function probe(browser,to,controller){
     for(let i=0;i<8;i++){
       const s=await state(),prev=row.steps.at(-1);
       row.steps.push(s);
-      if(s.screen==='home')break;
+      if(s.screen==='home'){
+        if(!s.focus)row.errors.push('Home lost focus');
+        break;
+      }
       if(s.screen==='dispatch-load')continue;
       if(prev?.screen==='match'&&s.screen!=='match')break;
       if(s.screen==='pause' && i>0)break;
       if(prev?.screen===s.screen&&prev?.focus===s.focus&&prev?.heading===s.heading){row.errors.push('No transition');break;}
       if(!s.screen){row.errors.push('No screen');break;}
-      if(controller)await p.evaluate(n=>pulse(n),s.screen==='match'?9:1);
+      // In a live controller test, B must register as a button. Start exits.
+      if(controller && s.screen==='bindings' && await p.locator('.check-pad').count()){
+        await p.evaluate(()=>pulse(1));
+        assert(await p.locator('.check-pad').isVisible());
+        await p.evaluate(()=>pulse(9));
+      }else if(controller)await p.evaluate(n=>pulse(n),s.screen==='match'?9:1);
       else await p.keyboard.press('Escape');
     }
     if(row.steps.length>=8)row.errors.push('Long return');
