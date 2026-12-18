@@ -41,13 +41,22 @@ async function check(browser,pad){
     await advance(1300);
     await page.locator('[data-do=rematch]:focus').waitFor();
     assert.equal(await page.locator('[data-latest-fall="0"] .final-score').innerText(),'0');
-    await seek('[data-latest-fall]',12,true);
+    if(pad){
+      await tap(12); // Watch finish, above the rematch controls.
+      if(!await page.locator('[data-latest-fall]:focus').count())await tap(15); // Scorecard on the right.
+      await page.locator('[data-latest-fall]:focus').waitFor();
+    }else await seek('[data-latest-fall]',12,true);
     const lost=await page.evaluate(()=>document.activeElement.dataset.latestFall);
     await tap(0,'Enter');await page.locator('[data-do=clip-back]').waitFor();
     assert.equal(await page.locator('#dialog-title').textContent(),'KO replay');
     await advance(400);await tap(1,'Escape');
     await page.locator('[data-latest-fall="'+lost+'"]:focus').waitFor();
-    await seek('[data-do=rematch]');await tap(0,'Enter');
+    if(pad){
+      await tap(14);await tap(13);
+      if(!await page.locator('[data-do=rematch]:focus').count())await tap(14);
+      await page.locator('[data-do=rematch]:focus').waitFor();
+    }else await seek('[data-do=rematch]');
+    await tap(0,'Enter');
     await advance(2800);assert(await page.locator('#match').isVisible());
     assert(!await page.locator('#dialog').isVisible());
     assert.deepEqual(errors,[]);console.log('::notice::'+(pad?'Pad':'Keyboard')+' solo to pause to loss to replay and rematch. '+path.length+' menu actions');
