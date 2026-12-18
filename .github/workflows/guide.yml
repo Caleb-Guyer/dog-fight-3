@@ -29,6 +29,8 @@ jobs:
             node qa/browser/pounce.js
           elif [[ "$GITHUB_REF_NAME" == qa/guide/mix-* ]]; then
             node qa/browser/mix-check.js
+          elif [[ "$GITHUB_REF_NAME" == qa/guide/seat-* ]]; then
+            node qa/browser/seat-journey.js
           elif [[ "$GITHUB_REF_NAME" == qa/guide/results-* ]]; then
             node qa/browser/result-board.js
             node qa/browser/fight-records.js
