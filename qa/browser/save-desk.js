@@ -13,7 +13,7 @@ const root='http://127.0.0.1:8080/',slot='dog-fight-3.lantern-shift.v1';
       page.on('pageerror',e=>{errors.push(e.message);console.error(e);});
       await page.goto(root+'#options');
       const preview=await page.locator('meta[property="og:image"]').getAttribute('content');
-      assert.equal(preview,'https://caleb-guyer.github.io/dog-fight-3/assets/screens/dawn.png');
+      assert.equal(preview,'https://caleb-guyer.github.io/dog-fight-3/assets/screens/night-mail.png');
       assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').filter(r=>r.name.includes('/screens/')).length),0);
       assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('/help.timing.js'))),false);
       const link=page.locator('[data-do=help]');
