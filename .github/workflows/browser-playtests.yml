@@ -509,6 +509,7 @@ jobs:
           server_pid=$!
           trap 'kill "$server_pid"' EXIT
           NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/score.js
+          NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/mix-check.js
   first-fight:
     runs-on: ubuntu-24.04
     timeout-minutes: 6

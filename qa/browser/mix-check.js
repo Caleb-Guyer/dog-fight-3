@@ -9,11 +9,7 @@ async function mix(group){
     const ctx=new OfflineAudioContext(1,rate*5,rate);
     const p=new Player(ctx);
     p.bus=ctx.createGain();p.bus.gain.value=1;p.bus.connect(ctx.destination);
-    const notes=group?ctx.createDynamicsCompressor():ctx.destination;
-    if(group){
-      notes.threshold.value=-9;notes.knee.value=4;notes.ratio.value=10;notes.attack.value=.002;notes.release.value=.08;
-      notes.connect(ctx.destination);
-    }
+    const notes=group?DogPack.effectsBus(ctx):ctx.destination;
     const cue=(at,type,detail={})=>FightAudio.cue((start,end,len,delay=0,...rest)=>
       FightAudio.voice(ctx,notes,10000/7500,start,end,len,at+delay,...rest),type,detail);
     // Full music during the entire exchange, even where gameplay would duck.
@@ -52,7 +48,7 @@ async function mix(group){
       await page.waitForFunction(()=>window.YardScore&&window.FightAudio);
       const rows=await page.evaluate(mix,group);
       console.log('::notice::'+JSON.stringify({group,count:rows.length,worst:rows.sort((a,b)=>b.peak-a.peak)[0],tail:Math.max(...rows.map(r=>r.tail))}));
-      assert(rows.length>=20&&rows.every(row=>row.peak<1 && row.rms>.009 && row.countOver===0 && row.tail<.0001));
+      assert(rows.length===(group?34:24)&&rows.every(row=>row.peak<.96 && row.rms>.009 && row.countOver===0 && row.tail<.0001));
       await page.close();
     }
   }finally{await browser.close();}
