@@ -42,6 +42,14 @@ const {chromium}=require('playwright-core'),{execFileSync}=require('node:child_p
         return p.evaluate(()=>window.run);
       }
       let run=await play(seed,'#roll');
+      if(i===1){
+        // The CPU now keeps Floor Shaker on the platform. Otis wins the old opening.
+        assert.equal(run.winner,1);assert.equal(run.stage,'foundry');
+        assert.deepEqual(run.initial,[3,3]);assert.equal(run.losses,5);assert.equal(await saved(),'1');
+        assert.equal(await p.locator('#rematch').textContent(),'Retry mission');
+        console.log('Foundry loss',JSON.stringify(run));
+        run=await play(6,'#rematch');
+      }
       if(i===2){
         // Keep the loss at seed 2 as a permanent check on the retry path.
         assert.equal(run.winner,2);assert.equal(run.stage,'signal');
