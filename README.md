@@ -36,6 +36,22 @@ Pick **Training** to practice against a CPU or work on a specific move. **Stadiu
 
 Your browser keeps progress on this site. Fight Records lists the last 12 completed fights. Full replays and suspended missions need additional browser storage. Private windows, site-data removal and changing devices can leave a save behind. Brackets and winner rotations last in the current tab. [Manage saves](https://caleb-guyer.github.io/dog-fight-3/help.html#saves) before moving to another device.
 
+## What to try in this preview
+
+- **Pip and Brisket** · Tap Jump for a short hop. At high damage, try a charged Haymaker. Look for the coral spark if a hit interrupts the charge. When Brisket misses, Pip can run in with Grass Skid.
+- **Noodle and Clover** · Try the far end of Noodle’s lead, then step inside it. Watch for Clover’s disc on the way back. Try getting past it with a roll or a jump.
+- **Fern and Otis** · Fern can roll farther on the floor. Otis travels less far and can catch an approach on either side with Double Stamp.
+
+If you tried an older build, repeat the same setup with the same dogs and stage. [Tell us what changed](https://caleb-guyer.github.io/dog-fight-3/help.html#report). The build ID is in **Options**.
+
+### Known issues
+
+- Some networks let you find the host but block the fight. There is no dedicated relay yet. Try a different network or have another player host. If the game reports different versions, reload both devices and use a fresh invite.
+- An older replay can stop working after a game update. Fight Records still shows the saved scorecard. If storage fills up, keep the tab open and back up your progress before clearing any data.
+- Physical gamepads, phone controls and long sessions on low-end hardware still need player tests.
+
+The next preview focuses on room connections and problems players can reproduce. No release date is set for 1.0.
+
 ## On the tracks
 
 | [Edge Duel](https://caleb-guyer.github.io/dog-fight-3/help.html#edge-duel) | [Four-player local](https://caleb-guyer.github.io/dog-fight-3/pack.html?local) |
