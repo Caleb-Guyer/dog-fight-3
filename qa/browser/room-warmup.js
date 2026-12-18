@@ -110,7 +110,7 @@ async function practice(browser,trial){
       proto.tick=function(input){
         at.fight??=Math.round(performance.now());
         const f=this.world.dogs[this.mine],x=f.x;
-        if(this.head>this.openingFrames){
+        if(this.head>=this.openingFrames){
           if(input.x>0 && !at.firstStep)at.firstStep=input.x;
           if(input.jump && input.y<0)at.flick=true;
           if(input.jump && !input.y)at.jump=true;
@@ -138,7 +138,8 @@ async function practice(browser,trial){
       for(const [key,action] of [['w','flick'],['b','jump'],['v','smash'],['t','tilt'],['j','heldAttack']]){
         await guest.keyboard.down(key);await guest.waitForFunction(a=>window.at[a],action);await guest.keyboard.up(key);
       }
-      assert(await guest.evaluate(()=>at.firstStep>0 && at.firstStep<.6));
+      const step=await guest.evaluate(()=>at.firstStep);
+      assert(step>0 && step<.6,'Expected walking speed at Go, got '+step);
     }
     const at=await guest.evaluate(()=>at);
     assert(at.joined>0 && at.menu<=at.joined && at.ready>=at.joined && at.fight>at.ready && at.moved>at.fight);
