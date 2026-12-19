@@ -888,7 +888,7 @@
       this.world=new PackBattle(seats,stage,seed,stocks,partner,minutes,fighterTilts,combatRevision,fighterAerials,fighterSmashes,shoulderContact,fighterFootwork,rimSetup,edgeHops,fighterLedges,chargedOpeners,groundCombat,grappleKits,defenseKits);
       this.known=new PackBattle(seats,stage,seed,stocks,partner,minutes,fighterTilts,combatRevision,fighterAerials,fighterSmashes,shoulderContact,fighterFootwork,rimSetup,edgeHops,fighterLedges,chargedOpeners,groundCombat,grappleKits,defenseKits);
       this.world.crowdHits=this.known.crowdHits=seats.length>=3 && crowdHits;
-      this.mine=mine;this.send=send;this.count=seats.length;
+      this.mine=mine;this.send=send;this.count=seats.length;this.slowRoom=false;
       this.openingFrames=openingFrames;this.head=0;this.confirmed=0;this.rows=new Map();this.predicted=new Map();
       this.held=seats.map(()=>pack({}));
     }
@@ -906,10 +906,11 @@
       return this.world;
     }
     get waiting(){
-      // Guest inputs cross two links in a group. Allow four more frames
-      // there once every seat has cleared the countdown. Scores stay confirmed.
+      // Two guest links can exhaust eight frames. Extend only on a slow
+      // group route. A brief loss on a fast link should not pull dogs farther
+      // out of position. Scores and the countdown still require confirmation.
       const opening=this.confirmed<this.openingFrames;
-      const limit=this.count>2 && !opening?12:8;
+      const limit=this.count>2 && this.slowRoom && !opening?12:8;
       return this.head-this.confirmed>=limit || (opening && this.head===this.openingFrames);
     }
     run(world,row,n,review){

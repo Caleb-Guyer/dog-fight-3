@@ -392,7 +392,7 @@ While Quickplay searches or your private room waits for a guest, choose **Warm u
 
 For a two-player set, open [Duel rules & sets](https://caleb-guyer.github.io/dog-fight-3/#online/duel). Pick a fighter, set the opening arena and create a room. Share the full invite or the D code. In [group rooms](https://caleb-guyer.github.io/dog-fight-3/pack.html), use a G code, vote for the stage and ready up.
 
-In a three- or four-player fight, inputs travel between guests through the host. After the countdown, your game can play up to twelve frames ahead while it waits for the others. It corrects the action as their inputs arrive. Scores and results use confirmed inputs. If the lobby warns of a slow connection, try having someone else host.
+In a three- or four-player fight, inputs travel between guests through the host. The game normally predicts up to eight frames. When the lobby detects a slow group connection, it can predict up to twelve after the countdown. It corrects the action as their inputs arrive. Scores and results use confirmed inputs. If the lobby warns of a slow connection, try having someone else host.
 
 The rest of this section describes duels.
 
