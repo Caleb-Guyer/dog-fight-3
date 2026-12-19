@@ -7,7 +7,7 @@
 dialog[data-view='match-card'] { width: min(540px, calc(100% - 20px)); }
 .winner .victory-shot { width:clamp(110px,26vw,176px); height:auto; aspect-ratio:152/104; border:3px solid var(--ink); image-rendering:pixelated; flex:none; }
 dialog:is([data-view='finish-replay'],[data-view='finish-film']) { width:min(760px,calc(100% - 16px)); }
-#clip-arena { display:block; width:100%; aspect-ratio:16/9; height:auto; max-height:52dvh; border:2px solid var(--ink); image-rendering:pixelated; }
+#clip-arena { display:block; width:100%; aspect-ratio:16/9; height:auto; max-height:52dvh; object-fit:contain; background:var(--ink); border:2px solid var(--ink); image-rendering:pixelated; }
 dialog:is([data-view='finish-stock-film'],[data-view='finish-rematch']) { width:min(960px,calc(100% - 16px)); }
 #rematch-rink { margin-block:12px; }
 #rematch-rink label { display:block; }
@@ -58,9 +58,9 @@ dialog:is([data-view='finish-stock-film'],[data-view='finish-rematch']) { width:
 .flight-fine input { width:100%; min-width:0; accent-color:var(--ink); }
 .flight-fine output { font-variant-numeric:tabular-nums; }
 @media(max-height:520px) {
-  dialog[data-view='finish-replay'] .dialog-inner { padding:8px 12px; }
-  dialog[data-view='finish-replay'] .dialog-heading, #dialog-body .clip-caption { margin:2px 0; padding-bottom:2px; }
-  dialog[data-view='finish-replay'] .dialog-actions { margin-top:4px; }
+  dialog:is([data-view='finish-replay'],[data-view='finish-film']) .dialog-inner { padding:8px 12px; }
+  dialog:is([data-view='finish-replay'],[data-view='finish-film']) .dialog-heading, #dialog-body .clip-caption { margin:2px 0; padding-bottom:2px; }
+  dialog:is([data-view='finish-replay'],[data-view='finish-film']) .dialog-actions { margin-top:4px; }
   #clip-arena { max-height:37dvh; }
 }
 
@@ -88,7 +88,7 @@ dialog:is([data-view='finish-stock-film'],[data-view='finish-rematch']) { width:
 #film-defense { width:100%; }
 #film-defense select { max-width:100%; font:inherit; }
 #film-defense label { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
-#film-time { font-variant-numeric:tabular-nums; }
+#clip-frame { margin-inline-start:auto; font-variant-numeric:tabular-nums; color:var(--ink); text-align:right; }
 body:has(#dialog[open] .school-result) :is(#match .match-top,#hud,#dispatch-hud,#dispatch-orders,#countdown,.topbar,.touch-pad) { visibility:hidden; }
 .school-result .winner { align-items:center; }
 .school-result .winner .victory-shot { width:clamp(92px,23vw,146px); }

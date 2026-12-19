@@ -1010,7 +1010,7 @@
     const time=replayTime;
     showDialog('finish-film','Full match replay',
       '<p id="film-stage" class="clip-caption"></p><canvas id="clip-arena" width="640" height="360" role="img" aria-label="Full match replay"></canvas>'+
-      '<div class="clip-status"><span id="clip-scores"></span><output id="film-time"></output></div>'+
+      '<div class="clip-status"><span id="clip-scores"></span><output id="clip-frame" aria-live="off"></output></div>'+
       '<input id="clip-seek" type="range" min="0" max="'+film.length+'" aria-label="Match timeline">'+
       '<div class="dialog-actions"><button class="primary" id="film-play"></button><button class="utility" id="film-speed">Speed · 1×</button>'+
       '<button class="utility" id="film-rewind">Back 5 seconds</button><button class="utility" id="film-forward">Forward 5 seconds</button>'+
@@ -1027,7 +1027,7 @@
       write('film-play',end?'Watch again':playing?'Pause':'Play');
       write('clip-scores',fight.dogs.map((f,i)=>'P'+(i+1)+' '+f.stats.name+' '+Math.round(f.damage)+'% · '+
         (fight.matchCard?.points?fight.matchCard.points[i]+' pts':f.stocks+' stock'+(f.stocks===1?'':'s'))).join(' / '));
-      write('film-time',time(frame)+' / '+time(film.length)+' · Frame '+frame);
+      write('clip-frame',time(frame)+' / '+time(film.length)+' · Frame '+frame);
       seek.value=frame;seek.setAttribute('aria-valuetext',time(frame)+', frame '+frame);
       el('film-step').disabled=end;el('film-rewind').disabled=!frame;
       el('film-forward').disabled=end;

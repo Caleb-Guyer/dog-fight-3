@@ -2441,7 +2441,7 @@
     }
     ctx.restore();
   }
-  const displaySizes=new WeakMap();
+  const displaySizes=new WeakMap(), replayFrames=new WeakMap();
   class FightView {
     static get quietHits(){return reduced.matches||FightView.flashes===false;}
     static observeDisplay(canvas,redraw){
@@ -2699,6 +2699,22 @@
     }
     draw(canvas, world, dt, time, confirmed = world, finishPhase = null) {
       if(world.mode==='parcel')return window.ParcelPunt.draw(this,canvas,world,dt);
+      // A paused replay has no animation loop. Keep one resize observer even
+      // when seeking replaces both the view and the recorded battle.
+      if(canvas.id==='clip-arena' && window.ResizeObserver){
+        let still=replayFrames.get(canvas);
+        if(!still){
+          still={};
+          replayFrames.set(canvas,still);
+          FightView.observeDisplay(canvas,()=>{
+            const size=displaySizes.get(canvas),{view,battle}=still;
+            if(size && canvas.isConnected && (view.displayWidth!==size.width || view.displayHeight!==size.height))
+              view.draw(canvas,battle,0,battle.time);
+          });
+        }
+        still.view=this;
+        still.battle=world;
+      }
       const resized = this.fitCanvas(canvas);
       const { width, height } = canvas;
       const ctx = canvas.getContext('2d'),

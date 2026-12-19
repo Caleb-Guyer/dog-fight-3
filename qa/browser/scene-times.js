@@ -48,8 +48,8 @@ async function sample(page,name){
 async function replay(p){
   await p.goto(root+'#records/study');
   await p.locator('#film-defense [data-study]').waitFor();
+  const seek=p.locator('#clip-seek'),stepped=Number(await seek.inputValue())+1;
   await p.locator('#film-step').tap();
-  const seek=p.locator('#clip-seek');
   const rotations=[];
   for(const [width,height] of [[390,844],[844,390],[1280,720],[320,568],[844,390]]){
     await p.setViewportSize({width,height});
@@ -64,8 +64,8 @@ async function replay(p){
   const clock=p.locator('#dialog .clip-status output'),clockText=await clock.textContent();
   const hidden=await p.locator('#dispatch-story #film-time').textContent();
   log({rotations,clockText,hidden});
-  if(rotations.some(([, ,f,r,overflow])=>f!==1||Math.abs(r-1)>.02||overflow>1))failures.push('Paused replay dimensions or timeline');
-  if(!/Frame 1$/.test(clockText)||hidden)failures.push('Replay clock');
+  if(rotations.some(([, ,f,r,overflow])=>f!==stepped||Math.abs(r-1)>.02||overflow>1))failures.push('Paused replay dimensions or timeline');
+  if(!clockText.endsWith('Frame '+stepped)||hidden)failures.push('Replay clock');
   await p.locator('#film-play').tap();
   await sample(p,'replay');
   await p.locator('#film-play').tap();
