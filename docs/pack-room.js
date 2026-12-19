@@ -7,6 +7,7 @@
   const rulesVersion=11,scorecardStages='scorecard-stages-1',crowdRules='crowd-hits-1',teamRules='team-stock-1',clockRules='stock-clock-1',wharfStage='saltwind-wharf-1',tiltRules='fighter-tilts-1',gardenStage='thistle-steps-1',combatRules='combat-revision-2',stockRules='starting-stocks-1',aerialRules='fighter-aerials-1',smashRules='fighter-smashes-1',shoulderRules='shoulder-contact-1',footworkRules='fighter-footwork-1',rimRules='rim-setup-1',edgeHopRules='edge-hops-1';
   const timeRules='ko-score-1',ledgeRules='fighter-ledges-1',chargedOpenerRules='charged-openers-1',groundCombatRules='ground-combat-1';
   const returnFeature='seat-return-1',returnWindow=20000,historySize=64;
+  const quickTimeout='No Quickplay connection. Create a room or try again.';
   const duelDraw='random-duel';
   const duelIds=Object.keys(window.DogFight.arenas);
   function validVote(id,pool){
@@ -157,16 +158,25 @@
       window.DogOnline.cancelPeerSetup?.(this);
       this.phase='idle';this.resetReturn();this.canReturn=false;this.clearWait();clearTimeout(this.clock);clearTimeout(this.signal);
       clearTimeout(this.inviteLimit);this.inviteLimit=null;this.invitesPaused=false;
+      clearTimeout(this.searchLimit);this.roomId=null;this.signalDelay=1000;
       clearInterval(this.monitor);if(this.slow)this.setDelay(false);
       const peer=this.peer;this.peer=this.link=null;peer?.destroy();
       this.removed.clear();this.canCheck=this.checkScore=false;this.peers.clear();this.resetResult();this.game=0;this.canVoteNext=true;this.crowdHits=false;this.fighterTilts=false;this.fighterAerials=this.fighterSmashes=this.shoulderContact=this.fighterFootwork=this.rimSetup=this.edgeHops=this.fighterLedges=this.chargedOpeners=this.defenseKits=this.grappleKits=this.groundCombat=false;this.combatRevision=1;this.canTeams=false;this.canWharf=false;this.canGarden=false;this.teamPartner=0;this.teamRevision=0;this.canClock=false;this.minutes=7;this.canStocks=false;this.canTimeBattle=false;this.stocks=3;this.seats=[];this.deadline=0;this.code='';this.id=0;this.round=null;
     }
-    open(mode,code='',pool=0,attempt=0,quick=mode==='quick'){
+    open(mode,code='',pool=0,attempt=0,quick=mode==='quick',returnId=null){
       this.close();
       if(!attempt)this.hostAnswered=false;
       if(mode==='join'&&!validCode(code)){this.status('Enter the six letters or digits from the invite.');return;}
       const hosting=mode!=='join';
       this.host=hosting;this.phase='connecting';this.pool=pool;this.quick=quick;
+      // A Quickplay slot is a reusable address. This ID lasts for one room.
+      this.roomId=hosting?crypto.randomUUID():returnId;
+      if(quick){
+        if((mode==='quick' && !pool && !attempt) || !this.searchUntil)this.searchUntil=Date.now()+15000;
+        const left=this.searchUntil-Date.now();
+        if(left<=0)return this.fail(quickTimeout);
+        this.searchLimit=setTimeout(()=>this.fail(quickTimeout),left);
+      }
       this.code=mode==='quick'?quickCodes[pool]:code||randomCode();
       this.status(quick?'Quickplay · Checking room '+(pool+1)+' of '+quickCodes.length+'…':
         (hosting?'Opening the room…':'Joining '+this.code+'…')+(attempt?' Attempt '+(attempt+1)+' of 3.':''));
@@ -180,18 +190,23 @@
       catch{this.fail('Could not open the room connection. Try again.');return;}
       const current=()=>this.peer===peer;
       const retry=()=>{if(!current())return;
-        if(quick&&!hosting && attempt<2){this.open('quick','',pool,attempt+1,true);}
-        else if(attempt<2){this.open(mode,this.code,pool,attempt+1,quick);}
+        if(quick&&!hosting){
+          // A busy or unreachable host must not monopolize the search.
+          if(pool+1<quickCodes.length)this.open('quick','',pool+1);
+          else this.fail(quickTimeout);
+        }
+        else if(attempt<2){this.open(mode,this.code,pool,attempt+1,quick,this.roomId);}
+        else if(this.roomId && !hosting)this.fail('Could not return to the original room. Ask the host for a fresh invite.');
         else if(this.hostAnswered)this.fail(window.DogOnline.pathFailed);
         else{const missing=this.code;this.fail('Could not reach the host. Check that their room is still open, then join again.');
           if(!hosting&&!quickCodes.includes(missing))this.events.unavailable?.(missing);}};
       this.wait=setTimeout(retry,quick?5500:7200);
       peer.on('open',()=>{
         if(!current())return;
-        clearTimeout(this.signal);
+        clearTimeout(this.signal);this.signalDelay=1000;
         if(hosting)this.setInvitesPaused(false);
         if(this.phase!=='connecting')return;
-        if(hosting){this.clearWait();this.phase='lobby';this.seats=[{...this.person,id:0,ready:false}];this.publish();}
+        if(hosting){this.clearWait();clearTimeout(this.searchLimit);this.phase='lobby';this.seats=[{...this.person,id:0,ready:false}];this.publish();}
         else try{this.dial(peer,retry);}catch{retry();return;}
         this.monitor=setInterval(()=>{
           if(!current())return;
@@ -211,6 +226,7 @@
           c.heard=Date.now();
           if(m[0]==='pulse')return;
           if(id===undefined){
+            if(m[0]==='check-room'){this.send(c,['room-id',this.roomId]);return;}
             if(m[0]!=='hello')return;
             const p=identity(m[1]);
             if(m[3]!==rulesVersion){this.send(c,['busy','Game versions differ. Reload the game on both devices']);return;}
@@ -219,6 +235,11 @@
             // A retry from the same tab can replace its own half-open seat.
             const stale=[...this.peers].find(([,link])=>link!==c && link.ticket===m[2]);
             const restoring=stale && this.canReturn && this.round!=null && m[19]===returnFeature && m[20]===this.round && (this.stocks!=='time' || m[21]===timeRules) && (!this.fighterLedges || m[22]===ledgeRules) && (!this.chargedOpeners || m[23]===chargedOpenerRules) && (!this.groundCombat || m[24]===groundCombatRules) && (!this.canCheck || m[25]===stateRule) && (!this.grappleKits || m[26]===grappleRule) && (!this.checkScore || m[27]===scoreRule) && (!this.defenseKits || m[28]===defenseRule);
+            // Older guests can attempt a return without checking the room.
+            // Never turn an expired round into a new admission.
+            if(m[19]===returnFeature && m[20]!=null && !restoring){
+              this.send(c,['busy','Round closed']);return;
+            }
             if(stale && this.phase==='lobby'){this.peers.delete(stale[0]);this.seats=this.seats.filter(s=>s.id!==stale[0]);stale[1].close();}
             if(!p || !restoring && (this.phase!=='lobby' || this.seats.length>=4)){
               this.send(c,['busy',this.phase==='fight'?'Match in progress':this.phase==='results'?'Players are choosing a rematch':'Room full']);return;
@@ -229,10 +250,10 @@
             c.chargedOpeners=m[23]===chargedOpenerRules;c.groundCombat=m[24]===groundCombatRules;
             if(restoring){
               stale[1].close();this.reserve(id);
-              this.replayTo(c,id);this.send(c,['resume-ok',this.round]);return;
+              this.replayTo(c,id);this.send(c,['resume-ok',this.round,!!this.invitesPaused]);return;
             }
             this.resetReady();this.seats.push({...p,id,ready:false});this.seats.sort((a,b)=>a.id-b.id);
-            this.send(c,['welcome',id,rulesVersion]);this.publish();
+            this.send(c,['welcome',id,rulesVersion,this.roomId]);this.publish();
             for(const delay of [80,700])setTimeout(()=>{
               if(current() && this.phase==='lobby' && this.peers.get(id)===c && c.open)this.probe(c);
             },delay);
@@ -255,6 +276,9 @@
       });
       peer.on('error',e=>{
         if(!current())return;
+        // Losing the directory slot cannot turn the current host into a
+        // guest of a different room. PeerJS disconnects and retries below.
+        if(e.type==='unavailable-id' && this.phase!=='connecting')return;
         if(e.type==='unavailable-id' && mode==='quick'){this.open('join',this.code,pool,attempt,true);return;}
         if(e.type==='unavailable-id' && mode==='create' && attempt<3){this.open('create','',pool,attempt+1);return;}
         if(e.type==='peer-unavailable' && !hosting && this.phase==='connecting'){
@@ -294,9 +318,10 @@
       clearTimeout(this.signal);
       this.signal=setTimeout(()=>{
         if(this.peer!==peer||peer.destroyed||!peer.disconnected)return;
+        this.signalDelay=Math.min(4000,this.signalDelay*2);
         try{peer.reconnect();}catch{}
         if(this.peer===peer && peer.disconnected)this.reconnect(peer);
-      },1000);
+      },this.signalDelay);
     }
     fail(message){this.close();this.status(message);this.events.lobby(this);}
     dial(peer,retry,restoring=false){
@@ -307,10 +332,23 @@
         this.hostAnswered=true;
         this.status('Room found. Connecting to the host…');
       });
-      c.on('open',()=>{if(this.peer===peer && this.link===c){c.heard=Date.now();this.send(c,['hello',this.person,this.ticket,rulesVersion,scorecardStages,crowdRules,teamRules,clockRules,wharfStage,tiltRules,gardenStage,combatRules,stockRules,aerialRules,smashRules,shoulderRules,footworkRules,rimRules,edgeHopRules,returnFeature,restoring?this.round:null,timeRules,ledgeRules,chargedOpenerRules,groundCombatRules,stateRule,grappleRule,scoreRule,defenseRule]);}});
+      // On automatic returns, check the room before sending a player name,
+      // seat ticket or previous round to whoever now owns the code.
+      let checking=!!this.roomId;
+      const hello=()=>{this.send(c,['hello',this.person,this.ticket,rulesVersion,scorecardStages,crowdRules,teamRules,clockRules,wharfStage,tiltRules,gardenStage,combatRules,stockRules,aerialRules,smashRules,shoulderRules,footworkRules,rimRules,edgeHopRules,returnFeature,restoring?this.round:null,timeRules,ledgeRules,chargedOpenerRules,groundCombatRules,stateRule,grappleRule,scoreRule,defenseRule]);};
+      c.on('open',()=>{
+        if(this.peer!==peer || this.link!==c)return;
+        c.heard=Date.now();
+        if(checking)this.send(c,['check-room']);else hello();
+      });
       c.on('data',m=>{
         if(this.peer!==peer||this.link!==c||!Array.isArray(m))return;
         c.heard=Date.now();
+        if(checking){
+          if(m[0]!=='room-id')return;
+          if(m[1]!==this.roomId){c.close();return;}
+          checking=false;hello();return;
+        }
         switch(m[0]){
           case 'pulse':
             if(this.phase==='lobby' && Number.isSafeInteger(m[1]))this.send(c,['echo',m[1]]);
@@ -334,6 +372,7 @@
             break;
           case 'resume-ok':
             if(restoring && this.rejoining && this.round!=null && m[1]===this.round){
+              this.setInvitesPaused(m[2]===true);
               clearTimeout(this.redial);clearTimeout(this.returnLimit);this.rejoining=false;
               this.waitingMask|=1<<this.id;
               this.replayTo(c);this.send(c,['link-ready',this.round]);
@@ -356,12 +395,14 @@
             else this.fail('Room unavailable. Try another room.');
             break;
           case 'welcome':
+            if(restoring || this.phase!=='connecting')return;
             if(m[2]!==rulesVersion){
               if(this.quick&&this.pool<quickCodes.length-1)this.open('quick','',this.pool+1);
               else this.fail('Game versions differ. Reload the game on both devices, then rejoin.');
               break;
             }
-            this.clearWait();this.id=m[1];this.phase='lobby';break;
+            this.roomId=typeof m[3]==='string' && /^[a-f\d-]{36}$/i.test(m[3])?m[3]:null;
+            this.clearWait();clearTimeout(this.searchLimit);this.id=m[1];this.phase='lobby';break;
           case 'lobby':
             if(!this.validSeats(m[1])||!stageIdsForPlayers(m[1].length,m[9]===wharfStage,m[10]===gardenStage).includes(m[2]))return;
             this.resetReturn();this.resetResult();this.round=null;this.phase='lobby';this.seats=m[1];this.stage=m[2];this.deadline=m[3]?Date.now()+Math.max(0,Math.min(10000,m[3])):0;
@@ -410,7 +451,7 @@
         if(this.canReturn && this.round!=null){this.returnToHost(peer);return;}
         if(this.phase==='connecting'){this.clearWait();this.retryTimer=setTimeout(retry,600);}
         else if(this.phase==='lobby'){
-          const code=this.code;this.open('join',code,this.pool,0,false);
+          this.open('join',this.code,this.pool,0,false,this.roomId);
         }else this.fail('Lost contact with the host. Rejoin using the same code.');};
       c.on('close',lost);c.on('error',lost);
     }

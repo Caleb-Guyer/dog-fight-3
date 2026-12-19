@@ -26,7 +26,7 @@ Aim and tap Attack for a tilt or an aerial. After a grab, tap Attack to pummel o
 - [Local versus](https://caleb-guyer.github.io/dog-fight-3/pack.html?local) supports two keyboard layouts, gamepads and CPU seats. Use Button check before a four-player match. Two fighters can pick any of ten arenas. Three or four use the five large stages.
 - [Online versus](https://caleb-guyer.github.io/dog-fight-3/pack.html) opens a group room for two to four. Choose a nickname or leave it blank. Create a room, copy the invite, then vote and ready up. Everyone ready starts the fight. A host can also start a ten-second countdown once a rival joins.
 - [Duel rules & sets](https://caleb-guyer.github.io/dog-fight-3/#online/duel) is the two-player route. New duel codes start with D and group codes with G. Share the full invite for the simplest join.
-- Group Quickplay searches eight public rooms. If all are busy, create a friend room or try later. Some networks block direct play. The shared relay may be unavailable. If the host answered, the code worked. Try another network or switch hosts. Read [what other players can see](https://caleb-guyer.github.io/dog-fight-3/help.html#online) before you connect.
+- Duel and Group each have eight Quickplay rooms. The search skips full or unreachable hosts. If you get an empty room, you can warm up while you wait. A short disconnect during a fight gives the players a chance to reconnect. If a room code changes hands, your fight stays with its original host. Some networks block direct play. The shared relay may be unavailable. If the host answered, the code worked. Try another network or switch hosts. Read [what other players can see](https://caleb-guyer.github.io/dog-fight-3/help.html#online) before you connect.
 
 ## Play solo
 
