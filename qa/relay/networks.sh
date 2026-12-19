@@ -2,12 +2,23 @@
 # Runs only inside a fresh GitHub-hosted network and mount namespace.
 set -euo pipefail
 [[ "$1" != root && $(ip -o link show | cut -d' ' -f2) = lo: ]]
-[[ "$3" =~ ^(udp|tcp)$ && "$2" = /home/runner/work/_temp ]]
+[[ "$3" =~ ^(udp|tcp|tls)$ && "$2" = /home/runner/work/_temp ]]
 [[ $(readlink /proc/self/ns/net) != $(readlink /proc/1/ns/net) ]]
 ip link set lo up
 ip link add arena type dummy
 ip addr add 192.0.2.10/32 dev arena
 ip link set arena up
+ports=3478,8080,9001,9471
+if [[ "$3" = tls ]]; then
+  # This mount and the port mapping exist only inside the private lab.
+  # External seat traffic goes to 443. The relay runs unprivileged on 5349.
+  ports=443,8080,9001,9471
+  mount --make-rprivate /
+  mount -t tmpfs -o mode=0755 tmpfs /mnt
+  printf '127.0.0.1 localhost\n192.0.2.10 relay.df3.test\n' > /mnt/df3-lab-hosts
+  mount --bind /mnt/df3-lab-hosts /etc/hosts
+  iptables -t nat -A PREROUTING -d 192.0.2.10 -p tcp --dport 443 -j DNAT --to-destination 192.0.2.10:5349
+fi
 mkdir -p /run/netns
 mount -t tmpfs -o mode=0755 tmpfs /run/netns
 # Each seat can reach the server only. No default route or player-to-player link.
@@ -28,7 +39,7 @@ for i in 1 2 3 4; do
   if [[ "$3" = udp ]]; then
     ip netns exec "$net" iptables -A OUTPUT -d 192.0.2.10 -p udp --dport 3478 -j ACCEPT
   fi
-  ip netns exec "$net" iptables -A OUTPUT -d 192.0.2.10 -p tcp -m multiport --dports 3478,8080,9001,9471 -j ACCEPT
+  ip netns exec "$net" iptables -A OUTPUT -d 192.0.2.10 -p tcp -m multiport --dports "$ports" -j ACCEPT
   ip netns exec "$net" iptables -A OUTPUT -d 192.0.2.10 -j DROP
   if ip -n "$net" route get 198.51.100.$((4*(i%4+1)+2)) >/dev/null 2>&1; then exit 1; fi
   echo "Seat $i isolated"

@@ -16,7 +16,12 @@ const root='https://127.0.0.1:9471/rooms';
 const cert=read('cert'),key=read('key');
 const spki=createHash('sha256').update(new X509Certificate(cert).publicKey.export({type:'spki',format:'der'})).digest('base64');
 const secret=read('secret'),urls=(automatic?['udp','tcp']:[transport]).map(t=>'turn:192.0.2.10:3478?transport='+t);
-const respond=issuer({origin,secret,urls,ttl:120,limit:32});
+const tls=transport==='tls';
+if(tls){
+  assert(automatic);
+  urls.splice(0,urls.length,'turn:relay.df3.test:3478?transport=udp','turns:relay.df3.test:443?transport=tcp');
+}
+const respond=issuer({origin,secret,urls,ttl:120,limit:32,...(tls?{stun:'stun:relay.df3.test:3478'}:{})});
 const row={transport,automatic,phase:'init',issued:0,errors:0,ice:[]};
 const service=createServer({cert,key},(req,res)=>{
   if(req.headers.referer||req.headers.cookie||req.headers.authorization)row.errors++;
@@ -89,18 +94,18 @@ async function client(browser,i){
 }
 async function prove(pages){
   if(automatic){
-    const real=await Promise.all(pages.map(p=>p.evaluate(()=>links.filter(l=>l.connectionState==='connected').every(l=>{
+    const real=await Promise.all(pages.map(p=>p.evaluate(expected=>links.filter(l=>l.connectionState==='connected').every(l=>{
       const cfg=l.getConfiguration();
-      return cfg.iceTransportPolicy==='all' && ['udp','tcp'].every(protocol=>
-        cfg.iceServers.some(s=>[].concat(s.urls).some(url=>url.endsWith('='+protocol))));
-    }))));
+      return cfg.iceTransportPolicy==='all' && expected.every(url=>
+        cfg.iceServers.some(s=>[].concat(s.urls).includes(url)));
+    }),urls)));
     assert(real.every(Boolean));
   }
   const paths=await Promise.all(pages.map(p=>p.evaluate(()=>paths())));
   const links=paths.flat();row.ice.push(paths.map(p=>p.length));
   assert.deepEqual(paths.map(p=>p.length),[3,1,1,1]);
   for(const [local,remote,proto,sent,received] of links){
-    assert.equal(local,'relay');assert.equal(remote,'relay');if(!automatic||transport==='tcp')assert.equal(proto,transport);
+    assert.equal(local,'relay');assert.equal(remote,'relay');if(!automatic||transport!=='udp')assert.equal(proto,transport);
     else assert(['udp','tcp'].includes(proto));
     if(automatic)(row.routes??={})[proto]=(row.routes[proto]||0)+1;
     assert(sent>0&&received>0);
