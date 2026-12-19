@@ -17,18 +17,25 @@ const cert=read('cert'),key=read('key');
 const spki=createHash('sha256').update(new X509Certificate(cert).publicKey.export({type:'spki',format:'der'})).digest('base64');
 const secret=read('secret'),urls=(automatic?['udp','tcp']:[transport]).map(t=>'turn:192.0.2.10:3478?transport='+t);
 const respond=issuer({origin,secret,urls,ttl:120,limit:32});
-const row={transport,automatic,phase:'init',issued:0,errors:0,ice:[]};
+const metered=automatic&&require('node:fs').existsSync(__dirname+'/metered-lab.enabled');
+const fixture='https://df3-test.metered.live/api/v1/turn/credentials?apiKey=isolated_fixture';
+const row={transport,automatic,meteredFixture:metered,phase:'init',issued:0,errors:0,ice:[]};
 const service=createServer({cert,key},(req,res)=>{
   if(req.headers.referer||req.headers.cookie||req.headers.authorization)row.errors++;
   res.on('finish',()=>{if(res.statusCode===200)row.issued++;else row.errors++;});
   respond(req,res);
 });
-function observe(auto){
+function observe({auto,metered}){
   const Native=window.RTCPeerConnection;
   window.links=[];window.signals=[];
   sessionStorage.df3Meter='1';
   window.RTCPeerConnection=class extends Native{
     constructor(options){
+      if(metered&&options?.iceServers){
+        const iceServers=options.iceServers.map(s=>({...s,urls:[].concat(s.urls).map(u=>
+          u.replace('standard.relay.metered.ca:443','192.0.2.10:3478'))}));
+        options={...options,iceServers};
+      }
       super(auto?options:{...options,iceTransportPolicy:'relay'});
       links.push(this);
       this.onicecandidateerror=e=>signals.push(e.errorCode);
@@ -51,11 +58,29 @@ async function client(browser,i){
   const p=await browser.newPage({viewport:{width:1040,height:680},reducedMotion:'reduce'});
   p.setDefaultTimeout(24000);
   p.on('pageerror',()=>row.errors++);
-  await p.addInitScript(observe,automatic);
+  await p.addInitScript(observe,{auto:automatic,metered});
+  // Private namespace with no Internet route. Only the endpoint format
+  // comes from the provider. The test issuer and TURN belong to this job.
+  if(metered)await p.route('https://df3-test.metered.live/**',async r=>{
+    const req=r.request();
+    assert.equal(req.url(),fixture);assert.equal(req.method(),'GET');
+    assert(!req.headers().cookie&&!req.headers().referer);
+    let list;
+    respond({url:'/rooms',method:'GET',headers:{origin}},{
+      writeHead(s){assert.equal(s,200);},setHeader(){},
+      end(data){list=JSON.parse(data).iceServers;}
+    });
+    const json=list.flatMap(s=>s.urls.map(u=>({...s,urls:u.replace('192.0.2.10:3478','standard.relay.metered.ca:443')})));
+    json.unshift({urls:'stun:standard.relay.metered.ca:443'});
+    row.issued++;
+    await r.fulfill({json,headers:{'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store'}});
+  });
   await p.route('**/online.js*',async route=>{
     const response=await route.fetch(),body=await response.text();
     assert(body.includes("const relayIssuer = '';"));
-    await route.fulfill({response,body:body.replace("const relayIssuer = '';","const relayIssuer = '"+root+"';")});
+    await route.fulfill({response,body:metered?
+      body.replace(/const meteredTurn = '[^']*';/,"const meteredTurn = '"+fixture+"';"):
+      body.replace("const relayIssuer = '';","const relayIssuer = '"+root+"';")});
   });
   await p.route('**/vendor/peerjs-1.5.5.min.js',async r=>{
     const response=await r.fetch();

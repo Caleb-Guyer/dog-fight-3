@@ -350,6 +350,40 @@
   // Optional deployment setting. This is a public HTTPS endpoint, never a key or a room parameter.
   // Leave it empty to use the normal PeerJS transport without another request.
   const relayIssuer = '';
+  // Only the browser-readable, single TURN credential URL belongs here.
+  // Never use a Developers secret or a value from a lobby, URL or save.
+  const meteredTurn = '';
+  function connectionService(){
+    if(relayIssuer){
+      try{
+        const url=new URL(relayIssuer);
+        if(url.protocol==='https:' && !url.username && !url.password && !url.search && !url.hash)
+          return {url:relayIssuer,metered:false};
+      }catch{}
+    }else if(/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.metered\.live\/api\/v1\/turn\/credentials\?apiKey=[a-zA-Z0-9_-]{8,256}$/.test(meteredTurn)){
+      return {url:meteredTurn,metered:true};
+    }
+    return null;
+  }
+  function meteredList(rows){
+    // Metered returns the ICE list directly. Ten minutes is the maximum
+    // local cache lifetime. The service controls credential expiry.
+    if(!Array.isArray(rows) || !rows.length || rows.length>12)return;
+    const iceServers=[],seen=new Set();
+    for(const item of rows){
+      const urls=[].concat(item?.urls);
+      if(!urls.length || urls.length>8)return;
+      for(const url of urls){
+        if(typeof url!=='string' || url.length>300 ||
+          !/^(?:stun|turn|turns):(?:[a-z0-9-]+\.)+metered\.ca:(?:80|443|3478|5349)(?:\?transport=(?:tcp|udp))?$/i.test(url))return;
+        if(seen.has(url))continue;
+        seen.add(url);
+        iceServers.push({urls:url,username:item.username,credential:item.credential});
+      }
+    }
+    if(!iceServers.some(s=>/^stun:/i.test(s.urls)))iceServers.unshift({urls:'stun:stun.l.google.com:19302'});
+    return {ttl:600,iceServers};
+  }
   let peerLibrary=null;
   function loadPeer() {
     if (window.Peer) return Promise.resolve();
@@ -373,9 +407,9 @@
     window.removeEventListener?.('pageshow',pending.wake);
     window.removeEventListener?.('focus',pending.wake);
   }
-  function parseIce(data){
+  function parseIce(data,limit=6){
     if(!Number.isInteger(data?.ttl) || data.ttl<120 || data.ttl>86400 || !Array.isArray(data.iceServers) ||
-       !data.iceServers.length || data.iceServers.length>6)return;
+       !data.iceServers.length || data.iceServers.length>limit)return;
     const iceServers=[];
     let relay=false;
     for(const item of data.iceServers){
@@ -401,11 +435,8 @@
   function preparePeer(room,open){
     cancelPeerSetup(room);
     const defaults={secure:true};
-    if(!relayIssuer)return open(defaults);
-    try{
-      const url=new URL(relayIssuer);
-      if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)return open(defaults);
-    }catch{return open(defaults);}
+    const service=connectionService();
+    if(!service)return open(defaults);
     const pending={};
     preparing.set(room,pending);
     let peer;
@@ -446,10 +477,14 @@
         apply();
       }
       pending.timer=setTimeout(()=>finish(),1600);
-      fetch(relayIssuer,{signal:abort.signal,cache:'no-store',credentials:'omit',
+      fetch(service.url,{signal:abort.signal,cache:'no-store',credentials:'omit',
         referrerPolicy:'no-referrer',redirect:'error'})
         .then(response=>response.ok?response.json():null)
-        .then(data=>{if(current() && pending.abort===abort)finish(parseIce(data),data?.ttl);})
+        .then(reply=>{
+          if(!current() || pending.abort!==abort)return;
+          const data=service.metered?meteredList(reply):reply;
+          finish(parseIce(data,service.metered?13:6),data?.ttl);
+        })
         .catch(()=>finish());
     }
     pending.wake=()=>{if(Date.now()>=pending.due)request();};

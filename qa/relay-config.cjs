@@ -6,7 +6,7 @@ const load=file=>readFileSync(resolve(__dirname,'../docs',file),'utf8');
 const url='https://issuer.invalid/rooms';
 const good={ttl:3600,iceServers:[{urls:'stun:stun.invalid:3478'},{urls:['turn:turn.invalid:3478','turns:turn.invalid:443?transport=tcp'],username:'expires',credential:'temporary',ignore:true}]};
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
-function fixture(endpoint=url){
+function fixture(endpoint=url,metered=''){
   const calls=[],opens=[],timers=new Map();
   let now=10000,seq=0;
   class Peer{
@@ -22,7 +22,7 @@ function fixture(endpoint=url){
     RTCPeerConnection:class{close(){}}
   };
   env.window=env;
-  const source=load('online.js');
+  const source=load('online.js').replace(/const meteredTurn = '[^']*';/,'const meteredTurn = '+JSON.stringify(metered)+';');
   assert(source.includes("const relayIssuer = '';"));
   vm.runInNewContext(source.replace("const relayIssuer = '';",'const relayIssuer = '+JSON.stringify(endpoint)+';'),env);
   vm.runInNewContext(load('pack-room.js'),env);
@@ -150,4 +150,52 @@ test('a renewal outage preserves a usable route, drops expired credentials and r
   assert.equal(peer.options.config.iceServers[1].username,'expires');
   assert.equal(opens.length,1);
   group.close();assert.equal(handlers.size,0);
+});
+
+const browserURL='https://dog-fight-test.metered.live/api/v1/turn/credentials?apiKey=example_only_1234';
+const meterRows=[
+  {urls:'stun:standard.relay.metered.ca:80'},
+  ...['turn:standard.relay.metered.ca:80','turn:standard.relay.metered.ca:80?transport=tcp',
+     'turn:standard.relay.metered.ca:443','turns:standard.relay.metered.ca:443?transport=tcp']
+    .map(urls=>({urls,username:'dog-fight',credential:'local-fixture'}))
+];
+test('the scoped Metered setting is fixed, HTTPS and cannot select an account or proxy URL',()=>{
+  for(const v of [browserURL.replace('https','http'),browserURL.replace('apiKey','secretKey'),
+    browserURL+'&key=extra',browserURL+'#other',browserURL.replace('.live/','.live.example/'),
+    browserURL.replace('dog-fight','name@dog-fight'),browserURL.replace('credentials','account')]){
+    const {group,opens,calls}=fixture('',v);
+    group.open('create');assert.equal(calls.length,0);assert.deepEqual(opens,[{secure:true}]);
+  }
+});
+test('Duel and Group use Metered TURN over UDP, TCP and TLS without sending room or player details',async()=>{
+  const {duel,group,opens,calls}=fixture('',browserURL);
+  assert.equal(calls.length,0);
+  duel.start('join','pip','DAAAAA');assert.equal(calls[0].uri,browserURL);
+  const opts=calls[0].options;
+  for(const [k,v] of Object.entries({cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'}))assert.equal(opts[k],v);
+  assert(!opts.body);calls[0].reply(meterRows);await tick();
+  group.open('quick');assert.equal(calls.length,1);
+  assert.deepEqual(opens[0],opens[1]);assert.equal(opens[0].config.iceServers.length,5);
+  assert.deepEqual(opens[0].config.iceServers.map(s=>s.urls[0]),meterRows.map(s=>s.urls));
+  assert(!JSON.stringify(opens).includes('example_only'));
+});
+test('empty, expired, off-provider and malformed replies leave the normal direct route intact',async()=>{
+  for(const value of [null,[],good,{},meterRows.slice(0,1),[...meterRows,{urls:'turn:other.example:443'}],
+      Array(14).fill(meterRows[1]),[{...meterRows[2],credential:''}], [{...meterRows[2],urls:'turn:localhost:80'}],
+      [{...meterRows[2],urls:'turn:bad.metered.ca.example:443'}]]){
+    const {duel,group,calls,opens}=fixture('',browserURL);
+    group.open('create');calls[0].reply(value);await tick();duel.start('quick','pip');
+    assert.deepEqual(opens,[{secure:true},{secure:true}]);assert.equal(calls.length,1);
+  }
+});
+test('late guest gets updated credentials without touching the live match and can cancel in flight',async()=>{
+  const {calls,group,opens,timers,advance}=fixture('',browserURL);
+  group.open('create');calls[0].reply([meterRows[1]]);await tick();
+  const peer=group.peer;assert.match(peer.options.config.iceServers[0].urls[0],/^stun:/);
+  advance(450000);Array.from(timers.values()).find(t=>t.duration===450000).fn();
+  calls[1].reply([{...meterRows[1],username:'late'}]);await tick();
+  assert.equal(opens.length,1);assert.equal(group.peer,peer);
+  assert.equal(peer.options.config.iceServers[1].username,'late');
+  advance(450000);Array.from(timers.values()).find(t=>t.duration===450000).fn();group.close();
+  assert(calls[2].options.signal.aborted);
 });

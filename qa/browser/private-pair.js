@@ -2,19 +2,24 @@
 const assert=require('node:assert/strict'),{execFileSync}=require('node:child_process');
 if(process.env.GITHUB_ACTIONS!=='true'||process.env.RUNNER_OS!=='Linux')throw Error('Hosted Linux only');
 const {chromium}=require('playwright-core');
-const lab=process.argv.includes('--lab');
-const url=lab?'http://127.0.0.1:8080/pack.html':'https://caleb-guyer.github.io/dog-fight-3/pack.html';
+const lab=process.argv.includes('--lab'),metered=process.argv.includes('--metered');
+const fixture='https://df3-test.metered.live/api/v1/turn/credentials?apiKey=isolated_fixture';
+const staged=process.argv.includes('--staged');
+const candidate=staged?process.env.DF3_METERED_URL:'';
+if(staged&&(!/^https:\/\/[a-z0-9-]+\.metered\.live\/api\/v1\/turn\/credentials\?apiKey=[a-zA-Z0-9_-]{8,256}$/.test(candidate)||lab||metered))throw Error('No browser credential configured.');
+if(metered&&!lab)throw Error('Isolated TURN required');
+const url=lab||staged?'http://127.0.0.1:8080/pack.html':'https://caleb-guyer.github.io/dog-fight-3/pack.html';
 const password=lab?require('node:crypto').randomBytes(18).toString('hex'):null;
 async function check(browser,relay,duel=false){
   const controls=duel?['#online-create','#online-room-code','#online-code','#online-join','#room-ready']:['#create','#address','#code','#join','#ready'];
   const [createButton,address,input,joinButton,ready]=controls;
-  const pages=[],row={policy:relay||'default',mode:duel?'duel':'group'},errors=[];
+  const pages=[],row={meteredFixture:metered,staged,policy:relay||'default',mode:duel?'duel':'group'},errors=[];
   const started=Date.now();
   try{
     for(let i=0;i<2;i++){
       const p=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:'reduce'});
       p.setDefaultTimeout(26000);p.on('pageerror',()=>errors.push(i));pages.push(p);
-      await p.addInitScript(onlyRelay=>{
+      await p.addInitScript(({onlyRelay,metered})=>{
         // Keep the game's signaling server, ICE service list and transport.
         // Record only timing, state, candidate types and numeric errors.
         window.links=[];window.iceErrors=new Set();
@@ -24,7 +29,8 @@ async function check(browser,relay,duel=false){
             const iceServers=onlyRelay==='blocked'?[]:onlyRelay==='tcp'?(options.iceServers || []).map(s=>({...s,
               urls:[].concat(s.urls).map(url=>url.startsWith('turn:')?url+'?transport=tcp':url)
             })):options.iceServers;
-            super(onlyRelay?{...options,iceServers,iceTransportPolicy:'relay'}:options,...args);
+            const cfg=metered?iceServers.map(s=>({...s,urls:[].concat(s.urls).map(u=>u.replace('standard.relay.metered.ca:80','127.0.0.1:3478'))})):iceServers;
+            super(onlyRelay?{...options,iceServers:cfg,iceTransportPolicy:'relay'}:options,...args);
             links.push(this);
             this.addEventListener('icecandidateerror',e=>{
               const protocol=e.url?.split(':')[0]||'unknown';
@@ -35,25 +41,35 @@ async function check(browser,relay,duel=false){
             });
           }
         };
-      },relay);
+      },{onlyRelay:relay,metered});
+      if(staged)p.on('response',r=>{
+        if(r.url()===candidate&&r.ok())row.lookups=(row.lookups||0)+1;
+      });
+      if(staged)await p.route('**/online.js*',async r=>{
+        const response=await r.fetch(),body=await response.text();
+        await r.fulfill({response,body:body.replace(/const meteredTurn = '[^']*';/,"const meteredTurn = '"+candidate+"';")});
+      });
       if(lab){
         if(i===1)await p.addInitScript(()=>{sessionStorage.df3Meter='1';});
         await p.route('**/online.js*',async route=>{
           const response=await route.fetch(),body=await response.text();
           assert(body.includes("const relayIssuer = '';"));
-          await route.fulfill({response,body:body.replace("const relayIssuer = '';","const relayIssuer = 'https://issuer.invalid/rooms';")});
+          await route.fulfill({response,body:metered?
+            body.replace(/const meteredTurn = '[^']*';/,"const meteredTurn = '"+fixture+"';"):
+            body.replace("const relayIssuer = '';","const relayIssuer = 'https://issuer.invalid/rooms';")});
         });
-        await p.route('https://issuer.invalid/rooms',async route=>{
+        await p.route(metered?'https://df3-test.metered.live/**':'https://issuer.invalid/rooms',async route=>{
           const r=route.request();
-          assert.equal(r.method(),'GET');
+          assert.equal(r.method(),'GET');if(metered)assert.equal(r.url(),fixture);
           assert.equal(r.headers().referer,undefined);
           assert.equal(r.headers().cookie,undefined);
           row.lookups=(row.lookups||0)+1;
           await route.fulfill({status:200,headers:{'Access-Control-Allow-Origin':'http://127.0.0.1:8080','Cache-Control':'no-store'},
-            json:{ttl:3600,iceServers:[{urls:['turn:127.0.0.1:3478'],username:'pair',credential:password}]}});
+            json:metered?[{urls:'stun:standard.relay.metered.ca:80'},{urls:'turn:standard.relay.metered.ca:80',username:'pair',credential:password}]:
+              {ttl:3600,iceServers:[{urls:['turn:127.0.0.1:3478'],username:'pair',credential:password}]}});
         });
       }
-      if(lab)await p.route('**/vendor/peerjs-1.5.5.min.js',async route=>{
+      if(lab||staged)await p.route('**/vendor/peerjs-1.5.5.min.js',async route=>{
         const response=await route.fetch();
         const opts={host:'127.0.0.1',port:9001,path:'/df3',secure:false};
         await route.fulfill({response,body:await response.text()+'\nwindow.Peer=class extends Peer {constructor(id,o){super(id,{...o,...'+JSON.stringify(opts)+'});}};'});
@@ -105,9 +121,14 @@ async function check(browser,relay,duel=false){
       const selected=report.get(all.find(s=>s.type==='transport'&&s.selectedCandidatePairId)?.selectedCandidatePairId)
         ||all.find(s=>s.type==='candidate-pair'&&s.nominated&&s.state==='succeeded');
       const l=report.get(selected?.localCandidateId),r=report.get(selected?.remoteCandidateId);
-      return [l?.candidateType,r?.candidateType,l?.relayProtocol || l?.protocol];
+      return [l?.candidateType,r?.candidateType,l?.relayProtocol || l?.protocol,
+        /^turns?:[a-z0-9.-]+\.metered\.ca:/i.test(l?.url||'')];
     })));
     for(const pair of row.pairs)assert(pair && pair[0] && (!relay||pair[0]==='relay'));
+    if(staged){
+      assert.equal(row.lookups,2);
+      assert(row.pairs.every(pair=>pair[3]===true));
+    }
     assert(await a.locator(duel?'#match':'#arena').isHidden());
     await b.locator(ready).click();const go=Date.now();await a.locator(ready).click();
     await Promise.all(pages.map(p=>p.waitForFunction(()=>window.confirmedFrame>=240)));
@@ -150,6 +171,11 @@ async function check(browser,relay,duel=false){
       }
       finally{local.stop();}
       assert(await check(browser,'blocked'),'Missing or misleading connection failure message');
+      return;
+    }
+    if(staged){
+      assert(await check(browser,'relay'),'No Group relay path');
+      assert(await check(browser,'relay',true),'No Duel relay path');
       return;
     }
     const direct=await check(browser,false);
