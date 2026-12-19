@@ -64,6 +64,20 @@ async function client(browser,i){
   await p.goto(origin+'/pack.html');
   await p.locator('#roster [data-dog=fern]').waitFor({state:'attached'});
   await p.evaluate(()=>{
+    window.trace=[];
+    document.addEventListener('submit',()=>trace.push('submit'),true);
+    const watch=window.DogOnline.watchAnswer;
+    window.DogOnline.watchAnswer=(conn,notify)=>{
+      trace.push(['watch',typeof window.df3TimeJoin]);
+      const pc=conn.peerConnection,get=pc.getStats;
+      pc.getStats=async function(...args){
+        const report=await get.apply(this,args);
+        const t=[...report.values()].find(s=>s.type==='transport'&&s.selectedCandidatePairId);
+        trace.push(['route',report.get(t?.selectedCandidatePairId)?.state]);
+        return report;
+      };
+      return watch(conn,notify);
+    };
     const begin=DogPack.PackRoom.prototype.begin,tick=DogPack.PackRollback.prototype.tick;
     DogPack.PackRoom.prototype.begin=function(...args){window.room=this;return begin.apply(this,args);};
     DogPack.PackRollback.prototype.tick=function(...args){window.sample=this;return tick.apply(this,args);};
@@ -200,6 +214,10 @@ async function match(pages){
   }catch(e){
     row.failure=e.name;
     row.location=e.stack?.match(/relay-readiness.js:\d+:\d+/)?.[0];
+    row.measurements=await Promise.all((pages||[]).map(p=>p.evaluate(()=>[
+      typeof window.df3TimeJoin,window.trace?.slice(0,6),sessionStorage.df3Meter==='1',
+      JSON.parse(sessionStorage.getItem('df3Times.'+document.documentElement.dataset.build))?.joins.slice(-1)
+    ]).catch(()=>null)));
     row.last=await Promise.all((pages||[]).map(p=>p.evaluate(()=>[links.map(l=>l.iceConnectionState),signals.slice(0,8),window.sample?.known.matchFrames,
       window.sample?.known.dogs.map(f=>f.stocks),!!window.room?.holding]).catch(()=>null)));
     process.exitCode=1;
