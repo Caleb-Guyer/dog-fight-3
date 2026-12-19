@@ -403,6 +403,7 @@
       label:raw.label,peer:raw.peer,peerConnection:raw.peerConnection,
       get open(){return !!route&&!closed;},
       get relayed(){return route==='relay';},
+      get routerPendingOrOpen(){return !!socket;},
       on(event,fn){
         if(!events.has(event))events.set(event,[]);
         events.get(event).push(fn);return conn;
@@ -413,7 +414,10 @@
         if(queue.length>=256)return close();
         const frame=data[0]==='frame'||data[0]==='input';
         queue.push(frame?data:structuredClone(data));
-        if(!flushTimer)flushTimer=setTimeout(flush,Math.max(0,lastSent+40-performance.now()));
+        // A guest's input can pass through two batches on its way to another
+        // guest. Keep that wait short during a fight, without sending 60 packets/s.
+        const interval=frame?25:40;
+        if(!flushTimer)flushTimer=setTimeout(flush,Math.max(0,lastSent+interval-performance.now()));
       },
       close
     };
@@ -499,10 +503,14 @@
     function tryRelay(){
       if(closed || route || peer.destroyed || !relayCapable(peer))return;
       if(!host && !conn.hostAnswered && conn.peerConnection?.remoteDescription?.type!=='answer')return;
-      if([...active].filter(c=>c.relayed).length>=3)return;
+      // A dropped guest can dial back before its old socket times out here.
+      // Allow one extra handshake to reclaim that seat or hear "Room full".
+      // Count pending sockets too. Admission still requires the room ticket.
+      if([...active].filter(c=>c.routerPendingOrOpen).length>=4)return;
       try{
         const ws=socket=new WebSocket('wss://router.metapage.io/df3-'+offer.name);
         ws.binaryType='arraybuffer';
+        if(!host)emit('relay-attempt');
         key=crypto.subtle.importKey('raw',Uint8Array.from(offer.key),'AES-GCM',false,['encrypt','decrypt']);
         key.catch(lost);
         deadline=setTimeout(lost,6500);
@@ -798,6 +806,10 @@
           const conn = dialRoom(peer,address, { label: channel, serialization: 'json', reliable: true });
           if (!conn) return this.close('Could not open a connection. Try again.');
           this.useConnection(peer, conn, false);
+          conn.on('relay-attempt',()=>{
+            if(this.peer===peer && this.pending.has(conn) && !this.link)
+              this.status(quick?'search':'connecting','Room found. Trying the relay…');
+          });
           if(!quick)watchAnswer(conn,()=>{
             if(this.peer===peer && this.pending.has(conn))this.status('connecting','Room found. Connecting to the host…');
           });
@@ -883,6 +895,7 @@
           const previous=this.link;
           this.stopRecovery();
           this.attach(conn,sequence);
+          this.reading?.waiting(false);
           if(previous && previous!==conn)previous.close();
           if(host)this.send(['resumed',ticket,round,sequence,this.match.received]);
           missing.forEach((input,i)=>this.send(['input',round,first+i,input]));
@@ -1087,6 +1100,7 @@
       if(this.recovery)return;
       const recovery={until:Date.now()+resumeTime,dial:null,attemptAt:0};
       this.recovery=recovery;
+      this.reading?.waiting(true);
       clearInterval(this.watch);
       const previous=this.link;
       this.link=null;
@@ -1221,6 +1235,7 @@
       this.myResult = this.theirResult = null;
       this.nextStage = this.nextPick = this.earlyVote = undefined;
       this.phase = 'playing';
+      this.reading=window.df3TrackRound?.(2,this.side===0,round>1);
       const config = { mode: 'local', p1, p2, stage, form, coats, fetch: true };
       if (this.itemDrops===false) config.itemDrops=false;
       if (this.closingHeight===false) config.closingHeight=false;
@@ -1279,6 +1294,7 @@
         return this.close('The match lost synchronization. Find another match.');
       if (msg[0] === 'result') {
         this.theirResult = msg[2];
+        if(this.finished && this.theirResult===this.myResult)this.reading?.agreed();
         if (this.finished && this.theirResult !== this.myResult)
           return this.close('The match results did not agree. Find another match.');
       }
@@ -1306,6 +1322,7 @@
       this.myResult = winner;
       if (this.theirResult !== null && this.theirResult !== winner)
         return this.close('The match results did not agree. Find another match.');
+      if(this.theirResult===winner)this.reading?.agreed();
       this.series?.finish(winner, null, this.match?.confirmedWorld.matchCard);
       this.send(['result', this.round, winner]);
       if (this.earlyVote) {
