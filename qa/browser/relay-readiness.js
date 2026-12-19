@@ -81,7 +81,46 @@ async function client(browser,i){
     };
     const begin=DogPack.PackRoom.prototype.begin,tick=DogPack.PackRollback.prototype.tick;
     DogPack.PackRoom.prototype.begin=function(...args){window.room=this;return begin.apply(this,args);};
-    DogPack.PackRollback.prototype.tick=function(...args){window.sample=this;return tick.apply(this,args);};
+    const measured=window.measured={begin:0,corrections:0,inputs:[],sim:[],jump:[],depth:0};
+    const confirm=DogPack.PackRollback.prototype.confirm;
+    DogPack.PackRollback.prototype.confirm=function(){
+      const prev=measured.corrections;
+      const pos=this.world.dogs.map(d=>[d.x,d.y,d.stocks]);
+      const t=performance.now();
+      const x=confirm.call(this);
+      if(measured.begin&&measured.corrections>prev&&!measured.end){
+        measured.sim.push(performance.now()-t);
+        this.world.dogs.forEach((d,i)=>{
+          if(d.stocks===pos[i][2])measured.jump.push(Math.hypot(d.x-pos[i][0],d.y-pos[i][1]));
+        });
+      }
+      return x;
+    };
+    let pressed=0,stuck=false;
+    window.addEventListener('keydown',e=>{if(e.code==='KeyJ'&&!pressed)pressed=performance.now();},true);
+    const copy=DogPack.PackBattle.prototype.copyFightFrom;
+    DogPack.PackBattle.prototype.copyFightFrom=function(...args){
+      measured.corrections++;return copy.apply(this,args);
+    };
+    DogPack.PackRollback.prototype.tick=function(...args){
+      window.sample=this;
+      const done=tick.apply(this,args);
+      if(!measured.begin&&this.known.matchFrames>=60){
+        measured.begin=this.confirmed;measured.start=performance.now();
+      }
+      if(measured.begin&&!measured.end){
+        measured.depth=Math.max(this.head-this.confirmed,measured.depth);
+        if(this.confirmed-measured.begin>=420){
+          measured.end=performance.now();measured.frames=this.confirmed-measured.begin;
+        }
+      }
+      if(pressed&&args[0].attack&&done){measured.inputs.push(Math.round(performance.now()-pressed));pressed=0;}
+      if(!stuck&&this.mine===0&&this.head>182){
+        stuck=true;const end=performance.now()+45;
+        while(performance.now()<end){}
+      }
+      return done;
+    };
   });
   await p.locator('#tag').fill('Seat '+(i+1));
   await p.locator('[data-dog='+['fern','otis','noodle','clover'][i]+']').click();
@@ -165,15 +204,28 @@ async function match(pages,joinsOnly=false){
   row.phase='ready';
   for(const p of [...pages].reverse())await p.locator('#ready').click();
   await wait(()=>window.sample?.known.matchFrames>60);
+  row.rtt=Number(process.env.GAME_RTT);
   const stop=automatic?()=>{}:sampleNetwork();
   try{
     row.phase='fight';
-    for(let i=0;i<8;i++){
+    for(let i=0;i<13;i++){
       await each(p=>p.keyboard.press(keys.attack));
       await host.waitForTimeout(470);
+      await each(p=>p.waitForFunction(n=>measured.inputs.length===n,i+1,{timeout:3000}));
     }
-    await wait(()=>sample.confirmed>=300);
+    await wait(()=>!!measured.end);
+    row.readings=await each(p=>p.evaluate(()=>{
+      const {end,start,frames,inputs,sim,depth,jump}=measured;
+      const pct=(v,q)=>Math.round(10*v.sort((a,b)=>a-b)[Math.ceil(q*v.length)-1])/10;
+      return {fps:pct([frames*1000/(end-start)],1),depth,count:inputs.length,median:pct(inputs,.5),
+        worst:pct(inputs,1),replay:pct(sim,.95),shift:pct(jump,.99)};
+    }));
     await prove(pages);
+    for(const reading of row.readings){
+      assert(reading.depth<=12 && reading.depth>0);
+      assert(reading.count===13,'unsampled local attack');
+    }
+    if(row.rtt>=150)assert(row.readings.some(r=>r.depth===12));
     row.phase='reconnect';
     const drop=Date.now();
     await each(p=>p.evaluate(()=>{window.first=sample;window.before=sample.confirmed;}));
