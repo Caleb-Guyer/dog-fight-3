@@ -549,8 +549,12 @@
       }
       this.peer = peer;
       this.later(14000, () => this.close('The matchmaking service did not respond. Try again.'));
+      // PeerJS emits open again after reconnecting to matchmaking. The
+      // recovery loop owns that handoff, including the existing round.
+      let registered = false;
       peer.on('open', () => {
-        if (this.peer !== peer) return;
+        if (this.peer !== peer || registered) return;
+        registered = true;
         clearTimeout(this.timer);
         if (host) {
           this.status(quick ? 'search' : 'room', quick ? 'Looking for another player…' : 'Waiting for your opponent to join.');
@@ -573,8 +577,11 @@
         if(conn.label!==channel)return conn.close();
         this.useConnection(peer, conn, true);
       });
+      // Once paired, the data channel carries ready checks and the fight.
+      // A signaling outage alone is no reason to drop a working channel.
+      const paired = () => this.match || this.link?.open;
       peer.on('error', (error) => {
-        if (this.peer !== peer || this.match) return;
+        if (this.peer !== peer || paired()) return;
         if (error.type === 'unavailable-id' && host) {
           if (quick) return this.register(false);
           if (++this.attempts < 5) { this.code = roomCode(); return this.register(true); }
@@ -587,7 +594,7 @@
         this.close('Could not connect to matchmaking. Try again.');
       });
       peer.on('disconnected', () => {
-        if (this.peer === peer && !this.match) this.close('Lost contact with matchmaking. Try again.');
+        if (this.peer === peer && !paired()) this.close('Lost contact with matchmaking. Try again.');
       });
     }
     useConnection(peer, conn, host, restoring=false, attempt=0) {
