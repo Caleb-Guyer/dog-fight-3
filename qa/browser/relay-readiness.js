@@ -109,7 +109,9 @@ async function parallelDuels(clients){
   mark('duel-joins');
   async function join([a,b]){
     await a.locator('#online-create').click();
-    const code=await a.locator('#online-room-code').innerText();
+    const address=a.locator('#online-room-code');
+    await address.waitFor();
+    const code=await address.innerText();
     assert(/^D[A-Z2-9]{5}$/.test(code));
     await b.locator('#online-code').fill(code);
     const at=Date.now();
