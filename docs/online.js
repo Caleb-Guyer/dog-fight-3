@@ -334,99 +334,12 @@
   const timeGroupInvite=typeof document!=='undefined' && typeof addEventListener==='function'
     ?installJoinClock():null;
 
-  // Darkwire's public Bluewing WebSocket server. Each browser shares one socket
-  // across its pending/active seats. Each link has its own unlisted channel.
-  // https://dark-wire.com/relay/help/Servers.html
-  let bluewing=null,relayPauseUntil=0;
+  // One private path per dial. No router connection for direct games,
+  // unanswered codes, private PeerJS deployments or insecure origins.
   const relayLinks=new WeakMap();
   function relayCapable(peer){
     return peer.options?.host==='0.peerjs.com' && typeof WebSocket==='function' &&
-      typeof crypto!=='undefined' && !!crypto.subtle && Date.now()>=relayPauseUntil;
-  }
-  function randomLetters(){
-    return Array.from(crypto.getRandomValues(new Uint8Array(24)),n=>'abcdefghjkmnpqrstuvwxyz23456789'[n%31]).join('');
-  }
-  function openRelay(){
-    const socket=new WebSocket('wss://server1.dark-wire.com/','bluewing');
-    socket.binaryType='arraybuffer';
-    const links=new Map(),channels=new Map(),encode=new TextEncoder(),decode=new TextDecoder();
-    const word=(b,i)=>b[i]+256*b[i+1];
-    let named=false,stopped=false;
-    function stop(warning=false){
-      if(stopped)return;
-      stopped=true;
-      if(warning)relayPauseUntil=Date.now()+15*60*1000;
-      if(bluewing===hub)bluewing=null;
-      socket.close();
-      for(const link of [...links.values()])link.lost();
-      links.clear();channels.clear();
-    }
-    function write(bytes){
-      if(stopped)return;
-      if(socket.readyState!==1 || socket.bufferedAmount>65536)return stop();
-      try{socket.send(bytes);}catch{stop();}
-    }
-    const command=(...bytes)=>write(Uint8Array.from(bytes));
-    const join=name=>command(0,2,1,...encode.encode(name));
-    const leave=id=>command(0,3,id&255,id>>8);
-    const hub={
-      add(link){
-        if(stopped || links.has(link.name) || links.size>=4)return false;
-        links.set(link.name,link);
-        if(named)join(link.name);
-        return true;
-      },
-      drop(link){
-        if(!links.delete(link.name) || stopped)return;
-        if(!links.size)return stop();
-        if(channels.delete(link.id))leave(link.id);
-      },
-      send(link,data){
-        if(stopped || channels.get(link.id)!==link)return;
-        const packet=new Uint8Array(4+data.length);
-        packet.set([0x22,3,link.id&255,link.id>>8]);packet.set(data,4);
-        write(packet);
-      }
-    };
-    socket.onopen=()=>command(0,0,...encode.encode('revision 3'));
-    socket.onclose=socket.onerror=()=>stop();
-    socket.onmessage=event=>{
-      if(stopped)return;
-      const b=new Uint8Array(event.data);
-      if(!b.length || b.length>32768)return stop();
-      if(b[0]===0xb0)return command(0x90);
-      if(b[0]===0xc0)return command(0xa0,...encode.encode('Dog Fight 3 Web client'));
-      // Server notices on either administrative subchannel take priority.
-      if(b[0]===0x10 && b[1]<=1)return stop(true);
-      if(b[0]===0){
-        if(b[2]!==1)return stop();
-        if(b[1]===0){
-          const welcome=decode.decode(b.subarray(5));
-          if(!welcome.includes('Bluewing Server') || /unavailable|maintenance|private server/i.test(welcome))return stop();
-          return command(0,1,...encode.encode('DF3'+randomLetters().slice(0,12)));
-        }
-        if(b[1]===1 && !named){
-          named=true;
-          for(const name of links.keys())join(name);
-        }
-        if(b[1]===2){
-          const end=5+b[4],name=decode.decode(b.subarray(5,end)),id=word(b,end);
-          if(!Number.isInteger(id))return stop();
-          const link=links.get(name);
-          if(!link)return leave(id); // Direct play won while joining.
-          link.id=id;channels.set(id,link);
-          if(b.length>end+2)link.paired();
-        }
-        if(b[1]===3)channels.get(word(b,3))?.lost();
-        return;
-      }
-      if(b[0]===0x90){
-        const link=channels.get(word(b,1));
-        if(link){if(b.length===5)link.lost();else link.paired();}
-      }
-      if(b[0]===0x22 && b[1]===3)channels.get(word(b,2))?.receive(b.subarray(6));
-    };
-    return hub;
+      typeof crypto!=='undefined' && !!crypto.subtle && typeof crypto.randomUUID==='function';
   }
 
   // Batch ordered frames. One shared round number, then one slot byte, four
@@ -471,19 +384,19 @@
   // Never use a room code, player name or seat ticket as a channel or key.
   function dialRoom(peer,id,options,restoring=false){
     if(!relayCapable(peer))return peer.connect(id,options);
-    const offer={name:'df3'+randomLetters(),key:Array.from(crypto.getRandomValues(new Uint8Array(32))),restoring};
+    const offer={name:crypto.randomUUID(),key:Array.from(crypto.getRandomValues(new Uint8Array(32))),restoring};
     const raw=peer.connect(id,{...options,metadata:{df3Bridge1:offer}});
     return raw && routeRoom(peer,raw,offer,false);
   }
   function acceptRoom(peer,raw){
     const offer=raw.metadata?.df3Bridge1;
-    if(!relayCapable(peer) || !offer || typeof offer.name!=='string' || !/^df3[a-z2-9]{24}$/.test(offer.name) ||
+    if(!relayCapable(peer) || !offer || typeof offer.name!=='string' || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(offer.name) ||
       !Array.isArray(offer.key) || offer.key.length!==32 || !offer.key.every(x=>Number.isInteger(x)&&x>=0&&x<256))return raw;
     return routeRoom(peer,raw,offer,true);
   }
   function routeRoom(peer,raw,offer,host){
     const events=new Map(),queue=[];
-    let hub=null,route='',closed=false,paired=false,flushTimer,attempt,deadline,key,lastSent=0;
+    let socket=null,clock,lastHeard=0,route='',closed=false,paired=false,flushTimer,attempt,deadline,key,lastSent=0;
     let sent=0,seen=0,reading=Promise.resolve(),writing=Promise.resolve(),inFlight=0;
     const emit=(event,data)=>{for(const fn of events.get(event)||[])fn(data);};
     const conn={
@@ -500,7 +413,7 @@
         if(queue.length>=256)return close();
         const frame=data[0]==='frame'||data[0]==='input';
         queue.push(frame?data:structuredClone(data));
-        if(!flushTimer)flushTimer=setTimeout(flush,Math.max(0,lastSent+110-performance.now()));
+        if(!flushTimer)flushTimer=setTimeout(flush,Math.max(0,lastSent+40-performance.now()));
       },
       close
     };
@@ -512,14 +425,16 @@
     active.add(conn);
     function release(){
       clearTimeout(attempt);clearTimeout(deadline);
-      hub?.drop(link);hub=null;
+      clearInterval(clock);
+      const ws=socket;socket=null;
+      ws?.close();
     }
     function close(){
       if(closed)return;
       closed=true;active.delete(conn);
       clearTimeout(flushTimer);
-      if(route==='relay' && hub){
-        if(queue.length)flush();
+      if(route==='relay' && socket?.readyState===1){
+        flush(true);
         writing.finally(release);
       }else release();
       raw.close();
@@ -532,19 +447,23 @@
       data[0]=role?1:0;new DataView(data.buffer).setUint32(1,sequence);
       return {name:'AES-GCM',iv,additionalData:data};
     }
-    function flush(){
+    function flush(final=false){
       flushTimer=null;
-      if(!hub)return;
+      if(!socket)return;
       lastSent=performance.now();
-      const bytes=relayBytes(queue.splice(0));
+      const pending=queue.splice(0);
+      if(final)pending.push(null);
+      const bytes=relayBytes(pending);
       if(bytes.length>24576 || sent>=0xffffffff || ++inFlight>16)return close();
       writing=writing.then(async()=>{
-        if(!hub)return;
+        if(!socket)return;
         const iv=crypto.getRandomValues(new Uint8Array(12));
         const cipher=await crypto.subtle.encrypt(auth(iv,host,sent++),await key,bytes);
         const packet=new Uint8Array(12+cipher.byteLength);
         packet.set(iv);packet.set(new Uint8Array(cipher),12);
-        hub?.send(link,packet);
+        if(socket?.readyState!==1)return;
+        if(socket.bufferedAmount>65536)return close();
+        socket.send(packet);
       }).catch(close).finally(()=>inFlight--);
     }
     function chooseRelay(){
@@ -552,45 +471,64 @@
       raw.close();
       emit('open');
     }
-    const link={
-      name:offer.name,
-      lost(){
-        if(closed)return;
-        if(route==='relay')close();else release();
-      },
-      paired(){
-        if(!host || paired || closed)return;
-        paired=true;flush(); // An authenticated empty batch invites the guest.
-      },
-      receive(packet){
-        if(closed || !hub)return;
-        if(packet.length<29 || ++inFlight>32)return close();
-        reading=reading.then(async()=>{
-          if(closed || !hub)return;
-          const plain=await crypto.subtle.decrypt(auth(packet.subarray(0,12),!host,seen++),await key,packet.subarray(12));
-          if(closed || !hub)return;
-          const messages=relayMessages(plain);
-          if(!Array.isArray(messages) || messages.length>256 || !messages.every(Array.isArray))return close();
-          if(!route){
-            if(!host){
-              if(messages.length)return close();
-              flush(); // Guest commits to this path before either side sends game data.
-            }
-            chooseRelay();
-          }
-          for(const message of messages)if(!closed)emit('data',message);
-        }).catch(close).finally(()=>inFlight--);
-      }
-    };
+    function receive(packet){
+      if(closed || !socket)return;
+      if(packet.length<29 || packet.length>24604 || ++inFlight>32)return close();
+      reading=reading.then(async()=>{
+        if(closed || !socket)return;
+        const plain=await crypto.subtle.decrypt(auth(packet.subarray(0,12),!host,seen++),await key,packet.subarray(12));
+        if(closed || !socket)return;
+        lastHeard=performance.now();
+        const messages=relayMessages(plain);
+        if(!Array.isArray(messages) || messages.length>257)return close();
+        if(!route){
+          if(messages.length || (host && !paired))return close();
+          if(!host)flush();
+          chooseRelay();
+        }
+        for(const message of messages){
+          if(closed)return;
+          if(!Array.isArray(message))return close();
+          emit('data',message);
+        }
+      }).catch(close).finally(()=>inFlight--);
+    }
+    function lost(){
+      if(route==='relay')close();else release();
+    }
     function tryRelay(){
       if(closed || route || peer.destroyed || !relayCapable(peer))return;
       if(!host && !conn.hostAnswered && conn.peerConnection?.remoteDescription?.type!=='answer')return;
+      if([...active].filter(c=>c.relayed).length>=3)return;
       try{
-        hub=bluewing??=openRelay();
-        if(!hub.add(link)){hub=null;return;}
+        const ws=socket=new WebSocket('wss://router.metapage.io/df3-'+offer.name);
+        ws.binaryType='arraybuffer';
         key=crypto.subtle.importKey('raw',Uint8Array.from(offer.key),'AES-GCM',false,['encrypt','decrypt']);
-        key.catch(link.lost);
-        deadline=setTimeout(link.lost,6500);
+        key.catch(lost);
+        deadline=setTimeout(lost,6500);
+        ws.onclose=ws.onerror=()=>{if(socket===ws)lost();};
+        // No packet history on this router. Repeat a harmless knock until
+        // the host is present. Each side must then authenticate an empty batch.
+        function pulse(){
+          if(socket!==ws || ws.readyState!==1 || closed)return;
+          if(!route){
+            if(!host)ws.send('?');
+            return;
+          }
+          const now=performance.now();
+          if(now-lastHeard>5500)return close();
+          if(now-lastSent>1800 && !flushTimer)flush();
+        }
+        ws.onopen=()=>{
+          if(socket!==ws || closed)return;
+          pulse();clock=setInterval(pulse,400);
+        };
+        ws.onmessage=event=>{
+          if(socket!==ws || closed)return;
+          if(event.data==='?'){
+            if(host && !paired && !route){paired=true;flush();}
+          }else if(event.data instanceof ArrayBuffer)receive(new Uint8Array(event.data));
+        };
       }catch{release();}
     }
     // Only the guest chooses. A legacy host ignores the non-array marker.
@@ -609,7 +547,7 @@
     });
     const ended=()=>{if(route==='direct')close();};
     raw.on('error',ended);raw.on('close',ended);
-    const delay=offer.restoring===true?350:1350;
+    const delay=offer.restoring===true?300:1200;
     if(host)attempt=setTimeout(tryRelay,delay);
     else{
       const rtc=conn.peerConnection;

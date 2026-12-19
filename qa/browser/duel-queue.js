@@ -21,7 +21,7 @@ async function open(browser,guest){
       const Native=window.RTCPeerConnection,W=window.WebSocket;
       window.relays=0;
       window.WebSocket=class extends W{
-        constructor(...args){super(...args);if(args[1]==='bluewing')relays++;}
+        constructor(...args){super(...args);if(String(args[0]).startsWith('wss://router.metapage.io/df3-'))relays++;}
       };
       window.RTCPeerConnection=class extends Native{
         constructor(options){super({...options,iceServers:[],iceTransportPolicy:forced?'relay':'all'});}
