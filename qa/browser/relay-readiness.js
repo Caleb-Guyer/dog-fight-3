@@ -1,0 +1,192 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {execFileSync}=require('node:child_process');
+const {createServer}=require('node:https');
+const {createHash,X509Certificate}=require('node:crypto');
+const {readFileSync,readdirSync}=require('node:fs');
+if(process.env.GITHUB_ACTIONS!=='true'||process.env.RUNNER_OS!=='Linux')throw Error('Hosted Linux only');
+assert.deepEqual(readdirSync('/sys/class/net'),['lo']);
+const {chromium}=require('playwright-core');
+const {issuer}=require('../relay/issuer.cjs');
+const [dir,transport]=process.argv.slice(2),origin='http://127.0.0.1:8080';
+const read=name=>readFileSync(dir+'/'+name,'utf8').trim();
+const root='https://127.0.0.1:9471/rooms';
+const cert=read('cert'),key=read('key');
+const spki=createHash('sha256').update(new X509Certificate(cert).publicKey.export({type:'spki',format:'der'})).digest('base64');
+const secret=read('secret'),urls=['turn:127.0.0.1:3478?transport='+transport];
+const respond=issuer({origin,secret,urls,ttl:120,limit:32});
+const row={transport,phase:'init',issued:0,errors:0,ice:[]};
+const service=createServer({cert,key},(req,res)=>{
+  if(req.headers.referer||req.headers.cookie||req.headers.authorization)row.errors++;
+  res.on('finish',()=>{if(res.statusCode===200)row.issued++;else row.errors++;});
+  respond(req,res);
+});
+function observe(){
+  const Native=window.RTCPeerConnection;
+  window.links=[];
+  window.RTCPeerConnection=class extends Native{
+    constructor(options){
+      super({...options,iceTransportPolicy:'relay'});
+      links.push(this);
+    }
+  };
+  window.paths=async()=>{
+    const results=[];
+    for(const pc of links.filter(l=>l.connectionState==='connected')){
+      const stats=await pc.getStats();
+      const active=[...stats.values()].find(s=>s.type==='transport'&&s.selectedCandidatePairId);
+      const link=stats.get(active?.selectedCandidatePairId);
+      const l=stats.get(link?.localCandidateId),r=stats.get(link?.remoteCandidateId);
+      results.push([l?.candidateType,r?.candidateType,l?.relayProtocol,link?.bytesSent,link?.bytesReceived]);
+    }
+    return results;
+  };
+}
+async function client(browser,i){
+  const p=await browser.newPage({viewport:{width:1040,height:680},reducedMotion:'reduce'});
+  p.setDefaultTimeout(24000);
+  p.on('pageerror',()=>row.errors++);
+  await p.addInitScript(observe);
+  await p.route('**/online.js*',async route=>{
+    const response=await route.fetch(),body=await response.text();
+    assert(body.includes("const relayIssuer = '';"));
+    await route.fulfill({response,body:body.replace("const relayIssuer = '';","const relayIssuer = '"+root+"';")});
+  });
+  await p.route('**/vendor/peerjs-1.5.5.min.js',async r=>{
+    const response=await r.fetch();
+    await r.fulfill({response,body:await response.text()+
+      "\nwindow.Peer=class extends Peer {constructor(id,o){super(id,{...o,host:'127.0.0.1',port:9001,path:'/df3',secure:false})}};"});
+  });
+  await p.goto(origin+'/pack.html');
+  await p.locator('#roster [data-dog=fern]').waitFor({state:'attached'});
+  await p.evaluate(()=>{
+    const begin=DogPack.PackRoom.prototype.begin,tick=DogPack.PackRollback.prototype.tick;
+    DogPack.PackRoom.prototype.begin=function(...args){window.room=this;return begin.apply(this,args);};
+    DogPack.PackRollback.prototype.tick=function(...args){window.sample=this;return tick.apply(this,args);};
+  });
+  await p.locator('#tag').fill('Seat '+(i+1));
+  await p.locator('[data-dog='+['fern','otis','noodle','clover'][i]+']').click();
+  return p;
+}
+async function prove(pages){
+  const paths=await Promise.all(pages.map(p=>p.evaluate(()=>paths())));
+  const links=paths.flat();row.ice.push(paths.map(p=>p.length));
+  assert.deepEqual(paths.map(p=>p.length),[3,1,1,1]);
+  for(const [local,remote,proto,sent,received] of links){
+    assert.equal(local,'relay');assert.equal(remote,'relay');assert.equal(proto,transport);
+    assert(sent>0&&received>0);
+  }
+}
+function sampleNetwork(){
+  // One count per loopback transmission. Includes all client legs, relay hairpins, signalling and overhead.
+  const bytes=()=>Number(readFileSync('/sys/class/net/lo/statistics/tx_bytes','utf8'));
+  let last=bytes(),time=performance.now();
+  const rates=[];
+  const sample=()=>{
+    const now=performance.now(),current=bytes(),duration=now-time;
+    if(duration>=900)rates.push(Math.round((current-last)*8/duration));
+    last=current;time=now;
+  };
+  const timer=setInterval(sample,1000);
+  return ()=>{
+    clearInterval(timer);sample();
+    rates.sort((a,b)=>a-b);
+    row.traffic={windows:rates.length,medianKbps:rates[Math.floor(rates.length/2)],p95Kbps:rates[Math.ceil(.95*rates.length)-1],peakKbps:rates.at(-1)};
+  };
+}
+
+async function match(pages){
+  const [host,,,last]=pages;
+  const each=f=>Promise.all(pages.map(f));
+  const wait=fn=>each(p=>p.waitForFunction(fn));
+  row.build=await host.locator('html').getAttribute('data-build');
+  row.phase='create';
+  await host.locator('#create').click();await host.locator('#address').waitFor();
+  const code=await host.locator('#address').innerText();assert(/^G[A-Z2-9]{5}$/.test(code));
+  row.phase='guests';
+  const join=Date.now();
+  for(const [i,p] of pages.slice(1).entries()){
+    await p.locator('#code').fill(code);await p.locator('#join').click();
+    await host.waitForFunction(n=>document.querySelectorAll('#seats li').length===n,i+2);
+  }
+  await wait(()=>document.querySelectorAll('#seats li').length===4);
+  row.joinMs=Date.now()-join;
+  await prove(pages);assert.equal(row.issued,4);
+  row.phase='rules';
+  await host.locator('#room-stocks').selectOption('1');
+  await wait(()=>document.querySelector('#room-stocks').value==='1');
+  await host.locator('#stage').click();await host.locator('[data-vote=signal]').click();
+  await wait(()=>document.querySelector('#seats').textContent.includes('Seat 4'));
+  const keys=await host.evaluate(()=>FightControls.load(null).keyboard[0]);
+  row.phase='ready';
+  for(const p of [...pages].reverse())await p.locator('#ready').click();
+  await wait(()=>window.sample?.known.matchFrames>60);
+  const stop=sampleNetwork();
+  try{
+    row.phase='fight';
+    for(let i=0;i<8;i++){
+      await each(p=>p.keyboard.press(keys.attack));
+      await host.waitForTimeout(470);
+    }
+    await wait(()=>sample.confirmed>=300);
+    await prove(pages);
+    row.phase='reconnect';
+    const drop=Date.now();
+    await each(p=>p.evaluate(()=>{window.first=sample;window.before=sample.confirmed;}));
+    await last.evaluate(()=>{
+      const peer=room.peer,connect=peer.connect;
+      peer.connect=()=>{throw Error('Offline');};
+      window.restore=()=>{peer.connect=connect;};
+      room.link.close();
+    });
+    await wait(()=>room.holding);
+    await last.waitForTimeout(550);
+    await last.evaluate(()=>restore());
+    await wait(()=>!room.holding&&sample===first&&sample.confirmed>before+120);
+    row.resume120Ms=Date.now()-drop;
+    assert.equal(await last.evaluate(()=>room.id),3);
+    await prove(pages);
+    async function finish(){
+      await Promise.all(pages.slice(1).map(async(p,i)=>{
+        const left=await p.evaluate(index=>sample.known.dogs[index].x<sample.known.dogs[0].x,i+1);
+        const k=left?keys.left:keys.right;
+        await p.keyboard.down(k);
+        try{await p.locator('#result[open] #rematch:enabled').waitFor();}
+        finally{await p.keyboard.up(k);}
+      }));
+      await host.locator('#result[open] #rematch:enabled').waitFor();
+      const standings=await each(p=>p.locator('#standings tbody').innerText().then(s=>s.replace('You · ','')));
+      assert(standings.every(b=>b===standings[0]));
+      const states=await each(p=>p.evaluate(()=>[sample.known.matchFrames,sample.known.end,sample.known.random.state,
+        sample.known.dogs.map(f=>[f.stocks,f.damage,f.x,f.y])]));
+      for(const state of states.slice(1))assert.deepEqual(state,states[0]);
+      assert.equal(states[0][3][0][0],1);return states[0][0];
+    }
+    row.phase='result';row.frames=await finish();
+    row.phase='rematch';await each(p=>p.locator('#rematch').click());
+    await wait(()=>sample!==first&&sample.known.matchFrames>=210);
+    await prove(pages);
+    row.phase='second result';row.rematchFrames=await finish();
+    assert.equal(row.errors,0);
+    row.phase='passed';
+  }finally{stop();}
+}
+(async()=>{
+  await new Promise(resolve=>service.listen(9471,'127.0.0.1',resolve));
+  let browser,pages;
+  try{
+    browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim(),
+      args:['--ignore-certificate-errors-spki-list='+spki,'--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
+    pages=await Promise.all([0,1,2,3].map(i=>client(browser,i)));
+    await match(pages);
+  }catch(e){
+    row.failure=e.name;
+    row.location=e.stack?.match(/relay-readiness.js:\d+:\d+/)?.[0];
+    row.last=await Promise.all((pages||[]).map(p=>p.evaluate(()=>[links.map(l=>l.iceConnectionState),window.sample?.known.matchFrames,
+      window.sample?.known.dogs.map(f=>f.stocks),!!window.room?.holding]).catch(()=>null)));
+    process.exitCode=1;
+  }finally{
+    await browser?.close();service.close();
+    console.log('::notice title=Four-seat relay::'+JSON.stringify(row));
+  }
+})();

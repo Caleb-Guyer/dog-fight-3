@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ "$GITHUB_ACTIONS" = true && "$RUNNER_OS" = Linux && $(id -u) != 0 ]]
+[[ $(ls /sys/class/net) = lo && "$1" =~ ^(udp|tcp)$ ]]
+umask 077
+dir=$(mktemp -d)
+export NODE_PATH="$RUNNER_TEMP/df3/node_modules"
+turn="$RUNNER_TEMP/turn"
+openssl rand -hex 32 > "$dir/secret"
+openssl req -x509 -newkey rsa:2048 -noenc -days 1 -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 -keyout "$dir/key" -out "$dir/cert" 2>/dev/null
+cat > "$dir/turn.conf" <<EOF
+listening-ip=127.0.0.1
+relay-ip=127.0.0.1
+listening-port=3478
+min-port=50100
+max-port=50200
+realm=lab.invalid
+no-cli
+no-tls
+no-dtls
+no-tcp-relay
+no-multicast-peers
+allow-loopback-peers
+use-auth-secret
+static-auth-secret=$(cat "$dir/secret")
+user-quota=16
+total-quota=64
+pidfile=$dir/turn.pid
+userdb=$dir/turn.sqlite
+log-file=stdout
+EOF
+LD_LIBRARY_PATH="$turn/usr/lib/x86_64-linux-gnu:$turn/lib/x86_64-linux-gnu:$turn/usr/lib" "$turn/usr/bin/turnserver" -c "$dir/turn.conf" > "$dir/turn.log" 2>&1 &
+relay=$!
+python3 -m http.server 8080 --bind 127.0.0.1 --directory docs > "$dir/http.log" 2>&1 &
+web=$!
+node -e "require('peer').PeerServer({host:'127.0.0.1',port:9001,path:'/df3'})" > "$dir/peer.log" 2>&1 &
+signal=$!
+trap 'kill "$relay" "$web" "$signal" 2>/dev/null || true; rm -f -- "$dir/secret" "$dir/turn.conf" "$dir/key" "$dir/turn.log" "$dir/peer.log"' EXIT
+sleep 1
+kill -0 "$relay" "$web" "$signal"
+node qa/browser/relay-readiness.js "$dir" "$1"
