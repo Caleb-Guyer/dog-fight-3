@@ -1,0 +1,30 @@
+name: Release package
+on:
+  push:
+    tags: ['qa/package/*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Rebuild the game and prove every distributed byte
+        run: |
+          node -v
+          python3 --version
+          npm ci --prefix tools --ignore-scripts --no-fund --no-audit
+          python3 tools/package.py candidate.zip
+          python3 -m zipfile -e candidate.zip "$RUNNER_TEMP/extracted"
+          cd "$RUNNER_TEMP/extracted"
+          mv docs/runtime "$RUNNER_TEMP/old-runtime"
+          mv docs/game.css "$RUNNER_TEMP/old-game.css"
+          NODE_PATH="$GITHUB_WORKSPACE/tools/node_modules" node tools/build-runtime.cjs
+          diff -r docs "$GITHUB_WORKSPACE/docs"
+          cd "$GITHUB_WORKSPACE"
+          python3 tools/package.py rebuilt.zip
+          cmp candidate.zip rebuilt.zip
+          echo "::notice::$(sha256sum candidate.zip)"
