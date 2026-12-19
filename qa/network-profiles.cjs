@@ -48,7 +48,7 @@ function play(size,ms,rough){
       maxWindow=Math.max(maxWindow,net.head-net.confirmed);
     });
   }
-  assert(maxWindow<=8);
+  assert(maxWindow<=(size>2?12:8));
   const truth=new PackBattle(seats,stage,122,3);
   for(let n=0;n<frames;n++)truth.frame(pads.map(row=>unpack(row[n])));
   for(const net of peers){
@@ -62,6 +62,39 @@ for(const size of [2,4])test(size+' rollback seats converge with jitter, retrans
   for(const ms of [30,80,150,250])for(const rough of [false,true]){
     const stats=play(size,ms,rough);
     console.log('network-sim '+JSON.stringify(stats));
-    if(!rough && ms<=80)assert(stats.extraTicks<12);
+    if(!rough && (ms<=80 || size>2 && ms===150))assert(stats.extraTicks<12);
+    // 660 confirmed frames. With eight predicted frames these seeded profiles
+    // needed 169 and 646 extra ticks, respectively.
+    if(size===4 && rough && ms===80)assert(stats.extraTicks<=60);
+    if(size===4 && rough && ms===150)assert(stats.extraTicks<=360);
   }
+});
+
+for(const count of [2,3,4])test(count+' seats wait together at GO and bound the active prediction window',()=>{
+  const seats=['pip','brisket','fern','otis'].slice(0,count).map(dog=>({dog}));
+  const stage=count===2?'nightmail':'signal';
+  const sent=[],cap=count>2?12:8,net=new PackRollback(seats,stage,510,0,(n,v)=>sent.push(v),9);
+  const truth=new PackBattle(seats,stage,510,3);
+  const allow=(n)=>{
+    for(let i=1;i<count;i++)assert(net.receive(i,n,pack(input(n,i),true)));
+  };
+  for(let n=0;n<8;n++)assert(net.tick(input(n,0)));
+  assert(net.waiting);assert(!net.tick(idleInput));
+  allow(0);assert(net.tick(idleInput));assert.equal(net.head,9);
+  for(let n=1;n<8;n++)allow(n);
+  assert(!net.tick(idleInput));assert.equal(net.world.matchFrames,0);
+  allow(8);
+  for(let n=9;n<9+cap;n++)assert(net.tick(input(n,0)));
+  assert.equal(net.world.matchFrames,cap);
+  assert.equal(net.known.matchFrames,0);
+  assert.equal(net.predicted.size,cap);
+  for(let i=0;i<30;i++)assert(!net.tick(idleInput));
+  assert.equal(sent.length,9+cap);
+  for(let n=9;n<9+cap;n++){
+    allow(n);
+    truth.frame(seats.map((_,i)=>unpack(i?pack(input(n,i),true):sent[n])));
+  }
+  net.confirm();
+  assert.equal(net.confirmed,net.head);assert.equal(net.predicted.size,0);assert.equal(net.rows.size,0);
+  assert.deepEqual(state(net.world),state(truth));assert.deepEqual(state(net.known),state(truth));
 });

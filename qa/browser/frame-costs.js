@@ -81,7 +81,9 @@ async function profile(browser){
     const intervals=samples.slice(1).map((v,i)=>v.stamp-samples[i].stamp);
     const column=(key,filter=()=>true)=>samples.filter(filter).map(r=>r[key]);
     const pair=list=>[pct(list,.95),pct(list,.99)];
-    assert.deepEqual(errors,[]);assert.equal(counts.confirmed,224);assert(counts.discs>=2&&counts.corrections>=30&&counts.stall===16);
+    assert.deepEqual(errors,[]);// The original four-frame baseline and both 12-frame bursts are unchanged.
+    // Eight prediction frames used to stall 16 times. Twelve should miss only eight ticks.
+    assert.equal(counts.confirmed,232);assert(counts.discs>=2&&counts.corrections>=30&&counts.stall===8);
     return {...counts,ready:round(ready),loaded:round(loaded),sim:pair(column('sim',v=>!v.waiting&&!v.correction)),
       correction:pair(column('sim',v=>v.correction)),draw:pair(column('draw')),total:pair(column('total')),
       interval:pair(intervals),worst:[intervals.indexOf(Math.max(...intervals))+1,round(Math.max(...intervals))],slow:intervals.filter(n=>n>34).length,reads,

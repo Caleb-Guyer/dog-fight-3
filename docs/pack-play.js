@@ -1911,6 +1911,7 @@
     }
     debt=Math.min(.09,debt+Math.max(0,now-last)/1000);last=now;
     if(net && room.holding)debt=0;
+    const beforeTick=net?.confirmed;
     while(debt>=1/60 && world && !ended){debt-=1/60;
       if(intro>0){
         if(couch)seats.forEach((s,i)=>couchInput(s,i,pads));else input(pad);
@@ -1976,7 +1977,9 @@
     }
     if(!world){requestAnimationFrame(loop);return;}
     if(net && !room.holding){
-      waitingSince=net.waiting && !ended?(waitingSince || now):0;
+      // A busy link can refill the prediction window every frame and still
+      // keep pace. Only warn if the confirmed fight has actually stopped.
+      waitingSince=net.waiting && !ended && net.confirmed===beforeTick?(waitingSince || now):0;
       const stalled=!!waitingSince && now-waitingSince>750;
       if(stalled!==waitNotice){
         waitNotice=stalled;const cue=$('ledge-cue');

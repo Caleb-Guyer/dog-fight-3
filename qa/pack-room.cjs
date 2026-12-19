@@ -1314,9 +1314,13 @@ test('the seat portrait uses the same mirror coat on every frame of a rollback m
   lineup[1].source='keys0';
   const match=new PackRollback(lineup,'signal',615,2,()=>{});
   for(const w of [match.world,match.known])assert.deepEqual(w.dogs.map(f=>w.coatFor(f.index)),[0,1,2,3]);
-  for(let n=0;n<8;n++)assert(match.tick(empty));assert(match.waiting);
+  for(let n=0;n<12;n++){
+    assert(match.tick(empty));
+    assert.deepEqual(match.world.dogs.map(f=>match.world.coatFor(f.index)),[0,1,2,3]);
+  }
+  assert(match.waiting);assert(!match.tick(empty));
   for(let n=0;n<14;n++)for(const i of [0,1,3])match.receive(i,n,DogOnline.pack({...empty,x:n<5?.7:0},true));
-  for(let n=8;n<14;n++)assert(match.tick(empty));match.confirm();assert.equal(match.confirmed,14);
+  for(let n=12;n<14;n++)assert(match.tick(empty));match.confirm();assert.equal(match.confirmed,14);
   for(const w of [match.world,match.known]){w.knockouts([w.dogs[2]]);assert.equal(w.coatFor(2),2);}
 });
 test('four close fighters retain separate tags at both edges and through the online player’s return',()=>{

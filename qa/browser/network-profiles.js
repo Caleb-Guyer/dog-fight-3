@@ -49,8 +49,11 @@ function profile({i,rtt}){
     }
     window.netSample=this;return played;
   };
+  let prior;
   function observe(){
-    if(window.netSample?.waiting){
+    const frozen=window.netSample?.waiting && netSample.confirmed===prior;
+    prior=window.netSample?.confirmed;
+    if(frozen){
       if(!waiting){stats.stalls++;waiting=now();}
     }else if(waiting){stats.stallMs+=Math.round(now()-waiting);waiting=0;}
     requestAnimationFrame(observe);
@@ -99,6 +102,17 @@ async function run(browser,seats,rtt){
       assert(result.delayed>0);
     }
     const last=pages.at(-1);
+    if(seats===4 && rtt===30){
+      // Hold one guest at its prediction limit without cutting the channel.
+      // Its cue must appear, then clear as soon as confirmation resumes.
+      await last.evaluate(()=>{window.savedConfirm=netSample.confirm;netSample.confirm=()=>{};});
+      await last.getByText('Waiting for room inputs…',{exact:true}).waitFor();
+      await last.evaluate(()=>{netSample.confirm=window.savedConfirm;});
+      await last.locator('#ledge-cue').waitFor({state:'hidden'});
+      await Promise.all(pages.map(p=>p.waitForFunction(()=>stats.frames[360]!==undefined)));
+      const marks=await Promise.all(pages.map(p=>p.evaluate(()=>stats.frames[360])));
+      assert.equal(new Set(marks).size,1);
+    }
     await last.locator('#fight-menu').click();await last.locator('#exit').click();
     await last.locator('#create').waitFor();
     await Promise.all(pages.slice(0,-1).map(p=>p.waitForFunction(n=>document.querySelectorAll('#seats li').length===n && !document.querySelector('#room').hidden,seats-1)));
