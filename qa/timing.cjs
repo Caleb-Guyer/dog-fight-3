@@ -2,16 +2,31 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const src=fs.readFileSync(require.resolve('../docs/help.timing.js'),'utf8');
 const key='df3Times.abcdef00';
-function rig(group,mode='1'){
+const online=fs.readFileSync(require.resolve('../docs/online.js'),'utf8');
+function rig(group,mode='1',order='timer-first'){
   const ids=group?['arena','film','break','result','stock-review','room','entry','select','join-form']:
     ['match','dialog','dispatch-story','online-review','online-wait','online-actions','online-join-form'];
-  const events={},on=(k,fn)=>{events[k]=fn;},el=Object.fromEntries(ids.map(id=>[id,{hidden:true,open:false,addEventListener:on}]));
+  const events={},on=(k,fn)=>{
+    const previous=events[k];
+    events[k]=previous?(...args)=>{previous(...args);fn(...args);}:fn;
+  },el=Object.fromEntries(ids.map(id=>[id,{hidden:true,open:false,addEventListener:on}]));
+  el[group?'code':'online-code']={value:group?'G23456':'D23456',dataset:{}};
   const sessionStorage={df3Meter:mode,getItem(k){return this[k]??null;},setItem(k,v){this[k]=v;}},document={documentElement:{dataset:{build:'abcdef00'}},getElementById:id=>el[id],addEventListener:on};
-  let now=0,next;
-  const ctx={document,URLSearchParams,location:{search:''},performance:{now:()=>now},sessionStorage,
-    requestAnimationFrame:fn=>{next=fn;},cancelAnimationFrame:()=>{next=null;},addEventListener:on};
-  vm.runInNewContext(src,ctx);
-  return {ctx,document,events,el,sessionStorage,step(ms){now+=ms;next?.(now);},read(){return JSON.parse(sessionStorage[key]);}};
+  let now=0,seq=0;
+  const frames=new Map(),timers=new Map();
+  const ctx={DogFight:{},document,URL,URLSearchParams,location:{search:'',hash:''},performance:{now:()=>now},sessionStorage,
+    requestAnimationFrame:fn=>{frames.set(++seq,fn);return seq;},cancelAnimationFrame:id=>frames.delete(id),
+    setTimeout:(fn,ms)=>{timers.set(++seq,{fn,at:now+ms});return seq;},clearTimeout:id=>timers.delete(id),addEventListener:on};
+  ctx.window=ctx;
+  const load=()=>vm.runInNewContext(src,ctx);
+  if(order==='timer-first')load();
+  vm.runInNewContext(online,ctx);
+  if(order==='room-first')load();
+  return {ctx,document,events,el,sessionStorage,load,step(ms){
+    now+=ms;
+    for(const [id,timer] of [...timers])if(timer.at<=now&&timers.delete(id))timer.fn();
+    for(const [id,fn] of [...frames])if(frames.delete(id))fn(now);
+  },read(){return JSON.parse(sessionStorage[key]);}};
 }
 test('a hidden tab, pause and the gap on returning are excluded from frame readings',()=>{
   const {document,events,el,step,read}=rig(false);
@@ -76,9 +91,48 @@ test('retries use the final connection, late readings cannot revive deleted logs
 });
 test('distinguish a prefilled Duel invite from a code, keeping only a host response on failure',()=>{
   const {ctx,events,el,step,read,sessionStorage}=rig(false);
-  ctx.location.hash='#room/D23456';el['online-code']={value:'D23456'};
+  ctx.location.hash='#room/D23456';el['online-code'].value='D23456';
   events.submit();ctx.df3TimeJoin({hostAnswered:true});step(100);el['online-actions'].hidden=false;step(500);
-  el['online-code'].value='D54321';events.submit();step(1620);
+  el['online-code'].value='D54327';events.submit();step(1620);
   assert.deepEqual(read().joins,[[3,600,false,3],[0,1620,false]]);
-  assert(!/D23456|D54321/.test(sessionStorage[key]));
+  assert(!/D23456|D54327/.test(sessionStorage[key]));
+});
+
+const turn=()=>new Promise(resolve=>setImmediate(resolve));
+test('the optional module can arrive after admission and still get the correct time and route',async()=>{
+  for(const viaLink of [true,false]){
+    const t=rig(true,'1','delayed');
+    t.step(84);
+    if(viaLink)t.ctx.DogOnline.timeGroupInvite();else t.events.submit();
+    t.ctx.df3TimeJoin({peerConnection:rtc('relay','relay')});
+    t.step(43);t.el.room.hidden=false;t.el.select.hidden=false;t.step(35);
+    t.step(900);
+    t.load();await turn();
+    assert.deepEqual(t.read().joins,[[viaLink?2:1,viaLink?162:78,true,2]]);
+    assert.equal(t.ctx.df3EarlyJoins,undefined);
+  }
+});
+test('selection may follow admission. Retries stop on success, after three samples or at pagehide',async()=>{
+  for(const outcome of ['eventual','unknown','hidden']){
+    const t=rig(false,'1','room-first');let count=0;
+    t.events.submit();
+    t.ctx.df3TimeJoin({peerConnection:{getStats:async()=>++count===3&&outcome==='eventual'?rtc('relay','host').getStats():new Map()}});
+    t.el['online-review'].hidden=t.el['online-wait'].hidden=false;
+    t.step(19);await turn();
+    if(outcome==='hidden')t.events.pagehide();
+    for(const delta of [125,375,3500]){t.step(delta);await turn();}
+    assert.equal(count,outcome==='hidden'?1:3);
+    assert.deepEqual(t.read().joins,[outcome==='eventual'?[0,19,true,2]:[0,19,true]]);
+  }
+});
+test('the page handing off a room link or refusing an invalid code does not report a failed guest',()=>{
+  for(const group of [false,true]){
+    const t=rig(group);
+    const field=t.el[group?'code':'online-code'];
+    for(const code of ['oops',group?'D23456':'G23456']){
+      field.value=code;t.events.submit();t.step(1800);
+    }
+    t.events.pagehide();
+    assert.equal(t.sessionStorage[key],undefined);
+  }
 });

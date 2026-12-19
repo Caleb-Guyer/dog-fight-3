@@ -67,16 +67,16 @@
   }
   if(!screen)return;
   const dialog=group?$('break'):$('dialog'),film=group?$('film'):$('dispatch-story');
-  const review=$('stock-review'),result=$('result'),lobby=group?$('room'):$('online-review');
-  const entry=group?$('entry'):$('online-actions');
-  let data,prior,at=0,dirty=false,active=false,frame,joining=null;
+  const review=$('stock-review'),result=$('result');
+  let data,prior,at=0,dirty=false,active=false,frame;
   function flush(){
     if(!dirty)return;
     try{sessionStorage.setItem(key,JSON.stringify(data));dirty=false;}catch{}
   }
   // Measure only the selected path at admission. Candidate addresses, IDs and
   // credentials stay out of storage. Do not infer a relay from its configuration.
-  async function readRoute(rtc,record,owner){
+  async function readRoute(rtc,record,owner,attempt=0){
+    if(!active||owner!==data||!data.joins.includes(record)||rtc.connectionState==='closed')return;
     try{
       const report=await rtc.getStats();
       if(!active||owner!==data||!data.joins.includes(record))return;
@@ -89,17 +89,18 @@
         if(!path)continue;
         record[3]=path;dirty=true;flush();return;
       }
-    }catch{} // Older browsers can still time the join.
+    }catch{} // Some engines publish selection after the first data arrives.
+    if(attempt<2 && active && owner===data)
+      setTimeout(()=>readRoute(rtc,record,owner,attempt+1),attempt===0?125:375);
   }
-  function finish(ok){
-    if(!joining)return;
-    const {tag,start,conn}=joining;
-    const record=[tag,Math.round(performance.now()-start),ok];
-    if(!ok && conn?.hostAnswered)record.push(3);
-    data.joins.push(record);joining=null;
-    if(ok && conn?.peerConnection?.getStats)readRoute(conn.peerConnection,record,data);
+  function acceptJoin({tag,ms,ok,answered,rtc}){
+    if(!active)return;
+    const record=[tag,ms,ok];
+    if(!ok && answered)record.push(3);
+    data.joins.push(record);
     if(data.joins.length>30)data.joins.shift();
     dirty=true;flush();
+    if(ok && rtc?.getStats)readRoute(rtc,record,data);
   }
   function page(){
     if(group && review.open)return 3;
@@ -109,11 +110,6 @@
   }
   function sample(now){
     if(!active)return;
-    if(joining){
-      if(!lobby.hidden && (group?!$('select').hidden:!$('online-wait').hidden))finish(true);
-      else if(!entry.hidden && (joining.started || performance.now()-joining.start>1500))finish(false);
-      else if(entry.hidden)joining.started=true;
-    }
     const next=document.hidden?-1:page();
     if(next>=0&&prior===next&&now>at){
       const dt=now-at,f=data.frames[next];
@@ -131,18 +127,17 @@
     try{active=sessionStorage.df3Meter==='1';}catch{}
     if(!active)return;
     data=read();prior=-1;
-    globalThis.df3TimeJoin=conn=>{if(active&&joining)joining.conn=conn;};
+    globalThis.df3AcceptJoin=acceptJoin;
+    for(const result of globalThis.df3EarlyJoins||[])acceptJoin(result);
+    delete globalThis.df3EarlyJoins;
     frame=requestAnimationFrame(sample);
   }
-  $(group?'join-form':'online-join-form').addEventListener('submit',()=>{
-    if(!active)return;
-    const invite=!group && /^#room\//i.test(location.hash) &&
-      location.hash.slice(6).toUpperCase()===$('online-code')?.value.trim().toUpperCase();
-    finish(false);joining={tag:group?1:invite?3:0,start:performance.now()};
-  },true);
-  addEventListener('pagehide',()=>{active=false;delete globalThis.df3TimeJoin;cancelAnimationFrame(frame);finish(false);flush();});
+  addEventListener('pagehide',()=>{
+    globalThis.df3FinishJoin?.(false);
+    active=false;delete globalThis.df3AcceptJoin;
+    cancelAnimationFrame(frame);flush();
+  });
   document.addEventListener('visibilitychange',()=>{prior=-1;if(document.hidden)flush();});
   addEventListener('pageshow',begin);
   begin();
-  if(active&&group&&new URLSearchParams(location.search).has('room'))joining={tag:2,start:0};
 })();

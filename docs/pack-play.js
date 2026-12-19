@@ -2069,7 +2069,7 @@
     selectStart().focus({preventScroll:true});
   if(!solo&&query.has('room')){
     const code=String(query.get('room')).trim().toUpperCase();$('code').value=code;
-    if(window.DogOnline.validCode(code))room.open('join',code);
+    if(window.DogOnline.validCode(code)){window.DogOnline.timeGroupInvite?.();room.open('join',code);}
     else{$('status').textContent='This invite needs a six-character room code.';$('code').focus();}
   }
   requestAnimationFrame(loop);
