@@ -25,4 +25,4 @@ async function read(url){
     ws.onerror=e=>console.log('Unable to connect',url,e.message);
   });
 }
-(async()=>{for(const site of ['wss://server1.dark-wire.com/','wss://server2.dark-wire.com:6400/'])await read(site);})();
+(async()=>{for(const site of ['wss://shadsoft.fr:6400/'])await read(site);})();
