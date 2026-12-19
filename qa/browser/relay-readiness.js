@@ -6,7 +6,8 @@ const {createHash,X509Certificate}=require('node:crypto');
 const {readFileSync}=require('node:fs');
 if(process.env.GITHUB_ACTIONS!=='true'||process.env.RUNNER_OS!=='Linux')throw Error('Hosted Linux only');
 const interfaces=()=>readFileSync('/proc/net/dev','utf8').trim().split('\n').slice(2).map(l=>l.trim().split(/[:\s]+/));
-assert.deepEqual(interfaces().map(r=>r[0]).sort(),['arena','lo']);
+const automatic=!!process.env.RELAY_LAB;
+assert.deepEqual(interfaces().map(r=>r[0]).sort(),automatic?['arena','link1','link2','link3','link4','lo']:['arena','lo']);
 const {chromium}=require('playwright-core');
 const {issuer}=require('../relay/issuer.cjs');
 const [dir,transport]=process.argv.slice(2),origin='http://127.0.0.1:8080';
@@ -14,21 +15,21 @@ const read=name=>readFileSync(dir+'/'+name,'utf8').trim();
 const root='https://127.0.0.1:9471/rooms';
 const cert=read('cert'),key=read('key');
 const spki=createHash('sha256').update(new X509Certificate(cert).publicKey.export({type:'spki',format:'der'})).digest('base64');
-const secret=read('secret'),urls=['turn:192.0.2.10:3478?transport='+transport];
+const secret=read('secret'),urls=(automatic?['udp','tcp']:[transport]).map(t=>'turn:192.0.2.10:3478?transport='+t);
 const respond=issuer({origin,secret,urls,ttl:120,limit:32});
-const row={transport,phase:'init',issued:0,errors:0,ice:[]};
+const row={transport,automatic,phase:'init',issued:0,errors:0,ice:[]};
 const service=createServer({cert,key},(req,res)=>{
   if(req.headers.referer||req.headers.cookie||req.headers.authorization)row.errors++;
   res.on('finish',()=>{if(res.statusCode===200)row.issued++;else row.errors++;});
   respond(req,res);
 });
-function observe(){
+function observe(auto){
   const Native=window.RTCPeerConnection;
   window.links=[];window.signals=[];
   sessionStorage.df3Meter='1';
   window.RTCPeerConnection=class extends Native{
     constructor(options){
-      super({...options,iceTransportPolicy:'relay'});
+      super(auto?options:{...options,iceTransportPolicy:'relay'});
       links.push(this);
       this.onicecandidateerror=e=>signals.push(e.errorCode);
       this.addEventListener('icecandidate',e=>signals.push(e.candidate?.type||'done'));
@@ -50,7 +51,7 @@ async function client(browser,i){
   const p=await browser.newPage({viewport:{width:1040,height:680},reducedMotion:'reduce'});
   p.setDefaultTimeout(24000);
   p.on('pageerror',()=>row.errors++);
-  await p.addInitScript(observe);
+  await p.addInitScript(observe,automatic);
   await p.route('**/online.js*',async route=>{
     const response=await route.fetch(),body=await response.text();
     assert(body.includes("const relayIssuer = '';"));
@@ -87,11 +88,21 @@ async function client(browser,i){
   return p;
 }
 async function prove(pages){
+  if(automatic){
+    const real=await Promise.all(pages.map(p=>p.evaluate(()=>links.filter(l=>l.connectionState==='connected').every(l=>{
+      const cfg=l.getConfiguration();
+      return cfg.iceTransportPolicy==='all' && ['udp','tcp'].every(protocol=>
+        cfg.iceServers.some(s=>[].concat(s.urls).some(url=>url.endsWith('='+protocol))));
+    }))));
+    assert(real.every(Boolean));
+  }
   const paths=await Promise.all(pages.map(p=>p.evaluate(()=>paths())));
   const links=paths.flat();row.ice.push(paths.map(p=>p.length));
   assert.deepEqual(paths.map(p=>p.length),[3,1,1,1]);
   for(const [local,remote,proto,sent,received] of links){
-    assert.equal(local,'relay');assert.equal(remote,'relay');assert.equal(proto,transport);
+    assert.equal(local,'relay');assert.equal(remote,'relay');if(!automatic||transport==='tcp')assert.equal(proto,transport);
+    else assert(['udp','tcp'].includes(proto));
+    if(automatic)(row.routes??={})[proto]=(row.routes[proto]||0)+1;
     assert(sent>0&&received>0);
   }
 }
@@ -124,7 +135,7 @@ async function match(pages,joinsOnly=false){
   row.phase='guests';
   const join=Date.now();let idle=0;
   for(const [i,p] of pages.slice(1).entries()){
-    if(!joinsOnly && i===2 && transport==='tcp'){
+    if(!automatic && !joinsOnly && i===2 && transport==='tcp'){
       row.phase='late arrival';
       const entered=Date.now();
       await host.waitForTimeout(123000);
@@ -154,7 +165,7 @@ async function match(pages,joinsOnly=false){
   row.phase='ready';
   for(const p of [...pages].reverse())await p.locator('#ready').click();
   await wait(()=>window.sample?.known.matchFrames>60);
-  const stop=sampleNetwork();
+  const stop=automatic?()=>{}:sampleNetwork();
   try{
     row.phase='fight';
     for(let i=0;i<8;i++){
@@ -205,9 +216,18 @@ async function match(pages,joinsOnly=false){
   }finally{stop();}
 }
 (async()=>{
-  await new Promise(resolve=>service.listen(9471,'127.0.0.1',resolve));
+  await new Promise(resolve=>service.listen(9471,automatic?'192.0.2.10':'127.0.0.1',resolve));
   let browser,pages;
+  const clients=[];
   try{
+    if(automatic){
+      row.phase='connecting isolated browsers';
+      for(let i=1;i<=4;i++)clients.push(await chromium.connect(read('seat'+i),{timeout:15000}));
+      row.phase='loading';
+      pages=await Promise.all(clients.map(client));
+      await match(pages);
+      return;
+    }
     browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim(),
       args:['--ignore-certificate-errors-spki-list='+spki,'--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
     pages=await Promise.all([0,1,2,3].map(i=>client(browser,i)));
@@ -233,7 +253,7 @@ async function match(pages,joinsOnly=false){
       window.sample?.known.dogs.map(f=>f.stocks),!!window.room?.holding]).catch(()=>null)));
     process.exitCode=1;
   }finally{
-    await browser?.close();service.close();
+    await Promise.allSettled(clients.map(c=>c.close()));await browser?.close();service.close();
     console.log('::notice title=Four-seat relay::'+JSON.stringify(row));
   }
 })();
