@@ -49,6 +49,9 @@ async function run(){
         },endpoint);
         const samples=[];
         for(const root of [initial,initial===stage?candidate:stage,initial]){
+          // Leave the previous document. Reusing a hash URL on the same page
+          // can be a fragment traversal without any HTML request at all.
+          await page.goto('about:blank');
           dir=root;requests=[];
           await page.goto(base+(mode==='group'?'pack.html':'index.html#online/duel'));
           await page.locator(mode==='group'?'#create':'#online-join').waitFor();
