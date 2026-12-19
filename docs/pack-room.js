@@ -156,6 +156,7 @@
     close(){
       window.DogOnline.cancelPeerSetup?.(this);
       this.phase='idle';this.resetReturn();this.canReturn=false;this.clearWait();clearTimeout(this.clock);clearTimeout(this.signal);
+      clearTimeout(this.inviteLimit);this.inviteLimit=null;this.invitesPaused=false;
       clearInterval(this.monitor);if(this.slow)this.setDelay(false);
       const peer=this.peer;this.peer=this.link=null;peer?.destroy();
       this.removed.clear();this.canCheck=this.checkScore=false;this.peers.clear();this.resetResult();this.game=0;this.canVoteNext=true;this.crowdHits=false;this.fighterTilts=false;this.fighterAerials=this.fighterSmashes=this.shoulderContact=this.fighterFootwork=this.rimSetup=this.edgeHops=this.fighterLedges=this.chargedOpeners=this.defenseKits=this.grappleKits=this.groundCombat=false;this.combatRevision=1;this.canTeams=false;this.canWharf=false;this.canGarden=false;this.teamPartner=0;this.teamRevision=0;this.canClock=false;this.minutes=7;this.canStocks=false;this.canTimeBattle=false;this.stocks=3;this.seats=[];this.deadline=0;this.code='';this.id=0;this.round=null;
@@ -186,7 +187,10 @@
           if(!hosting&&!quickCodes.includes(missing))this.events.unavailable?.(missing);}};
       this.wait=setTimeout(retry,quick?5500:7200);
       peer.on('open',()=>{
-        if(!current() || this.phase!=='connecting')return;
+        if(!current())return;
+        clearTimeout(this.signal);
+        if(hosting)this.setInvitesPaused(false);
+        if(this.phase!=='connecting')return;
         if(hosting){this.clearWait();this.phase='lobby';this.seats=[{...this.person,id:0,ready:false}];this.publish();}
         else try{this.dial(peer,retry);}catch{retry();return;}
         this.monitor=setInterval(()=>{
@@ -262,12 +266,36 @@
       peer.on('disconnected',()=>{if(current())this.reconnect(peer);});
       peer.on('close',()=>{if(current())this.fail('The connection closed. Open or join a room again.');});
     }
+    setInvitesPaused(paused){
+      if(this.invitesPaused===paused)return;
+      this.invitesPaused=paused;
+      if(this.host){
+        this.checkVacancy();
+        this.broadcast(['invites',paused]);
+      }
+      this.events.invites?.(paused);
+    }
+    checkVacancy(){
+      // Established links can keep playing without the directory. Only an
+      // empty room needs a deadline, even if the host keeps changing rules.
+      if(!this.host || !this.invitesPaused || this.phase!=='lobby' || this.peers.size){
+        clearTimeout(this.inviteLimit);this.inviteLimit=null;return;
+      }
+      if(this.inviteLimit!=null)return;
+      const peer=this.peer;
+      this.inviteLimit=setTimeout(()=>{
+        this.inviteLimit=null;
+        if(this.peer===peer && this.invitesPaused && this.phase==='lobby' && !this.peers.size)
+          this.fail('Matchmaking is offline. Check your connection and open a new room.');
+      },returnWindow);
+    }
     reconnect(peer){
+      if(this.host && this.phase!=='connecting' && (peer.disconnected || peer.open===false))this.setInvitesPaused(true);
       clearTimeout(this.signal);
       this.signal=setTimeout(()=>{
         if(this.peer!==peer||peer.destroyed||!peer.disconnected)return;
         try{peer.reconnect();}catch{}
-        this.reconnect(peer);
+        if(this.peer===peer && peer.disconnected)this.reconnect(peer);
       },1000);
     }
     fail(message){this.close();this.status(message);this.events.lobby(this);}
@@ -286,6 +314,9 @@
         switch(m[0]){
           case 'pulse':
             if(this.phase==='lobby' && Number.isSafeInteger(m[1]))this.send(c,['echo',m[1]]);
+            break;
+          case 'invites':
+            if(typeof m[1]==='boolean')this.setInvitesPaused(m[1]);
             break;
           case 'delay':
             if(this.phase==='lobby' && typeof m[1]==='boolean')this.setDelay(m[1]);
@@ -342,7 +373,7 @@
             this.canStocks=(stockCounts.includes(m[11]) || this.canTimeBattle && this.minutes>0 && m[11]==='time') && Number.isSafeInteger(m[7]) && m[7]>=0;
             this.stocks=this.canStocks?m[11]:3;
             this.teamPartner=this.canTeams?m[6]:0;this.teamRevision=this.canTeams || this.canClock || this.canStocks?m[7]:0;
-            this.setDelay(m[13]===true);this.events.lobby(this,m[4]);break;
+            this.setInvitesPaused(m[14]===true);this.setDelay(m[13]===true);this.events.lobby(this,m[4]);break;
           case 'start':if(this.phase==='lobby' && this.validSeats(m[1]) && m[1].length>=2 &&
             stageIdsForPlayers(m[1].length,this.canWharf,this.canGarden).includes(m[2]) && Number.isSafeInteger(m[3])){
               if(this.canStocks && m[10]!==this.stocks)return;
@@ -545,6 +576,7 @@
     }
     resetReady(){clearTimeout(this.clock);this.deadline=0;for(const s of this.seats)s.ready=false;}
     publish(note=''){
+      this.checkVacancy();
       this.updateDelay();
       this.canWharf=[...this.peers.values()].every(c=>c.wharf);
       this.canGarden=[...this.peers.values()].every(c=>c.garden);
@@ -565,7 +597,7 @@
       if(!canTeams)this.teamPartner=0;
       this.canVoteNext=[...this.peers.values()].every(c=>c.scorecardStages);
       this.broadcast(['lobby',this.seats,this.stage,this.deadline?Math.max(1,this.deadline-Date.now()):0,note,
-        this.canVoteNext?scorecardStages:null,this.canTeams?this.teamPartner:null,this.teamRevision,this.canClock?this.minutes:null,this.canWharf?wharfStage:null,this.canGarden?gardenStage:null,this.canStocks?this.stocks:null,this.canTimeBattle?timeRules:null,!!this.slow]);
+        this.canVoteNext?scorecardStages:null,this.canTeams?this.teamPartner:null,this.teamRevision,this.canClock?this.minutes:null,this.canWharf?wharfStage:null,this.canGarden?gardenStage:null,this.canStocks?this.stocks:null,this.canTimeBattle?timeRules:null,!!this.slow,!!this.invitesPaused]);
       this.events.lobby(this,note);
     }
     setTeams(partner){
