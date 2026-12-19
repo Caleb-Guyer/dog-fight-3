@@ -1313,6 +1313,7 @@ test('the seat portrait uses the same mirror coat on every frame of a rollback m
   assert.equal(DogPack.seatCoat(lineup,3),2);assert.equal(DogPack.seatCoat(lineup,3,'otis'),0);
   lineup[1].source='keys0';
   const match=new PackRollback(lineup,'signal',615,2,()=>{});
+  match.slowRoom=true;
   for(const w of [match.world,match.known])assert.deepEqual(w.dogs.map(f=>w.coatFor(f.index)),[0,1,2,3]);
   for(let n=0;n<12;n++){
     assert(match.tick(empty));

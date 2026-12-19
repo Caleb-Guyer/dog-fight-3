@@ -35,6 +35,7 @@ function play(size,ms,rough){
         (queue[arrival]??=[]).push(()=>assert(peers[j].receive(i,n,p)));
       }
     });
+    net.slowRoom=ms*(size>2?2:1)>145;
     const copy=net.world.copyFightFrom;
     net.world.copyFightFrom=function(w){corrections++;return copy.call(this,w);};
     return net;
@@ -48,7 +49,7 @@ function play(size,ms,rough){
       maxWindow=Math.max(maxWindow,net.head-net.confirmed);
     });
   }
-  assert(maxWindow<=(size>2?12:8));
+  assert(maxWindow<=(size>2 && peers[0].slowRoom?12:8));
   const truth=new PackBattle(seats,stage,122,3);
   for(let n=0;n<frames;n++)truth.frame(pads.map(row=>unpack(row[n])));
   for(const net of peers){
@@ -70,10 +71,11 @@ for(const size of [2,4])test(size+' rollback seats converge with jitter, retrans
   }
 });
 
-for(const count of [2,3,4])test(count+' seats wait together at GO and bound the active prediction window',()=>{
+for(const count of [2,3,4])for(const slow of [false,true])test(count+' seats '+(slow?'with':'without')+' a slow route wait at GO and bound active prediction',()=>{
   const seats=['pip','brisket','fern','otis'].slice(0,count).map(dog=>({dog}));
   const stage=count===2?'nightmail':'signal';
-  const sent=[],cap=count>2?12:8,net=new PackRollback(seats,stage,510,0,(n,v)=>sent.push(v),9);
+  const sent=[],cap=count>2 && slow?12:8,net=new PackRollback(seats,stage,510,0,(n,v)=>sent.push(v),9);
+  net.slowRoom=slow;
   const truth=new PackBattle(seats,stage,510,3);
   const allow=(n)=>{
     for(let i=1;i<count;i++)assert(net.receive(i,n,pack(input(n,i),true)));

@@ -42,7 +42,7 @@ function profile({i,rtt}){
     first??=now();
     const played=tick.call(this,input);
     if(played && input.attack && press && stats.pressMs===null)stats.pressMs=Math.round(now()-press);
-    stats.confirmed=this.confirmed;
+    stats.confirmed=this.confirmed;stats.slowRoom=this.slowRoom;stats.depth=Math.max(stats.depth||0,this.head-this.confirmed);
     if(i===0 && this.head>108 && blocked<2 && this.head>108+blocked*72){
       blocked++;const stop=now()+45;
       while(now()<stop){} // a slow host misses part of one animation loop
@@ -100,6 +100,8 @@ async function run(browser,seats,rtt){
         assert.equal(result.frames[frame],results[0].frames[frame]);
       }
       assert(result.delayed>0);
+      assert(result.depth<=(seats>2 && result.slowRoom ? 12:8));
+      if(seats>2 && rtt>=80)assert(result.slowRoom);
     }
     const last=pages.at(-1);
     if(seats===4 && rtt===30){

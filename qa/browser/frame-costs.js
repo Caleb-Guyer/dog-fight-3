@@ -22,6 +22,7 @@ async function profile(browser){
     const seats=['fern','clover','otis','clover'].map((dog,slot)=>({slot,dog,name:'P'+(slot+1)}));
     const {PackRollback,PackBattle,scene,confirmedStamp}=DogPack;
     const net=new PackRollback(seats,'signal',33,0,()=>{},0,true,0,0,true,2,3);
+    net.slowRoom=true;
     const straight=new PackBattle(seats,'signal',33,3);
     const trace=[];
     for(const w of [net.known,net.world,straight])w.openPairFights();
