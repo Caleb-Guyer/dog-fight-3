@@ -10,7 +10,7 @@ function fixture(endpoint=url){
   const calls=[],opens=[],timers=new Map();
   let now=10000,seq=0;
   class Peer{
-    constructor(id,options){opens.push(JSON.parse(JSON.stringify(options)));}
+    constructor(id,options){this.options=options;opens.push(JSON.parse(JSON.stringify(options)));}
     on(){} destroy(){}
   }
   const env={
@@ -103,4 +103,51 @@ test('timeout, Back and starting another room dispose of late promises',async()=
   assert(calls[3].options.signal.aborted);
   for(const c of calls)c.reply();
   await tick();assert.deepEqual(opens,[{secure:true}]);
+});
+test('an open host and returning guest renew the peer before expiry without reopening',async()=>{
+  for(const mode of ['duel','group']){
+    const {duel,group,timers,calls,opens,advance}=fixture();
+    const room=mode==='group'?group:duel;
+    if(mode==='group')group.open('create');else duel.start('join','pip','DAAAAA');
+    calls[0].reply({...good,ttl:120});await tick();
+    const peer=room.peer;
+    assert.equal(peer.options.config.iceServers[1].username,'expires');
+    advance(90000);
+    const due=Array.from(timers.values()).find(t=>t.duration===90000);
+    due.fn();assert.equal(calls.length,2);
+    calls[1].reply({...good,ttl:120,iceServers:[{...good.iceServers[1],username:'replacement'}]});await tick();
+    assert.equal(room.peer,peer);assert.equal(opens.length,1);
+    assert.equal(peer.options.config.iceServers[0].username,'replacement');
+    advance(90000);
+    Array.from(timers.values()).find(t=>t.duration===90000).fn();
+    room.close();
+    assert(calls[2].options.signal.aborted);
+    calls[2].reply(good);await tick();
+    assert.equal(peer.options.config.iceServers[0].username,'replacement');
+    assert.equal(opens.length,1);
+    assert(!Array.from(timers.values()).some(t=>t.duration===90000));
+  }
+});
+test('a renewal outage preserves a usable route, drops expired credentials and recovers on focus',async()=>{
+  const {env,group,calls,timers,advance,opens}=fixture();
+  const handlers=new Map();
+  env.addEventListener=(name,fn)=>handlers.set(name,fn);
+  env.removeEventListener=(name,fn)=>{if(handlers.get(name)===fn)handlers.delete(name);};
+  const fallback={iceServers:[{urls:'stun:default.invalid'}]};
+  env.peerjs={util:{defaultConfig:fallback}};
+  group.open('create');calls[0].reply({...good,ttl:120});await tick();
+  const peer=group.peer;
+  advance(90000);handlers.get('pageshow')();handlers.get('focus')();
+  assert.equal(calls.length,2);
+  calls[1].reject(Error('offline'));await tick();
+  assert.equal(peer.options.config.iceServers[1].username,'expires');
+  advance(32000);handlers.get('focus')();
+  Array.from(timers.values()).find(t=>t.duration===1600).fn();
+  assert.equal(peer.options.config,fallback);
+  calls[2].reply(good);await tick();assert.equal(peer.options.config,fallback);
+  advance(15001);handlers.get('focus')();
+  calls[3].reply(good);await tick();
+  assert.equal(peer.options.config.iceServers[1].username,'expires');
+  assert.equal(opens.length,1);
+  group.close();assert.equal(handlers.size,0);
 });

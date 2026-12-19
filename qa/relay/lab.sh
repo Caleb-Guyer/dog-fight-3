@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 [[ "$GITHUB_ACTIONS" = true && "$RUNNER_OS" = Linux && $(id -u) != 0 ]]
-[[ $(ls /sys/class/net) = lo && "$1" =~ ^(udp|tcp)$ ]]
+[[ $(ip -o link show | cut -d' ' -f2) = lo: && "$1" =~ ^(udp|tcp)$ ]] || { echo "Expected loopback only"; exit 1; }
+echo "Isolated network ready"
 umask 077
 dir=$(mktemp -d)
 export NODE_PATH="$RUNNER_TEMP/df3/node_modules"
@@ -37,5 +38,5 @@ node -e "require('peer').PeerServer({host:'127.0.0.1',port:9001,path:'/df3'})" >
 signal=$!
 trap 'kill "$relay" "$web" "$signal" 2>/dev/null || true; rm -f -- "$dir/secret" "$dir/turn.conf" "$dir/key" "$dir/turn.log" "$dir/peer.log"' EXIT
 sleep 1
-kill -0 "$relay" "$web" "$signal"
+kill -0 "$relay" "$web" "$signal" || { echo "Lab startup failed"; ldd "$turn/usr/bin/turnserver" | grep 'not found' || true; exit 1; }
 node qa/browser/relay-readiness.js "$dir" "$1"

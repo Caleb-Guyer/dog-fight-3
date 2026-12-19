@@ -3,9 +3,10 @@ const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
 const {createServer}=require('node:https');
 const {createHash,X509Certificate}=require('node:crypto');
-const {readFileSync,readdirSync}=require('node:fs');
+const {readFileSync}=require('node:fs');
 if(process.env.GITHUB_ACTIONS!=='true'||process.env.RUNNER_OS!=='Linux')throw Error('Hosted Linux only');
-assert.deepEqual(readdirSync('/sys/class/net'),['lo']);
+const interfaces=()=>readFileSync('/proc/net/dev','utf8').trim().split('\n').slice(2).map(l=>l.trim().split(/[:\s]+/));
+assert.deepEqual(interfaces().map(r=>r[0]),['lo']);
 const {chromium}=require('playwright-core');
 const {issuer}=require('../relay/issuer.cjs');
 const [dir,transport]=process.argv.slice(2),origin='http://127.0.0.1:8080';
@@ -79,7 +80,7 @@ async function prove(pages){
 }
 function sampleNetwork(){
   // One count per loopback transmission. Includes all client legs, relay hairpins, signalling and overhead.
-  const bytes=()=>Number(readFileSync('/sys/class/net/lo/statistics/tx_bytes','utf8'));
+  const bytes=()=>Number(interfaces()[0][9]);
   let last=bytes(),time=performance.now();
   const rates=[];
   const sample=()=>{
@@ -104,14 +105,21 @@ async function match(pages){
   await host.locator('#create').click();await host.locator('#address').waitFor();
   const code=await host.locator('#address').innerText();assert(/^G[A-Z2-9]{5}$/.test(code));
   row.phase='guests';
-  const join=Date.now();
+  const join=Date.now();let idle=0;
   for(const [i,p] of pages.slice(1).entries()){
+    if(i===2 && transport==='tcp'){
+      row.phase='late arrival';
+      const entered=Date.now();
+      await host.waitForTimeout(123000);
+      idle=Date.now()-entered;row.lobbyWaitMs=idle;
+      assert.equal(row.issued,6);
+    }
     await p.locator('#code').fill(code);await p.locator('#join').click();
     await host.waitForFunction(n=>document.querySelectorAll('#seats li').length===n,i+2);
   }
   await wait(()=>document.querySelectorAll('#seats li').length===4);
-  row.joinMs=Date.now()-join;
-  await prove(pages);assert.equal(row.issued,4);
+  row.joinMs=Date.now()-join-idle;
+  await prove(pages);assert.equal(row.issued,idle?7:4);
   row.phase='rules';
   await host.locator('#room-stocks').selectOption('1');
   await wait(()=>document.querySelector('#room-stocks').value==='1');
