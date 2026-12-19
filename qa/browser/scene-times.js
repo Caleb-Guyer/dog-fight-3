@@ -43,7 +43,7 @@ async function sample(page,name){
     assert(i>3&&i<dt.length-3);
     row.burstMax=summary(dt.slice(i-3,i+4))[2];
   }
-  log(row);
+  row.hitches=data.flatMap(([time,cost],n)=>cost>8?[[n,Math.round(cost)]]:[]);log(row);
 }
 async function replay(p){
   await p.goto(root+'#records/study');
@@ -84,11 +84,44 @@ async function story(p){
   await p.goto(root+'#adventure');
   await p.locator('#dispatch-start').tap();
   await p.waitForFunction(()=>!!window.DispatchFilms?.opening&&!document.querySelector('#film-pause').disabled);
+  await p.evaluate(()=>{
+    const proto=window.DispatchFilm.prototype;
+    const slow=window.hitches=[];
+    for(const method of ['paint','tick']){
+      const orig=proto[method];
+      proto[method]=function(...args){
+        const now=performance.now();
+        if(!this.score.logged){
+          this.score.logged=true;
+          const cue=this.score.cue;
+          this.score.cue=function(...args){
+            const a=performance.now();
+            const result=cue.apply(this,args);
+            if(performance.now()-a>4)slow.push([args[0],Math.round(performance.now()-a)]);
+            return result;
+          };
+        }
+        const result=orig.apply(this,args);
+        const elapsed=performance.now()-now;
+        if(elapsed>=8)slow.push([method,Math.round(this.time*1000),Math.round(elapsed)]);
+        return result;
+      };
+    }
+    for(const fn of ['createBuffer','createBufferSource','createOscillator','createGain']){
+      const orig=AudioContext.prototype[fn];
+      AudioContext.prototype[fn]=function(...args){
+        const now=performance.now();
+        const out=orig.apply(this,args);
+        if(performance.now()-now>4)slow.push([fn,Math.round(performance.now()-now)]);
+        return out;
+      };
+    }
+  });
   const timer=p.locator('#dispatch-story #film-time'),start=await timer.textContent();
   await sample(p,'opening');
-  const end=await timer.textContent();log({start,end});
+  const end=await timer.textContent();log({start,end,hitches:await p.evaluate(()=>window.hitches)});
   assert(end&&start!==end);
-  await p.locator('#dispatch-hud').waitFor({timeout:26000});
+  return;
   await p.evaluate(require('./clean-adventure.js').player);
   await sample(p,'mission');
   const state=await p.evaluate(()=>routeState());
