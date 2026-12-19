@@ -18,6 +18,7 @@ async function open(browser,guest){
       await r.fulfill({response:res,body:body.replace('dogfight3-cg-versus-v71-','df3-test-'+scope+'-')});
     });
     await p.addInitScript(forced=>{
+      sessionStorage.df3Meter='1';
       const Native=window.RTCPeerConnection,W=window.WebSocket;
       window.relays=0;
       window.WebSocket=class extends W{
@@ -83,6 +84,10 @@ async function run(){
       await first[1].evaluate(()=>room.link.close());
       await Promise.all(pages.map(p=>p.waitForFunction(()=>room.match?.confirmed>330 && room.link?.open && !room.recovery,null,{timeout:28000})));
       await check();
+      const waits=await both(()=>JSON.parse(sessionStorage.getItem('df3Times.'+document.documentElement.dataset.build)).rounds[0]);
+      log({drop,waits});
+      assert(waits.every(row=>row[0]===0 && row[1]===2 && !row[4] && !row[7]));
+      assert(waits[1][5]===1 && waits[1][6]>0);
       assert.deepEqual(errors,[]);return;
     }
     if(drop==='second'){

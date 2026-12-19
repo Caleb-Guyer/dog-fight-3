@@ -47,6 +47,7 @@ function monitor(forced){
   let step='load',errors=0;
   try{
     p.setDefaultTimeout(18000);p.on('pageerror',()=>errors++);
+    if(breakLink)await p.addInitScript(()=>{sessionStorage.df3Meter='1';});
     await p.addInitScript(monitor,!!process.env.DF3_FORCE_BRIDGE);
     // Keep hosted tests away from people's rooms. Only change the peer ID namespace.
     await p.route('**/pack-room.js*',async route=>{
@@ -143,6 +144,18 @@ function monitor(forced){
       if(round===1)await p.locator('#rematch').click();
     }
     if(process.env.DF3_FORCE_BRIDGE)assert(await p.evaluate(()=>paths.some(x=>x.rx>8)));
+    if(breakLink){
+      const readings=await p.evaluate(()=>{
+        const value=sessionStorage.getItem('df3Times.'+document.documentElement.dataset.build);
+        if(!value || value.includes(testRoom.code) || value.includes(testRoom.ticket))return null;
+        return JSON.parse(value).rounds;
+      });
+      console.log('Readings',JSON.stringify(readings));
+      assert.equal(readings?.length,2);
+      for(const [i,row] of readings.entries())assert.deepEqual(row.slice(0,5),[1,size,seat===0?1:0,i,1]);
+      if(seat===size-1)assert(readings[0][5]===1 && readings[0][6]>0 && readings[0][7]===0);
+      assert.deepEqual(readings[1].slice(5),[0,0,0]);
+    }
     assert.equal(errors,0);
     await sleep(2000);
   }catch(e){

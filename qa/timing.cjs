@@ -136,3 +136,28 @@ test('the page handing off a room link or refusing an invalid code does not repo
     assert.equal(t.sessionStorage[key],undefined);
   }
 });
+
+test('match readings distinguish rematches and waits without recording room data',()=>{
+  const t=rig(true),begin=t.ctx.df3TrackRound;
+  const first=begin(4,false,false);
+  first.waiting(true);t.step(320);first.waiting(true);t.step(1600);first.waiting(false);
+  first.agreed();first.agreed();
+  assert.deepEqual(t.read().rounds,[[1,4,0,0,1,1,1920,0]]);
+  const second=begin(4,false,true);
+  first.waiting(true);second.waiting(true);
+  assert.deepEqual(t.read().rounds[1],[1,4,0,1,0,0,0,1]);
+  t.step(180);second.waiting(false);second.agreed();
+  assert.deepEqual(t.read().rounds[1],[1,4,0,1,1,1,180,0]);
+  assert(!t.sessionStorage[key].includes('G23456'));
+});
+test('measurement is opt-in, bounded and cannot restore cleared rounds',()=>{
+  assert.equal(rig(true,'0').ctx.df3TrackRound,undefined);
+  const t=rig(false);
+  for(let i=0;i<18;i++)t.ctx.df3TrackRound(2,true,i>0).agreed();
+  const last=t.ctx.df3TrackRound(2,true,true);
+  assert.equal(t.read().rounds.length,12);
+  t.events.pagehide();delete t.sessionStorage[key];t.events.pageshow();
+  last.agreed();assert.equal(t.sessionStorage[key],undefined);
+  t.ctx.df3TrackRound(2,false,false);
+  assert.deepEqual(t.read().rounds,[[0,2,0,0,0,0,0,0]]);
+});

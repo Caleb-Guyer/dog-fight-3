@@ -85,6 +85,7 @@
       return 'Waiting for '+names.join(' and ')+' to reconnect'+time;
     }
     notifyReturn(){
+      this.reading?.waiting(this.holding);
       this.progressAt=Date.now();
       if(this.finishAt!==null)this.finishAt=this.progressAt;
       this.events.connection?.(this.connectionNote());
@@ -328,6 +329,9 @@
     dial(peer,retry,restoring=false){
       const c=window.DogOnline.dialRoom(peer,prefix+this.code,{reliable:true,serialization:'json'},restoring);
       this.link=c;
+      if(!restoring)c.on('relay-attempt',()=>{
+        if(this.peer===peer && this.link===c && this.phase==='connecting')this.status('Room found. Trying the relay…');
+      });
       if(!restoring&&!this.quick)window.DogOnline.watchAnswer(c,()=>{
         if(this.peer!==peer || this.link!==c || this.phase!=='connecting')return;
         this.hostAnswered=true;
@@ -435,6 +439,7 @@
             if(revision!==this.voteRevision)this.pendingRematch=null;
             if(m[5]===this.id)this.sendingVote=false;
             this.nextVotes=votes;this.voteRevision=revision;
+            this.reading?.agreed();
             this.phase='results';this.rematchMask=mask;
             if(this.pendingRematch===!!(mask & (1<<this.id)))this.pendingRematch=null;
             this.events.results?.();break;
@@ -587,6 +592,7 @@
       }
       if(this.finishes.size!==this.seats.length)return;
       if(new Set(this.finishes.values()).size!==1){this.back('The round results differed. Choose fighters for a fresh match.');return;}
+      this.reading?.agreed();
       this.phase='results';this.publishResult();
     }
     nextBallotSeats(){return this.seats.map(s=>({...s,vote:this.nextVotes[s.id]}));}
@@ -693,6 +699,7 @@
       clearTimeout(this.clock);this.deadline=0;this.game=this.phase==='results'?this.game+1:1;
       this.resetReturn();if(this.canReturn)this.recent=seats.map(()=>[]);
       this.resetResult();this.seats=seats;this.stage=stage;this.phase='fight';this.round=seed;
+      this.reading=window.df3TrackRound?.(seats.length,this.host,this.game>1);
       this.events.start(seats,stage,seed,seats.findIndex(s=>s.id===this.id));
     }
     frame(n,v){if(this.phase!=='fight')return;

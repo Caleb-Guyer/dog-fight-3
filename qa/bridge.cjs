@@ -42,8 +42,7 @@ function lab(){
       begin(){for(const fn of pending)fn();pending.clear();}});
   }
   const host=client();
-  function pair(answered=true){
-    const guest=client();
+  function pair(answered=true,guest=client()){
     const raw=()=>Object.assign(new EventEmitter(),{peerConnection:{remoteDescription:answered?{type:'answer'}:null},
       close(){this.emit('close');}});
     const a=raw(),b=raw();
@@ -106,4 +105,34 @@ test('final departure precedes the close signal, even when still batched',async(
   p.g.send(['depart',121]);p.g.close();
   await until(()=>sockets.every(s=>s.readyState===3));
   assert.deepEqual(p.received,[['depart',121]]);
+});
+
+test('a full host can authenticate a returning seat while the original socket looks alive',async t=>{
+  const {pair,host,sockets}=lab(),guests=[pair(),pair(),pair()];
+  t.after(()=>{host.emit('close');for(const p of guests)p.guest.emit('close');});
+  for(const p of guests)p.begin();
+  await until(()=>guests.every(p=>p.g.open&&p.h.open));
+  // Sudden network loss never delivered a departure. Only the guest knows yet.
+  sockets[0].close();sockets[0].onclose();
+  assert(guests[0].h.open && !guests[0].g.open);
+  const fresh=pair(true,guests[0].guest);
+  fresh.begin();
+  await turn();
+  assert.equal(sockets.length,8,'the host should answer a fourth handshake');
+  await until(()=>fresh.h.open && fresh.g.open);
+  fresh.g.send(['check-room']);await until(()=>fresh.received.length);
+  assert.deepEqual(fresh.received,[['check-room']]);
+  assert(guests[1].g.open && guests[2].g.open);
+});
+
+test('simultaneous requests respect the socket budget and cancellation silences route prompts',async t=>{
+  const {pair,sockets,host}=lab(),links=Array.from({length:6},()=>pair());
+  t.after(()=>{for(const p of links)p.guest.emit('close');host.emit('close');});
+  let prompts=0;
+  for(const p of links)p.g.on('relay-attempt',()=>prompts++);
+  links.at(-1).g.close();links.at(-1).h.close();
+  for(const p of links)p.begin();
+  assert.equal(prompts,5);assert.equal(sockets.length,5+4);
+  await until(()=>links.slice(0,4).every(p=>p.g.open && p.h.open));
+  assert(!links[4].h.open);
 });
