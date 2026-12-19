@@ -78,7 +78,11 @@ function monitor(){
     }
     await p.waitForFunction(()=>document.querySelectorAll('#seats li').length>=1);
     console.log('Lobby ms',Date.now()-joined);
-    step='seat count';await p.waitForFunction(n=>document.querySelectorAll('#seats li').length===n,size,{timeout:40000});
+    // Start the 40-second wait at the last guest's scheduled arrival, even
+    // for the host that opens early. Give every join its full retry window.
+    const lastArrival=start+(size-1)*2700;
+    step='seat count';await p.waitForFunction(n=>document.querySelectorAll('#seats li').length===n,size,
+      {timeout:40000+Math.max(0,lastArrival-Date.now())});
     assert(await p.locator('#arena').isHidden());
     console.log('ICE',JSON.stringify(await p.evaluate(()=>summary())));
     if(!seat){
