@@ -1,7 +1,7 @@
-name: Match and Adventure frame timings
+name: Compare Adventure from Pages and the same checkout on one runner
 on:
   push:
-    tags: ['qa/scene-times/*']
+    tags: ['qa/paired-scenes/*']
 permissions:
   contents: read
 jobs:
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: [replay, story, knockouts]
+        scene: [story]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:

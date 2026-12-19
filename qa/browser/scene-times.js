@@ -2,8 +2,7 @@
 if(process.env.GITHUB_ACTIONS!=='true'||process.env.RUNNER_OS!=='Linux')throw Error('Hosted Linux only');
 const {chromium}=require('playwright-core'),assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
-const root=process.env.GITHUB_REF_NAME.startsWith('qa/scene-times/live-')
-  ?'https://caleb-guyer.github.io/dog-fight-3/':'http://127.0.0.1:8080/';
+let root;
 const scene=process.argv[2],failures=[];
 const log=data=>console.log('::notice::'+JSON.stringify(data));
 function instrument(){
@@ -82,6 +81,7 @@ async function replay(p){
 }
 async function story(p){
   await p.goto(root+'#adventure');
+  assert.equal(await p.locator('html').getAttribute('data-build'),'2b01e72c');
   await p.locator('#dispatch-start').tap();
   await p.waitForFunction(()=>!!window.DispatchFilms?.opening&&!document.querySelector('#film-pause').disabled);
   const timer=p.locator('#dispatch-story #film-time'),start=await timer.textContent();
@@ -132,8 +132,11 @@ async function knockouts(p){
 (async()=>{
   const browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
   try{
-    log({root,scene,browser:browser.version(),cpu:4,units:'p95/p99/max ms'});
-    for(let i=1;i<=3;i++){
+    log({scene,browser:browser.version(),cpu:4,units:'p95/p99/max ms'});
+    const local='http://127.0.0.1:8080/',live='https://caleb-guyer.github.io/dog-fight-3/';
+    for(const url of [local,live,live,local,local,live]){
+      root=url;
+      log({root});
       const p=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true,reducedMotion:'no-preference'});
       p.setDefaultTimeout(15000);
       p.on('pageerror',e=>{failures.push(e.message);console.error(e.stack);});
