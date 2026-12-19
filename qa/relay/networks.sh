@@ -49,6 +49,22 @@ dir=$(runuser -u "$1" -- mktemp -d)
 user_cmd=(runuser -u "$1" -- env GITHUB_ACTIONS=true RUNNER_OS=Linux RUNNER_TEMP="$2" PATH="$4" NODE_PATH="$2/df3/node_modules" RELAY_LAB="$dir")
 pids=()
 trap 'for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done' EXIT
+if [[ "$3" = tls ]]; then
+  # Count IP bytes on the relay leg only. No packet captures. The incoming
+  # port has already been translated, and the outbound source is still 5349.
+  iptables -t mangle -A INPUT -i link+ -p tcp --dport 5349
+  iptables -t mangle -A OUTPUT -o link+ -p tcp --sport 5349
+  (
+    while true; do
+      inbound=$(iptables -t mangle -nvxL INPUT | awk '/dpt:5349/{print $2}')
+      outbound=$(iptables -t mangle -nvxL OUTPUT | awk '/spt:5349/{print $2}')
+      [[ "$inbound" =~ ^[0-9]+$ && "$outbound" =~ ^[0-9]+$ ]] || exit 1
+      printf 'Relay totals %s %s %s\n' "$(date +%s%3N)" "$inbound" "$outbound"
+      sleep 1
+    done
+  ) &
+  pids+=("$!")
+fi
 for i in 1 2 3 4; do
   ip netns exec "seat$i" "${user_cmd[@]}" node qa/relay/seat.cjs "$i" &
   pids+=("$!")

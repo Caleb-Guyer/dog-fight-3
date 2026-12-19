@@ -21,7 +21,8 @@ if(tls){
   assert(automatic);
   urls.splice(0,urls.length,'turn:relay.df3.test:3478?transport=udp','turns:relay.df3.test:443?transport=tcp');
 }
-const respond=issuer({origin,secret,urls,ttl:120,limit:32,...(tls?{stun:'stun:relay.df3.test:3478'}:{})});
+const respond=issuer({origin,secret,urls,ttl:tls?1800:120,limit:tls?8:32,...(tls?{stun:'stun:relay.df3.test:3478'}:{})});
+const mark=phase=>{if(tls)console.log('Relay phase '+Date.now()+' '+phase);};
 const row={transport,automatic,phase:'init',issued:0,errors:0,ice:[]};
 const service=createServer({cert,key},(req,res)=>{
   if(req.headers.referer||req.headers.cookie||req.headers.authorization)row.errors++;
@@ -52,7 +53,7 @@ function observe(auto){
     return results;
   };
 }
-async function client(browser,i){
+async function client(browser,i,duel=false){
   const p=await browser.newPage({viewport:{width:1040,height:680},reducedMotion:'reduce'});
   p.setDefaultTimeout(24000);
   p.on('pageerror',()=>row.errors++);
@@ -67,6 +68,15 @@ async function client(browser,i){
     await r.fulfill({response,body:await response.text()+
       "\nwindow.Peer=class extends Peer {constructor(id,o){super(id,{...o,host:'127.0.0.1',port:9001,path:'/df3',secure:false})}};"});
   });
+  if(duel){
+    await p.goto(origin+'/#online/duel');
+    await p.locator('#online-create').waitFor();
+    await p.evaluate(()=>{
+      const session=DogOnline.OnlineSession.prototype,start=session.beginRound;
+      session.beginRound=function(...args){window.duelRoom=this;return start.apply(this,args);};
+    });
+    return p;
+  }
   await p.goto(origin+'/pack.html');
   await p.locator('#roster [data-dog=fern]').waitFor({state:'attached'});
   await p.evaluate(()=>{
@@ -91,6 +101,48 @@ async function client(browser,i){
   await p.locator('#tag').fill('Seat '+(i+1));
   await p.locator('[data-dog='+['fern','otis','noodle','clover'][i]+']').click();
   return p;
+}
+async function parallelDuels(clients){
+  // One pair of devices per game, four separate network and browser profiles.
+  row.phase='two duels';
+  const pages=await Promise.all(clients.map((c,i)=>client(c,i,true)));
+  mark('duel-joins');
+  async function join([a,b]){
+    await a.locator('#online-create').click();
+    const code=await a.locator('#online-room-code').innerText();
+    assert(/^D[A-Z2-9]{5}$/.test(code));
+    await b.locator('#online-code').fill(code);
+    const at=Date.now();
+    await b.locator('#online-join').click();
+    await Promise.all([a,b].map(p=>p.locator('#room-ready').waitFor()));
+    const elapsed=Date.now()-at;
+    await b.waitForFunction(()=>{
+      const entry=JSON.parse(sessionStorage.getItem('df3Times.'+document.documentElement.dataset.build))?.joins.at(-1);
+      return entry?.[0]===0 && entry[1]>0 && entry[2] && entry[3]===2;
+    });
+    assert(await a.locator('#match').isHidden());
+    return elapsed;
+  }
+  try{
+    row.duels=await Promise.all([join(pages.slice(0,2)),join(pages.slice(2))]);
+    assert.equal(row.issued,4);
+    mark('duel-ready');
+    for(const i of [1,3,0,2])await pages[i].locator('#room-ready').click();
+    const confirmed=n=>Promise.all(pages.map(p=>p.waitForFunction(f=>window.duelRoom?.match?.confirmed>=f,n)));
+    await confirmed(30);
+    mark('duel-play');
+    await Promise.all(pages.map(p=>p.keyboard.press('j')));
+    await confirmed(360);
+    const paths=await Promise.all(pages.map(p=>p.evaluate(()=>window.paths())));
+    assert.deepEqual(paths.map(a=>a.length),[1,1,1,1]);
+    for(const [a,b,protocol,sent,received] of paths.flat()){
+      assert.deepEqual([a,b,protocol],['relay','relay','tls']);
+      assert(sent>0 && received>0);
+    }
+    row.duelConfirmed=360;
+    row.duelRoutes=paths.length;
+    mark('duel-close');
+  }finally{await Promise.allSettled(pages.map(p=>p.close()));}
 }
 async function prove(pages){
   if(automatic){
@@ -134,7 +186,7 @@ async function match(pages,joinsOnly=false){
   const each=f=>Promise.all(pages.map(f));
   const wait=fn=>each(p=>p.waitForFunction(fn));
   row.build=await host.locator('html').getAttribute('data-build');
-  row.issued=0;row.phase='create';
+  row.issued=0;row.phase='create';mark('group-joins');
   await host.locator('#create').click();await host.locator('#address').waitFor();
   const code=await host.locator('#address').innerText();assert(/^G[A-Z2-9]{5}$/.test(code));
   row.phase='guests';
@@ -162,24 +214,25 @@ async function match(pages,joinsOnly=false){
   row.guestRoutes=(row.guestRoutes||0)+3;
   if(joinsOnly)return;
   row.phase='rules';
-  await host.locator('#room-stocks').selectOption('1');
-  await wait(()=>document.querySelector('#room-stocks').value==='1');
+  const stocks=tls?3:1;
+  await host.locator('#room-stocks').selectOption(String(stocks));
+  await each(p=>p.waitForFunction(n=>document.querySelector('#room-stocks').value===String(n),stocks));
   await host.locator('#stage').click();await host.locator('[data-vote=signal]').click();
   await wait(()=>document.querySelector('#seats').textContent.includes('Seat 4'));
   const keys=await host.evaluate(()=>FightControls.load(null).keyboard[0]);
-  row.phase='ready';
+  row.phase='ready';mark('group-ready');
   for(const p of [...pages].reverse())await p.locator('#ready').click();
   await wait(()=>window.sample?.known.matchFrames>60);
   const stop=automatic?()=>{}:sampleNetwork();
   try{
-    row.phase='fight';
+    row.phase='fight';mark('group-play');
     for(let i=0;i<8;i++){
       await each(p=>p.keyboard.press(keys.attack));
       await host.waitForTimeout(470);
     }
     await wait(()=>sample.confirmed>=300);
     await prove(pages);
-    row.phase='reconnect';
+    row.phase='reconnect';mark('group-reconnect');
     const drop=Date.now();
     await each(p=>p.evaluate(()=>{window.first=sample;window.before=sample.confirmed;}));
     await last.evaluate(()=>{
@@ -192,7 +245,7 @@ async function match(pages,joinsOnly=false){
     await last.waitForTimeout(550);
     await last.evaluate(()=>restore());
     await wait(()=>!room.holding&&sample===first&&sample.confirmed>before+120);
-    row.resume120Ms=Date.now()-drop;
+    row.resume120Ms=Date.now()-drop;mark('group-resumed');
     assert.equal(await last.evaluate(()=>room.id),3);
     await prove(pages);
     async function finish(){
@@ -200,22 +253,22 @@ async function match(pages,joinsOnly=false){
         const left=await p.evaluate(index=>sample.known.dogs[index].x<sample.known.dogs[0].x,i+1);
         const k=left?keys.left:keys.right;
         await p.keyboard.down(k);
-        try{await p.locator('#result[open] #rematch:enabled').waitFor();}
+        try{await p.locator('#result[open] #rematch:enabled').waitFor({timeout:55000});}
         finally{await p.keyboard.up(k);}
       }));
-      await host.locator('#result[open] #rematch:enabled').waitFor();
+      await host.locator('#result[open] #rematch:enabled').waitFor({timeout:55000});
       const standings=await each(p=>p.locator('#standings tbody').innerText().then(s=>s.replace('You · ','')));
       assert(standings.every(b=>b===standings[0]));
       const states=await each(p=>p.evaluate(()=>[sample.known.matchFrames,sample.known.end,sample.known.random.state,
         sample.known.dogs.map(f=>[f.stocks,f.damage,f.x,f.y])]));
       for(const state of states.slice(1))assert.deepEqual(state,states[0]);
-      assert.equal(states[0][3][0][0],1);return states[0][0];
+      assert.equal(states[0][3][0][0],stocks);assert(states[0][3].slice(1).every(d=>d[0]===0));return states[0][0];
     }
     row.phase='result';row.frames=await finish();
-    row.phase='rematch';await each(p=>p.locator('#rematch').click());
+    row.phase='rematch';mark('group-rematch');await each(p=>p.locator('#rematch').click());
     await wait(()=>sample!==first&&sample.known.matchFrames>=210);
     await prove(pages);
-    row.phase='second result';row.rematchFrames=await finish();
+    row.phase='second result';mark('group-second');row.rematchFrames=await finish();mark('group-end');
     assert.equal(row.errors,0);
     row.phase='passed';
   }finally{stop();}
@@ -228,6 +281,7 @@ async function match(pages,joinsOnly=false){
     if(automatic){
       row.phase='connecting isolated browsers';
       for(let i=1;i<=4;i++)clients.push(await chromium.connect(read('seat'+i),{timeout:15000}));
+      if(tls)await parallelDuels(clients);
       row.phase='loading';
       pages=await Promise.all(clients.map(client));
       await match(pages);
