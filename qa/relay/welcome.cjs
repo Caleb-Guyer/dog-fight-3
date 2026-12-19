@@ -11,7 +11,13 @@ async function read(url){
       const b=new Uint8Array(e.data);
       if(b[0]===0&&b[1]===0){
         console.log('Welcome',url,Date.now()-started,!!b[2],JSON.stringify(new TextDecoder().decode(b.slice(b[2]?5:3,1100))));
-        ws.close();
+        if(!b[2])return ws.close();
+        ws.send(Uint8Array.of(0,1,...new TextEncoder().encode('DogFight3QA'+Math.floor(Math.random()*10000000))));
+        setTimeout(()=>ws.close(),5000);
+      }else if(b[0]===16 && b[1]<2){
+        console.log('Service note',b[1],JSON.stringify(new TextDecoder().decode(b.slice(2,1024))));
+      }else if(b[0]===0&&b[1]===1){
+        console.log('Name accepted',!!b[2]);
       }else if(b[0]===176)ws.send(Uint8Array.of(144));
       else if(b[0]===192)ws.send(Uint8Array.of(160,...new TextEncoder().encode('Dog Fight 3 Web client')));
     };
