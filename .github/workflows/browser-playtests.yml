@@ -8,6 +8,8 @@ env:
   GIT_HTTP_LOW_SPEED_LIMIT: '1'
   GIT_HTTP_LOW_SPEED_TIME: '35'
 jobs:
+  join-clock:
+    uses: ./.github/workflows/join-clock.yml
   old-client:
     uses: ./.github/workflows/old-client.yml
   solo-journeys:

@@ -1,5 +1,6 @@
 name: Online guest timing
 on:
+  workflow_call:
   push:
     tags: ['qa/join-clock/*']
 permissions:
