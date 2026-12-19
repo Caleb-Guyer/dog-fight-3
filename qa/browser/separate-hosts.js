@@ -14,10 +14,14 @@ function monitor(forced){
     constructor(...args){
       super(...args);
       if(args[1]!=='bluewing')return;
-      const stats={events:[],tx:0,rx:0,bytes:0};paths.push(stats);
+      const stats={events:[],tx:0,rx:0,bytes:0,service:[]};paths.push(stats);
       this.addEventListener('message',e=>{
         const b=new Uint8Array(e.data);
         if(b[0]===34){stats.rx++;return;}
+        if(b[0]===16&&b[1]<2){
+          const notice=new TextDecoder().decode(b.slice(2,360));
+          stats.service.push(notice.replace(/(?:\d+\.){3}\d+|[A-Za-z0-9]{16,}/g,'[redacted]'));
+        }
         if(stats.events.length<12)stats.events.push(b[0]===0?[0,b[1],b[2]]:b[0]===16?[16,b[1]]:[b[0]]);
       });
       this.addEventListener('close',e=>stats.closed=e.code);
@@ -105,15 +109,15 @@ function monitor(forced){
     assert(await p.locator('#arena').isHidden());
     console.log('ICE',JSON.stringify(await p.evaluate(()=>summary())));
     if(!seat){
-      step='stage vote';
+      await sleep(1800);step='stage vote';
       await p.locator('#stage').click();
       if(size===2)await p.locator('[data-filter=large]').click();
       await p.locator('[data-vote=viaduct]').click();
-      step='set stocks';
+      await sleep(1500);step='set stocks';
       await p.locator('#room-stocks').selectOption('1');
     }
     step='stock sync';await p.waitForFunction(()=>document.querySelector('#room-stocks').value==='1');
-    step='ready';await p.locator('#ready').click();
+    await sleep(1500);step='ready';await p.locator('#ready').click();
     for(let round=1;round<=2;round++){
       step='match '+round;await p.waitForFunction(n=>window.rounds===n,round,{timeout:32000});
       await p.locator('#result[open] #rematch:enabled').waitFor({timeout:46000});

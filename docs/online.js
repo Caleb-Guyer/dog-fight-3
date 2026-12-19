@@ -500,7 +500,7 @@
         if(queue.length>=256)return close();
         const frame=data[0]==='frame'||data[0]==='input';
         queue.push(frame?data:structuredClone(data));
-        if(!flushTimer)flushTimer=setTimeout(flush,Math.max(0,lastSent+34-performance.now()));
+        if(!flushTimer)flushTimer=setTimeout(flush,Math.max(0,lastSent+110-performance.now()));
       },
       close
     };
