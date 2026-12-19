@@ -906,7 +906,11 @@
       return this.world;
     }
     get waiting(){
-      return this.head-this.confirmed>=8 || (this.head===this.openingFrames && this.confirmed<this.openingFrames);
+      // Guest inputs cross two links in a group. Allow four more frames
+      // there once every seat has cleared the countdown. Scores stay confirmed.
+      const opening=this.confirmed<this.openingFrames;
+      const limit=this.count>2 && !opening?12:8;
+      return this.head-this.confirmed>=limit || (opening && this.head===this.openingFrames);
     }
     run(world,row,n,review){
       if(n<this.openingFrames || world.end!==null)return;

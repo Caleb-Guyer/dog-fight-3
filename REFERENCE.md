@@ -390,7 +390,11 @@ Choose **Saved rulesets** in Online versus to host with a ruleset from Solo or L
 
 While Quickplay searches or your private room waits for a guest, choose **Warm up**. Practice with your selected dog and coat on the room’s opening arena and form. A random opener uses Picnic Table for practice. The **Warm-up menu** lets you switch the partner between standing, shielding, and CPU sparring, reset positions, or return to the waiting room to share your invite. When matchmaking finishes, the countdown takes both players into a fresh fight. [Open the online lobby](https://caleb-guyer.github.io/dog-fight-3/#online)
 
-For a two-player set, open [Duel rules & sets](https://caleb-guyer.github.io/dog-fight-3/#online/duel). Pick a fighter, set the opening arena and create a room. Share the full invite or the D code. In [group rooms](https://caleb-guyer.github.io/dog-fight-3/pack.html), use a G code, vote for the stage and ready up. The rest of this section describes duels.
+For a two-player set, open [Duel rules & sets](https://caleb-guyer.github.io/dog-fight-3/#online/duel). Pick a fighter, set the opening arena and create a room. Share the full invite or the D code. In [group rooms](https://caleb-guyer.github.io/dog-fight-3/pack.html), use a G code, vote for the stage and ready up.
+
+In a three- or four-player fight, inputs travel between guests through the host. After the countdown, your game can play up to twelve frames ahead while it waits for the others. It corrects the action as their inputs arrive. Scores and results use confirmed inputs. If the lobby warns of a slow connection, try having someone else host.
+
+The rest of this section describes duels.
 
 Each device uses the P1 keyboard, controller, or touch controls. The HUD marks your fighter with **YOU**. The HUD shows stocks in Stock and points in Time Battle. In Quickplay and single-game rooms, when both players select **Rematch**, the arena advances through Picnic Table, Laundry Line, Moonbell Bandstand, Night Mail, and Canal Lock in that order, then repeats. If the guest leaves, the next opponent can join the same code and play the host’s chosen opener.
 
