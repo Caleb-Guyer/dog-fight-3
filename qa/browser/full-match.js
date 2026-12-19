@@ -76,6 +76,10 @@ async function match(browser,device){
     await choose('#film-play');await page.clock.runFor(1200);await choose('#film-play');
     const frame=Number(await seek.inputValue());assert(frame>=60 && frame<100);
     await choose('#film-step');assert.equal(Number(await seek.inputValue()),frame+1);
+    const clock=page.locator('#dialog .clip-status output');
+    assert((await clock.textContent()).endsWith('Frame '+(frame+1)));
+    assert.equal(await clock.getAttribute('aria-live'),'off');
+    assert.equal(await page.locator('#film-time').count(),1);
     await choose('#film-speed');assert.match(await page.locator('#film-speed').textContent(),/2×/);
     await choose('#film-knockouts summary');
     const leadIns='#film-knockouts button:not([data-stock-at])',retries='#film-knockouts [data-stock-at][data-stock-slot="0"]';

@@ -26,7 +26,7 @@ function instrument(){
   });
 }
 async function sample(page,name){
-  const data=await page.evaluate(()=>measure());
+  const data=await page.evaluate(count=>measure(count),name==='opening'?870:360);
   const summary=values=>{
     values.sort((a,b)=>a-b);
     const at=q=>+values[Math.ceil(q*values.length)-1].toFixed(1);
