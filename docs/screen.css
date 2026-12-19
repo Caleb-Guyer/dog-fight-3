@@ -328,9 +328,6 @@ body:is(.playing, .cinema-active) .full-button span {
   isolation: isolate;
   background: #262937;
 }
-.training-active #match {
-  --strip-height: 52px;
-}
 #play-window {
   grid-column: 1;
   grid-row: 1;
@@ -389,16 +386,6 @@ body:is(.playing, .cinema-active) .full-button span {
   top: auto;
   bottom: calc(100% + 5px);
 }
-.training-readouts {
-  top: calc(var(--top-edge) + 43px);
-  right: var(--right-edge);
-}
-.drill-readout {
-  position: absolute;
-  z-index: 2;
-  top: calc(var(--top-edge) + 43px);
-  right: var(--right-edge);
-}
 #grapple-prompt {
   top: calc(var(--top-edge) + 43px);
   left: var(--left-edge);
@@ -428,33 +415,6 @@ body:is(.playing, .cinema-active) .full-button span {
   background: #232734eb;
   border-left: 3px solid var(--gold);
   pointer-events: none;
-}
-#training-tools {
-  position: absolute;
-  z-index: 2;
-  left: var(--left-edge);
-  right: var(--right-edge);
-  bottom: var(--bottom-edge);
-  width: max-content;
-  max-width: calc(100% - var(--left-edge) - var(--right-edge));
-  margin-inline: auto;
-  padding: 4px 6px;
-  gap: 7px;
-  background: #232734f2;
-  border: 1px solid #827a80;
-  flex-wrap: nowrap;
-  justify-content: start;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: thin;
-  scrollbar-color: #a99b85 #282936;
-}
-#training-tools > * {
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
-#training-tools button {
-  white-space: nowrap;
 }
 dialog[data-view='cup'] { width: min(550px,calc(100% - 20px)); }
 .cup-dogs { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 5px; margin-bottom: 16px; }
@@ -731,13 +691,6 @@ dialog[data-view='cup'] { width: min(550px,calc(100% - 20px)); }
   #grapple-prompt {
     top: calc(var(--top-edge) + 88px);
   }
-  .training-readouts {
-    top: calc(var(--top-edge) + 42px);
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
-    justify-items: center;
-  }
   #recovery-tip {
     max-width: 45%;
   }
@@ -746,21 +699,6 @@ dialog[data-view='cup'] { width: min(550px,calc(100% - 20px)); }
   #match {
     grid-template-rows: minmax(0, 1fr) auto auto;
   }
-  body.with-drill-readout #match {
-    grid-template-rows: minmax(0, 1fr) auto auto auto;
-  }
-  .drill-readout {
-    position: static;
-    grid-row: 2;
-    width: 100%;
-    max-width: none;
-    padding: 5px var(--right-edge) 4px var(--left-edge);
-    box-sizing: border-box;
-    border-width: 2px 0 0;
-    border-color: #827a80;
-  }
-  body.with-drill-readout #match .touch-pad { grid-row: 3; }
-  body.with-drill-readout #training-tools { grid-row: 4; }
   #match .touch-pad {
     position: static;
     grid-row: 2;
@@ -795,14 +733,6 @@ dialog[data-view='cup'] { width: min(550px,calc(100% - 20px)); }
     padding-inline: 1px;
     font-size: clamp(11px, 3vw, 14px);
   }
-  #training-tools {
-    position: static;
-    grid-row: 3;
-    width: 100%;
-    max-width: 100%;
-    padding: 5px var(--right-edge) var(--bottom-edge) var(--left-edge);
-    border-inline: 0;
-  }
   #recovery-tip {
     top: calc(var(--top-edge) + 109px);
     bottom: auto;
@@ -812,13 +742,6 @@ dialog[data-view='cup'] { width: min(550px,calc(100% - 20px)); }
   .dispatch-hud {
     top: auto;
     bottom: 9px;
-  }
-  .training-readouts {
-    top: calc(var(--top-edge) + 41px);
-    left: auto;
-    right: var(--right-edge);
-    transform: none;
-    justify-items: end;
   }
   #grapple-prompt {
     top: calc(var(--top-edge) + 41px);

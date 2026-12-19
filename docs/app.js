@@ -3318,25 +3318,8 @@
       drill('combo', false, d.source === 'record' && d.tape.length ? 'replay' : d.source, d.reply);
       e.target.focus({ preventScroll: true });
       return;
-    } else if (world.survivalPractice) {
-      const s = world.survivalPractice;
-      world.resetSurvivalPractice(s.dir, s.slow, Number(e.target.value));
-      window.PracticeFeedback.survivalFeedback(world, 'survivalReady', {});
-      $('damage-output').textContent = world.survivalPractice.baseline + '%';
-    } else if (world.meteorPractice) {
-      const m = world.meteorPractice;
-      world.resetMeteorPractice(m.pattern, m.dir, m.slow, Number(e.target.value));
-      window.PracticeFeedback.meteorFeedback(world, 'meteorReady', {});
-      $('damage-output').textContent = world.meteorPractice.baseline + '%';
-    } else if (d?.gripDrill) {
-      if (d.spacing === 'gripThrow') world.setDummyDamage(e.target.value);
-      world.resetEscapePractice(d.spacing, d.slow, Number(e.target.value));
-      window.PracticeFeedback.escapeFeedback(world, {phase:'ready'});
-      $('damage-output').textContent = e.target.value + '%';
-    } else if (d?.spacing === 'counter') {
-      world.resetEscapePractice('counter', d.slow, Number(e.target.value));
-      $('recovery-tip').textContent = window.PracticeFeedback.crouchCounterPrompt(world);
-      $('damage-output').textContent = world.escapePractice.baseline + '%';
+    } else if (world.survivalPractice || world.meteorPractice || d?.gripDrill || d?.spacing === 'counter') {
+      window.PracticeFeedback.resetDamage(world,e.target.value);
     } else {
       world.setDummyDamage(e.target.value);
       $('damage-output').textContent = world.trainingDamage + '%';

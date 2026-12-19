@@ -716,7 +716,19 @@ async function testInterruptedReturn(page,mobile) {
   await hold(['up','right','special']); await waitFor('return'); await hold(['right']);
   await waitFor('saved'); await hold([]);
   assert.equal(await resources.count(),0);
-  await page.locator('#air-dog').selectOption('clover');
+  const selector=page.locator('#air-dog');
+  assert.deepEqual(await selector.locator('option').evaluateAll(items=>items.map(x=>x.value)),
+    await page.evaluate(()=>Object.keys(DogFight.fighters)));
+  for(const kind of ['fern','otis']){
+    await selector.selectOption(kind);
+    const name=kind==='fern'?'Fern':'Otis';
+    assert.equal(await status.textContent(),name+' · left ledge');
+    await press('air-side');
+    assert.equal(await status.textContent(),name+' · right ledge');
+    await press('air-side');
+    assert.equal(await selector.inputValue(),kind);
+  }
+  await selector.selectOption('clover');
   await press('air-side');
   assert.equal(await status.textContent(),'Clover · right ledge');
   await press('air-speed'); assert.equal(await page.locator('#air-speed').getAttribute('aria-pressed'),'false');
@@ -724,6 +736,12 @@ async function testInterruptedReturn(page,mobile) {
   assert.deepEqual(await page.locator('#hud .hud-name').allTextContents(),['P1Noodle','CPUClover']);
   assert.deepEqual(await page.locator('#hud .percentage').allTextContents(),['0%','5%']);
   assert.equal(await page.locator('#hud .lives[aria-label="3 stocks"]').count(),2);
+  await page.goto(root+'?return-otis#training/interrupted-return/otis');
+  await waitFor('ready');
+  assert.equal(await selector.inputValue(),'otis');
+  await press('air-return-fight');
+  assert.deepEqual(await page.locator('#hud .hud-name').allTextContents(),['P1Otis','CPUNoodle']);
+  assert.deepEqual(await page.locator('#hud .percentage').allTextContents(),['5%','0%']);
   await page.goto(root+'?interrupted-stock#training/interrupted-return/pip');
   await press('air-return-fight');
   assert.deepEqual(await page.locator('#hud .hud-name').allTextContents(),['P1Pip','CPUNoodle']);

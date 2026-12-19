@@ -2,6 +2,7 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 global.window = {};
 require('../docs/engine.js');
+require('../docs/roster.js');
 const {Battle,FinishTape,fighters,idleInput,seededRandom} = window.DogFight;
 const tick = 1/60;
 const dogs = Object.keys(fighters);
@@ -23,7 +24,7 @@ function attempt(w,side,route) {
   assert(swung && back,guard.kind+' challenged and returned');
   return drill;
 }
-test('all 16 pairings can jump past the committed swing on either ledge and recover cleanly',()=>{
+test('all six dogs can jump past every rival’s committed swing on either ledge and recover cleanly',()=>{
   for(const hero of dogs)for(const guard of dogs)for(const side of ['left','right']){
     const w=setup(hero,guard,'training',side);
     const read=attempt(w,side,(i,x)=>({...idleInput,x,jump:i>=6 && i<16}));

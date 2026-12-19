@@ -1,3 +1,179 @@
+/* Match tools, feedback and touch layout for the practice room. */
+.training-readouts {
+  position: absolute;
+  top: 3%;
+  right: 2.8%;
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  pointer-events: none;
+}
+#training-move {
+  color: var(--gold);
+}
+#frame-status {
+  border-left-color: var(--aqua);
+  line-height: 1.2;
+  max-width: min(320px, 82vw);
+  white-space: pre-line;
+  font-variant-numeric: tabular-nums;
+}
+.drill-readout {
+  display: grid;
+  gap: 3px;
+  width: max-content;
+  max-width: min(320px, 87vw);
+  padding: 7px 9px;
+  background: #262536f5;
+  border: 2px solid var(--ink);
+  border-left: 4px solid var(--gold);
+  color: var(--cream);
+  font: 400 clamp(11px, 1.2vw, 15px) / 1.15 var(--pixel);
+  pointer-events: none;
+}
+.training-tools {
+  padding-bottom: 0;
+}
+.training-tools label {
+  font-weight: 700;
+}
+#damage-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 3px;
+}
+.training-tools output {
+  color: var(--gold);
+}
+.training-tools input {
+  accent-color: var(--gold);
+  width: 110px;
+}
+.training-tools .utility {
+  min-height: 30px;
+  font-size: 13px;
+}
+#launch-patterns,
+#combo-controls,
+#wave-patterns,
+#freshness-controls,
+#platform-patterns,
+#edge-patterns,
+#footwork-patterns,
+#spacing-patterns,
+#escape-patterns,
+#shield-patterns,
+#wall-patterns,
+#roll-patterns,
+#climb-patterns,
+#trump-patterns,
+#air-patterns {
+  display: inline-flex;
+  gap: 2px;
+}
+#launch-patterns { flex-wrap: wrap; }
+#launch-patterns [aria-pressed='true'],
+#combo-controls [aria-pressed='true'],
+#wave-patterns [aria-pressed='true'],
+#freshness-controls [aria-pressed='true'],
+#platform-patterns [aria-pressed='true'],
+#edge-patterns [aria-pressed='true'],
+#footwork-patterns [aria-pressed='true'],
+#spacing-patterns [aria-pressed='true'],
+#escape-patterns [aria-pressed='true'],
+#shield-patterns [aria-pressed='true'],
+#wall-patterns [aria-pressed='true'],
+#roll-patterns [aria-pressed='true'],
+#climb-patterns [aria-pressed='true'],
+#trump-patterns [aria-pressed='true'],
+#air-patterns [aria-pressed='true'] {
+  background: var(--gold);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.training-active #match {
+  --strip-height: 52px;
+}
+.training-readouts {
+  top: calc(var(--top-edge) + 43px);
+  right: var(--right-edge);
+}
+.drill-readout {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--top-edge) + 43px);
+  right: var(--right-edge);
+}
+#training-tools {
+  position: absolute;
+  z-index: 2;
+  left: var(--left-edge);
+  right: var(--right-edge);
+  bottom: var(--bottom-edge);
+  width: max-content;
+  max-width: calc(100% - var(--left-edge) - var(--right-edge));
+  margin-inline: auto;
+  padding: 4px 6px;
+  gap: 7px;
+  background: #232734f2;
+  border: 1px solid #827a80;
+  flex-wrap: nowrap;
+  justify-content: start;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #a99b85 #282936;
+}
+#training-tools > * {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+#training-tools button {
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .training-readouts {
+    top: calc(var(--top-edge) + 42px);
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    justify-items: center;
+  }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  body.with-drill-readout #match {
+    grid-template-rows: minmax(0, 1fr) auto auto auto;
+  }
+  .drill-readout {
+    position: static;
+    grid-row: 2;
+    width: 100%;
+    max-width: none;
+    padding: 5px var(--right-edge) 4px var(--left-edge);
+    box-sizing: border-box;
+    border-width: 2px 0 0;
+    border-color: #827a80;
+  }
+  body.with-drill-readout #match .touch-pad { grid-row: 3; }
+  body.with-drill-readout #training-tools { grid-row: 4; }
+  #training-tools {
+    position: static;
+    grid-row: 3;
+    width: 100%;
+    max-width: 100%;
+    padding: 5px var(--right-edge) var(--bottom-edge) var(--left-edge);
+    border-inline: 0;
+  }
+  .training-readouts {
+    top: calc(var(--top-edge) + 41px);
+    left: auto;
+    right: var(--right-edge);
+    transform: none;
+    justify-items: end;
+  }
+}
+
 dialog[data-view='practice'] { width: min(620px, calc(100% - 20px)); }
 
 dialog[data-view='practice'] .dialog-inner {

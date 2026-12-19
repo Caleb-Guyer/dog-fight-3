@@ -625,15 +625,6 @@ body.playing .tools .utility,
   justify-content: space-between;
   pointer-events: none;
 }
-.training-readouts {
-  position: absolute;
-  top: 3%;
-  right: 2.8%;
-  display: grid;
-  justify-items: end;
-  gap: 2px;
-  pointer-events: none;
-}
 .training-readouts output,
 #grapple-prompt,
 #training-charge {
@@ -652,29 +643,6 @@ body.playing .tools .utility,
   max-width: 59%;
   border-left-color: var(--aqua);
   line-height: 1.18;
-}
-#training-move {
-  color: var(--gold);
-}
-#frame-status {
-  border-left-color: var(--aqua);
-  line-height: 1.2;
-  max-width: min(320px, 82vw);
-  white-space: pre-line;
-  font-variant-numeric: tabular-nums;
-}
-.drill-readout {
-  display: grid;
-  gap: 3px;
-  width: max-content;
-  max-width: min(320px, 87vw);
-  padding: 7px 9px;
-  background: #262536f5;
-  border: 2px solid var(--ink);
-  border-left: 4px solid var(--gold);
-  color: var(--cream);
-  font: 400 clamp(11px, 1.2vw, 15px) / 1.15 var(--pixel);
-  pointer-events: none;
 }
 .hud-card {
   --side: var(--tomato);
@@ -824,66 +792,6 @@ kbd {
   background: #423b50;
   padding: 3px 4px 2px;
   color: var(--cream);
-}
-.training-tools {
-  padding-bottom: 0;
-}
-.training-tools label {
-  font-weight: 700;
-}
-#damage-control {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding-inline: 3px;
-}
-.training-tools output {
-  color: var(--gold);
-}
-.training-tools input {
-  accent-color: var(--gold);
-  width: 110px;
-}
-.training-tools .utility {
-  min-height: 30px;
-  font-size: 13px;
-}
-#launch-patterns,
-#combo-controls,
-#wave-patterns,
-#freshness-controls,
-#platform-patterns,
-#edge-patterns,
-#footwork-patterns,
-#spacing-patterns,
-#escape-patterns,
-#shield-patterns,
-#wall-patterns,
-#roll-patterns,
-#climb-patterns,
-#trump-patterns,
-#air-patterns {
-  display: inline-flex;
-  gap: 2px;
-}
-#launch-patterns { flex-wrap: wrap; }
-#launch-patterns [aria-pressed='true'],
-#combo-controls [aria-pressed='true'],
-#wave-patterns [aria-pressed='true'],
-#freshness-controls [aria-pressed='true'],
-#platform-patterns [aria-pressed='true'],
-#edge-patterns [aria-pressed='true'],
-#footwork-patterns [aria-pressed='true'],
-#spacing-patterns [aria-pressed='true'],
-#escape-patterns [aria-pressed='true'],
-#shield-patterns [aria-pressed='true'],
-#roll-patterns [aria-pressed='true'],
-#climb-patterns [aria-pressed='true'],
-#trump-patterns [aria-pressed='true'],
-#air-patterns [aria-pressed='true'] {
-  background: var(--gold);
-  border-color: var(--ink);
-  color: var(--ink);
 }
 .touch-pad {
   display: none;

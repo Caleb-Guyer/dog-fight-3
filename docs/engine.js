@@ -5400,7 +5400,7 @@
       const floors = this.terrain.filter(p => !p.thin), floor = inward > 0 ? floors[0] : floors.at(-1);
       const lip = inward > 0 ? floor.x1 : floor.x2;
       // Put each dog's first recovery in reach of an ordinary Knot Poke on its first active frame.
-      const [gap,depth] = {pip:[105,75],brisket:[65,0],noodle:[65,25],clover:[65,75]}[bodyType(f.kind)];
+      const [gap,depth] = {pip:[105,75],brisket:[65,0],noodle:[65,25],clover:[65,75],fern:[105,75],otis:[65,75]}[f.kind];
       Object.assign(f,{x:lip-inward*gap,y:floor.y+depth,face:inward,ground:-1,jumps:0,usedDodge:true,vy:80});
       Object.assign(guard,{x:lip+inward*10,y:floor.y,ground:this.terrain.indexOf(floor),face:-inward});
     }
