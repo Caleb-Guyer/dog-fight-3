@@ -185,7 +185,7 @@
     if(audio.state==='suspended')audio.resume().catch(()=>{});
   }
   function tone(...notes){if(effects)window.FightAudio.voice(audio,mix,volume*effects/7500,...notes);}
-  const audible=new Set(['clockBeat','attackClash','hit','sweetSpot','parry','ko','jump','block','ledgeTrump',
+  const audible=new Set(['go','clockBeat','attackClash','hit','sweetSpot','parry','ko','jump','block','ledgeTrump',
     'pummelHit','grabClash','smashReady','smashRelease','break','shieldPoke']);
   document.addEventListener('pointerdown',unlock,{once:true});
   document.addEventListener('keydown',unlock,{once:true});
@@ -1915,10 +1915,13 @@
       if(intro>0){
         if(couch)seats.forEach((s,i)=>couchInput(s,i,pads));else input(pad);
         for(const keyboard of keyboards)keyboard.consume();
-        intro--;const label=intro?String(Math.ceil(intro/24)):couch?'Go!':'';
+        intro--;
+        if(!intro)impact('go',{});
+        const label=intro?String(Math.ceil(intro/24)):couch?'Go!':'';
         if($('call').textContent!==label)$('call').textContent=label;continue;}
       if(net){
         const local=unfocused || fightMenu.open?window.DogFight.idleInput:input(pad);
+        const opening=net.confirmed<net.openingFrames;
         if(net.waiting)net.confirm();
         if(!net){debt=0;break;}
         stallInput??=new window.FightControls.OpeningInput();
@@ -1932,6 +1935,7 @@
         }
         // Sending this frame can close a channel and synchronously reset the room's inputs.
         if(!net || room.holding){debt=0;break;}
+        if(opening && net.confirmed>=net.openingFrames)impact('go',{});
         const remaining=net.openingFrames-net.head;
         const label=remaining>0?String(Math.ceil(remaining/24)):net.confirmed<net.openingFrames?'1':remaining>=-18?'Go!':'';
         if(!net.known.suddenDeath && $('call').textContent!==label)$('call').textContent=label;

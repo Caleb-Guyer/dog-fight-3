@@ -32,6 +32,18 @@ dialog[data-view='stage-strike'] { width:min(820px,calc(100% - 16px)); }
 #dialog[data-view=couch] .dialog-heading h2 { font:clamp(20px,2.8vw,36px)/1.1 var(--pixel); }
 #dialog[data-view=couch] #dialog-close { color:var(--cream); border:1px solid #948c9b; background:none; box-shadow:none; }
 .couch-board { display:grid; gap:clamp(8px,1.7vh,18px); }
+/* Share one heading row on the opening pick. Later games keep the score above it. */
+#dialog[data-view=couch] .dialog-inner:has(.couch-shared) { grid-template-columns:minmax(0,1fr); }
+#dialog[data-view=couch]:has(.couch-shared) .dialog-heading {
+  grid-area:1/1; place-self:start end; z-index:1; margin:0; padding:0; border:0;
+}
+#dialog[data-view=couch]:has(.couch-shared) .dialog-heading h2 { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+#dialog[data-view=couch]:has(.couch-shared) #dialog-body { grid-area:1/1; min-width:0; }
+.couch-shared .couch-heading { min-height:38px; padding-right:48px; }
+@media(max-width:540px) {
+  #dialog-body .couch-shared #couch-call { flex-basis:130px; }
+  .couch-shared #couch-back { font-size:13px; }
+}
 .couch-heading,.couch-board footer,#couch-target,.couch-seat header,.couch-colors { display:flex; gap:8px; align-items:center; }
 .couch-heading { justify-content:space-between; flex-wrap:wrap; }
 #couch-phase { font:clamp(18px,2.3vw,30px)/1.1 var(--pixel); color:var(--gold); margin:0; }

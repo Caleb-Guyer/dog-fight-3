@@ -985,6 +985,14 @@ Choose **Watch move** on any of the 16 specials to see it play out in the arena 
 
 In **Training**, choose **Left ledge** or **Right ledge**. The drill waits for Jump or Special, so you can read the recovery cue and aim first. With Pip, release and press Up + Special a second time to change course. With Brisket, drift close to the wall before launching. Noodle can hook the side of either roof at Laundry Line. Clover can use the glide to cross a gap and release over safe ground.
 
+## Optional relay for self-hosted rooms
+
+The Pages build uses PeerJS and has no dedicated relay. Some networks let the host answer but block the game connection. Try switching hosts or changing networks.
+
+A site operator with a TURN service can set the empty `relayIssuer` constant in `docs/online.js` to a fixed HTTPS endpoint before rebuilding. Keep signing keys and service tokens on the server. Both room types request temporary credentials on room entry. The request contains no room code, name, cookie or referrer. The operator can see the network address and origin. Update the site's privacy notice if you enable this.
+
+Return JSON with an integer `ttl` in seconds (120 to 86400) and a WebRTC `iceServers` list. Include STUN for direct connections and TURN with a short-lived username and credential. Allow the game's origin, disable response caching, enforce usage limits server-side and permit no redirects. A one-hour lifetime gives longer sessions room to reconnect. The client reuses a successful response for one minute. On error or after 1.6 seconds it uses normal PeerJS settings and waits 15 seconds before asking again. Confirm a real relay candidate on two separate networks before promising coverage.
+
 ## Source and artwork
 
 The editable game lives in `docs/`. The runtime build combines `style.css`, `dispatch.css`, and `screen.css` into the first screen’s `game.css` in that order. Combat, physics, and the CPU are in `engine.js`. The match renderer is in `render.js`. The animated dogs and arenas are drawn in `fighters-art.js` and `arena-art.js`. Menus, controls, and synthesized sound are in `app.js`.

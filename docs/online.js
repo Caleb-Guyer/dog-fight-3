@@ -54,6 +54,60 @@
     return {code,kind:kind || (code.startsWith('D')?'duel':code.startsWith('G') || code.startsWith('QUCKA')?'group':fallback)};
   }
 
+  // Mobile keyboards can insert an entire URL without firing a paste event.
+  // Preserve the route of old invites even if their code starts with D or G.
+  function joinCode($,action){
+    const field=$('online-code'),invite=readCode(field);
+    const code=invite?.code || '';
+    if(action==='join' && invite?.kind==='group'){
+      location.href='./pack.html?room='+code;return;
+    }
+    if (action === 'join' && !window.DogOnline.validCode(code)) {
+      $('online-status').textContent = 'Enter a six-character room code. Use letters or the digits 2–9.';
+      $('online-code').focus();
+      return;
+    }
+    return code;
+  }
+  function bindLobby($,{setRoomFormat,updateRoomSetup,openRulebook,online,seekOpponent,startWarmup,showCodePad}){
+    $('online-format').onclick=()=>{setRoomFormat($('online-format').getAttribute('aria-pressed')!=='true');updateRoomSetup();};
+    $('online-rules').onchange=updateRoomSetup;
+    $('online-rulebook').onclick=()=>openRulebook();
+    $('room-ready').onclick=()=>online.acceptRules();
+    $('online-quick').onclick = () => seekOpponent('quick');
+    $('online-warmup').onclick=()=>startWarmup();
+    $('open-code-pad').onclick=showCodePad;
+    $('online-create').onclick = () => seekOpponent('create');
+    $('online-join-form').onsubmit = (e) => { e.preventDefault(); seekOpponent('join'); };
+  }
+  function codeField(field,initial){
+    function set(code,kind){
+      field.value=code;
+      field.dataset.routeCode=code;
+      field.dataset.routeKind=kind;
+    }
+    set(initial,'duel');
+    field.oninput=()=>{
+      const v=field.value;
+      const parsed=v.length>6 && invitation(v,'duel');
+      if(parsed)set(parsed.code,parsed.kind);
+      else{
+        field.dataset.routeCode='';
+        if(v.length<=6)field.value=v.toUpperCase();
+      }
+    };
+    field.onpaste=e=>{
+      const parsed=invitation(e.clipboardData?.getData('text'),'duel');
+      if(!parsed)return;
+      e.preventDefault();
+      set(parsed.code,parsed.kind);
+    };
+  }
+  function readCode(field){
+    const parsed=invitation(field.value,'duel');
+    if(parsed && field.dataset.routeCode===parsed.code)parsed.kind=field.dataset.routeKind;
+    return parsed;
+  }
   function pack(input,lightGuard) {
     const values = axes.map((key) => Math.round(Math.max(-1, Math.min(1, input[key] || 0)) * 127) || 0);
     for (const state of [input, input.tapped || {}])
@@ -224,6 +278,81 @@
     rtc.addEventListener?.('signalingstatechange',changed);
     changed();
   }
+  // Optional deployment setting. This is a public HTTPS endpoint, never a key or a room parameter.
+  // Leave it empty to use the normal PeerJS transport without another request.
+  const relayIssuer = '';
+  let peerLibrary=null;
+  function loadPeer() {
+    if (window.Peer) return Promise.resolve();
+    if (!peerLibrary) peerLibrary = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = './vendor/peerjs-1.5.5.min.js';
+      script.onload = resolve;
+      script.onerror = () => { peerLibrary = null; script.remove(); reject(); };
+      document.head.append(script);
+    });
+    return peerLibrary;
+  }
+  const preparing=new WeakMap();
+  let cachedIce=null,refreshIceAt=0;
+  function cancelPeerSetup(room){
+    const pending=preparing.get(room);
+    if(!pending)return;
+    preparing.delete(room);
+    clearTimeout(pending.timer);
+    pending.abort.abort();
+  }
+  function parseIce(data){
+    if(!Number.isInteger(data?.ttl) || data.ttl<120 || data.ttl>86400 || !Array.isArray(data.iceServers) ||
+       !data.iceServers.length || data.iceServers.length>6)return;
+    const iceServers=[];
+    let relay=false;
+    for(const item of data.iceServers){
+      const urls=[].concat(item?.urls);
+      if(!urls.length || urls.length>8 || urls.some(url=>typeof url!=='string' || url.length>300 ||
+        !/^(?:stun|turn|turns):(?:[a-z0-9.-]+|\[[a-f0-9:]+\])(?::\d{1,5})?(?:\?transport=(?:tcp|udp))?$/i.test(url)))return;
+      const server={urls};
+      if(urls.some(url=>/^turns?:/i.test(url))){
+        for(const key of ['username','credential']){
+          if(typeof item[key]!=='string' || !item[key].trim() || item[key].length>1024)return;
+          server[key]=item[key];
+        }
+        relay=true;
+      }
+      iceServers.push(server);
+    }
+    if(!relay)return;
+    // Reject unsupported ICE lists before they can break direct play.
+    const check=new RTCPeerConnection({iceServers});
+    check.close();
+    return {iceServers};
+  }
+  function preparePeer(room,open){
+    cancelPeerSetup(room);
+    const defaults={secure:true};
+    if(!relayIssuer)return open(defaults);
+    if(refreshIceAt>Date.now())return open(cachedIce||defaults);
+    try{
+      const url=new URL(relayIssuer);
+      if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)return open(defaults);
+    }catch{return open(defaults);}
+    const pending={abort:new AbortController()};
+    preparing.set(room,pending);
+    function finish(config){
+      if(preparing.get(room)!==pending)return;
+      cancelPeerSetup(room);
+      // Keep retries immediate, including when the issuer is down.
+      cachedIce=config?{...defaults,config}:null;
+      refreshIceAt=Date.now()+(config?60000:15000);
+      open(cachedIce||defaults);
+    }
+    pending.timer=setTimeout(()=>finish(),1600);
+    fetch(relayIssuer,{signal:pending.abort.signal,cache:'no-store',credentials:'omit',
+      referrerPolicy:'no-referrer',redirect:'error'})
+      .then(response=>response.ok?response.json():null)
+      .then(data=>preparing.get(room)===pending?parseIce(data):null)
+      .then(finish,()=>finish());
+  }
   class OnlineSession {
     constructor(events) {
       this.events = events;
@@ -241,6 +370,7 @@
       this.timer = setTimeout(fn, ms);
     }
     disposePeer(notify = false) {
+      cancelPeerSetup(this);
       const peer = this.peer;
       this.peer = null;
       if (notify && this.link?.open) {
@@ -306,9 +436,12 @@
       const address = quick ? quickId : prefix + 'room-' + this.code;
       this.status(quick ? 'search' : 'connecting', quick ? 'Looking for another player…' :
         host ? 'Opening your room…' : 'Joining room ' + this.code + '…');
+      preparePeer(this,options=>this.registerPeer(host,quick,address,options));
+    }
+    registerPeer(host,quick,address,options){
       let peer;
       try {
-        peer = new window.Peer(host ? address : prefix + 'guest-' + crypto.randomUUID(), { secure: true });
+        peer = new window.Peer(host ? address : prefix + 'guest-' + crypto.randomUUID(), options);
       } catch {
         return this.close('Your browser could not open an online connection.');
       }
@@ -407,7 +540,10 @@
         if (host && data[0] === 'join' && fighter(data[1])) {
           if (this.link || this.recovery) return reject('full');
           this.dualReady=!!this.events.playerTag && data.includes(readyFeature);
-          if(this.events.playerTag && !this.dualReady)return reject('rules-version');
+          if(this.events.playerTag && !this.dualReady){
+            if(this.action==='create')this.status('room','Ask your opponent to reload the game, then join again.');
+            return reject('rules-version');
+          }
           if(this.dualReady)this.remoteName=tagOf(data[data.indexOf(readyFeature)+1]?.tag);
           const rules=this.roomRules;
           this.customRound=!!rules && data[5]===roomFeature;
@@ -942,5 +1078,5 @@
       field.select();
     }
   }
-  window.DogOnline = { watchAnswer, pathFailed, updateVotes, copyInvite, paintPreview, paintLobby, warmupMenu, fillRoster, OnlineSession, validCode, roomAlphabet, roomCode, invitation, pack, unpack, validInput, heldInput };
+  window.DogOnline = { bindLobby, joinCode, codeField, readCode, loadPeer, preparePeer, cancelPeerSetup, watchAnswer, pathFailed, updateVotes, copyInvite, paintPreview, paintLobby, warmupMenu, fillRoster, OnlineSession, validCode, roomAlphabet, roomCode, invitation, pack, unpack, validInput, heldInput };
 })();

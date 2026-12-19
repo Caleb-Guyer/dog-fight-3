@@ -95,6 +95,7 @@
       '<p id="couch-rules"></p>'+[0,1].map(i=>'<p><b>P'+(i+1)+'</b> · <span data-keys="'+i+'"></span><span data-pad-keys="'+i+'"></span></p>').join('')+'</details></div>';
     const grid=root.querySelector('#couch-grid'), target=root.querySelector('#couch-target'),help=root.querySelector('.couch-help');
     const targets=[...target.querySelectorAll('[data-target]')];
+    if(!between && !settings.rotationRound)root.querySelector('.couch-board').classList.add('couch-shared');
     let edit=pick.picker??0,gridPhase;
     const cards=[...root.querySelectorAll('[data-seat]')].map(el=>({
       el,canvas:el.querySelector('canvas'),name:el.querySelector('[data-name]'),detail:el.querySelector('[data-detail]'),
@@ -157,6 +158,13 @@
         window.DogArt.draw(ctx,pick.dogs[i],96,87,{coat:pick.colors[i],face:i?-1:1,scale:1,pose:locked?'win':'idle',time:cel/8});
       });
     }
+    function lockButton(c,i,label,locked){
+      const action='Change P'+(i+1)+' selection';
+      c.lock.textContent=label+(locked?' ✓':'');
+      c.lock.setAttribute('aria-pressed',String(locked));
+      c.lock.setAttribute('aria-label',locked?label+'. '+action:label+' for P'+(i+1));
+      c.lock.title=locked?action:'';
+    }
     function renderCounterpick() {
       const choosing=pick.phase==='fighters', picker=pick.picker, player='P'+(picker+1);
       root.querySelector('#couch-phase').textContent=player+(choosing?' · Keep or change fighter':' · Pick the arena');
@@ -171,15 +179,14 @@
         c.shuffle.hidden=c.coat.hidden;c.shuffle.disabled=locked;
         c.coat.disabled=locked;
         c.coat.textContent='Coat · '+colors[kind][pick.colors[i]];
-        c.lock.textContent=locked?'Ready ✓ · Change':active?(lineupReady?'Lock fighter':choosing?'Choose arena':'Fight here'):'Ready for game '+between.game;
-        c.lock.setAttribute('aria-pressed',String(locked));
+        lockButton(c,i,locked?'Ready':active?(lineupReady?'Lock fighter':choosing?'Choose arena':'Fight here'):'Ready for game '+between.game,locked);
         c.keys.textContent=(active?key(i,'left')+' / '+key(i,'right')+' choose · '+(choosing?key(i,'up')+' / '+key(i,'down')+' coat · ':''):'')+
           key(i,'attack')+' confirm · '+key(i,'special')+' back'+(active && choosing?' · '+key(i,'grab')+' random':'');
         if(arena)drawStageTile(c.canvas,pick.stages[i],settings.stageForm);
       }
-      call.textContent=pick.locked[picker]?(lineupReady?fighters[pick.dogs[picker]].name:arenas[pick.stages[picker]].name)+' selected. Waiting for P'+(2-picker)+' to ready up.':
+      call.textContent=pick.locked[picker]?(lineupReady?fighters[pick.dogs[picker]].name:arenas[pick.stages[picker]].name)+' · Waiting for P'+(2-picker):
         (pick.locked[1-picker]?'P'+(2-picker)+' is ready. ':'')+
-        (choosing?player+' can keep the same dog or change the matchup.':'Game '+between.game+' starts when both players confirm.');
+        (choosing?'Game '+between.game+' · '+player+' picks first.':'Game '+between.game+' starts when both players confirm.');
       play.hidden=true;
       back.textContent=between.fromBracket?'Back to bracket':'Back to results';
     }
@@ -187,7 +194,7 @@
       renderGrid();
       if(between){renderCounterpick();lastCel=-1;paint();return;}
       const choosing=pick.phase==='fighters', winner=pick.winner;
-      root.querySelector('#couch-phase').textContent=choosing?'Choose your fighters':'Vote for the opening arena';
+      root.querySelector('#couch-phase').textContent=choosing?'Choose your fighters':'Vote for an arena';
       cards.forEach((c,i)=>{
         const kind=pick.dogs[i], locked=pick.locked[i];
         c.el.dataset.locked=String(locked);
@@ -195,17 +202,15 @@
         c.detail.textContent=choosing?fighters[kind].breed+' · '+fighters[kind].style:colors[kind][pick.colors[i]]+' '+fighters[kind].name;
         c.coat.hidden=!choosing;c.coat.disabled=locked;c.coat.textContent='Coat · '+colors[kind][pick.colors[i]];
         c.shuffle.hidden=!choosing;c.shuffle.disabled=locked;
-        c.lock.textContent=locked?(choosing?'Ready ✓ · Change':'Voted ✓ · Change'):(choosing?'Ready':'Vote');
-        c.lock.setAttribute('aria-pressed',String(locked));
+        lockButton(c,i,choosing?'Ready':locked?'Voted':'Vote',locked);
         for(const button of c.arrows)button.disabled=locked;
         c.keys.textContent=key(i,'left')+' / '+key(i,'right')+' choose · '+key(i,'attack')+(choosing?' ready':' vote')+
           ' · '+key(i,'special')+' back'+(choosing?' · '+key(i,'up')+' / '+key(i,'down')+' coat · '+key(i,'grab')+' random':'');
         if(!choosing)drawStageTile(c.canvas,pick.stages[i],settings.stageForm);
       });
-      const who=pick.locked[0]?'P1':'P2';
-      call.textContent=winner ? (pick.stages[0]===pick.stages[1]?'Both chose ':'Split vote · P'+(pick.tieSlot+1)+' gets the pick · ')+arenas[winner].name+'. Confirm to start.' :
-        pick.locked.some(Boolean) ? who+(choosing?' is ready':' voted')+' · Waiting for '+(who==='P1'?'P2':'P1') :
-        choosing?(lineupReady?'Ready both dogs to start striking arenas.':'Ready both dogs to open the arena vote.'):'Matching votes choose the arena. A split vote goes to a coin toss.';
+      call.textContent=winner ? (pick.stages[0]===pick.stages[1]?'Both chose ':'Split vote · P'+(pick.tieSlot+1)+' wins · ')+arenas[winner].name :
+        pick.locked.some(Boolean) ? 'Waiting for '+(pick.locked[0]?'P2':'P1') :
+        choosing?(lineupReady?'Next up · Arena bans':'Next up · Arena vote'):'Split votes go to a coin toss.';
       play.hidden=!winner;
       play.textContent=settings.bestOfThree?'Start set':'Start fight';
       back.textContent=choosing?(settings.rotationRound?'Back to lineup':'Back to fighter select'):'Change fighters';

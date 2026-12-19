@@ -5008,6 +5008,24 @@
     return s;
   }
 
+  // Short acting beats. The resting keyframe also supplies the roster portraits.
+  // Keep both feet near the ground and return to the normal guard on release.
+  const breathe={
+    pip:{ear:-4,headTurn:-7,scarf:3,fistY:-4,tailLift:-3},
+    brisket:{bodyY:3,shoulderY:2,fistX:-3,fistY:-5,rearX:3,kneeOut:3},
+    noodle:{headX:4,headY:-2,headTurn:-9,tailLift:-5,ear:3},
+    clover:{headTurn:10,headY:1,rearY:-4,rightY:-2,ear:-3},
+    fern:{leftY:-4,leftX:-7,fistX:4,scarf:-4},
+    otis:{bodyY:3,shoulderY:3,rearY:4,headY:2}
+  };
+  const recoil={
+    pip:{ear:6,scarf:-6,headTurn:-16,rightY:-5},
+    brisket:{kneeOut:5,bodyY:4,fistX:-5,rearY:-10},
+    noodle:{headX:-6,headTurn:-19,ear:7,tailLift:5},
+    clover:{leftY:-3,fistX:6,fistY:-11,rearX:-4},
+    fern:{torsoTurn:-15,leftX:-7,rearX:-8,scarf:7},
+    otis:{headY:3,bodyY:5,shoulderY:5,fistY:-13,kneeOut:4}
+  };
   function stance(name, pose, frame, octant = 0, skin) {
     if (wallPoses.includes(pose)) return wallStance(name, pose, frame);
     if (pose === 'ledgeRoll') return ledgeRollStance(name, frame);
@@ -5679,6 +5697,8 @@
         }
       }
     }
+    if(pose==='idle' && frame===1)Object.assign(s,breathe[skin?.id || name]);
+    if(pose==='hurt' && frame<2)Object.assign(s,recoil[skin?.id || name]);
     return s;
   }
 

@@ -961,3 +961,7 @@ dialog[data-view='cup'] { width: min(550px,calc(100% - 20px)); }
 
 #storage-warning{margin:0;position:fixed;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:88vw;width:max-content;background:#342c3d;color:#ffda87;z-index:44;font:600 14px/1.3 var(--body);padding:6px 10px;pointer-events:none}
 body.playing #storage-warning{top:8%;bottom:auto}
+
+#dialog #storage-warning {
+  position:static; width:auto; margin:0 0 8px; transform:none; font-size:13px;
+}

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="76e150fe">
+<html lang="en" data-build="f25d3a14">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
@@ -19,13 +19,13 @@
     <title>Dog Fight 3 · Backyard Brawl</title>
     <link rel="icon" href="./assets/favicon.png" type="image/png" />
     <link rel="preload" href="./assets/brawl-pixel.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./game.css?v=af11171890e305aa" />
+    <link rel="stylesheet" href="./game.css?v=23efed00d2a7063f" />
     <script defer id="menu-controls" src="./runtime/controls.js?v=9f0a5291ebb7072c"></script>
-    <script defer src="./runtime/fighters-art.js?v=e3bb0201307e8741"></script>
+    <script defer src="./runtime/fighters-art.js?v=a2ab6f1813eb2128"></script>
     <script defer src="./runtime/arena-art.js?v=4344ead9d1678257"></script>
     <script defer src="./runtime/engine.js?v=7d37a80e4252299d"></script>
     <script defer src="./runtime/render.js?v=04bc04ef1613ecba"></script>
-    <script defer src="./runtime/app.js?v=3650974667636997"></script>
+    <script defer src="./runtime/app.js?v=434fda9e971b3b90"></script>
   </head>
   <body class="menu-screen">
     <header class="topbar">
@@ -157,7 +157,7 @@
             <h2 id="online-connect-title">Matchmaking</h2>
             <p id="online-status" role="status"></p>
             <div id="online-actions">
-              <small class="duel-note">Players connect directly or through a relay. <a href="./help.html?from=duel#online">Connection details · <span data-version>76e150fe</span></a></small>
+              <small class="duel-note">Players connect directly or through a relay. <a href="./help.html?from=duel#online">Connection details · <span data-version>f25d3a14</span></a></small>
               <button id="online-quick" class="net-action net-primary" type="button"><i data-icon="signal"></i>Quickplay</button>
               <div class="room-setup">
                 <button id="online-format" class="utility" type="button" aria-pressed="false">Best of three · Off</button>
@@ -172,10 +172,10 @@
                 <button id="online-create" class="net-action" type="button"><i data-icon="versus"></i>Create room</button>
               </div>
               <form id="online-join-form">
-                <div class="room-code-heading"><label for="online-code">Room code</label>
+                <div class="room-code-heading"><label for="online-code">Room code or invite</label>
                   <button id="open-code-pad" class="utility" type="button" aria-haspopup="dialog">Code pad</button></div>
                 <div class="net-code-row">
-                  <input id="online-code" type="text" maxlength="6" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="6 characters" required />
+                  <input id="online-code" type="text" maxlength="512" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="6 characters" required />
                   <button id="online-join" class="net-action" type="submit">Join room</button>
                 </div>
               </form>

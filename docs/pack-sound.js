@@ -24,10 +24,14 @@
       return;
     }
     if(name==='parcelLaunch'){tone(330,740,.18,0,'triangle',.09);tone(640,960,.12,.06,'sine',.06);return;}
-    if (name === 'ringBell') {
-      const pitch=[392,440,494,587,659,784][detail.count-1];
-      tone(pitch,pitch,.19,0,'sine',.14);
-      tone(pitch*2.01,pitch*2,.13,.003,'triangle',.045);
+    // The departure bell quotes the opening E, G, C from Gate’s Open.
+    if (name==='go' || name==='ringBell' || name==='postmark') {
+      const notes=name==='go'?[330,392,523]:name==='postmark'?[784,1047]:[[392,440,494,587,659,784][detail.count-1]];
+      notes.forEach((pitch,i)=>{
+        const at=i*.085;
+        tone(pitch,pitch,.19,at,'sine',notes.length===1?.14:.095);
+        tone(pitch*2.01,pitch*2,.13,at+.003,'triangle',.045);
+      });
       return;
     }
     if (name === 'hit') {
@@ -233,10 +237,7 @@
     }
     else if (name === 'land' && detail.speed > 420) tone(90, 45, 0.063, 0, 'triangle', 0.037);
     else if (name === 'tick') tone(390, 420, 0.11);
-    else if (name === 'go') {
-      tone(390, 720, 0.2);
-      tone(650, 900, 0.18, 0.11);
-    } else if (name === 'win')
+    else if (name === 'win')
       [392, 494, 587, 784].forEach((v, i) => tone(v, v * 1.02, 0.25, i * 0.11, 'triangle', 0.1));
     else if (name === 'menu') tone(420, 560, 0.065, 0, 'triangle', 0.055);
     else if (name === 'disc' || name === 'special') tone(260, 145, 0.095, 0, 'triangle', 0.037);

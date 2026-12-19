@@ -31,7 +31,7 @@
     return p && Object.hasOwn(roster,p.dog) && typeof p.name==='string' ? {dog:p.dog,name:cleanName(p.name)} : null;
   }
   class PackRoom {
-    constructor(events,person,makePeer=id=>new window.Peer(id,{secure:true})){
+    constructor(events,person,makePeer=(id,options)=>new window.Peer(id,options)){
       this.events=events;this.person=identity(person);this.makePeer=makePeer;
       this.removed=new Set();this.ticket=crypto.randomUUID();this.reservations=new Map();this.resetReturn();this.resetResult();this.game=0;this.canVoteNext=true;this.crowdHits=false;this.fighterTilts=false;this.fighterAerials=this.fighterSmashes=this.shoulderContact=this.fighterFootwork=this.rimSetup=this.edgeHops=this.fighterLedges=this.chargedOpeners=this.defenseKits=this.grappleKits=this.groundCombat=false;this.combatRevision=1;this.canTeams=false;this.canWharf=false;this.canGarden=false;this.teamPartner=0;this.teamRevision=0;this.canClock=false;this.minutes=7;this.canStocks=false;this.canTimeBattle=false;this.stocks=3;
       this.peers=new Map();this.seats=[];this.stage='viaduct';this.phase='idle';this.id=0;
@@ -154,6 +154,7 @@
       this.close();
     }
     close(){
+      window.DogOnline.cancelPeerSetup?.(this);
       this.phase='idle';this.resetReturn();this.canReturn=false;this.clearWait();clearTimeout(this.clock);clearTimeout(this.signal);
       clearInterval(this.monitor);if(this.slow)this.setDelay(false);
       const peer=this.peer;this.peer=this.link=null;peer?.destroy();
@@ -168,8 +169,13 @@
       this.code=mode==='quick'?quickCodes[pool]:code||randomCode();
       this.status(quick?'Quickplay · Checking room '+(pool+1)+' of '+quickCodes.length+'…':
         (hosting?'Opening the room…':'Joining '+this.code+'…')+(attempt?' Attempt '+(attempt+1)+' of 3.':''));
+      const connect=options=>this.openPeer(mode,pool,attempt,quick,hosting,options);
+      if(window.DogOnline.preparePeer)window.DogOnline.preparePeer(this,connect);
+      else connect({secure:true});
+    }
+    openPeer(mode,pool,attempt,quick,hosting,options){
       let peer;
-      try{peer=this.peer=this.makePeer(prefix+(hosting?this.code:'guest-'+crypto.randomUUID()));}
+      try{peer=this.peer=this.makePeer(prefix+(hosting?this.code:'guest-'+crypto.randomUUID()),options);}
       catch{this.fail('Could not open the room connection. Try again.');return;}
       const current=()=>this.peer===peer;
       const retry=()=>{if(!current())return;
@@ -313,7 +319,10 @@
             if(restoring){this.fail('This fight is no longer open. Join '+this.code+' again.');break;}
             if(this.quick && this.pool<quickCodes.length-1)this.open('quick','',this.pool+1);
             else if(this.quick)this.fail('All '+quickCodes.length+' Quickplay rooms are busy. Create a room to play by invite.');
-            else this.fail(m[1]+'. Try another room.');
+            else if(typeof m[1]==='string' && m[1].startsWith('Game versions differ'))
+              this.fail('Game versions differ. Reload the game on both devices, then rejoin.');
+            else if(['Room full','Match in progress','Players are choosing a rematch'].includes(m[1]))this.fail(m[1]+'. Try another room.');
+            else this.fail('Room unavailable. Try another room.');
             break;
           case 'welcome':
             if(m[2]!==rulesVersion){
