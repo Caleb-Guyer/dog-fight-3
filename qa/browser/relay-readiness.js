@@ -155,7 +155,18 @@ async function prove(pages){
     }),urls)));
     assert(real.every(Boolean));
   }
-  const paths=await Promise.all(pages.map(p=>p.evaluate(()=>paths())));
+  // Membership can reach the UI before Chrome refreshes the selected
+  // pair byte counters. Keep the admission timestamp and require both
+  // directions of every link to be visible within two seconds.
+  const readLinks=()=>Promise.all(pages.map(p=>p.evaluate(()=>paths())));
+  let paths=await readLinks();
+  const until=Date.now()+2000;
+  let polls=0;
+  while(paths.flat().some(([, , ,tx,rx])=>!(tx>0&&rx>0)) && Date.now()<until){
+    await new Promise(resolve=>setTimeout(resolve,100));
+    paths=await readLinks();polls++;
+  }
+  (row.statsPolls??=[]).push(polls);
   const links=paths.flat();row.ice.push(paths.map(p=>p.length));
   assert.deepEqual(paths.map(p=>p.length),[3,1,1,1]);
   for(const [local,remote,proto,sent,received] of links){
