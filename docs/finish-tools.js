@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const workerURL=new URL('finish-gif.js?v=finish-gif-1',document.currentScript.src);
+  const workerURL=new URL('finish-gif.js?v='+document.documentElement?.dataset?.build,document.currentScript.src);
   const {moves,specials,throws,smashes,pummels,grabs,idleInput}=window.DogFight;
   function moveName(id,fallback) {
     return (moves[id] || specials[id] || smashes[id] || pummels[id] || throws[id] || grabs[id])?.label ||

@@ -571,6 +571,29 @@
     }[e.outcome];
     tip.textContent = result + ' Choose ' + (below ? 'Rival below' : 'Rival on top') + ' to retry.';
   }
+  function resetDamage(world,value) {
+    const d=world.escapePractice;
+    if (world.survivalPractice) {
+      const s = world.survivalPractice;
+      world.resetSurvivalPractice(s.dir, s.slow, Number(value));
+      survivalFeedback(world, 'survivalReady', {});
+      $('damage-output').textContent = world.survivalPractice.baseline + '%';
+    } else if (world.meteorPractice) {
+      const m = world.meteorPractice;
+      world.resetMeteorPractice(m.pattern, m.dir, m.slow, Number(value));
+      meteorFeedback(world, 'meteorReady', {});
+      $('damage-output').textContent = world.meteorPractice.baseline + '%';
+    } else if (d?.gripDrill) {
+      if (d.spacing === 'gripThrow') world.setDummyDamage(value);
+      world.resetEscapePractice(d.spacing, d.slow, Number(value));
+      escapeFeedback(world, {phase:'ready'});
+      $('damage-output').textContent = value + '%';
+    } else if (d?.spacing === 'counter') {
+      world.resetEscapePractice('counter', d.slow, Number(value));
+      $('recovery-tip').textContent = crouchCounterPrompt(world);
+      $('damage-output').textContent = world.escapePractice.baseline + '%';
+    }
+  }
   function crouchCounterPrompt(world) {
     const player = world.dogs[0];
     $('escape-status').dataset.result = 'ready';
@@ -2061,5 +2084,5 @@
     }, true);
   }
   installTrainingTaps();
-  window.PracticeFeedback={choosePattern,frameReadout,panel,resetDrill,frameState,launchControls,turnPanel,wavePanel,freshnessPanel,firstReach,launchPanel,armReach,setReachOpening,sampleReach,finishedMiss,drawMiss,movementReadout,updateFreshnessReadout,airPanel,trumpPanel,rollPanel,spacingPanel,wallPanel,platformPanel,climbPanel,footworkPanel,edgePanel,shieldPanel,escapePanel,event,techResponses,reversalTip,ledgeTrapCounterTip,crouchCounterPrompt,escapeFeedback,survivalFeedback,meteorFeedback,waveFeedback};
+  window.PracticeFeedback={resetDamage,choosePattern,frameReadout,panel,resetDrill,frameState,launchControls,turnPanel,wavePanel,freshnessPanel,firstReach,launchPanel,armReach,setReachOpening,sampleReach,finishedMiss,drawMiss,movementReadout,updateFreshnessReadout,airPanel,trumpPanel,rollPanel,spacingPanel,wallPanel,platformPanel,climbPanel,footworkPanel,edgePanel,shieldPanel,escapePanel,event,techResponses,reversalTip,ledgeTrapCounterTip,crouchCounterPrompt,escapeFeedback,survivalFeedback,meteorFeedback,waveFeedback};
 })();

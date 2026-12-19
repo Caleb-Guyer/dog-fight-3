@@ -814,7 +814,7 @@
   function loadSheet(sheet){
     if($(sheet+'-sheet'))return;
     const link=document.createElement('link');
-    link.id=sheet+'-sheet';link.rel='stylesheet';link.href='./'+sheet+'.css?v='+(sheet==='replays'?'scorecard-2':'move-guide-1');
+    link.id=sheet+'-sheet';link.rel='stylesheet';link.href=sheet==='replays'?'./replays.css':'./practice-menu.css';
     link.onerror=()=>link.remove();document.head.append(link);
   }
   function showDialog(kind, title, html, close = true) {
@@ -3318,25 +3318,8 @@
       drill('combo', false, d.source === 'record' && d.tape.length ? 'replay' : d.source, d.reply);
       e.target.focus({ preventScroll: true });
       return;
-    } else if (world.survivalPractice) {
-      const s = world.survivalPractice;
-      world.resetSurvivalPractice(s.dir, s.slow, Number(e.target.value));
-      window.PracticeFeedback.survivalFeedback(world, 'survivalReady', {});
-      $('damage-output').textContent = world.survivalPractice.baseline + '%';
-    } else if (world.meteorPractice) {
-      const m = world.meteorPractice;
-      world.resetMeteorPractice(m.pattern, m.dir, m.slow, Number(e.target.value));
-      window.PracticeFeedback.meteorFeedback(world, 'meteorReady', {});
-      $('damage-output').textContent = world.meteorPractice.baseline + '%';
-    } else if (d?.gripDrill) {
-      if (d.spacing === 'gripThrow') world.setDummyDamage(e.target.value);
-      world.resetEscapePractice(d.spacing, d.slow, Number(e.target.value));
-      window.PracticeFeedback.escapeFeedback(world, {phase:'ready'});
-      $('damage-output').textContent = e.target.value + '%';
-    } else if (d?.spacing === 'counter') {
-      world.resetEscapePractice('counter', d.slow, Number(e.target.value));
-      $('recovery-tip').textContent = window.PracticeFeedback.crouchCounterPrompt(world);
-      $('damage-output').textContent = world.escapePractice.baseline + '%';
+    } else if (world.survivalPractice || world.meteorPractice || d?.gripDrill || d?.spacing === 'counter') {
+      window.PracticeFeedback.resetDamage(world,e.target.value);
     } else {
       world.setDummyDamage(e.target.value);
       $('damage-output').textContent = world.trainingDamage + '%';
@@ -3788,28 +3771,28 @@
     if(matchMedia('(pointer:coarse)').matches)loadDispatch('TouchPanel').then(()=>window.TouchPanel()).catch(()=>{});
   }
   const dispatchSources={
-    TouchPanel:'pack-touch.js?v=1',
-    SoloEvents:'solo-events.js?v=underfoot-1',
-    PracticeFeedback:'practice-feedback.js?v=hop-read-1', DogOnline:'online.js?v=ice-9',
-    LessonGuide:'lesson-guide.js?v=coach-copy-2',
-    YardScore:'score.js?v=shared-roster-1',
-    StageMusic:'stage-music.js?v=2',
-    PracticeLinks:'practice-links.js?v=1',
-    RecoveryCoach:'recovery-coach.js?v=wide-returns-1', MatchReview:'match-review.js?v=group-results-1',
-    StockCall:'stock-call.js?v=finish-call-1', BellBreak:'bell-break.js?v=shared-roster-1',
-    FightCamera:'fight-camera.js?v=recovery-inset-1',
-    FighterEntrances:'fighter-entrances.js?v=cup-intro-1',
-    PadFeedback:'pad-feedback.js?v=depot-duo-1',StickCalibration:'stick-calibration.js?v=1',CouchControllers:'couch-controllers.js?v=1',
-    PlayerProfiles:'player-profiles.js?v=tap-dash-1',
-    VersusRulebook:'versus-rules.js?v=progress-2',
-    PackRelay:'pack-relay.js?v=versus-2',
-    WinnerStays:'winner-stays.js?v=tourney-1',LocalTournament:'tournament.js?v=set-resume-1', CouchSelect:'couch-select.js?v=shared-roster-2',StageStrike:'stage-strike.js?v=shared-roster-1',
-    ComboLab:'combo-lab.js?v=grip-1', FinishTools:'finish-tools.js?v=replay-panel-1',
-    MoveGuide:'move-guide.js?v=grip-1', FighterSchool:'fighter-lessons.js?v=grip-1',
-    DispatchCovers:'dispatch-covers.js?v=dawn-2', DispatchFilm:'dispatch-film.js?v=dawn-2',
-    DispatchActors:'dispatch-actors.js?v=missions-1', YardArt:'yard-art.js?v=letter-lift-1',
-    DispatchBridge:'dispatch-bridge.js?v=missions-1', DispatchRun:'dispatch-run.js?v=stock-share-1', DispatchView:'dispatch-view.js?v=cup-intro-2',
-    ParcelPunt:'parcel-punt.js?v=shared-roster-1', DispatchSuspend:'dispatch-suspend.js?v=cup-save-1', PracticeDirectory:'practice-directory.js?v=rope-spacing-1',
+    TouchPanel:'pack-touch.js',
+    SoloEvents:'solo-events.js',
+    PracticeFeedback:'practice-feedback.js', DogOnline:'online.js',
+    LessonGuide:'lesson-guide.js',
+    YardScore:'score.js',
+    StageMusic:'stage-music.js',
+    PracticeLinks:'practice-links.js',
+    RecoveryCoach:'recovery-coach.js', MatchReview:'match-review.js',
+    StockCall:'stock-call.js', BellBreak:'bell-break.js',
+    FightCamera:'fight-camera.js',
+    FighterEntrances:'fighter-entrances.js',
+    PadFeedback:'pad-feedback.js',StickCalibration:'stick-calibration.js',CouchControllers:'couch-controllers.js',
+    PlayerProfiles:'player-profiles.js',
+    VersusRulebook:'versus-rules.js',
+    PackRelay:'pack-relay.js',
+    WinnerStays:'winner-stays.js',LocalTournament:'tournament.js', CouchSelect:'couch-select.js',StageStrike:'stage-strike.js',
+    ComboLab:'combo-lab.js', FinishTools:'finish-tools.js',
+    MoveGuide:'move-guide.js', FighterSchool:'fighter-lessons.js',
+    DispatchCovers:'dispatch-covers.js', DispatchFilm:'dispatch-film.js',
+    DispatchActors:'dispatch-actors.js', YardArt:'yard-art.js',
+    DispatchBridge:'dispatch-bridge.js', DispatchRun:'dispatch-run.js', DispatchView:'dispatch-view.js',
+    ParcelPunt:'parcel-punt.js', DispatchSuspend:'dispatch-suspend.js', PracticeDirectory:'practice-directory.js',
   };
   const dispatchLoads=new Map();
   let versusStylesheet, versusStyled=false;
@@ -3818,7 +3801,7 @@
       versusStylesheet=new Promise((resolve,reject)=>{
         const link=document.createElement('link');
         link.rel='stylesheet';
-        link.href='./versus-select.css?v=cup-results-2';
+        link.href='./versus-select.css';
         link.onload=()=>{versusStyled=true;resolve();};
         link.onerror=()=>{
           link.remove();versusStylesheet=null;
@@ -3913,7 +3896,7 @@
   function menuScreen(id, keepRoom = false) {
     if(id!=='cup-select')cupPractice=null;
     if(id==='online-lobby' && !$('online-sheet')){
-      const link=document.createElement('link');link.id='online-sheet';link.rel='stylesheet';link.href='./online.css?v=lobby-2';
+      const link=document.createElement('link');link.id='online-sheet';link.rel='stylesheet';link.href='./online.css';
       link.onerror=()=>link.remove();document.head.append(link);
     }
     corner=spar=null;

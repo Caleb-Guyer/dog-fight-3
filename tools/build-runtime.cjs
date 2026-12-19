@@ -14,6 +14,21 @@ const checkOnly = args.includes('--check');
 const site = path.resolve(args.find(arg => arg !== '--check') || path.join(__dirname, '..', 'docs'));
 const output = path.join(site, 'runtime');
 
+const revision = bytes => createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+
+// The menu loads modes on demand. Pin their literal filenames at compile time,
+// using the same content versions as the group and help pages. This also
+// changes runtime/app.js when only an optional mode or service URL changed.
+async function pinMenuFiles(source) {
+  const file = /(['"])(\.\/)?([a-z][a-z0-9-]*\.(?:js|css))\1/g;
+  const names = new Set(Array.from(source.matchAll(file), match => match[3]));
+  if (!names.has('online.js')) throw Error('Missing Duel connection script in the menu');
+  const versions = new Map(await Promise.all(Array.from(names, async name =>
+    [name, revision(await fs.readFile(path.join(site, name)))])));
+  return source.replace(file, (literal, quote, prefix, name) =>
+    literal.slice(0, -1) + '?v=' + versions.get(name) + quote);
+}
+
 async function build() {
   const indexPath = path.join(site, 'index.html');
   const original = await fs.readFile(indexPath, 'utf8');
@@ -23,7 +38,7 @@ async function build() {
   const menuModules = [];
   for (const name of scripts) {
     let source = await fs.readFile(path.join(site, name), 'utf8');
-    if (name === 'app.js') source = await fs.readFile(path.join(site, 'pack-sound.js'), 'utf8') + '\n' + source;
+    if (name === 'app.js') source = await fs.readFile(path.join(site, 'pack-sound.js'), 'utf8') + '\n' + await pinMenuFiles(source);
     if (name === 'engine.js') source += '\n' + await fs.readFile(path.join(site, 'roster.js'), 'utf8');
     // Exports use explicit property names. Preserve classes for replay type checks.
     const result = await minify(source, {
@@ -40,7 +55,7 @@ async function build() {
     if (modes.includes(name)) {
       menuModules.push(compiled);
     } else {
-      const version = createHash('sha256').update(code).digest('hex').slice(0, 16);
+      const version = revision(code);
       const tag = new RegExp('src="\\./runtime/' + name.replace('.', '\\.') + '\\?v=[a-z0-9-]+"', 'g');
       if (Array.from(index.matchAll(tag)).length !== 1) throw Error('Expected one runtime script for ' + name);
       index = index.replace(tag, 'src="./runtime/' + name + '?v=' + version + '"');
@@ -64,7 +79,7 @@ async function build() {
   const stylePath = path.join(site, 'game.css');
   const styleTag = /href="\.\/game\.css\?v=[a-z0-9-]+"/g;
   if (Array.from(index.matchAll(styleTag)).length !== 1) throw Error('Expected the startup stylesheet in index.html');
-  const styleHash = createHash('sha256').update(css).digest('hex').slice(0, 16);
+  const styleHash = revision(css);
   index = index.replace(styleTag, 'href="./game.css?v=' + styleHash + '"');
   if (checkOnly) {
     if ((await fs.readFile(stylePath, 'utf8')).replace(/\r\n/g, '\n') !== css) throw Error('Rebuild game.css');
@@ -85,7 +100,7 @@ async function build() {
   let versioned = pack;
   for (const match of pack.matchAll(/(?:src|href)="\.\/((?:runtime\/|pack[.-]|fight-records\.js|player-profiles\.js|score\.js|stage-music\.js|online\.js)[^"?]*)(?:\?v=[a-f0-9]+)?"/g)) {
     const bytes = await fs.readFile(path.join(site, match[1]));
-    const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+    const hash = revision(bytes);
     versioned = versioned.replace(match[0], match[0].split('=')[0] + '="./' + match[1] + '?v=' + hash + '"');
   }
   if (versioned !== pack) {
@@ -98,7 +113,7 @@ async function build() {
   let help = helpSource;
   for (const match of helpSource.matchAll(/(?:src|href)="\.\/((?:runtime\/|help\.|save-desk\.)[^"?]*)(?:\?v=[a-f0-9]+)?"/g)) {
     const bytes = await fs.readFile(path.join(site, match[1]));
-    const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+    const hash = revision(bytes);
     help = help.replace(match[0], match[0].split('=')[0] + '="./' + match[1] + '?v=' + hash + '"');
   }
   // Derive one shared label from the game, including the optional mode scripts.
