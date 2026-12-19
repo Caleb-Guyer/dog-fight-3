@@ -414,7 +414,10 @@
         if(queue.length>=256)return close();
         const frame=data[0]==='frame'||data[0]==='input';
         queue.push(frame?data:structuredClone(data));
-        if(!flushTimer)flushTimer=setTimeout(flush,Math.max(0,lastSent+40-performance.now()));
+        // A guest's input can pass through two batches on its way to another
+        // guest. Keep that wait short during a fight, without sending 60 packets/s.
+        const interval=frame?25:40;
+        if(!flushTimer)flushTimer=setTimeout(flush,Math.max(0,lastSent+interval-performance.now()));
       },
       close
     };
