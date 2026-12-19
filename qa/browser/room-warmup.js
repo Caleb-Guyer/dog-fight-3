@@ -151,7 +151,7 @@ async function practice(browser,trial){
     if(trial===1){
       await guest.goto(new URL('help.html#timing',root).href);
       const readings=await guest.locator('#readings').innerText();
-      assert.match(readings,/Group invite · lobby in [0-9.]+ s/);
+      assert.match(readings,/Group invite · lobby in [0-9.]+ s · Direct/);
       assert.match(readings,/Group fight .*p95 .*p99/);
       assert(!readings.includes(code));
       assert(!(await guest.evaluate(()=>sessionStorage['df3Times.'+document.documentElement.dataset.build])).includes(code));

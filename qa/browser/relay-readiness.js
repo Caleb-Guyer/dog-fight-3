@@ -25,6 +25,7 @@ const service=createServer({cert,key},(req,res)=>{
 function observe(){
   const Native=window.RTCPeerConnection;
   window.links=[];window.signals=[];
+  sessionStorage.df3Meter='1';
   window.RTCPeerConnection=class extends Native{
     constructor(options){
       super({...options,iceTransportPolicy:'relay'});
@@ -122,6 +123,13 @@ async function match(pages){
   await wait(()=>document.querySelectorAll('#seats li').length===4);
   row.joinMs=Date.now()-join-idle;
   await prove(pages);assert.equal(row.issued,idle?7:4);
+  row.phase='timing';
+  await Promise.all(pages.slice(1).map(p=>p.waitForFunction(()=>{
+    const data=JSON.parse(sessionStorage.getItem('df3Times.'+document.documentElement.dataset.build));
+    const join=data?.joins?.at(-1);
+    return join?.[0]===1&&join[1]>0&&join[2]&&join[3]===2;
+  })));
+  row.guestRoutes=3;
   row.phase='rules';
   await host.locator('#room-stocks').selectOption('1');
   await wait(()=>document.querySelector('#room-stocks').value==='1');

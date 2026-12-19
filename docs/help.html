@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="0858a182">
+<html lang="en" data-build="5f3182f6">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -11,7 +11,7 @@
   <script defer src="./runtime/dispatch-script.js?v=c76bd4000270fb1a"></script>
   <script defer src="./runtime/fight-school.js?v=24d9ab2454d7d240"></script>
   <script defer src="./save-desk.js?v=6497fc16ffe5c7a6"></script>
-  <script defer src="./help.timing.js?v=46d6a7bc4782498a"></script>
+  <script defer src="./help.timing.js?v=630567d4681f474e"></script>
   <script defer src="./help.js?v=a56190e3cce528c0"></script>
 </head>
 <body>
@@ -88,7 +88,8 @@
 <label>What happened? <select id="problem"><option value="">Choose a problem</option><option>Game would not load</option><option>Could not connect</option><option>Connection dropped</option><option>Controls stopped working</option><option>Fight paused or slowed</option><option>View was cut off</option><option>Wrong score or winner</option><option>Progress was lost</option><option>Sound failed</option><option>Stuck in a menu</option><option>Other</option></select></label>
 <details id="timing">
 <summary>Check frame pacing and room joins</summary>
-<p>Turn this on, then play in this tab. Return here through Options to see the numbers. No names, room codes or button presses are saved. Close this tab to discard the readings.</p>
+<p>Turn this on, then play in this tab. Return here through Options to see the numbers. Close this tab to discard the readings.</p>
+<p>When you join a friend, the timer checks whether you connected directly or through a relay. Some browsers don’t report the route. A host can answer even if the connection fails. Readings leave out names, room codes, network addresses and button presses.</p>
 <div class="row"><button type="button" id="meter">Start measuring</button><button type="button" id="meter-clear">Clear</button><a href="./index.html">Play</a></div>
 <p id="meter-status" role="status"></p>
 <div id="readings"></div>

@@ -269,6 +269,7 @@
   function watchAnswer(conn,notify) {
     const rtc=conn.peerConnection;
     if(!rtc)return;
+    window.df3TimeJoin?.(conn);
     function changed(){
       const answered=rtc.remoteDescription?.type==='answer';
       if(!answered && rtc.signalingState!=='closed')return;

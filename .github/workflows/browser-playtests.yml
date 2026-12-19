@@ -4,6 +4,9 @@ on:
     branches: [qa/browser-playtests]
 permissions:
   contents: read
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '35'
 jobs:
   old-client:
     uses: ./.github/workflows/old-client.yml

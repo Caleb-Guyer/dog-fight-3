@@ -37,6 +37,7 @@ async function check(browser,relay,duel=false){
         };
       },relay);
       if(lab){
+        if(i===1)await p.addInitScript(()=>{sessionStorage.df3Meter='1';});
         await p.route('**/online.js*',async route=>{
           const response=await route.fetch(),body=await response.text();
           assert(body.includes("const relayIssuer = '';"));
@@ -91,6 +92,7 @@ async function check(browser,relay,duel=false){
       assert(!/Try /.test(await b.locator('#duel').innerText()));
       assert.equal(await b.evaluate(()=>links.filter(l=>l.remoteDescription?.type==='answer').length),3);
       assert.equal(errors.length,0);
+      if(lab)await b.waitForFunction(()=>JSON.parse(sessionStorage.getItem('df3Times.'+document.documentElement.dataset.build))?.joins.at(-1)?.[3]===3);
       row.passed=true;return true;
     }
     if(duel)await Promise.all(pages.map(p=>p.locator(ready).waitFor()));
@@ -111,6 +113,10 @@ async function check(browser,relay,duel=false){
     await Promise.all(pages.map(p=>p.waitForFunction(()=>window.confirmedFrame>=240)));
     row.startAnd240FramesMs=Date.now()-go;
     if(lab){
+      await b.waitForFunction(duel=>{
+        const join=JSON.parse(sessionStorage.getItem('df3Times.'+document.documentElement.dataset.build))?.joins.at(-1);
+        return join?.[0]===(duel?0:1)&&join[1]>0&&join[2]&&join[3]===2;
+      },duel);
       assert.equal(row.lookups,2);
       for(const page of pages)assert(!await page.evaluate(s=>[location.href,document.body.textContent,JSON.stringify(localStorage),JSON.stringify(sessionStorage)]
         .some(text=>text.includes(s)),password));

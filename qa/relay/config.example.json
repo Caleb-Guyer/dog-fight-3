@@ -1,0 +1,10 @@
+{
+  "origin": "https://caleb-guyer.github.io",
+  "ttl": 1800,
+  "limit": 8,
+  "stun": "stun:relay.example.invalid:3478",
+  "urls": [
+    "turn:relay.example.invalid:3478?transport=udp",
+    "turns:relay.example.invalid:443?transport=tcp"
+  ]
+}
