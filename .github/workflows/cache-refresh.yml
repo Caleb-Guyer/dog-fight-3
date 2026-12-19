@@ -1,0 +1,23 @@
+name: Test the room settings change on a warm cache
+on:
+  workflow_call:
+  push:
+    tags: ['qa/cache-refresh/*']
+permissions:
+  contents: read
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '35'
+jobs:
+  refresh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Change the optional service, restore it and check both room entrances with cached assets
+        run: |
+          npm ci --prefix tools --ignore-scripts --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/df3" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
+          NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/cache-refresh.js
