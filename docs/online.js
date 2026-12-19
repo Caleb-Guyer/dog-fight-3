@@ -266,6 +266,72 @@
   // An answer confirms the code worked, even when ICE cannot carry data.
   // A failed STUN or TURN lookup alone can still lead to a direct connection.
   const pathFailed='The host answered, but the connection failed. Try a different network or switch hosts.';
+  // Join immediately even if the optional timing module is still in flight.
+  // Only keep an attempt until its outcome is handed to the tab's recorder.
+  function installJoinClock(){
+    const $=id=>document.getElementById(id);
+    const group=!!$('arena'),form=$(group?'join-form':'online-join-form');
+    if(!form)return;
+    const lobby=$(group?'room':'online-review'),entry=$(group?'entry':'online-actions');
+    let active=false,current=null,frame;
+    function finish(ok){
+      if(!current)return;
+      cancelAnimationFrame(frame);
+      const {tag,start,conn}=current;
+      current=null;
+      const result={tag,ms:Math.round(performance.now()-start),ok,answered:!!conn?.hostAnswered,
+        rtc:ok?conn?.peerConnection:null};
+      if(window.df3AcceptJoin)window.df3AcceptJoin(result);
+      else{
+        const pending=window.df3EarlyJoins??=[];
+        pending.push(result);
+        if(pending.length>30)pending.shift();
+      }
+    }
+    function check(){
+      if(!current)return;
+      if(!lobby.hidden && (group?!$('select').hidden:!$('online-wait').hidden))return finish(true);
+      if(!entry.hidden && (current.started || performance.now()-current.start>1500))return finish(false);
+      if(entry.hidden)current.started=true;
+      frame=requestAnimationFrame(check);
+    }
+    function start(tag){
+      if(!active)return;
+      finish(false);
+      current={tag,start:tag===2?0:performance.now()};
+      frame=requestAnimationFrame(check);
+    }
+    function enable(){
+      if(active)return;
+      try{active=sessionStorage.df3Meter==='1';}catch{}
+      if(!active)return;
+      window.df3TimeJoin=conn=>{if(current)current.conn=conn;};
+      window.df3FinishJoin=finish;
+    }
+    form.addEventListener('submit',()=>{
+      if(!active)return;
+      const field=$(group?'code':'online-code');
+      const parsed=group?invitation(field.value,'group'):readCode(field);
+      // A transfer is counted only by the receiving page.
+      if(parsed?.kind!==(group?'group':'duel'))return;
+      const invite=!group && /^#room\//i.test(location.hash) &&
+        location.hash.slice(6).toUpperCase()===parsed.code;
+      start(group?1:invite?3:0);
+    },true);
+    addEventListener('pagehide',()=>{
+      finish(false);
+      active=false;
+      delete window.df3EarlyJoins;
+      delete window.df3TimeJoin;
+      delete window.df3FinishJoin;
+    });
+    addEventListener('pageshow',enable);
+    enable();
+    return ()=>start(2);
+  }
+  const timeGroupInvite=typeof document!=='undefined' && typeof addEventListener==='function'
+    ?installJoinClock():null;
+
   function watchAnswer(conn,notify) {
     const rtc=conn.peerConnection;
     if(!rtc)return;
@@ -1114,5 +1180,5 @@
       field.select();
     }
   }
-  window.DogOnline = { bindLobby, joinCode, codeField, readCode, loadPeer, preparePeer, cancelPeerSetup, watchAnswer, pathFailed, updateVotes, copyInvite, paintPreview, paintLobby, warmupMenu, fillRoster, OnlineSession, validCode, roomAlphabet, roomCode, invitation, pack, unpack, validInput, heldInput };
+  window.DogOnline = { timeGroupInvite, bindLobby, joinCode, codeField, readCode, loadPeer, preparePeer, cancelPeerSetup, watchAnswer, pathFailed, updateVotes, copyInvite, paintPreview, paintLobby, warmupMenu, fillRoster, OnlineSession, validCode, roomAlphabet, roomCode, invitation, pack, unpack, validInput, heldInput };
 })();
