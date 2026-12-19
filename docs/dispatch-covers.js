@@ -62,8 +62,10 @@
       const sx = x < endX ? 1 : -1,
         sy = y < endY ? 1 : -1;
       let err = dx + dy;
+      this.g.fillStyle = color;
+      const size = Math.round(thickness);
       while (true) {
-        this.rect(x, y, thickness, thickness, color);
+        this.g.fillRect(x, y, size, size);
         if (x === endX && y === endY) return;
         const twice = err * 2;
         if (twice >= dy) {
@@ -87,6 +89,7 @@
         min = Math.min(min, points[i]);
         max = Math.max(max, points[i]);
       }
+      this.g.fillStyle = color;
       for (let y = Math.floor(min); y <= max; y++) {
         const at = y + 0.5,
           cuts = [];
@@ -100,7 +103,7 @@
         cuts.sort((a, b) => a - b);
         for (let k = 0; k + 1 < cuts.length; k += 2) {
           const from = Math.ceil(cuts[k] - 0.5);
-          this.rect(from, y, Math.ceil(cuts[k + 1] - 0.5) - from, 1, color);
+          this.g.fillRect(from, y, Math.ceil(cuts[k + 1] - 0.5) - from, 1);
         }
       }
       if (outline) this.path([...points, points[0], points[1]], outline);

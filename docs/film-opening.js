@@ -17,13 +17,23 @@
     return v.left < 0 || v.top < 0 || v.right > 320 || v.bottom > 180;
   }
 
+  // Build the next shot a layer at a time on the preceding film frames.
+  // The foreground never sees partial scenery. A seek, poster or resize can
+  // finish the same work synchronously, without relying on an idle callback.
+  function* paintSet(layer, original, continuation) {
+    const pen = new A.PixelPen(layer.canvas);
+    pen.g.translate(-layer.left, -layer.top);
+    yield* continuation(pen, layer);
+    yield;
+    pen.image(original(), 0, 0);
+  }
+
   function set(p, v, original, continuation) {
     if (!isExpanded(v)) {
-      p.image(original(), 0, 0);
-      return;
+      if (p) p.image(original(), 0, 0);
+      else original();
+      return true;
     }
-    // Cache painted scenery in world pixels. Only scenery for the two most recent
-    // orientations of a set is retained, regardless of window resize events.
     const left = Math.min(0, Math.floor(v.left / 32) * 32);
     const top = Math.min(0, Math.floor(v.top / 32) * 32);
     const right = Math.max(320, Math.ceil(v.right / 32) * 32);
@@ -34,14 +44,16 @@
       const canvas = document.createElement('canvas');
       canvas.width = right - left;
       canvas.height = bottom - top;
-      const pen = new A.PixelPen(canvas);
-      pen.g.translate(-left, -top);
-      continuation(pen, { left, top, right, bottom });
-      pen.image(original(), 0, 0);
       cached = { canvas, left, top, right, bottom };
+      cached.paint = paintSet(cached, original, continuation);
       expandedSets.set(key, cached);
     }
-    p.image(cached.canvas, cached.left, cached.top);
+    while (cached.paint) {
+      if (cached.paint.next().done) cached.paint = null;
+      else if (!p) return false;
+    }
+    if (p) p.image(cached.canvas, cached.left, cached.top);
+    return true;
   }
 
   function outsideFrame(p, v, paint) {
@@ -100,7 +112,7 @@
     p.rect(x - 3, y + h, w + 6, 1, c.copper);
   }
 
-  function platformEnd(p, b) {
+  function* platformEnd(p, b) {
     p.rect(b.left, b.top, b.right - b.left, b.bottom - b.top, dusk);
     if (b.top < 0) {
       band(p, b, b.top, -169, c.navy);
@@ -225,7 +237,7 @@
     p.oval(372, 190, 2, 2, c.slate);
   }
 
-  function clerestory(p, b, high, lit) {
+  function* clerestory(p, b, high, lit) {
     // Steel glazing on the pitched roof. Leaded panes, chains and the deep cornice
     // above the lens supply scale when the phone reveals the top of the hall.
     band(p, b, b.top, 0, c.night);
@@ -243,6 +255,7 @@
       c.plum,
     );
     for (let i = Math.floor((b.left - 25) / 91) - 1; i * 91 < b.right + 25; i++) {
+      yield;
       const x = i * 91 + 16,
         y = high - x * 0.048,
         w = 65;
@@ -265,8 +278,9 @@
     }
   }
 
-  function tileFloor(p, b, tint, edge) {
+  function* tileFloor(p, b, tint, edge) {
     for (const y of [220, 253, 293, 347, 430, 535, 665]) {
+      yield;
       p.path([b.left, y - b.left * 0.08, 159, y - 15, b.right, y - 15 - (b.right - 159) * 0.1], edge, 2);
       p.path([b.left, y + 3 - b.left * 0.08, 159, y - 12, b.right, y - 12 - (b.right - 159) * 0.1], tint);
       for (let j = Math.floor(b.left / 84); j * 84 < b.right; j++) {
@@ -281,9 +295,10 @@
     }
   }
 
-  function bellRoom(p, b) {
+  function* bellRoom(p, b) {
     p.rect(b.left, b.top, b.right - b.left, b.bottom - b.top, c.navy);
-    clerestory(p, b, -111, c.steel);
+    yield* clerestory(p, b, -111, c.steel);
+    yield;
     // The lifting line carries the bell's weight up to a high lattice gallery.
     p.path([-42, -207, 68, -213, 148, -217], c.slate, 3);
     p.path([-38, -218, 68, -224, 143, -228], c.navy, 2);
@@ -296,12 +311,14 @@
     p.poly([b.left, 30 - b.left * 0.078, b.right, 5 - (b.right - 320) * 0.08, b.right, 132, b.left, 148], c.plum);
     const windows = [-296, -237, -178, -119, -60, 9, 66, 125, 185, 246, 304, 364, 423, 484, 544, 605];
     for (const x of windows) {
+      yield;
       A.arch(p, x, 27, 57, 94, c.night, x < 185 ? c.copper : c.peach);
       p.rect(x + 6, 79, 45, 37, x < 185 ? c.rust : clay);
       p.poly([x + 8, 59, x + 26, 39, x + 39, 37, x + 10, 79], x < 185 ? c.ochre : c.sand);
       p.rect(x + 25, 34, 3, 84, c.plum);
       p.rect(x + 5, 66, 46, 3, c.brick);
     }
+    yield;
     band(p, b, 120, 132, c.plum);
     band(p, b, 127, 131, c.ink);
     p.poly(
@@ -310,7 +327,7 @@
     );
     p.path([b.left, 153 - b.left * 0.047, 0, 153, 319, 138, b.right, 138 - (b.right - 319) * 0.047], c.slate, 2);
     p.path([b.left, 181 - b.left * 0.108, 12, 180, 319, 147, b.right, 147 - (b.right - 319) * 0.108], c.plum, 2);
-    tileFloor(p, b, c.plum, c.night);
+    yield* tileFloor(p, b, c.plum, c.night);
     drain(p, 169, 210, 58);
     drain(p, -92, 153, 33);
     drain(p, 391, 159, 46);
@@ -343,6 +360,7 @@
       2,
     );
     p.path([b.left, -15 - b.left * 0.05, b.right, -15 - b.right * 0.05], c.navy, 3);
+    yield;
     // A manual hoist sits above the bell and follows its actual hanging bracket.
     p.path([98, -75, 98, -17, 109, -10, 109, 12], c.ink, 3);
     p.oval(98, -65, 12, 12, c.ink);
@@ -375,9 +393,10 @@
     A.crate(p, 403, 111, 56, 39);
   }
 
-  function counterRoom(p, b) {
+  function* counterRoom(p, b) {
     p.rect(b.left, b.top, b.right - b.left, b.bottom - b.top, c.navy);
-    clerestory(p, b, -127, c.copper);
+    yield* clerestory(p, b, -127, c.copper);
+    yield;
     // A suspended parcel sack waits on the overhead delivery rail.
     p.path([b.left, -203 - b.left * 0.06, b.right, -203 - b.right * 0.06], c.ink, 5);
     p.path([b.left, -204 - b.left * 0.06, b.right, -204 - b.right * 0.06], c.slate);
@@ -397,11 +416,13 @@
     p.path([72, -144, 85, -144, 89, -149], c.brick, 2);
     band(p, b, 21, 87, c.plum);
     for (const x of [-265, -198, -135, -75, -18, 47, 118, 199, 267, 337, 406, 475, 545]) {
+      yield;
       A.arch(p, x, 22, 51, 71, c.night, x < 120 ? clay : c.copper);
       p.poly([x + 5, 53, x + 17, 34, x + 34, 31, x + 8, 74], x < 120 ? c.copper : c.sand);
       p.rect(x + 24, 32, 3, 60, c.brick);
       p.rect(x + 5, 58, 41, 3, c.brick);
     }
+    yield;
     band(p, b, 87, 97, c.night);
     band(p, b, 88, 90, c.copper);
     p.poly(
@@ -433,7 +454,7 @@
       c.night,
       2,
     );
-    tileFloor(p, b, c.brick, c.navy);
+    yield* tileFloor(p, b, c.brick, c.navy);
     drain(p, 166, 208, 47);
     // A row of open pigeonholes ends in a shuttered parcel office.
     sortingCabinet(p, -216, 35, 100, 65);
@@ -491,7 +512,7 @@
     A.crate(p, -168, 131, 42, 26);
   }
 
-  function oakRoom(p, b) {
+  function* oakRoom(p, b) {
     const l = b.left,
       r = b.right,
       t = b.top,
@@ -502,6 +523,7 @@
     // Pigeonholes behind the back edge of the worktop; drawer apron and bootwell below it.
     band(p, b, t, -91, c.plum);
     for (let i = Math.floor(l / 89) - 1; i * 89 < r; i++) {
+      yield;
       const x = i * 89 + 5,
         y = -205 - x * 0.09;
       sortingCabinet(p, x, y, 85, 66);
@@ -509,10 +531,11 @@
       p.rect(x - 4, y + 69, 89, 2, c.copper);
     }
     for (let i = Math.floor(l / 74) - 1; i * 74 < r; i++) A.crate(p, i * 74 + 10, -276 - (i % 2) * 13, 53, 40);
-    tileFloor(p, b, c.plum, c.night);
+    yield* tileFloor(p, b, c.plum, c.night);
     p.poly([l, front(l) - 4, r, front(r) - 4, r, front(r) + 69, l, front(l) + 69], c.night);
     p.poly([l, front(l) + 7, r, front(r) + 7, r, front(r) + 58, l, front(l) + 58], c.brick);
     for (let i = Math.floor(l / 143) - 1; i * 143 < r; i++) {
+      yield;
       const x = i * 143 + 7,
         y = front(x);
       p.poly([x, y + 15, x + 129, y + 3, x + 129, y + 40, x, y + 52], c.plum, c.ink);
@@ -527,6 +550,7 @@
       p.path([x + 3, y + 5, x + 3, y + 69], c.plum, 2);
       p.path([x + 4, y + 84, x + 62, y + 77], c.plum, 3);
     }
+    yield;
     p.g.save();
     p.g.beginPath();
     p.g.moveTo(l, back(l));
@@ -605,6 +629,7 @@
     p.poly([224 - ((z - 180) * 59) / 99, z, 224, 180, 283, 81, 320, 75, r, 75 - (r - 320) * 0.16, r, z], c.rust);
     // Irregular plank lengths and knots stay in fixed world positions across every crop.
     for (const y of [-187, -145, -106, -70, -31, 23, 57, 96, 136, 175, 216, 259, 299, 341, 389]) {
+      yield;
       p.path([l, y + 22 - l * 0.125, 104, y + 9, 319, y - 9, r, y - 9 - (r - 319) * 0.084], c.brick, 3);
       p.path([l, y + 21 - l * 0.125, 104, y + 8, 319, y - 10, r, y - 10 - (r - 319) * 0.084], c.plum);
       for (let j = Math.floor(l / 79) - 1; j * 79 < r; j++) {
@@ -625,6 +650,7 @@
     p.path([l, back(l) + 1, r, back(r) + 1], c.ochre, 4);
     p.path([l, front(l) - 5, r, front(r) - 5], c.ochre, 3);
     p.path([l, front(l) - 1, r, front(r) - 1], c.night, 3);
+    yield;
     // A copper inkpot, a pot of nibs, and the postal scale live at opposite ends of the desk.
     p.oval(-84, 54, 23, 6, c.brick);
     p.poly(
@@ -699,12 +725,12 @@
     p.path([-161, -24, -38, -91, 58, -91], c.copper, 2);
   }
 
-  function readingRoom(p, b) {
+  function* readingRoom(p, b) {
     const l = b.left,
       r = b.right,
       z = b.bottom;
     p.rect(l, b.top, r - l, z - b.top, c.navy);
-    clerestory(p, b, -133, c.steel);
+    yield* clerestory(p, b, -133, c.steel);
     // The reading counter's high ventilator has a single open slat.
     p.poly([166, -227, 254, -233, 253, -211, 166, -204], c.ink);
     p.poly([169, -224, 251, -230, 250, -213, 169, -207], c.slate);
@@ -731,7 +757,7 @@
     p.poly([l, 147 - l * 0.106, r, 113 - (r - 320) * 0.106, r, z, l, z], c.night);
     p.path([l, 149 - l * 0.106, 0, 149, 319, 115, r, 115 - (r - 319) * 0.106], c.copper, 2);
     p.poly([l, 220 - l * 0.065, r, 220 - r * 0.065, r, z, l, z], c.plum);
-    tileFloor(p, b, c.brick, c.night);
+    yield* tileFloor(p, b, c.brick, c.night);
     sortingCabinet(p, -223, 60, 93, 76);
     sortingCabinet(p, 391, 46, 104, 73);
     A.lamp(p, 348, 63, true);
@@ -1838,6 +1864,11 @@
 
   window.DispatchFilms.opening = function openingFilm(p, part, time = 0, view = nativeView) {
     const t = Math.max(0, Math.min(8, Number.isFinite(time) ? time : 0));
+    // Only the film advances this queue. Leaving or pausing stops all work.
+    if (t > 0 && part === 0) {
+      if (set(null, view, bellBay, bellRoom) && set(null, view, sortingDesk, oakRoom))
+        set(null, view, counterHall, counterRoom);
+    } else if (t > 0 && part === 1 && t < 2.6) set(null, view, readingBay, readingRoom);
     if (part === 0) {
       if (t < 3.4) wide(p, t, view);
       else if (t < 6.2) bellShot(p, t - 3.4, view);
