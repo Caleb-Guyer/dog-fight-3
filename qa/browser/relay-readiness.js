@@ -6,7 +6,7 @@ const {createHash,X509Certificate}=require('node:crypto');
 const {readFileSync}=require('node:fs');
 if(process.env.GITHUB_ACTIONS!=='true'||process.env.RUNNER_OS!=='Linux')throw Error('Hosted Linux only');
 const interfaces=()=>readFileSync('/proc/net/dev','utf8').trim().split('\n').slice(2).map(l=>l.trim().split(/[:\s]+/));
-assert.deepEqual(interfaces().map(r=>r[0]),['lo']);
+assert.deepEqual(interfaces().map(r=>r[0]).sort(),['arena','lo']);
 const {chromium}=require('playwright-core');
 const {issuer}=require('../relay/issuer.cjs');
 const [dir,transport]=process.argv.slice(2),origin='http://127.0.0.1:8080';
@@ -14,7 +14,7 @@ const read=name=>readFileSync(dir+'/'+name,'utf8').trim();
 const root='https://127.0.0.1:9471/rooms';
 const cert=read('cert'),key=read('key');
 const spki=createHash('sha256').update(new X509Certificate(cert).publicKey.export({type:'spki',format:'der'})).digest('base64');
-const secret=read('secret'),urls=['turn:127.0.0.1:3478?transport='+transport];
+const secret=read('secret'),urls=['turn:192.0.2.10:3478?transport='+transport];
 const respond=issuer({origin,secret,urls,ttl:120,limit:32});
 const row={transport,phase:'init',issued:0,errors:0,ice:[]};
 const service=createServer({cert,key},(req,res)=>{
@@ -24,11 +24,13 @@ const service=createServer({cert,key},(req,res)=>{
 });
 function observe(){
   const Native=window.RTCPeerConnection;
-  window.links=[];
+  window.links=[];window.signals=[];
   window.RTCPeerConnection=class extends Native{
     constructor(options){
       super({...options,iceTransportPolicy:'relay'});
       links.push(this);
+      this.onicecandidateerror=e=>signals.push(e.errorCode);
+      this.addEventListener('icecandidate',e=>signals.push(e.candidate?.type||'done'));
     }
   };
   window.paths=async()=>{
@@ -80,7 +82,7 @@ async function prove(pages){
 }
 function sampleNetwork(){
   // One count per loopback transmission. Includes all client legs, relay hairpins, signalling and overhead.
-  const bytes=()=>Number(interfaces()[0][9]);
+  const bytes=()=>Number(interfaces().find(r=>r[0]==='lo')[9]);
   let last=bytes(),time=performance.now();
   const rates=[];
   const sample=()=>{
@@ -190,7 +192,7 @@ async function match(pages){
   }catch(e){
     row.failure=e.name;
     row.location=e.stack?.match(/relay-readiness.js:\d+:\d+/)?.[0];
-    row.last=await Promise.all((pages||[]).map(p=>p.evaluate(()=>[links.map(l=>l.iceConnectionState),window.sample?.known.matchFrames,
+    row.last=await Promise.all((pages||[]).map(p=>p.evaluate(()=>[links.map(l=>l.iceConnectionState),signals.slice(0,8),window.sample?.known.matchFrames,
       window.sample?.known.dogs.map(f=>f.stocks),!!window.room?.holding]).catch(()=>null)));
     process.exitCode=1;
   }finally{

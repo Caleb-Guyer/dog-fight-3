@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 [[ "$GITHUB_ACTIONS" = true && "$RUNNER_OS" = Linux && $(id -u) != 0 ]]
-[[ $(ip -o link show | cut -d' ' -f2) = lo: && "$1" =~ ^(udp|tcp)$ ]] || { echo "Expected loopback only"; exit 1; }
+[[ $(ip -o link show | cut -d' ' -f2 | sort | xargs) = "arena: lo: && "$1" =~ ^(udp|tcp)$ ]] || { echo "Expected an isolated lab"; exit 1; }
 echo "Isolated network ready"
 umask 077
 dir=$(mktemp -d)
@@ -10,8 +10,8 @@ turn="$RUNNER_TEMP/turn"
 openssl rand -hex 32 > "$dir/secret"
 openssl req -x509 -newkey rsa:2048 -noenc -days 1 -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 -keyout "$dir/key" -out "$dir/cert" 2>/dev/null
 cat > "$dir/turn.conf" <<EOF
-listening-ip=127.0.0.1
-relay-ip=127.0.0.1
+listening-ip=192.0.2.10
+relay-ip=192.0.2.10
 listening-port=3478
 min-port=50100
 max-port=50200
@@ -21,7 +21,6 @@ no-tls
 no-dtls
 no-tcp-relay
 no-multicast-peers
-allow-loopback-peers
 use-auth-secret
 static-auth-secret=$(cat "$dir/secret")
 user-quota=16
@@ -30,7 +29,7 @@ pidfile=$dir/turn.pid
 userdb=$dir/turn.sqlite
 log-file=stdout
 EOF
-LD_LIBRARY_PATH="$turn/usr/lib/x86_64-linux-gnu:$turn/lib/x86_64-linux-gnu:$turn/usr/lib" "$turn/usr/bin/turnserver" -c "$dir/turn.conf" > "$dir/turn.log" 2>&1 &
+LD_LIBRARY_PATH="$turn/usr/lib/x86_64-linux-gnu:$turn/lib/x86_64-linux-gnu:$turn/usr/lib" "$turn/usr/bin/turnserver" -v -c "$dir/turn.conf" > "$dir/turn.log" 2>&1 &
 relay=$!
 python3 -m http.server 8080 --bind 127.0.0.1 --directory docs > "$dir/http.log" 2>&1 &
 web=$!
@@ -39,4 +38,9 @@ signal=$!
 trap 'kill "$relay" "$web" "$signal" 2>/dev/null || true; rm -f -- "$dir/secret" "$dir/turn.conf" "$dir/key" "$dir/turn.log" "$dir/peer.log"' EXIT
 sleep 1
 kill -0 "$relay" "$web" "$signal" || { echo "Lab startup failed"; ldd "$turn/usr/bin/turnserver" | grep 'not found' || true; exit 1; }
-node qa/browser/relay-readiness.js "$dir" "$1"
+ss -lntu | grep -q '192.0.2.10:3478' || { echo "TURN listener missing"; exit 1; }
+node qa/relay/issuer.test.cjs
+node qa/browser/relay-readiness.js "$dir" "$1" || {
+  echo "Lab allocations $(grep -ci 'allocate processed, success' "$dir/turn.log" || true) errors $(grep -ci 'error' "$dir/turn.log" || true) denied $(grep -ci 'forbidden' "$dir/turn.log" || true)"
+  exit 1
+}

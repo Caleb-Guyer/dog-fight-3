@@ -4,7 +4,7 @@ const {createHmac,randomBytes}=require('node:crypto');
 const {readFileSync}=require('node:fs');
 const {createServer}=require('node:http');
 
-function issuer({origin,urls,secret,ttl=1800,limit},clock=Date.now){
+function issuer({origin,urls,secret,ttl=1800,limit,stun},clock=Date.now){
   const site=new URL(origin);
   if(site.origin!==origin||!(site.protocol==='https:'||site.protocol==='http:'&&site.hostname==='127.0.0.1'))
     throw Error('Use the exact HTTPS game origin without a path.');
@@ -12,6 +12,8 @@ function issuer({origin,urls,secret,ttl=1800,limit},clock=Date.now){
   if(!Array.isArray(urls)||!urls.length||urls.length>4||urls.some(s=>typeof s!=='string'||s.length>240||
     !/^turns?:[a-z0-9.-]+:\d{1,5}\?transport=(?:tcp|udp)$/.test(s)||+s.split(':')[2].split('?')[0]<1||+s.split(':')[2].split('?')[0]>65535))
     throw Error('Configure fixed TURN URLs with port and transport.');
+  if(stun!==undefined&&(typeof stun!=='string'||stun.length>240||!/^stun:[a-z0-9.-]+:\d{1,5}$/.test(stun)||
+    +stun.split(':')[2]<1||+stun.split(':')[2]>65535))throw Error('Check STUN URL.');
   if(!Number.isSafeInteger(ttl)||ttl<120||ttl>3600||!Number.isSafeInteger(limit)||limit<1||limit>10000)
     throw Error('Check credential lifetime and maximum issues per minute.');
   const issued=[];
@@ -36,7 +38,9 @@ function issuer({origin,urls,secret,ttl=1800,limit},clock=Date.now){
     const username=Math.floor(now/1000)+ttl+':'+randomBytes(16).toString('hex');
     const credential=createHmac('sha1',secret).update(username).digest('base64');
     res.setHeader('Content-Type','application/json');
-    res.end(JSON.stringify({ttl,iceServers:[{urls,username,credential}]}));
+    const iceServers=[{urls,username,credential}];
+    if(stun)iceServers.unshift({urls:stun});
+    res.end(JSON.stringify({ttl,iceServers}));
   };
 }
 module.exports={issuer};
