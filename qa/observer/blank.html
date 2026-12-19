@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dog Fight 3 · Playtest</title>
+<style>
+@font-face{font-family:Pixel;src:url(data:font/woff2;base64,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) format("woff2")}
+*{box-sizing:border-box}
+body{margin:0;background:#1e2030;color:#f7edd7;font:17px/1.55 system-ui,sans-serif}
+main{max-width:800px;margin:auto;padding:clamp(15px,4vw,42px) 18px 70px}
+header{border-bottom:4px solid #f4c664;padding-bottom:20px}
+h1,h2,summary{font:normal clamp(21px,3.8vw,29px)/1.25 Pixel,monospace}
+h1{font-size:clamp(34px,6vw,54px);margin:0 0 16px;color:#fac765}
+h2{margin:24px 0 6px}
+summary{cursor:pointer;color:#ffcf73;padding:15px 0}
+details{border-bottom:1px solid #707184;padding:5px 0}
+details details{border:0;padding:0 0 0 12px;border-left:3px solid #787d87}
+details details summary{font-size:19px;color:#a5dfe9}
+p,ol,ul{margin:6px 0 18px}li+li{margin-top:9px}ol,ul{padding-left:24px}
+a{color:#9ee3ee;text-underline-offset:4px}a:focus-visible,summary:focus-visible{outline:3px solid #ffb183;outline-offset:2px}
+nav{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+nav a:first-child{color:#252636;background:#f6ca6d;padding:11px 15px;text-decoration:none;font:bold 16px/1.4 system-ui,sans-serif}
+blockquote{background:#f3e6c4;color:#262331;padding:16px 20px;margin:12px 0 18px;border-left:6px solid #e77854}
+footer{margin-top:25px;font-size:15px;color:#c1c4d0}img,video{display:block;width:100%;margin:8px 0 15px;max-height:70vh;object-fit:contain;background:#171620}
+img{image-rendering:pixelated}
+.log{border-left:0;margin:16px 0;padding:0}
+.log summary{display:inline-block;color:#f7edd7;background:#33394c;border:2px solid #818395;padding:11px 15px;font:700 16px system-ui,sans-serif}
+.log[open] summary{border-color:#f6ca6d;color:#f6ca6d}
+.log .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(265px,100%),1fr));gap:12px 18px}
+.log label{display:block;font-size:15px;min-width:0}
+.log input,.log select,.log button{display:block;box-sizing:border-box;width:100%;border:2px solid #777d91;background:#141623;color:#fff9e6;border-radius:0;padding:10px 9px;font:16px system-ui;min-height:46px;margin-top:5px}
+.log button{cursor:pointer;width:auto;background:#fac765;color:#232331;font-weight:700;border-color:#fac765}
+.log .tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;margin:12px 0}
+.log .tools button{background:#242838;color:#ffda8a}
+.log .tools output{font:24px monospace}
+.log p{font-size:15px;color:#c5cad9;margin:12px 0}
+.log :focus-visible{outline:3px solid #83e4e7;outline-offset:3px}
+.log span{color:#9ee3ee}
+.log .pick{margin-bottom:14px}
+.log .tick{color:#a1e8bf}
+</style>
+<main>
+<header>
+<h1>Dog Fight 3</h1>
+<p>Give the player the game link. Keep this page with the observer. Pick one test for the time and hardware you have.</p>
+<nav><a href="https://caleb-guyer.github.io/dog-fight-3/" target="_blank" rel="noopener">Play Dog Fight 3</a>
+<a href="https://forms.gle/LtqQXucwcesByaVx6" target="_blank" rel="noopener noreferrer">Send feedback</a></nav>
+</header>
+<details open>
+<summary>First time playing</summary>
+<p>Use a fresh browser profile. Start the timer as the game opens. Read this out loud, then let the player find their way.</p>
+<blockquote>Pick a dog, get into a fight and try to win. Show me how you would get back if you fell. Play again, then close the game and find where you left off.</blockquote>
+<p>Note the time they first control a fighter and where they hesitate. Afterward, ask how to win, what 120% means and which button they expected to find. If you helped, write down when and why.</p>
+<a href="Dog-Fight-3-First-Play.csv" download>First play log · five players</a>
+</details>
+<details>
+<summary>Join a room</summary>
+<p>Try two people in <a href="https://caleb-guyer.github.io/dog-fight-3/#online/duel">Duel</a> or two to four in <a href="https://caleb-guyer.github.io/dog-fight-3/pack.html">Group</a>. Use separate networks. Include cellular and different browsers if available.</p>
+<ol>
+<li>Start with a code or an invite. Time each guest from opening the invite or pressing Join until everyone appears in the intended lobby. Record the slowest join. In Help, check both rounds for a confirmed result and note any reconnect time.</li>
+<li>Change a fighter or vote. Ready, cancel and ready again. Check that nobody starts early.</li>
+<li>Finish a match, compare scores on every screen and rematch. For another attempt, swap hosts.</li>
+<li>When a join fails, keep that row. Copy only the error message and time to retry. On a separate attempt, briefly disconnect one guest during a group fight. Can they return?</li>
+</ol>
+<p>To check the route, turn on <a href="https://caleb-guyer.github.io/dog-fight-3/help.html#timing">room timing</a> in the guest’s tab before joining. Afterward, return through Help in the same tab. Log each guest’s route if available. Keep using the stopwatch for invite links that ask you to confirm.</p>
+<a href="Dog-Fight-3-Room-Night.csv" download>Room log · 20 pairs and 10 groups of four</a>
+</details>
+<details>
+<summary>Phones, controllers and sound</summary>
+<ul>
+<li>Turn the phone during a match. Try holding a direction with Shield, a short hop into Attack, a charged smash and a recovery. Pause, finish and rematch.</li>
+<li>Try four pads, then two keyboard seats and two pads. Disconnect P2 and reconnect out of order. Check which player moves before and after a knockout.</li>
+<li>Listen for the opening bell, a shield break and the last KO. Can you follow four fighters during several hits? Compare headphones, a TV and a phone speaker.</li>
+<li>For a longer test, start <a href="https://caleb-guyer.github.io/dog-fight-3/help.html#timing">timing</a> before playing. After 30 minutes on a phone or 60 minutes on desktop, return to Help in the same tab. Record heat, slowdown, lost inputs and timing separately.</li>
+</ul>
+<a href="Dog-Fight-3-Hands-On.csv" download>Hands-on log</a>
+</details>
+<details>
+<summary>Try a counter</summary>
+<p>Pick one pairing. Play three games, swap sides and try three more. Use Picnic Table, then Night Mail. Try a counter against the hardest move and see if it works twice. Leave any number you can’t verify blank.</p>
+<ul><li>Can Noodle get around Clover’s returning disc?</li><li>Can Brisket get close to Clover after blocking?</li><li>Can Otis punish Fern for a missed dash attack?</li><li>Can Pip reach Otis after his heavy swing misses?</li></ul>
+<a href="Dog-Fight-3-Versus.csv" download>Matchup log · four pairs</a>
+</details>
+<details>
+<summary>Seven quick exchanges</summary>
+<p>Watch once at game speed. For each number, ask what happened, who could attack again first and how the player knew. Keep “couldn’t tell” as an answer.</p>
+<a href="Dog-Fight-3-Viewer.csv" download>Record first answers · one copy per viewer</a>
+<video controls preload="none" playsinline src="Dog-Fight-3-Contacts.mp4" aria-label="Seven exchanges on the Night Mail at game speed"></video>
+<a href="Dog-Fight-3-Contacts-Slow.mp4">Watch at one-third speed without sound</a>
+<details><summary>Observer’s key</summary>
+<p>A tick is 1/60 of a second. These are the first new attacks after contact. The attacker may still have to move closer. The footage uses scripted inputs and synchronized game effects.</p>
+<ol><li><b>Pip lands a jab.</b> Pip chains into Cross after 6 ticks. Brisket can attack after 12.</li><li><b>Brisket jabs Pip out of a charged up smash. Two sparks split above Pip and the sound drops in pitch.</b> Brisket after 8 ticks. Pip after 17.</li><li><b>Both attacks collide. The pale crossed sparks appear between the dogs and neither takes damage.</b> Pip after 12 ticks. Brisket after 15.</li><li><b>Brisket releases Shield before the jab lands and parries it.</b> Brisket after 6 ticks. Pip after 19.</li><li><b>Pip breaks Brisket’s weakened shield.</b> Pip after 25 ticks. Brisket stays stunned for the rest of the clip.</li><li><b>The tip of Noodle’s rope lands for 20.8%.</b> Brisket after 17 ticks. Noodle after 30. Brisket can act earlier but ends up far from Noodle.</li><li><b>Bolt Kick takes Brisket’s last stock.</b> Neither dog. The knockout ends the fight.</li></ol>
+</details>
+</details>
+<details>
+<summary>Meet the six dogs</summary>
+<p>Show the poses without giving names. Ask which dogs the player recognizes, which one looks ready to sprint and which one can take a hit. After the story, ask why Brisket stopped Pip and why Noodle challenged Clover.</p>
+<img src="Dog-Fight-3-Cast.png" alt="Six rows of idle, hit and win poses" loading="lazy">
+<details><summary>Observer’s key</summary>
+<p>Top to bottom, the dogs are Pip, Brisket, Noodle, Clover, Fern and Otis. Brisket sees a date from tomorrow on Pip’s ticket. Noodle wants trains to serve the closed stops again. Clover knows the bridge is out.</p>
+</details>
+</details>
+<footer>Download your updated log before closing or reloading. Each session adds another row to the same file. Use a copy of the log for each build. Find the build in Options after the test. Leave names, room codes, addresses and save files out of reports. This page collects nothing. Only the game, timing and feedback links need an internet connection.</footer>
+</main><script>(()=>{
+'use strict';
+const sheets={"Dog-Fight-3-First-Play.csv": [1, [["Trial", "Build", "Device", "Browser", "Input", "Route", "Seconds to first playable fight", "First hesitation", "Explains stocks", "Explains 120%", "Recovered", "Rematch unaided", "Resumed after reload", "Intervention and time", "Issue to repeat"], ["P1", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["P2", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["P3", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["P4", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["P5", "", "", "", "", "", "", "", "", "", "", "", "", "", ""]]], "Dog-Fight-3-Room-Night.csv": [2, [["Trial", "Seats planned", "Build", "Group or duel", "Code or invite", "Networks", "Browsers", "Devices", "Actual seats", "Slowest join seconds", "All in intended room", "Ready and cancel", "Full match", "Scores agree", "Rematch completed", "Reconnected if tried", "Failure step or symptom", "Recovery tried", "Repeated issue", "Guest 1 route", "Guest 2 route", "Guest 3 route"], ["R01", "2", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R02", "2", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R03", "2", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R04", "2", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R05", "2", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R06", "2", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R07", "2", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R08", "2", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R09", "2", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R10", "2", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R11", "2", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R12", "2", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R13", "2", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R14", "2", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R15", "2", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R16", "2", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R17", "2", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R18", "2", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R19", "2", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R20", "2", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R21", "4", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R22", "4", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R23", "4", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R24", "4", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R25", "4", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R26", "4", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R27", "4", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R28", "4", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R29", "4", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["R30", "4", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""]]], "Dog-Fight-3-Hands-On.csv": [1, [["Session", "Build", "Browser", "Hardware", "Inputs", "Refresh rate", "Minutes", "Median ms", "p95 ms", "p99 ms", "Gaps over 50 ms", "Action", "Expected", "Observed", "Repeatable", "Notes"], ["Four pads", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["Two keyboard seats and two pads", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["Shared keyboard", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["Phone portrait", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["Phone landscape", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["Phone 30 minutes", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["Desktop 60 minutes", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["Low-end four players", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["TV sound", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["Headphones", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["Phone speaker", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["Regular player 1", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["Regular player 2", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["Story next day", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""]]], "Dog-Fight-3-Versus.csv": [5, [["Trial", "Left dog", "Right dog", "Stage", "Game", "Build", "Winner", "Stocks left", "Stocks right", "Damage per opening left", "Damage per opening right", "Returns and attempts left", "Returns and attempts right", "Decisive move", "Repeated tactic", "Counter attempted", "Could repeat counter", "Notes"], ["1", "Clover", "Noodle", "Picnic Table", "1", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["2", "Clover", "Noodle", "Picnic Table", "2", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["3", "Clover", "Noodle", "Picnic Table", "3", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["4", "Noodle", "Clover", "Picnic Table", "1", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["5", "Noodle", "Clover", "Picnic Table", "2", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["6", "Noodle", "Clover", "Picnic Table", "3", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["7", "Clover", "Noodle", "Night Mail", "1", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["8", "Clover", "Noodle", "Night Mail", "2", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["9", "Clover", "Noodle", "Night Mail", "3", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["10", "Noodle", "Clover", "Night Mail", "1", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["11", "Noodle", "Clover", "Night Mail", "2", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["12", "Noodle", "Clover", "Night Mail", "3", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["13", "Clover", "Brisket", "Picnic Table", "1", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["14", "Clover", "Brisket", "Picnic Table", "2", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["15", "Clover", "Brisket", "Picnic Table", "3", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["16", "Brisket", "Clover", "Picnic Table", "1", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["17", "Brisket", "Clover", "Picnic Table", "2", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["18", "Brisket", "Clover", "Picnic Table", "3", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["19", "Clover", "Brisket", "Night Mail", "1", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["20", "Clover", "Brisket", "Night Mail", "2", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["21", "Clover", "Brisket", "Night Mail", "3", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["22", "Brisket", "Clover", "Night Mail", "1", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["23", "Brisket", "Clover", "Night Mail", "2", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["24", "Brisket", "Clover", "Night Mail", "3", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["25", "Otis", "Fern", "Picnic Table", "1", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["26", "Otis", "Fern", "Picnic Table", "2", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["27", "Otis", "Fern", "Picnic Table", "3", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["28", "Fern", "Otis", "Picnic Table", "1", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["29", "Fern", "Otis", "Picnic Table", "2", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["30", "Fern", "Otis", "Picnic Table", "3", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["31", "Otis", "Fern", "Night Mail", "1", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["32", "Otis", "Fern", "Night Mail", "2", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["33", "Otis", "Fern", "Night Mail", "3", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["34", "Fern", "Otis", "Night Mail", "1", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["35", "Fern", "Otis", "Night Mail", "2", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["36", "Fern", "Otis", "Night Mail", "3", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["37", "Pip", "Otis", "Picnic Table", "1", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["38", "Pip", "Otis", "Picnic Table", "2", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["39", "Pip", "Otis", "Picnic Table", "3", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["40", "Otis", "Pip", "Picnic Table", "1", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["41", "Otis", "Pip", "Picnic Table", "2", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["42", "Otis", "Pip", "Picnic Table", "3", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["43", "Pip", "Otis", "Night Mail", "1", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["44", "Pip", "Otis", "Night Mail", "2", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["45", "Pip", "Otis", "Night Mail", "3", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["46", "Otis", "Pip", "Night Mail", "1", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["47", "Otis", "Pip", "Night Mail", "2", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["48", "Otis", "Pip", "Night Mail", "3", "", "", "", "", "", "", "", "", "", "", "", "", ""]]], "Dog-Fight-3-Viewer.csv": [1, [["Clip", "Build", "Event seen", "Who acts first", "Cue noticed", "Unsure", "Second viewing without sound", "Slow viewing", "Comment"], ["1", "", "", "", "", "", "", "", ""], ["2", "", "", "", "", "", "", "", ""], ["3", "", "", "", "", "", "", "", ""], ["4", "", "", "", "", "", "", "", ""], ["5", "", "", "", "", "", "", "", ""], ["6", "", "", "", "", "", "", "", ""], ["7", "", "", "", "", "", "", "", ""]]]};
+const yesNo=new Set(['Explains stocks','Explains 120%','Recovered','Rematch unaided','Resumed after reload',
+  'All in intended room','Ready and cancel','Full match','Scores agree','Rematch completed','Reconnected if tried',
+  'Repeatable','Could repeat counter','Unsure']);
+const shortLabels={'Seconds to first playable fight':'First playable fight (seconds)','Explains 120%':'Can explain why 120% is dangerous','Intervention and time':'Help given and when, or “none”','First hesitation':'First hesitation, or “none”','All in intended room':'Everyone in the correct room','Ready and cancel':'Ready and cancel worked','Reconnected if tried':'Returned after a disconnect','Build':'Build from Options (8 characters)'};
+const opts={'Group or duel':['Group','Duel'],'Code or invite':['Code','Invite']};
+const make=(tag,text)=>{const el=document.createElement(tag);if(text)el.textContent=text;return el;};
+function add(parent,tag,text,style){
+  const el=make(tag,text);if(style)el.className=style;
+  parent.append(el);return el;
+}
+function cell(value){
+  const clean=value.trim().replace(/[\r\n\t]+/g,' ');
+  const safe=/^[=+@-]/.test(clean)?"'"+clean:clean;
+  return '"'+safe.replaceAll('"','""')+'"';
+}
+function exportLog(link,table){
+  const csv=table.map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
+  const a=make('a');a.download=link.getAttribute('download')||link.getAttribute('href');
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.href=url;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);
+}
+for(const a of document.querySelectorAll('a[download]')){
+  const file=a.getAttribute('href'),sheet=sheets[file];
+  if(!sheet)continue;
+  const [fixed,rows]=sheet,columns=rows[0],first=file.endsWith('First-Play.csv');
+  const box=make('details');box.className='log';a.before(box);
+  add(box,'summary',first?'Time a first fight':'Record a test');
+  add(box,'p','Leave this page open while taking notes. Download a copy before leaving. Skip anything you didn’t test. Leave out names, codes and links.');
+  const holder=add(box,'label','Session','pick'),pick=add(holder,'select');
+  const name=i=>rows[i].slice(0,fixed).join(' · ')+(file.endsWith('Room-Night.csv')?' players':'');
+  for(let i=1;i<rows.length;i++)pick.add(new Option(name(i),String(i)));
+  const table=add(box,'div',null,'fields'),inputs=[];
+  const notes=add(box,'p','','tick');notes.setAttribute('role','status');
+  const save=add(box,'button','Download log');
+  let timer=null,began=0;
+  function update(){
+    const index=Number(pick.value);
+    for(const [col,el] of inputs)rows[index][col]=el.value.trim();
+    const used=i=>rows[i].slice(fixed).some(Boolean);
+    pick.selectedOptions[0].textContent=name(index)+(used(index)?' · Edited':'');
+    const n=rows.slice(1).filter((_,i)=>used(i+1)).length;
+    notes.textContent=n===0?'':n===1?'1 row with notes':n+' rows with notes';
+    save.disabled=n===0 || timer!==null;
+  }
+  function show(){
+    for(const [col,el] of inputs)el.value=rows[Number(pick.value)][col];
+    update();
+  }
+  for(let i=fixed;i<columns.length;i++){
+    const key=columns[i],label=add(table,'label',shortLabels[key]||key);
+    const options=yesNo.has(key)?['Yes','No']:/^Guest [123] route$/.test(key)?['Direct','Relayed','Unknown']:opts[key];
+    const el=add(label,options?'select':'input');
+    if(options){
+      el.add(new Option('—',''));
+      for(const opt of options)el.add(new Option(opt,opt));
+    }else{
+      if(key==='Build'){el.maxLength=8;el.pattern='[a-fA-F0-9]{8}';el.placeholder='See Options';}
+      else if(/seconds|^Minutes$|^Median ms$|^p\d+ ms$/i.test(key)){el.type='number';el.min='0';el.step='any';}
+      else el.maxLength=240;
+      el.autocomplete='off';
+    }
+    inputs.push([i,el]);el.addEventListener('input',update);el.addEventListener('change',update);
+    if(first && key==='Seconds to first playable fight'){
+      const tools=make('div');tools.className='tools';box.insertBefore(tools,table);
+      const clock=add(tools,'button','Start timer'),out=add(tools,'output','0.0 s');
+      out.setAttribute('aria-live','off');
+      const elapsed=()=>((performance.now()-began)/1000).toFixed(1);
+      clock.onclick=()=>{
+        if(timer===null){
+          began=performance.now();pick.disabled=true;save.disabled=true;el.readOnly=true;
+          clock.textContent='Stop at first move';out.textContent='0.0 s';
+          timer=setInterval(()=>out.textContent=elapsed()+' s',100);
+        }else{
+          clearInterval(timer);timer=null;pick.disabled=false;el.readOnly=false;
+          clock.textContent='Start timer';el.value=elapsed();out.textContent=el.value+' s';update();
+        }
+      };
+      pick.addEventListener('change',()=>out.textContent=(rows[Number(pick.value)][i]||'0.0')+' s');
+    }
+  }
+  pick.addEventListener('change',show);show();
+  save.onclick=()=>{
+    if(timer!==null)return;
+    update();
+    for(const [,input] of inputs)if(!input.reportValidity())return;
+    exportLog(a,rows);
+  };
+}
+})();</script>
+</html>
