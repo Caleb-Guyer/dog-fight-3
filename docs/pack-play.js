@@ -781,7 +781,7 @@
           room.canClock && room.minutes ? room.minutes+' min' : 'No time limit'
         ].filter(Boolean).join(' · ');
       }
-      $('address').textContent=room.code;updateBallot();
+      refreshInvite();updateBallot();
       const me=room.seats.find(s=>s.id===room.id);$('ready').disabled=room.seats.length<2;
       $('warmup').hidden=room.seats.length!==1 || !room.host;
       $('ready').hidden=!$('warmup').hidden;
@@ -814,7 +814,21 @@
       if($('room-timer').textContent!==message)$('room-timer').textContent=message;
     }
   }
+  function lobbyPrompt(r){
+    if(r.invitesPaused && r.seats.length===1)return 'You can warm up while you wait.';
+    return (r.seats.length===1?(r.quick?'Looking for players. Warm up until someone joins.':'Send the invite. Warm-up ends when a player joins.'):r.host?'Your Ready button starts a 10-second countdown. If everyone is ready, the fight starts now.':'Pick a dog and press Ready.');
+  }
+  function refreshInvite(changed=false){
+    if(room.phase!=='lobby')return;
+    const paused=room.invitesPaused;
+    $('address').textContent=paused?'':room.code;
+    $('address').hidden=$('copy').hidden=$('copy').disabled=paused;
+    $('invite-pause').hidden=!paused;
+    if(warmingUp)$('ledge-cue').textContent=paused?$('invite-pause').textContent:'Waiting for players…';
+    if(changed && !room.deadline)$('status').textContent=lobbyPrompt(room);
+  }
   const room=new PackRoom({
+    invites:()=>refreshInvite(true),
     delay:slow=>{$('room-lag').hidden=!slow;},
     status:s=>{$('status').textContent=s;showSelect();},
     unavailable:code=>{$('duel').href='./index.html#room/'+code;$('duel').textContent='Try '+code+' in Duel rules';},
@@ -831,7 +845,7 @@
         note='Player joined. Pick your fighter and press Ready.';
       }
       if($('hide-names').checked && typeof note==='string' && note.endsWith(' returned to fighter select.'))note='A player returned to fighter select.';
-      $('status').textContent=note||(r.seats.length===1?(r.quick?'Looking for players. Warm up until someone joins.':'Send the invite. Warm-up ends when a player joins.'):r.host?'Your Ready button starts a 10-second countdown. If everyone is ready, the fight starts now.':'Pick a dog and press Ready.');
+      $('status').textContent=note||lobbyPrompt(r);
       countdown();}},
     connection:note=>{
       if(!net)return;
@@ -1223,8 +1237,13 @@
       back.searchParams.delete('room');history.replaceState(history.state,'',back);
     }
   };
-  $('copy').onclick=async()=>{const u=new URL('pack.html',location.href);u.searchParams.set('room',room.code);
-    try{await navigator.clipboard.writeText(u.href);$('status').textContent='Invite copied.';}catch{$('status').textContent=u.href;}};
+  $('copy').onclick=async()=>{
+    if(room.phase!=='lobby'||room.invitesPaused)return;
+    const peer=room.peer,u=new URL('pack.html',location.href);u.searchParams.set('room',room.code);
+    let note='Invite copied.';
+    try{await navigator.clipboard.writeText(u.href);}catch{note=u.href;}
+    if(room.peer===peer && room.phase==='lobby' && !room.invitesPaused && !room.deadline)$('status').textContent=note;
+  };
   $('solo-stage').onchange=stagePreview;
   $('ready').onclick=()=>room.ready();
   function startWarmup(){
@@ -1235,7 +1254,7 @@
     start([person(),{dog:rival,name:'CPU',cpuLevel:'rookie'}],stage,fightSeed(stage),0,false);
     $('stage-title').textContent='Warm-up · '+stageCatalog[stage].name;
     $('exit').textContent='Back to room';
-    $('ledge-cue').textContent='Waiting for players…';
+    refreshInvite();
     $('ledge-cue').hidden=false;
   }
   $('warmup').onclick=startWarmup;
