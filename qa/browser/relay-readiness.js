@@ -68,7 +68,7 @@ async function client(browser,i,duel=false){
     await r.fulfill({response,body:await response.text()+
       "\nwindow.Peer=class extends Peer {constructor(id,o){super(id,{...o,host:'127.0.0.1',port:9001,path:'/df3',secure:false})}};"});
   });
-  if(duel){
+  if(duel===true){
     await p.goto(origin+'/#online/duel');
     await p.locator('#online-create').waitFor();
     await p.evaluate(()=>{
@@ -285,7 +285,7 @@ async function match(pages,joinsOnly=false){
       for(let i=1;i<=4;i++)clients.push(await chromium.connect(read('seat'+i),{timeout:15000}));
       if(tls)await parallelDuels(clients);
       row.phase='loading';
-      pages=await Promise.all(clients.map(client));
+      pages=await Promise.all(clients.map((browser,i)=>client(browser,i,false)));
       await match(pages);
       return;
     }
