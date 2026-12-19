@@ -269,6 +269,7 @@
   function watchAnswer(conn,notify) {
     const rtc=conn.peerConnection;
     if(!rtc)return;
+    window.df3TimeJoin?.(conn);
     function changed(){
       const answered=rtc.remoteDescription?.type==='answer';
       if(!answered && rtc.signalingState!=='closed')return;
@@ -300,7 +301,9 @@
     if(!pending)return;
     preparing.delete(room);
     clearTimeout(pending.timer);
-    pending.abort.abort();
+    pending.abort?.abort();
+    window.removeEventListener?.('pageshow',pending.wake);
+    window.removeEventListener?.('focus',pending.wake);
   }
   function parseIce(data){
     if(!Number.isInteger(data?.ttl) || data.ttl<120 || data.ttl>86400 || !Array.isArray(data.iceServers) ||
@@ -331,27 +334,60 @@
     cancelPeerSetup(room);
     const defaults={secure:true};
     if(!relayIssuer)return open(defaults);
-    if(refreshIceAt>Date.now())return open(cachedIce||defaults);
     try{
       const url=new URL(relayIssuer);
       if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)return open(defaults);
     }catch{return open(defaults);}
-    const pending={abort:new AbortController()};
+    const pending={};
     preparing.set(room,pending);
-    function finish(config){
-      if(preparing.get(room)!==pending)return;
-      cancelPeerSetup(room);
-      // Keep retries immediate, including when the issuer is down.
-      cachedIce=config?{...defaults,config}:null;
-      refreshIceAt=Date.now()+(config?60000:15000);
-      open(cachedIce||defaults);
+    let peer;
+    const current=()=>preparing.get(room)===pending;
+    // PeerJS reads options.config for each new RTC connection. Keep the room
+    // code and existing links intact when a later guest needs fresh credentials.
+    function apply(){
+      if(!current())return;
+      const now=Date.now();
+      if(cachedIce && now>=cachedIce.expires)cachedIce=null;
+      if(!peer){
+        open(cachedIce?{...defaults,config:cachedIce.config}:defaults);
+        if(!current())return;
+        peer=room.peer;
+      }else if(peer===room.peer && peer.options){
+        peer.options.config=cachedIce?.config || window.peerjs?.util?.defaultConfig || {iceServers:[]};
+      }
+      if(!peer || peer.destroyed || peer!==room.peer)return cancelPeerSetup(room);
+      const at=cachedIce && cachedIce.renew>now ? cachedIce.renew :
+        Math.min(cachedIce?.expires ?? Infinity,Math.max(now+15000,refreshIceAt));
+      pending.due=at;
+      pending.timer=setTimeout(request,Math.max(0,at-now));
     }
-    pending.timer=setTimeout(()=>finish(),1600);
-    fetch(relayIssuer,{signal:pending.abort.signal,cache:'no-store',credentials:'omit',
-      referrerPolicy:'no-referrer',redirect:'error'})
-      .then(response=>response.ok?response.json():null)
-      .then(data=>preparing.get(room)===pending?parseIce(data):null)
-      .then(finish,()=>finish());
+    function request(){
+      if(!current() || pending.abort)return;
+      clearTimeout(pending.timer);
+      if(peer && (peer.destroyed || peer!==room.peer))return cancelPeerSetup(room);
+      if(Date.now()<refreshIceAt)return apply();
+      const abort=pending.abort=new AbortController();
+      function finish(config,ttl){
+        if(!current() || pending.abort!==abort)return;
+        clearTimeout(pending.timer);
+        pending.abort=null;
+        abort.abort();
+        const now=Date.now();
+        if(config)cachedIce={config,renew:now+ttl*750,expires:now+ttl*1000-3000};
+        refreshIceAt=now+(config?60000:15000);
+        apply();
+      }
+      pending.timer=setTimeout(()=>finish(),1600);
+      fetch(relayIssuer,{signal:abort.signal,cache:'no-store',credentials:'omit',
+        referrerPolicy:'no-referrer',redirect:'error'})
+        .then(response=>response.ok?response.json():null)
+        .then(data=>{if(current() && pending.abort===abort)finish(parseIce(data),data?.ttl);})
+        .catch(()=>finish());
+    }
+    pending.wake=()=>{if(Date.now()>=pending.due)request();};
+    window.addEventListener?.('pageshow',pending.wake);
+    window.addEventListener?.('focus',pending.wake);
+    request();
   }
   class OnlineSession {
     constructor(events) {
