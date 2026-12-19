@@ -2,7 +2,7 @@
 
 [**Play Dog Fight 3**](https://caleb-guyer.github.io/dog-fight-3/) · [Fight School](https://caleb-guyer.github.io/dog-fight-3/#tutorial) · [Field guide](REFERENCE.md) · [Saves and help](https://caleb-guyer.github.io/dog-fight-3/help.html)
 
-**Public preview** · Six dogs, ten stages and three stocks. Hit your rival to build damage. The higher their percentage, the farther they fly. Knock them past the boundary three times to win a standard fight.
+**Version 1.0** · Six dogs, ten stages and three stocks. Hit your rival to build damage. The higher their percentage, the farther they fly. Knock them past the boundary three times to win a standard fight.
 
 **First round?** Try Pip against Brisket in Solo Fight. Tap Attack for a quick combo. When Brisket misses, hold Smash, aim toward him and release. Offstage, steer back, jump and use Up + Special to reach the edge.
 
@@ -36,7 +36,7 @@ Pick **Training** to practice against a CPU or work on a specific move. **Stadiu
 
 Your browser keeps progress on this site. Fight Records lists the last 12 completed fights. Full replays and suspended missions need additional browser storage. Private windows, site-data removal and changing devices can leave a save behind. Brackets and winner rotations last in the current tab. [Manage saves](https://caleb-guyer.github.io/dog-fight-3/help.html#saves) before moving to another device.
 
-## What to try in this preview
+## Six dogs, three matchups
 
 - **Pip and Brisket** · Tap Jump for a short hop. At high damage, try a charged Haymaker. Look for the coral spark if a hit interrupts the charge. When Brisket misses, Pip can run in with Grass Skid.
 - **Noodle and Clover** · Try the far end of Noodle’s lead, then step inside it. Watch for Clover’s disc on the way back. Try getting past it with a roll or a jump.
@@ -50,7 +50,7 @@ If you tried an older build, repeat the same setup with the same dogs and stage.
 - An older replay can stop working after a game update. Fight Records still shows the saved scorecard. If storage fills up, keep the tab open and back up your progress before clearing any data.
 - Physical gamepads, phone controls and long sessions on low-end hardware still need player tests.
 
-The next preview focuses on room connections and problems players can reproduce. No release date is set for 1.0.
+The first fixes after 1.0 will prioritize startup failures, lost saves and interrupted matches. No patch date is scheduled.
 
 ## On the tracks
 
@@ -77,9 +77,13 @@ The mixed-browser matches ran through an isolated room server. Home networks, ph
 
 ## Run your own copy
 
+[Download 1.0](https://github.com/Caleb-Guyer/dog-fight-3/releases/tag/v1.0.0) · The verified 1.0 build is `66ac24b4`. If you already played that build on this site, the game files and saves are unchanged. The ZIP and its SHA-256 checksum are listed together on the release page.
+
 The game is a static site. Unzip the package and serve the included docs folder. Opening HTML files directly from disk is unsupported. With Python installed, run `python -m http.server 8000 --directory docs --bind 127.0.0.1` and open [the local game](http://127.0.0.1:8000/). Online play still needs internet access. Use HTTPS or localhost for full browser features.
 
 For GitHub Pages, publish the main branch’s **/docs** folder, including its hidden .nojekyll file. Keep every path and filename intact. Edit the readable source in docs. After edits run `npm ci --prefix tools`, `npm run build --prefix tools` and `npm run check --prefix tools` to rebuild and verify the runtime files.
+
+To reproduce the 1.0 download from Git, check out `v1.0.0`, run `npm ci --prefix tools --ignore-scripts` and then `python tools/package.py Dog-Fight-3-v1.0.0.zip` from the repository root. Use Python 3.10 or newer and Node 22 or newer. The packaging script checks runtime files and reads the tracked game paths from a clean checkout. It refuses to replace an existing file.
 
 ## Report a problem
 
