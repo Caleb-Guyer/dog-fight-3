@@ -65,7 +65,7 @@ async function client(browser,i){
   await p.locator('#roster [data-dog=fern]').waitFor({state:'attached'});
   await p.evaluate(()=>{
     window.trace=[];
-    document.addEventListener('submit',()=>trace.push('submit'),true);
+    document.addEventListener('submit',()=>trace.push(typeof window.df3TimeJoin),true);
     const watch=window.DogOnline.watchAnswer;
     window.DogOnline.watchAnswer=(conn,notify)=>{
       trace.push(['watch',typeof window.df3TimeJoin]);
@@ -73,7 +73,7 @@ async function client(browser,i){
       pc.getStats=async function(...args){
         const report=await get.apply(this,args);
         const t=[...report.values()].find(s=>s.type==='transport'&&s.selectedCandidatePairId);
-        trace.push(['route',report.get(t?.selectedCandidatePairId)?.state]);
+        trace.push(['route',report.get(t?.selectedCandidatePairId)?.state,report.get(report.get(t?.selectedCandidatePairId)?.localCandidateId)?.candidateType]);
         return report;
       };
       return watch(conn,notify);
@@ -113,18 +113,18 @@ function sampleNetwork(){
   };
 }
 
-async function match(pages){
+async function match(pages,joinsOnly=false){
   const [host,,,last]=pages;
   const each=f=>Promise.all(pages.map(f));
   const wait=fn=>each(p=>p.waitForFunction(fn));
   row.build=await host.locator('html').getAttribute('data-build');
-  row.phase='create';
+  row.issued=0;row.phase='create';
   await host.locator('#create').click();await host.locator('#address').waitFor();
   const code=await host.locator('#address').innerText();assert(/^G[A-Z2-9]{5}$/.test(code));
   row.phase='guests';
   const join=Date.now();let idle=0;
   for(const [i,p] of pages.slice(1).entries()){
-    if(i===2 && transport==='tcp'){
+    if(!joinsOnly && i===2 && transport==='tcp'){
       row.phase='late arrival';
       const entered=Date.now();
       await host.waitForTimeout(123000);
@@ -143,7 +143,8 @@ async function match(pages){
     const join=data?.joins?.at(-1);
     return join?.[0]===1&&join[1]>0&&join[2]&&join[3]===2;
   })));
-  row.guestRoutes=3;
+  row.guestRoutes=(row.guestRoutes||0)+3;
+  if(joinsOnly)return;
   row.phase='rules';
   await host.locator('#room-stocks').selectOption('1');
   await wait(()=>document.querySelector('#room-stocks').value==='1');
@@ -211,6 +212,16 @@ async function match(pages){
       args:['--ignore-certificate-errors-spki-list='+spki,'--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
     pages=await Promise.all([0,1,2,3].map(i=>client(browser,i)));
     await match(pages);
+    if(transport==='udp'){
+      const result={...row,ice:[...row.ice]};
+      for(let n=0;n<5;n++){
+        await Promise.all(pages.map(p=>p.close()));
+        pages=await Promise.all([0,1,2,3].map(i=>client(browser,i)));
+        await match(pages,true);
+      }
+      const guestChecks=row.guestRoutes;
+      Object.assign(row,result,{guestChecks});
+    }
   }catch(e){
     row.failure=e.name;
     row.location=e.stack?.match(/relay-readiness.js:\d+:\d+/)?.[0];
