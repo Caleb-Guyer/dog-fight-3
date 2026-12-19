@@ -30,7 +30,9 @@
     return {timed:msg[9]==='time',lives:msg[10],minutes:msg[11],fetch:msg[12],bestOfThree:msg[6]===2,stageForm:msg[7]};
   }
   const validTime = minutes => [1,3,7].includes(minutes);
-  const quickId = prefix + 'quickplay';
+  const quickId = prefix + 'quickplay', quickSlots=8;
+  const quickReturnFeature='quick-return-1';
+  const quickUnavailable='No open Quickplay match. Create a room or try again.';
   const roomAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const buttons = ['jump', 'attack', 'smash', 'special', 'shield', 'grab', 'aimStick', 'tiltMode', 'shortHop', 'quickAttack'];
   const axes = ['x', 'y', 'grabX', 'smashX', 'smashY', 'airDodgeX', 'airDodgeY'];
@@ -487,7 +489,8 @@
       clearTimeout(this.timer);
       clearInterval(this.watch);
       this.stopRecovery();
-      this.roomTicket=null;
+      this.roomTicket=this.quickReturnId=null;
+      clearTimeout(this.searchLimit);
       this.phase = 'idle';
       this.disposePeer(true);
       this.link = this.match = this.series = null;
@@ -523,19 +526,24 @@
       this.groundSpace=this.wallSpring=this.risingCatch=this.lightGuard=this.impactTech=this.dashSmash=this.heldAerials=this.dropAerials=this.liftChords=this.tiltedGrabs=this.ropeTips=this.tugKnot=this.signatureDashes=this.fighterTilts=this.fighterAerials=this.fighterSmashes=this.shoulderContact=this.fighterFootwork=this.rimSetup=this.edgeHops=this.fighterLedges=this.fetchReset=this.defenseKits=this.grappleKits=this.groundCombat=this.chargedOpeners=this.modernCombat=false;
       this.code = action === 'create' ? roomCode() : code;
       this.attempts = 0;
+      this.quickSlot=0;
+      if(action==='quick')this.searchLimit=setTimeout(()=>this.close(quickUnavailable),15000);
       this.round = 0;
       this.register(action !== 'join');
     }
     retryQuick() {
       this.disposePeer();
-      this.status('search', 'Looking for another player…');
-      this.later(180 + randomInt() % 650, () => this.register(true));
+      // A playing pair keeps its address for recovery. Let the next pair
+      // meet in another slot without closing the first match.
+      if(++this.quickSlot>=quickSlots)return this.close(quickUnavailable);
+      this.status('search', 'Checking match '+(this.quickSlot+1)+' of '+quickSlots+'…');
+      this.later(100 + randomInt() % 160, () => this.register(true));
     }
     register(host) {
       this.disposePeer();
       this.side = host ? 0 : 1;
       const quick = this.action === 'quick';
-      const address = quick ? quickId : prefix + 'room-' + this.code;
+      const address = quick ? quickId+(this.quickSlot?'-'+this.quickSlot:'') : prefix + 'room-' + this.code;
       this.status(quick ? 'search' : 'connecting', quick ? 'Looking for another player…' :
         host ? 'Opening your room…' : 'Joining room ' + this.code + '…');
       preparePeer(this,options=>this.registerPeer(host,quick,address,options));
@@ -557,6 +565,7 @@
         registered = true;
         clearTimeout(this.timer);
         if (host) {
+          clearTimeout(this.searchLimit);
           this.status(quick ? 'search' : 'room', quick ? 'Looking for another player…' : 'Waiting for your opponent to join.');
         } else {
           const conn = peer.connect(address, { label: channel, serialization: 'json', reliable: true });
@@ -565,8 +574,8 @@
           if(!quick)watchAnswer(conn,()=>{
             if(this.peer===peer && this.pending.has(conn))this.status('connecting','Room found. Connecting to the host…');
           });
-          this.later(15000, () => {
-            if (quick && ++this.attempts < 3) this.retryQuick();
+          this.later(quick?5500:15000, () => {
+            if (quick) this.retryQuick();
             else this.close(conn.hostAnswered?pathFailed:'Could not reach the other player. Try another room or network.');
           });
         }
@@ -608,15 +617,21 @@
         conn.send([reason]);
         setTimeout(() => conn.close(), 200);
       };
+      // Only the original Quickplay host should receive a return ticket.
+      let checking=!!(!host && restoring && this.quickReturnId);
+      const resume=()=>conn.send(['resume',this.roomTicket,this.round,attempt,this.match.received]);
       conn.on('open', () => {
         if (!current()) return conn.close();
+        if(host && restoring && this.quickReturnId)return conn.send(['return-host',this.quickReturnId]);
         if(!host && restoring){
           if(this.recovery?.dial!==conn)return conn.close();
-          return conn.send(['resume',this.roomTicket,this.round,attempt,this.match.received]);
+          if(!checking)resume();
+          return;
         }
         if (!host){
           const msg=this.action === 'join' ? ['join',this.kind,this.coat,counterpickFeature,timeFeature,roomFeature,rematchFeature,dropFeature,heightFeature,pogoFeature,driveFeature,spaceFeature,resumeFeature,springFeature,catchFeature,lightFeature,impactFeature,dashSmashFeature,aerialFeature,dropAerialFeature,liftFeature,tiltedGrabFeature,ropeTipFeature,tugKnotFeature,signatureDashFeature,tiltFeature,combatFeature,fighterAirFeature,smashFeature,shoulderFeature,footworkFeature,rimFeature,edgeHopFeature,ledgeFeature,chargedOpenerFeature,groundCombatFeature,grappleFeature,fetchFeature,defenseFeature] :
             ['join',this.kind,this.coat,rematchFeature,dropFeature,heightFeature,pogoFeature,driveFeature,spaceFeature,springFeature,catchFeature,lightFeature,impactFeature,dashSmashFeature,aerialFeature,dropAerialFeature,liftFeature,tiltedGrabFeature,ropeTipFeature,tugKnotFeature,signatureDashFeature,tiltFeature,combatFeature,fighterAirFeature,smashFeature,shoulderFeature,footworkFeature,rimFeature,edgeHopFeature,ledgeFeature,chargedOpenerFeature,groundCombatFeature,grappleFeature,fetchFeature,defenseFeature];
+          if(this.action==='quick' && this.events.playerTag)msg.push(quickReturnFeature);
           if(this.events.playerTag)msg.push(readyFeature,{tag:tagOf(this.events.playerTag())});
           conn.send(msg);
         }
@@ -625,6 +640,10 @@
         if (!current() || !Array.isArray(data)) return;
         if (conn === this.link) return this.receive(data);
         if(!this.pending.has(conn))return;
+        if(checking){
+          if(this.recovery?.dial!==conn || data[0]!=='return-host' || data[1]!==this.quickReturnId)return conn.close();
+          checking=false;resume();return;
+        }
         if(restoring){
           const [type,ticket,round,sequence,first]=data;
           if(data.length!==5 || type!==(host?'resume':'resumed') || ticket!==this.roomTicket ||
@@ -731,7 +750,11 @@
             if(this.defenseKits)reply.push(defenseFeature);
             if(this.fetchReset)reply.push(fetchFeature);
             if(this.modernCombat)reply.push(combatFeature);
-            if(this.action==='create' && data.includes(resumeFeature)){
+            if(this.action==='quick' && this.dualReady && data.includes(quickReturnFeature)){
+              this.quickReturnId=crypto.randomUUID();
+              reply.push(quickReturnFeature,this.quickReturnId);
+            }
+            if(this.quickReturnId || this.action==='create' && data.includes(resumeFeature)){
               this.roomTicket=crypto.randomUUID();
               reply.push(resumeFeature,this.roomTicket);
             }
@@ -776,7 +799,9 @@
           this.ropeTips=data.includes(ropeTipFeature);
           this.shieldPogo=data.includes(pogoFeature);
           const key=data.indexOf(resumeFeature),ticket=data[key+1];
-          if(this.action==='join' && key>=0 && typeof ticket==='string' && /^[0-9a-f-]{36}$/i.test(ticket))this.roomTicket=ticket;
+          const slot=data.indexOf(quickReturnFeature),id=data[slot+1];
+          if(this.action==='quick' && this.dualReady && slot>=0 && typeof id==='string' && /^[0-9a-f-]{36}$/i.test(id))this.quickReturnId=id;
+          if((this.action==='join'||this.quickReturnId) && key>=0 && typeof ticket==='string' && /^[0-9a-f-]{36}$/i.test(ticket))this.roomTicket=ticket;
         } else if (!host && !this.round && data[0]==='room-offer' && (this.dualReady || this.action==='join' && readRoomRules(data)) && this.validStart(data)){
           this.remoteKind=data[2];this.offer=['start',...data.slice(1)];this.attach(conn);
           this.status('review','Review the host’s rules before starting.');
@@ -809,6 +834,7 @@
       conn.on('error', lost);
     }
     attach(conn,sequence=0) {
+      clearTimeout(this.searchLimit);
       clearTimeout(this.timer);
       clearInterval(this.watch);
       this.pending.delete(conn);

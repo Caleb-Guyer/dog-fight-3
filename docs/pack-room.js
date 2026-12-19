@@ -250,7 +250,7 @@
             c.chargedOpeners=m[23]===chargedOpenerRules;c.groundCombat=m[24]===groundCombatRules;
             if(restoring){
               stale[1].close();this.reserve(id);
-              this.replayTo(c,id);this.send(c,['resume-ok',this.round]);return;
+              this.replayTo(c,id);this.send(c,['resume-ok',this.round,!!this.invitesPaused]);return;
             }
             this.resetReady();this.seats.push({...p,id,ready:false});this.seats.sort((a,b)=>a.id-b.id);
             this.send(c,['welcome',id,rulesVersion,this.roomId]);this.publish();
@@ -372,6 +372,7 @@
             break;
           case 'resume-ok':
             if(restoring && this.rejoining && this.round!=null && m[1]===this.round){
+              this.setInvitesPaused(m[2]===true);
               clearTimeout(this.redial);clearTimeout(this.returnLimit);this.rejoining=false;
               this.waitingMask|=1<<this.id;
               this.replayTo(c);this.send(c,['link-ready',this.round]);
