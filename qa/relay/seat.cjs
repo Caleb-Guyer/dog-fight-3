@@ -35,8 +35,10 @@ for(const port of [8080,9001,9471]){
     const db=env.HOME+'/.pki/nssdb';
     mkdirSync(db,{recursive:true});mkdirSync(env.XDG_DATA_HOME+'/pki',{recursive:true});
     symlinkSync(db,env.XDG_DATA_HOME+'/pki/nssdb');
+    const bundled=process.env.RUNNER_TEMP+'/turn/usr/bin/certutil';
+    const certutil=existsSync(bundled)?bundled:'certutil';
     for(const operation of [['-N','--empty-password'],['-A','-n','DF3 lab root','-t','C,,','-i',dir+'/ca.crt']]){
-      execFileSync(process.env.RUNNER_TEMP+'/turn/usr/bin/certutil',['-d','sql:'+db,...operation],{env});
+      execFileSync(certutil,['-d','sql:'+db,...operation],{env});
     }
     execFileSync('openssl',['s_client','-connect','relay.df3.test:443','-servername','relay.df3.test','-verify_hostname','relay.df3.test','-verify_return_error','-CAfile',dir+'/ca.crt','-brief'],{timeout:12000,input:''});
   }else args.push('--ignore-certificate-errors-spki-list='+spki);
