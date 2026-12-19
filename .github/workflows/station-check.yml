@@ -1,0 +1,28 @@
+name: Verify both room stations with a shared network
+on:
+  push:
+    tags: ['qa/station-check/*']
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Play two public matches from separate profiles on one hosted machine
+        run: |
+          npm install --prefix "$RUNNER_TEMP/df3" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
+          export NODE_PATH="$RUNNER_TEMP/df3/node_modules"
+          export SIZE=2
+          export START=$(( $(date +%s%3N) + 18000 ))
+          STATION=0 node qa/browser/separate-hosts.js &
+          host=$!
+          STATION=1 node qa/browser/separate-hosts.js &
+          guest=$!
+          failed=0
+          wait "$host" || failed=1
+          wait "$guest" || failed=1
+          exit "$failed"
