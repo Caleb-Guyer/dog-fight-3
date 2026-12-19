@@ -2,17 +2,36 @@
 if(process.env.GITHUB_ACTIONS!=='true'||process.env.RUNNER_OS!=='Linux')throw Error('Hosted Linux only');
 const assert=require('node:assert/strict'),{execFileSync}=require('node:child_process'),{createHash}=require('node:crypto');
 const {chromium}=require('playwright-core');
-const site='https://caleb-guyer.github.io/dog-fight-3/pack.html';
+const site=process.env.DF3_PREVIEW?'http://127.0.0.1:8080/pack.html':'https://caleb-guyer.github.io/dog-fight-3/pack.html';
 const seat=Number(process.env.STATION),size=Number(process.env.SIZE),start=Number(process.env.START);
 const scope=createHash('sha256').update('hosted-'+process.env.GITHUB_RUN_ID+'-'+process.env.GITHUB_RUN_ATTEMPT).digest('hex');
 assert([2,4].includes(size)&&seat>=0&&seat<size&&Number.isSafeInteger(start)&&Math.abs(start-Date.now())<120000);
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-function monitor(){
+function monitor(forced){
+  const Web=window.WebSocket;
+  window.paths=[];
+  window.WebSocket=class extends Web{
+    constructor(...args){
+      super(...args);
+      if(args[1]!=='bluewing')return;
+      const stats={events:[],tx:0,rx:0,bytes:0};paths.push(stats);
+      this.addEventListener('message',e=>{
+        const b=new Uint8Array(e.data);
+        if(b[0]===34){stats.rx++;return;}
+        if(stats.events.length<12)stats.events.push(b[0]===0?[0,b[1],b[2]]:b[0]===16?[16,b[1]]:[b[0]]);
+      });
+      this.addEventListener('close',e=>stats.closed=e.code);
+    }
+    send(b){
+      if(this.protocol==='bluewing' && b[0]===34){const s=paths.at(-1);s.tx++;s.bytes+=b.byteLength;}
+      return super.send(b);
+    }
+  };
   const Native=window.RTCPeerConnection;
   window.links=[];window.iceErrors=new Set();window.candidates=new Set();
   window.RTCPeerConnection=class extends Native{
     constructor(...args){
-      super(...args);links.push(this);
+      super(...(forced?[{...args[0],iceTransportPolicy:'relay',iceServers:[]}]:args));links.push(this);
       this.addEventListener('icecandidate',e=>{if(e.candidate)candidates.add([e.candidate.type,e.candidate.protocol].join('/'));});
       this.addEventListener('icecandidateerror',e=>iceErrors.add(e.url?.split(':')[0]+'/'+e.errorCode));
     }
@@ -31,7 +50,7 @@ function monitor(){
   let step='load',errors=0;
   try{
     p.setDefaultTimeout(18000);p.on('pageerror',()=>errors++);
-    await p.addInitScript(monitor);
+    await p.addInitScript(monitor,!!process.env.DF3_FORCE_BRIDGE);
     // Keep hosted tests away from people's rooms. Only change the peer ID namespace.
     await p.route('**/pack-room.js*',async route=>{
       const response=await route.fetch(),source=await response.text();
@@ -106,11 +125,12 @@ function monitor(){
       assert.equal(score[0],0);
       if(round===1)await p.locator('#rematch').click();
     }
+    if(process.env.DF3_FORCE_BRIDGE)assert(await p.evaluate(()=>paths.some(x=>x.rx>8)));
     assert.equal(errors,0);
     await sleep(2000);
   }catch(e){
     console.log('Stopped at',step,e.name,'page errors',errors);
     console.log('ICE',JSON.stringify(await p.evaluate(async()=>[await summary(),Array.from(iceErrors),Array.from(candidates)]).catch(()=>[])));
     process.exitCode=1;
-  }finally{await browser.close();}
+  }finally{console.log('Bridge',JSON.stringify(await p.evaluate(()=>paths).catch(()=>[])));await browser.close();}
 })();

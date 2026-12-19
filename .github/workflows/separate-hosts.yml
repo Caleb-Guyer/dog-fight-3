@@ -38,5 +38,10 @@ jobs:
           SIZE: ${{ strategy.job-total }}
           START: ${{ needs.meeting.outputs.start }}
         run: |
+          if [[ "$GITHUB_REF_NAME" == *-preview-* ]]; then
+            python3 -m http.server 8080 --directory docs --bind 127.0.0.1 > /dev/null 2>&1 &
+            export DF3_PREVIEW=1
+          fi
+          if [[ "$GITHUB_REF_NAME" == *-bridge-* ]]; then export DF3_FORCE_BRIDGE=1; fi
           npm install --prefix "$RUNNER_TEMP/df3" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
           NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/separate-hosts.js

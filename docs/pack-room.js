@@ -219,6 +219,7 @@
       });
       peer.on('connection',c=>{
         if(!current()||!hosting){c.close();return;}
+        c=window.DogOnline.acceptRoom(peer,c);
         const ttl=setTimeout(()=>{if(![...this.peers.values()].includes(c))c.close();},8500);
         c.on('data',m=>{
           if(!current()||!Array.isArray(m))return;
@@ -325,7 +326,7 @@
     }
     fail(message){this.close();this.status(message);this.events.lobby(this);}
     dial(peer,retry,restoring=false){
-      const c=peer.connect(prefix+this.code,{reliable:true,serialization:'json'});
+      const c=window.DogOnline.dialRoom(peer,prefix+this.code,{reliable:true,serialization:'json'},restoring);
       this.link=c;
       if(!restoring&&!this.quick)window.DogOnline.watchAnswer(c,()=>{
         if(this.peer!==peer || this.link!==c || this.phase!=='connecting')return;
