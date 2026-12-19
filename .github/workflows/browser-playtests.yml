@@ -111,12 +111,14 @@ jobs:
           node -e "require('peer').PeerServer({host:'127.0.0.1',port:9001,path:'/df3'})" > "$RUNNER_TEMP/pack-peer.log" 2>&1 &
           signaling=$!
           trap 'kill "$server" "$signaling"' EXIT
-          node --test qa/relay-config.cjs qa/duel-reopen.cjs qa/invite-pause.cjs
+          node --test qa/relay-config.cjs qa/duel-reopen.cjs qa/invite-pause.cjs qa/quick-routes.cjs qa/duel-queue.cjs
           node qa/browser/private-pair.js --lab
           node qa/browser/room-warmup.js
           node qa/browser/network-profiles.js
           node qa/browser/duel-reopen.js both
           node qa/browser/invite-pause.js
+          node qa/browser/quick-routes.js return
+          node qa/browser/duel-queue.js second
   four-player-rooms:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
