@@ -27,7 +27,7 @@ jobs:
       matrix:
         seat: ${{ fromJSON(needs.meeting.outputs.seats) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 7
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -43,5 +43,6 @@ jobs:
             export DF3_PREVIEW=1
           fi
           if [[ "$GITHUB_REF_NAME" == *-bridge-* ]]; then export DF3_FORCE_BRIDGE=1; fi
+          if [[ "$GITHUB_REF_NAME" == *-break-* ]]; then export DF3_BREAK_LINK=1; fi
           npm install --prefix "$RUNNER_TEMP/df3" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
           NODE_PATH="$RUNNER_TEMP/df3/node_modules" node qa/browser/separate-hosts.js

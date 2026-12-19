@@ -4,6 +4,7 @@ const assert=require('node:assert/strict'),{execFileSync}=require('node:child_pr
 const {chromium}=require('playwright-core');
 const site=process.env.DF3_PREVIEW?'http://127.0.0.1:8080/pack.html':'https://caleb-guyer.github.io/dog-fight-3/pack.html';
 const seat=Number(process.env.STATION),size=Number(process.env.SIZE),start=Number(process.env.START);
+const breakLink=!!process.env.DF3_BREAK_LINK;
 const scope=createHash('sha256').update('hosted-'+process.env.GITHUB_RUN_ID+'-'+process.env.GITHUB_RUN_ATTEMPT).digest('hex');
 assert([2,4].includes(size)&&seat>=0&&seat<size&&Number.isSafeInteger(start)&&Math.abs(start-Date.now())<120000);
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -14,7 +15,7 @@ function monitor(forced){
     constructor(...args){
       super(...args);
       if(!String(args[0]).startsWith('wss://router.metapage.io/df3-'))return;
-      const stats=this.usage={tx:0,rx:0,bytes:0};paths.push(stats);
+      window.latestWire=this;const stats=this.usage={tx:0,rx:0,bytes:0};paths.push(stats);
       this.addEventListener('message',e=>{if(e.data instanceof ArrayBuffer)stats.rx++;});
       this.addEventListener('close',e=>stats.closed=e.code);
     }
@@ -58,7 +59,7 @@ function monitor(forced){
       const open=DogPack.PackRoom.prototype.open,tick=DogPack.PackRollback.prototype.tick;
       const code='G'+Array.from(seed,c=>DogOnline.roomAlphabet[parseInt(c,16)]).join('');
       DogPack.PackRoom.prototype.open=function(mode,id,...args){
-        return open.call(this,mode,mode==='create'?code:id,...args);
+        window.testRoom=this;return open.call(this,mode,mode==='create'?code:id,...args);
       };
       window.rounds=0;
       DogPack.PackRollback.prototype.tick=function(input){
@@ -106,13 +107,33 @@ function monitor(forced){
       if(size===2)await p.locator('[data-filter=large]').click();
       await p.locator('[data-vote=viaduct]').click();
       step='set stocks';
-      await p.locator('#room-stocks').selectOption('1');
+      if(!breakLink)await p.locator('#room-stocks').selectOption('1');
     }
-    step='stock sync';await p.waitForFunction(()=>document.querySelector('#room-stocks').value==='1');
+    step='stock sync';await p.waitForFunction(n=>document.querySelector('#room-stocks').value===n,breakLink?'3':'1');
     step='ready';await p.locator('#ready').click();
     for(let round=1;round<=2;round++){
       step='match '+round;await p.waitForFunction(n=>window.rounds===n,round,{timeout:32000});
-      await p.locator('#result[open] #rematch:enabled').waitFor({timeout:46000});
+      if(breakLink && round===1){
+        await p.waitForFunction(()=>activeMatch.confirmed>180);
+        const initial=await p.evaluate(()=>[testRoom.id,testRoom.seats.length,activeMatch.known.dogs.map(f=>f.stocks)]);
+        assert.equal(initial[1],size);assert(initial[2].every(n=>n===3));
+        if(seat===size-1){
+          step='abrupt guest disconnect';
+          await p.evaluate(()=>{
+            window.beforeLoss={at:performance.now(),id:testRoom.id,match:activeMatch,confirmed:activeMatch.confirmed};
+            if(!testRoom.link.relayed)throw Error('Expected relayed guest');
+            latestWire.close();
+          });
+          await p.waitForFunction(()=>testRoom.rejoining,null,{timeout:2400});
+          await p.waitForFunction(()=>!testRoom.holding && testRoom.link?.relayed &&
+            activeMatch.confirmed>beforeLoss.confirmed+5,null,{timeout:24000});
+          const recovery=await p.evaluate(()=>({same:beforeLoss.match===activeMatch && beforeLoss.id===testRoom.id,
+            pauseMs:Math.round(performance.now()-beforeLoss.at),wires:paths.length}));
+          console.log('Recovery',JSON.stringify(recovery));assert(recovery.same);
+        }
+        step='finish after lost link';
+      }
+      await p.locator('#result[open] #rematch:enabled').waitFor({timeout:breakLink?105000:46000});
       const score=await p.evaluate(()=>{
         const w=activeMatch.known;
         return [w.end,w.matchFrames,w.dogs.map(f=>f.stocks),DogPack.confirmedStamp(w,true)];
@@ -125,6 +146,7 @@ function monitor(forced){
     assert.equal(errors,0);
     await sleep(2000);
   }catch(e){
+    console.log('Progress',JSON.stringify(await p.evaluate(()=>({phase:window.testRoom?.phase,count:window.testRoom?.seats.length,held:window.testRoom?.holding,confirmed:window.activeMatch?.confirmed,rounds:window.rounds})).catch(()=>null)));
     console.log('Stopped at',step,e.name,'page errors',errors);
     console.log('ICE',JSON.stringify(await p.evaluate(async()=>[await summary(),Array.from(iceErrors),Array.from(candidates)]).catch(()=>[])));
     process.exitCode=1;
