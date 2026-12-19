@@ -81,7 +81,30 @@ async function client(browser,i){
     };
     const begin=DogPack.PackRoom.prototype.begin,tick=DogPack.PackRollback.prototype.tick;
     DogPack.PackRoom.prototype.begin=function(...args){window.room=this;return begin.apply(this,args);};
-    DogPack.PackRollback.prototype.tick=function(...args){window.sample=this;return tick.apply(this,args);};
+    const measured=window.measured={begin:0,stalled:0,input:null,corrections:0};
+    let pressed=0,waiting=0,stuck=false;
+    window.addEventListener('keydown',e=>{if(e.code==='KeyJ'&&!pressed)pressed=performance.now();},true);
+    const copy=DogPack.PackBattle.prototype.copyFightFrom;
+    DogPack.PackBattle.prototype.copyFightFrom=function(...args){
+      measured.corrections++;return copy.apply(this,args);
+    };
+    DogPack.PackRollback.prototype.tick=function(...args){
+      window.sample=this;
+      const done=tick.apply(this,args);
+      if(!measured.begin&&this.known.matchFrames>=60)measured.begin=this.confirmed;
+      if(pressed&&measured.input===null&&args[0].attack&&done)measured.input=Math.round(performance.now()-pressed);
+      if(!stuck&&this.mine===0&&this.head>182){
+        stuck=true;const end=performance.now()+45;
+        while(performance.now()<end){}
+      }
+      return done;
+    };
+    function step(){
+      if(window.sample?.waiting&&measured.begin)waiting ||= performance.now();
+      else if(waiting){measured.stalled+=performance.now()-waiting;waiting=0;}
+      requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
   });
   await p.locator('#tag').fill('Seat '+(i+1));
   await p.locator('[data-dog='+['fern','otis','noodle','clover'][i]+']').click();
@@ -165,6 +188,8 @@ async function match(pages,joinsOnly=false){
   row.phase='ready';
   for(const p of [...pages].reverse())await p.locator('#ready').click();
   await wait(()=>window.sample?.known.matchFrames>60);
+  row.rtt=Number(process.env.GAME_RTT);
+  const t0=performance.now();
   const stop=automatic?()=>{}:sampleNetwork();
   try{
     row.phase='fight';
@@ -173,6 +198,11 @@ async function match(pages,joinsOnly=false){
       await host.waitForTimeout(470);
     }
     await wait(()=>sample.confirmed>=300);
+    row.sampleMs=Math.round(performance.now()-t0);
+    row.readings=await each(p=>p.evaluate(()=>({
+      played:sample.confirmed-window.measured.begin,stalled:Math.round(measured.stalled),
+      input:measured.input,corrections:measured.corrections
+    })));
     await prove(pages);
     row.phase='reconnect';
     const drop=Date.now();
