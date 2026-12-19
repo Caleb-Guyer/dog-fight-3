@@ -10,12 +10,31 @@ async function open(browser,guest){
     isMobile:guest,hasTouch:guest});
   p.setDefaultTimeout(12500);
   pages.push(p);p.on('pageerror',e=>errors.push(e.message));
-  await p.route('**/vendor/peerjs-1.5.5.min.js',async r=>{
-    const res=await r.fetch();
-    await r.fulfill({response:res,body:(await res.text())+
-      "\nwindow.Peer=class extends window.Peer {constructor(id,options){super(id,{...options,host:'127.0.0.1',port:9001,path:'/df3',secure:false,config:{iceServers:[]}});"+
-      "window.dials=[];window.opens=0;this.on('open',()=>opens++);}connect(id,opt){dials.push(opt.label.endsWith('-resume')?'resume':'join');return super.connect(id,opt);}};"});
-  });
+  if(drop==='bridge'||drop==='direct'){
+    const scope=require('node:crypto').createHash('sha256').update('df3-'+process.env.GITHUB_RUN_ID+drop).digest('hex').slice(0,20);
+    await p.route('**/online.js*',async r=>{
+      const res=await r.fetch(),body=await res.text();
+      assert(body.includes('dogfight3-cg-versus-v71-'));
+      await r.fulfill({response:res,body:body.replace('dogfight3-cg-versus-v71-','df3-test-'+scope+'-')});
+    });
+    await p.addInitScript(forced=>{
+      const Native=window.RTCPeerConnection,W=window.WebSocket;
+      window.relays=0;
+      window.WebSocket=class extends W{
+        constructor(...args){super(...args);if(args[1]==='bluewing')relays++;}
+      };
+      window.RTCPeerConnection=class extends Native{
+        constructor(options){super({...options,iceServers:[],iceTransportPolicy:forced?'relay':'all'});}
+      };
+    },drop==='bridge');
+  }else{
+    await p.route('**/vendor/peerjs-1.5.5.min.js',async r=>{
+      const res=await r.fetch();
+      await r.fulfill({response:res,body:(await res.text())+
+        "\nwindow.Peer=class extends window.Peer {constructor(id,options){super(id,{...options,host:'127.0.0.1',port:9001,path:'/df3',secure:false,config:{iceServers:[]}});"+
+        "window.dials=[];window.opens=0;this.on('open',()=>opens++);}connect(id,opt){dials.push(opt.label.endsWith('-resume')?'resume':'join');return super.connect(id,opt);}};"});
+    });
+  }
   await p.goto(root+'#online/duel');
   await p.locator('#online-create').waitFor();
   await p.evaluate(()=>{
@@ -53,6 +72,19 @@ async function run(){
   const browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
   try{
     const first=await pair(browser);
+    if(drop==='bridge'||drop==='direct'){
+      await report('first fight');
+      const path=()=>both(()=>[room.link.relayed,window.relays,room.match.confirmed]);
+      const check=async()=>{
+        const results=await path();log({drop,results});
+        assert(results.every(([bridge,sockets])=>drop==='bridge'?bridge && sockets>0:!bridge && sockets===0));
+      };
+      await check();
+      await first[1].evaluate(()=>room.link.close());
+      await Promise.all(pages.map(p=>p.waitForFunction(()=>room.match?.confirmed>330 && room.link?.open && !room.recovery,null,{timeout:28000})));
+      await check();
+      assert.deepEqual(errors,[]);return;
+    }
     if(drop==='second'){
       const second=await pair(browser);
       const slots=await both(()=>room.quickSlot);
