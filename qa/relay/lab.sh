@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 [[ "$GITHUB_ACTIONS" = true && "$RUNNER_OS" = Linux && $(id -u) != 0 ]]
-[[ $(ip -o link show | cut -d' ' -f2 | sort | xargs) = "arena: lo: && "$1" =~ ^(udp|tcp)$ ]] || { echo "Expected an isolated lab"; exit 1; }
+[[ $(ip -o link show | cut -d' ' -f2 | sort | xargs) = "arena: lo:" && "$1" =~ ^(udp|tcp)$ ]] || { echo "Expected an isolated lab"; exit 1; }
 echo "Isolated network ready"
 umask 077
 dir=$(mktemp -d)
