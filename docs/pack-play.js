@@ -2066,7 +2066,7 @@
     }
   }
   choose(dog);showSelect();
-  if(matchMedia('(pointer:coarse)').matches)import('./pack-touch.js?v=1').catch(()=>{});
+  if(matchMedia('(pointer:coarse)').matches)import('./pack-touch.js?v='+document.documentElement.dataset.build).catch(()=>{});
   window.packOpening?.finish($(couch?'couch-start':story?'take-call':practice||bell?'ledge-start':solo?'spar':'quick'),couch);
   if(setup&&!link.hidden)link.focus();
   else if(document.activeElement===document.body && !query.has('room') && !matchMedia('(pointer:coarse)').matches)

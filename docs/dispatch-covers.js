@@ -1610,7 +1610,8 @@
     if (!filmLoads.has(key)) {
       const task = new Promise((resolve,reject)=>{
         const script = document.createElement('script');
-        script.src = Object.hasOwn(window.DispatchScript.chapters[1].scenes,key) ? './film-night-mail.js?v=2' : './film-'+key+'.js?v=widefilm-1';
+        const name = Object.hasOwn(window.DispatchScript.chapters[1].scenes,key) ? 'night-mail' : key;
+        script.src = './film-'+name+'.js?v='+document.documentElement.dataset.build;
         script.onload = () => window.DispatchFilms[key] ? resolve() : reject(new Error('Missing animation'));
         script.onerror = () => reject(new Error('Animation unavailable'));
         document.head.append(script);
