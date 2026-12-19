@@ -93,9 +93,10 @@
     if(attempt<2 && active && owner===data)
       setTimeout(()=>readRoute(rtc,record,owner,attempt+1),attempt===0?125:375);
   }
-  function acceptJoin({tag,ms,ok,answered,rtc}){
+  function acceptJoin({tag,ms,ok,answered,rtc,relayed}){
     if(!active)return;
     const record=[tag,ms,ok];
+    if(ok && relayed)record.push(2);
     if(!ok && answered)record.push(3);
     data.joins.push(record);
     if(data.joins.length>30)data.joins.shift();

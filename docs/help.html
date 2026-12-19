@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="26443ac1">
+<html lang="en" data-build="9c8a8183">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -11,7 +11,7 @@
   <script defer src="./runtime/dispatch-script.js?v=c76bd4000270fb1a"></script>
   <script defer src="./runtime/fight-school.js?v=24d9ab2454d7d240"></script>
   <script defer src="./save-desk.js?v=6497fc16ffe5c7a6"></script>
-  <script defer src="./help.timing.js?v=66a659c783196144"></script>
+  <script defer src="./help.timing.js?v=f0540674cb224471"></script>
   <script defer src="./help.js?v=a56190e3cce528c0"></script>
 </head>
 <body>
@@ -65,9 +65,9 @@
 <p>Share a full invite with people you trust. Anyone with the link or code can try to enter. Group room links contain a room code. A shared setup link can also include game rules. Group codes start with G and duel codes with D. Older invites work best as full links.</p>
 <h3>What other players see</h3>
 <p>Quickplay pairs you with strangers. Use a nickname or leave the name blank. Players exchange seat and fighter choices, stage votes, ready status, match inputs and results. The group host passes match information to guests. Hide nicknames changes what you see on your screen.</p>
-<p>PeerJS helps the browsers find one another. WebRTC tries to connect the players directly. The shared relay can be unavailable. Other devices can learn your network address. PeerJS and Google connection services can receive connection information such as your IP address. Room codes help find a host and do not prove identity.</p>
+<p>PeerJS helps the browsers find one another. WebRTC tries to connect the players directly. If that stalls, the game tries a free Metapage relay. The browsers encrypt game messages before sending them to Metapage. PeerJS handles the connection offer, including a temporary key. Other players and connection services (PeerJS, Google and Metapage) can learn your IP address. Room codes help find a host and do not prove identity.</p>
 <h3>If a room stalls</h3>
-<p>If the host answered, the code worked. Some networks block direct connections. Try another network or have a different player open the room.</p>
+<p>If the host answered, the code worked. The shared relay has traffic limits and can be unavailable. Try another network or have a different player open the room.</p>
 <p>A slow connection warning means the room may pause during play. Try a different host or fewer players. Keep the game open if it starts reconnecting. During a group fight, the host holds a disconnected seat for 20 seconds.</p>
 <p>If the versions differ, reload both games and share a fresh invite. Quickplay checks up to eight rooms in your mode. If none are available, create a friend room or try later. During a disconnect, leave the game open while it tries to return you to the same fight.</p>
 <p>Leave a room at any time. Group hosts can remove players. For abuse, describe the issue below without including anyone’s personal information.</p>

@@ -282,7 +282,7 @@
       const {tag,start,conn}=current;
       current=null;
       const result={tag,ms:Math.round(performance.now()-start),ok,answered:!!conn?.hostAnswered,
-        rtc:ok?conn?.peerConnection:null};
+        relayed:ok && !!conn?.relayed,rtc:ok && !conn?.relayed?conn?.peerConnection:null};
       if(window.df3AcceptJoin)window.df3AcceptJoin(result);
       else{
         const pending=window.df3EarlyJoins??=[];
@@ -333,6 +333,233 @@
   }
   const timeGroupInvite=typeof document!=='undefined' && typeof addEventListener==='function'
     ?installJoinClock():null;
+
+  // One private path per dial. No router connection for direct games,
+  // unanswered codes, private PeerJS deployments or insecure origins.
+  const relayLinks=new WeakMap();
+  function relayCapable(peer){
+    return peer.options?.host==='0.peerjs.com' && typeof WebSocket==='function' &&
+      typeof crypto!=='undefined' && !!crypto.subtle && typeof crypto.randomUUID==='function';
+  }
+
+  // Batch ordered frames. One shared round number, then one slot byte, four
+  // frame bytes, seven axes and two button masks per frame. Keep lobby and
+  // recovery messages in the same ordered stream as the normal JSON channel.
+  function relayBytes(messages){
+    const round=messages[0]?.[1];
+    if(!Number.isInteger(round) || round<0 || round>0xffffffff ||
+      !messages.every(m=>Array.isArray(m) && (m[0]==='input'||m[0]==='frame') && m[1]===round &&
+        (m.length===4 || (m.length===5 && m[0]==='frame' && Number.isInteger(m[2]) && m[2]>=0 && m[2]<4)) &&
+        Number.isInteger(m.at(-2)) && m.at(-2)>=0 && m.at(-2)<=0xffffffff && validInput(m.at(-1),true))){
+      return new TextEncoder().encode(JSON.stringify(messages));
+    }
+    const b=new Uint8Array(5+16*messages.length),view=new DataView(b.buffer);
+    b[0]=1;view.setUint32(1,round);
+    let i=5;
+    for(const m of messages){
+      const v=m.at(-1);
+      b[i]=m.length===5?m[2]:m[0]==='input'?4:5;
+      view.setUint32(i+1,m.at(-2));
+      for(let j=0;j<7;j++)b[i+5+j]=v[j];
+      view.setUint16(i+12,v[7]);view.setUint16(i+14,v[8]);i+=16;
+    }
+    return b;
+  }
+  function relayMessages(bytes){
+    const view=new DataView(bytes);
+    if(view.getUint8(0)!==1)return JSON.parse(new TextDecoder().decode(bytes));
+    if(bytes.byteLength%16!==5)throw Error('Incomplete relay frame');
+    const round=view.getUint32(1),messages=[];
+    for(let i=5;i<bytes.byteLength;i+=16){
+      const slot=view.getUint8(i),n=view.getUint32(i+1);
+      const v=Array.from({length:7},(_,j)=>view.getInt8(i+5+j));
+      v.push(view.getUint16(i+12),view.getUint16(i+14));
+      if(slot>5 || !validInput(v,true))throw Error('Invalid relay frame');
+      messages.push(slot<4?['frame',round,slot,n,v]:[slot===4?'input':'frame',round,n,v]);
+    }
+    return messages;
+  }
+
+  // PeerJS carries a one-use offer over its existing TLS signaling path.
+  // Never use a room code, player name or seat ticket as a channel or key.
+  function dialRoom(peer,id,options,restoring=false){
+    if(!relayCapable(peer))return peer.connect(id,options);
+    const offer={name:crypto.randomUUID(),key:Array.from(crypto.getRandomValues(new Uint8Array(32))),restoring};
+    const raw=peer.connect(id,{...options,metadata:{df3Bridge1:offer}});
+    return raw && routeRoom(peer,raw,offer,false);
+  }
+  function acceptRoom(peer,raw){
+    const offer=raw.metadata?.df3Bridge1;
+    if(!relayCapable(peer) || !offer || typeof offer.name!=='string' || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(offer.name) ||
+      !Array.isArray(offer.key) || offer.key.length!==32 || !offer.key.every(x=>Number.isInteger(x)&&x>=0&&x<256))return raw;
+    return routeRoom(peer,raw,offer,true);
+  }
+  function routeRoom(peer,raw,offer,host){
+    const events=new Map(),queue=[];
+    let socket=null,clock,lastHeard=0,route='',closed=false,paired=false,flushTimer,attempt,deadline,key,lastSent=0;
+    let sent=0,seen=0,reading=Promise.resolve(),writing=Promise.resolve(),inFlight=0;
+    const emit=(event,data)=>{for(const fn of events.get(event)||[])fn(data);};
+    const conn={
+      label:raw.label,peer:raw.peer,peerConnection:raw.peerConnection,
+      get open(){return !!route&&!closed;},
+      get relayed(){return route==='relay';},
+      on(event,fn){
+        if(!events.has(event))events.set(event,[]);
+        events.get(event).push(fn);return conn;
+      },
+      send(data){
+        if(!conn.open)return;
+        if(route==='direct')return raw.send(data);
+        if(queue.length>=256)return close();
+        const frame=data[0]==='frame'||data[0]==='input';
+        queue.push(frame?data:structuredClone(data));
+        if(!flushTimer)flushTimer=setTimeout(flush,Math.max(0,lastSent+40-performance.now()));
+      },
+      close
+    };
+    let active=relayLinks.get(peer);
+    if(!active){
+      active=new Set();relayLinks.set(peer,active);
+      peer.on('close',()=>{for(const link of [...active])link.close();});
+    }
+    active.add(conn);
+    function release(){
+      clearTimeout(attempt);clearTimeout(deadline);
+      clearInterval(clock);
+      const ws=socket;socket=null;
+      ws?.close();
+    }
+    function close(){
+      if(closed)return;
+      closed=true;active.delete(conn);
+      clearTimeout(flushTimer);
+      if(route==='relay' && socket?.readyState===1){
+        flush(true);
+        writing.finally(release);
+      }else release();
+      raw.close();
+      emit('close');events.clear();
+    }
+    // The sequence and sender are authenticated. Ordered WSS delivery lets
+    // us reject a duplicate or missing packet instead of simulating past it.
+    function auth(iv,role,sequence){
+      const data=new Uint8Array(5);
+      data[0]=role?1:0;new DataView(data.buffer).setUint32(1,sequence);
+      return {name:'AES-GCM',iv,additionalData:data};
+    }
+    function flush(final=false){
+      flushTimer=null;
+      if(!socket)return;
+      lastSent=performance.now();
+      const pending=queue.splice(0);
+      if(final)pending.push(null);
+      const bytes=relayBytes(pending);
+      if(bytes.length>24576 || sent>=0xffffffff || ++inFlight>16)return close();
+      writing=writing.then(async()=>{
+        if(!socket)return;
+        const iv=crypto.getRandomValues(new Uint8Array(12));
+        const cipher=await crypto.subtle.encrypt(auth(iv,host,sent++),await key,bytes);
+        const packet=new Uint8Array(12+cipher.byteLength);
+        packet.set(iv);packet.set(new Uint8Array(cipher),12);
+        if(socket?.readyState!==1)return;
+        if(socket.bufferedAmount>65536)return close();
+        socket.send(packet);
+      }).catch(close).finally(()=>inFlight--);
+    }
+    function chooseRelay(){
+      route='relay';clearTimeout(deadline);
+      raw.close();
+      emit('open');
+    }
+    function receive(packet){
+      if(closed || !socket)return;
+      if(packet.length<29 || packet.length>24604 || ++inFlight>32)return close();
+      reading=reading.then(async()=>{
+        if(closed || !socket)return;
+        const plain=await crypto.subtle.decrypt(auth(packet.subarray(0,12),!host,seen++),await key,packet.subarray(12));
+        if(closed || !socket)return;
+        lastHeard=performance.now();
+        const messages=relayMessages(plain);
+        if(!Array.isArray(messages) || messages.length>257)return close();
+        if(!route){
+          if(messages.length || (host && !paired))return close();
+          if(!host)flush();
+          chooseRelay();
+        }
+        for(const message of messages){
+          if(closed)return;
+          if(!Array.isArray(message))return close();
+          emit('data',message);
+        }
+      }).catch(close).finally(()=>inFlight--);
+    }
+    function lost(){
+      if(route==='relay')close();else release();
+    }
+    function tryRelay(){
+      if(closed || route || peer.destroyed || !relayCapable(peer))return;
+      if(!host && !conn.hostAnswered && conn.peerConnection?.remoteDescription?.type!=='answer')return;
+      if([...active].filter(c=>c.relayed).length>=3)return;
+      try{
+        const ws=socket=new WebSocket('wss://router.metapage.io/df3-'+offer.name);
+        ws.binaryType='arraybuffer';
+        key=crypto.subtle.importKey('raw',Uint8Array.from(offer.key),'AES-GCM',false,['encrypt','decrypt']);
+        key.catch(lost);
+        deadline=setTimeout(lost,6500);
+        ws.onclose=ws.onerror=()=>{if(socket===ws)lost();};
+        // No packet history on this router. Repeat a harmless knock until
+        // the host is present. Each side must then authenticate an empty batch.
+        function pulse(){
+          if(socket!==ws || ws.readyState!==1 || closed)return;
+          if(!route){
+            if(!host)ws.send('?');
+            return;
+          }
+          const now=performance.now();
+          if(now-lastHeard>5500)return close();
+          if(now-lastSent>1800 && !flushTimer)flush();
+        }
+        ws.onopen=()=>{
+          if(socket!==ws || closed)return;
+          pulse();clock=setInterval(pulse,400);
+        };
+        ws.onmessage=event=>{
+          if(socket!==ws || closed)return;
+          if(event.data==='?'){
+            if(host && !paired && !route){paired=true;flush();}
+          }else if(event.data instanceof ArrayBuffer)receive(new Uint8Array(event.data));
+        };
+      }catch{release();}
+    }
+    // Only the guest chooses. A legacy host ignores the non-array marker.
+    // The host waits for this marker before sending even a return ticket.
+    function direct(){
+      route='direct';release();emit('open');
+    }
+    raw.on('open',()=>{
+      if(host || route || closed)return;
+      raw.send('df3-direct');direct();
+    });
+    raw.on('data',data=>{
+      if(closed || route==='relay')return;
+      if(!route)direct();
+      if(data!=='df3-direct')emit('data',data);
+    });
+    const ended=()=>{if(route==='direct')close();};
+    raw.on('error',ended);raw.on('close',ended);
+    const delay=offer.restoring===true?300:1200;
+    if(host)attempt=setTimeout(tryRelay,delay);
+    else{
+      const rtc=conn.peerConnection;
+      const answered=()=>{
+        if(rtc?.remoteDescription?.type!=='answer')return;
+        rtc.removeEventListener?.('signalingstatechange',answered);
+        if(!route && !closed)attempt=setTimeout(tryRelay,delay);
+      };
+      rtc?.addEventListener?.('signalingstatechange',answered);answered();
+    }
+    return conn;
+  }
 
   function watchAnswer(conn,notify) {
     const rtc=conn.peerConnection;
@@ -568,7 +795,7 @@
           clearTimeout(this.searchLimit);
           this.status(quick ? 'search' : 'room', quick ? 'Looking for another player…' : 'Waiting for your opponent to join.');
         } else {
-          const conn = peer.connect(address, { label: channel, serialization: 'json', reliable: true });
+          const conn = dialRoom(peer,address, { label: channel, serialization: 'json', reliable: true });
           if (!conn) return this.close('Could not open a connection. Try again.');
           this.useConnection(peer, conn, false);
           if(!quick)watchAnswer(conn,()=>{
@@ -582,6 +809,7 @@
       });
       peer.on('connection', (conn) => {
         if (this.peer !== peer || !host || this.pending.size >= 8) return conn.close();
+        conn=acceptRoom(peer,conn);
         if(conn.label===resumeChannel && this.roomTicket && conn.peer===this.opponentId)return this.useConnection(peer,conn,true,true);
         if(conn.label!==channel)return conn.close();
         this.useConnection(peer, conn, true);
@@ -873,7 +1101,7 @@
         recovery.attemptAt=now;
         recovery.dial?.close();
         try{
-          const conn=peer.connect(this.opponentId,{label:resumeChannel,serialization:'json',reliable:true});
+          const conn=dialRoom(peer,this.opponentId,{label:resumeChannel,serialization:'json',reliable:true},true);
           recovery.dial=conn;
           if(conn)this.useConnection(peer,conn,false,true,++this.resumeAttempt);
         }catch{
@@ -1213,5 +1441,5 @@
       field.select();
     }
   }
-  window.DogOnline = { timeGroupInvite, bindLobby, joinCode, codeField, readCode, loadPeer, preparePeer, cancelPeerSetup, watchAnswer, pathFailed, updateVotes, copyInvite, paintPreview, paintLobby, warmupMenu, fillRoster, OnlineSession, validCode, roomAlphabet, roomCode, invitation, pack, unpack, validInput, heldInput };
+  window.DogOnline = { dialRoom, acceptRoom, timeGroupInvite, bindLobby, joinCode, codeField, readCode, loadPeer, preparePeer, cancelPeerSetup, watchAnswer, pathFailed, updateVotes, copyInvite, paintPreview, paintLobby, warmupMenu, fillRoster, OnlineSession, validCode, roomAlphabet, roomCode, invitation, pack, unpack, validInput, heldInput };
 })();
