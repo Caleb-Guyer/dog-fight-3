@@ -82,10 +82,14 @@ function monitor(){
     assert(await p.locator('#arena').isHidden());
     console.log('ICE',JSON.stringify(await p.evaluate(()=>summary())));
     if(!seat){
-      await p.locator('#stage').click();await p.locator('[data-vote=viaduct]').click();
+      step='stage vote';
+      await p.locator('#stage').click();
+      if(size===2)await p.locator('[data-filter=large]').click();
+      await p.locator('[data-vote=viaduct]').click();
+      step='set stocks';
       await p.locator('#room-stocks').selectOption('1');
     }
-    await p.waitForFunction(()=>document.querySelector('#room-stocks').value==='1');
+    step='stock sync';await p.waitForFunction(()=>document.querySelector('#room-stocks').value==='1');
     step='ready';await p.locator('#ready').click();
     for(let round=1;round<=2;round++){
       step='match '+round;await p.waitForFunction(n=>window.rounds===n,round,{timeout:32000});
