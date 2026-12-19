@@ -71,11 +71,16 @@ async function run(){
       await p.goto(invite);await p.locator('#address').waitFor();await check(p,older);
     }
     const players=[host,peer,guest,other];
+    await host.locator('#room-stocks').selectOption('1');
+    await host.locator('#stage').click();await host.locator('[data-vote=signal]').click();
+    await Promise.all(players.map(p=>p.waitForFunction(()=>document.querySelector('#room-stocks').value==='1')));
     for(const p of players){
       await p.waitForFunction(()=>document.querySelectorAll('#seats li').length===4);
       await p.evaluate(()=>{
         const room=DogPack.PackRoom.prototype,send=room.send,state=room.reportState;
         window.stamps={};
+        const tick=DogPack.PackRollback.prototype.tick;
+        DogPack.PackRollback.prototype.tick=function(...a){window.sim=this;return tick.apply(this,a);};
         room.send=function(c,msg){
           if(msg[0]==='frame')setTimeout(()=>send.call(this,c,msg),78);
           else send.call(this,c,msg);
@@ -93,6 +98,24 @@ async function run(){
     const states=await Promise.all(players.map(p=>p.evaluate(()=>[stamps[120],stamps[240],stamps[360]])));
     for(const stamp of states)assert.deepEqual(stamp,states[0]);
     console.log('::notice::Two previous and two new seats agreed through 360 confirmed frames with delayed input.');
+    const keys=await host.evaluate(()=>FightControls.load(null).keyboard[0]);
+    await Promise.all(players.slice(1).map(async p=>{
+      const left=await p.evaluate(()=>sim.known.dogs[sim.mine].x<sim.known.dogs[0].x);
+      const k=left?keys.left:keys.right;
+      await p.keyboard.down(k);
+      try{await p.locator('#result[open] #rematch:enabled').waitFor();}
+      finally{await p.keyboard.up(k);}
+    }));
+    await host.locator('#result[open] #rematch:enabled').waitFor();
+    const standings=await Promise.all(players.map(p=>p.evaluate(()=>{
+      window.prior=sim;
+      return [sim.known.matchFrames,sim.known.end,sim.known.dogs.map(d=>[d.stocks,d.damage]),document.querySelector('#standings tbody').innerText.replace('You · ','')];
+    })));
+    for(const score of standings)assert.deepEqual(score,standings[0]);
+    assert.equal(standings[0][2][0][0],1);
+    await Promise.all(players.map(p=>p.locator('#rematch').click()));
+    await Promise.all(players.map(p=>p.waitForFunction(()=>sim!==prior && sim.confirmed>=180)));
+    console.log('::notice::Mixed group result agreed and rematch passed 180 frames.');
     await host.locator('#fight-menu').click();await host.locator('#exit').click();
     for(const p of players.slice(1)){
       await p.locator('#create').waitFor();
